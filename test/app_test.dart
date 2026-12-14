@@ -47,4 +47,24 @@ void main() {
       expect(find.widgetWithText(TextField, 'Internet'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'tela inicial não refaz desfoques caros a cada quadro',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(SpendleRepository.memory()),
+          ],
+          child: const SpendleApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Despesas mensais'), findsOneWidget);
+      // O fundo ambiente é feito de degradês, e os vidros da tela inicial
+      // ficam sobre ele ou sobre outro vidro: nenhum precisa desfocar.
+      expect(find.byType(ImageFiltered), findsNothing);
+      expect(find.byType(BackdropFilter), findsNothing);
+    },
+  );
 }
