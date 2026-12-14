@@ -1,3 +1,5 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,6 +55,48 @@ class SelectableRow extends StatelessWidget {
           const SizedBox(width: 6),
         ],
       ),
+    );
+  }
+}
+
+/// No celular: apertar e segurar uma linha entra no modo de seleção, já com
+/// essa linha marcada.
+///
+/// O toque longo daqui dispara um pouco antes (400 ms) do que o dos campos de
+/// texto e das dicas (500 ms). Assim, segurar em cima do nome ou do valor
+/// também seleciona a linha, em vez de selecionar o texto do campo. Um toque
+/// rápido continua indo para o campo, para editar como antes.
+class LongPressToSelect extends StatelessWidget {
+  const LongPressToSelect({
+    super.key,
+    required this.onLongPress,
+    required this.child,
+  });
+
+  /// null = desligado (mês só de leitura, por exemplo).
+  final VoidCallback? onLongPress;
+  final Widget child;
+
+  static const delay = Duration(milliseconds: 400);
+
+  @override
+  Widget build(BuildContext context) {
+    final action = onLongPress;
+    if (action == null) return child;
+    return RawGestureDetector(
+      behavior: HitTestBehavior.translucent,
+      gestures: {
+        LongPressGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+              () =>
+                  LongPressGestureRecognizer(duration: delay, debugOwner: this),
+              (r) => r.onLongPress = () {
+                HapticFeedback.mediumImpact();
+                action();
+              },
+            ),
+      },
+      child: child,
     );
   }
 }

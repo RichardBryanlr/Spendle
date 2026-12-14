@@ -12,6 +12,7 @@ import '../households/households_screen.dart';
 import '../insights/insights_screen.dart';
 import '../receipts/receipt_import.dart';
 import '../update/update_checker.dart';
+import '../../ui/platform/device_kind.dart';
 import '../../ui/widgets/window_header.dart';
 import '../expenses/bulk_delete.dart';
 import '../expenses/expense_rows.dart';
@@ -45,6 +46,13 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final sel = _selected!;
     sel.contains(id) ? sel.remove(id) : sel.add(id);
   });
+
+  /// Celular: segurar uma linha entra no modo de seleção já com ela marcada.
+  /// No computador continua o botão de lixeira do rodapé.
+  VoidCallback? _selectOnLongPress(String id, bool readOnly) =>
+      !isMobileDevice || readOnly
+      ? null
+      : () => setState(() => _selected = {id});
 
   Future<void> _deleteSelected(MonthSummary s) async {
     final ids = _selected ?? const <String>{};
@@ -216,8 +224,17 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     }
   }
 
+  // No celular, o botão Voltar sai do modo de seleção antes de sair do app.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: _selected == null,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) setState(() => _selected = null);
+    },
+    child: _screen(context),
+  );
+
+  Widget _screen(BuildContext context) {
     final visible = ref.watch(visibleSummaryProvider);
     final overall = ref.watch(monthSummaryProvider).value;
     final data = ref.watch(spendleDataProvider).value;
@@ -332,15 +349,25 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                           : _tab == 0
                           ? [
                               for (final e in s.expenses)
-                                ExpenseRow(
+                                LongPressToSelect(
                                   key: ValueKey(e.id),
-                                  expense: e,
-                                  month: s.month,
+                                  onLongPress: _selectOnLongPress(
+                                    e.id,
+                                    readOnly,
+                                  ),
+                                  child: ExpenseRow(expense: e, month: s.month),
                                 ),
                             ]
                           : [
                               for (final o in s.oneOffs)
-                                OneOffRow(key: ValueKey(o.id), item: o),
+                                LongPressToSelect(
+                                  key: ValueKey(o.id),
+                                  onLongPress: _selectOnLongPress(
+                                    o.id,
+                                    readOnly,
+                                  ),
+                                  child: OneOffRow(item: o),
+                                ),
                             ],
                       footer: _selected != null
                           ? Builder(
@@ -398,31 +425,38 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                             ? null
                                             : () => _add(s),
                                       ),
-                                      const SizedBox(width: 6),
-                                      CircleIconButton(
-                                        icon: SpendleIcons.receipt,
-                                        size: 32,
-                                        iconSize: 15,
-                                        tooltip: 'Ler nota fiscal (QR Code)',
-                                        onPressed: () =>
-                                            importReceipt(context, ref),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      CircleIconButton(
-                                        icon: SpendleIcons.trash,
-                                        size: 32,
-                                        iconSize: 15,
-                                        tooltip: 'Excluir várias',
-                                        onPressed:
-                                            readOnly ||
-                                                (_tab == 0
-                                                    ? s.expenses.isEmpty
-                                                    : s.oneOffs.isEmpty)
-                                            ? null
-                                            : () => setState(
-                                                () => _selected = {},
-                                              ),
-                                      ),
+                                      // A câmera da nota fiscal só no
+                                      // celular; a lixeira de excluir várias
+                                      // só no computador (no celular é
+                                      // segurar a linha).
+                                      if (isMobileDevice) ...[
+                                        const SizedBox(width: 6),
+                                        CircleIconButton(
+                                          icon: SpendleIcons.receipt,
+                                          size: 32,
+                                          iconSize: 15,
+                                          tooltip: 'Ler nota fiscal (QR Code)',
+                                          onPressed: () =>
+                                              importReceipt(context, ref),
+                                        ),
+                                      ] else ...[
+                                        const SizedBox(width: 6),
+                                        CircleIconButton(
+                                          icon: SpendleIcons.trash,
+                                          size: 32,
+                                          iconSize: 15,
+                                          tooltip: 'Excluir várias',
+                                          onPressed:
+                                              readOnly ||
+                                                  (_tab == 0
+                                                      ? s.expenses.isEmpty
+                                                      : s.oneOffs.isEmpty)
+                                              ? null
+                                              : () => setState(
+                                                  () => _selected = {},
+                                                ),
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),

@@ -15,7 +15,8 @@ void main() {
     await initializeDateFormatting('pt_BR');
   });
 
-  testWidgets('exclui várias despesas de uma vez', (tester) async {
+  /// Abre o app numa tela de celular com três despesas no mês.
+  Future<void> openWithThreeExpenses(WidgetTester tester) async {
     // Tela de celular, para as três linhas caberem.
     tester.view.physicalSize = const Size(400, 900);
     tester.view.devicePixelRatio = 1;
@@ -38,14 +39,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+  }
 
-    await tester.tap(find.byTooltip('Excluir várias'));
-    await tester.pumpAndSettle();
-    expect(find.text('Excluir'), findsOneWidget); // nada marcado ainda
-
-    await tester.tap(find.text('Internet'));
-    await tester.tap(find.text('Luz'));
-    await tester.pumpAndSettle();
+  Future<void> deleteTwoAndCheck(WidgetTester tester) async {
     await tester.tap(find.text('Excluir (2)'));
     await tester.pumpAndSettle();
     expect(find.text('Excluir 2 despesas de uma vez?'), findsOneWidget);
@@ -53,9 +49,63 @@ void main() {
     await tester.pumpAndSettle();
 
     // Sai do modo de seleção e só a Academia fica.
-    expect(find.byTooltip('Excluir várias'), findsOneWidget);
+    expect(find.text('Cancelar'), findsNothing);
     expect(find.text('Internet'), findsNothing);
     expect(find.text('Luz'), findsNothing);
     expect(find.text('Academia'), findsOneWidget);
-  });
+  }
+
+  testWidgets(
+    'computador: exclui várias pelo botão de lixeira, sem botão da câmera',
+    (tester) async {
+      await openWithThreeExpenses(tester);
+      expect(find.byTooltip('Ler nota fiscal (QR Code)'), findsNothing);
+
+      await tester.tap(find.byTooltip('Excluir várias'));
+      await tester.pumpAndSettle();
+      expect(find.text('Excluir'), findsOneWidget); // nada marcado ainda
+
+      await tester.tap(find.text('Internet'));
+      await tester.tap(find.text('Luz'));
+      await tester.pumpAndSettle();
+      await deleteTwoAndCheck(tester);
+      expect(find.byTooltip('Excluir várias'), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.windows),
+  );
+
+  testWidgets(
+    'celular: segurar uma despesa entra na seleção já com ela marcada',
+    (tester) async {
+      await openWithThreeExpenses(tester);
+      // No celular não tem lixeira no rodapé; a câmera continua.
+      expect(find.byTooltip('Excluir várias'), findsNothing);
+      expect(find.byTooltip('Ler nota fiscal (QR Code)'), findsOneWidget);
+
+      await tester.longPress(find.text('Internet'));
+      await tester.pumpAndSettle();
+      expect(find.text('Excluir (1)'), findsOneWidget);
+
+      await tester.tap(find.text('Luz'));
+      await tester.pumpAndSettle();
+      await deleteTwoAndCheck(tester);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets('celular: Voltar sai da seleção sem excluir nada', (
+    tester,
+  ) async {
+    await openWithThreeExpenses(tester);
+    await tester.longPress(find.text('Academia'));
+    await tester.pumpAndSettle();
+    expect(find.text('Excluir (1)'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Cancelar'), findsNothing);
+    expect(find.text('Internet'), findsOneWidget);
+    expect(find.text('Academia'), findsOneWidget);
+    expect(find.text('Luz'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }
