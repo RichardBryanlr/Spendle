@@ -12,7 +12,7 @@ create table if not exists public.user_settings (
   salary_cents  bigint not null default 0,
   reserve_cents bigint not null default 0,
   closing_day   smallint not null default 1 check (closing_day between 1 and 31),
-  theme         text not null default 'default',
+  theme         text not null default 'musgo_lima',
   updated_at    timestamptz not null default now()
 );
 

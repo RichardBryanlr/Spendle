@@ -80,8 +80,30 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
 
   static const all = <SpendleColors>[
     SpendleColors(
+      id: 'musgo_lima',
+      label: 'Musgo e lima',
+      mainButtons: Color(0xFF4A6B32),
+      mainButtonsHover: Color(0xFF5C8040),
+      window: Color(0xFFF3F6EC),
+      monthArrowHover: Color(0xFFE2EAD5),
+      text: Color(0xFF2E4420),
+      icons1: Color(0xFFC6F432),
+      icons2: Color(0xFF4A6B32),
+      salaryBg: Color(0xFF4A6B32),
+      salaryText: Color(0xFFC6F432),
+      area: Color(0xFFE2EAD5),
+      reserveText: Color(0xFF2E4420),
+      text2: Color(0xFF2E4420),
+      secondaryButtonBg: Color(0xFFE2EAD5),
+      secondaryButtonText: Color(0xFF2E4420),
+      brightness: Brightness.light,
+      accentColor: Color(0xFFC6F432),
+      onAccentColor: Color(0xFF2E4420),
+      frameColor: Color(0xFFD9E3C9),
+    ),
+    SpendleColors(
       id: 'default',
-      label: 'Spendle',
+      label: 'Roxo original',
       mainButtons: Color(0xFF6200EE),
       mainButtonsHover: Color(0xFF9147FF),
       window: Color(0xFFFFFFFF),
@@ -119,7 +141,7 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
     ),
     SpendleColors(
       id: 'darkspendle',
-      label: 'Dark Spendle',
+      label: 'Roxo escuro',
       mainButtons: Color(0xFF6200EE),
       mainButtonsHover: Color(0xFF9147FF),
       window: Color(0xFF151515),
@@ -288,28 +310,6 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
       frameColor: Color(0xFF0B0C0E),
     ),
     SpendleColors(
-      id: 'musgo_lima',
-      label: 'Musgo e lima',
-      mainButtons: Color(0xFF4A6B32),
-      mainButtonsHover: Color(0xFF5C8040),
-      window: Color(0xFFF3F6EC),
-      monthArrowHover: Color(0xFFE2EAD5),
-      text: Color(0xFF2E4420),
-      icons1: Color(0xFFC6F432),
-      icons2: Color(0xFF4A6B32),
-      salaryBg: Color(0xFF4A6B32),
-      salaryText: Color(0xFFC6F432),
-      area: Color(0xFFE2EAD5),
-      reserveText: Color(0xFF2E4420),
-      text2: Color(0xFF2E4420),
-      secondaryButtonBg: Color(0xFFE2EAD5),
-      secondaryButtonText: Color(0xFF2E4420),
-      brightness: Brightness.light,
-      accentColor: Color(0xFFC6F432),
-      onAccentColor: Color(0xFF2E4420),
-      frameColor: Color(0xFFD9E3C9),
-    ),
-    SpendleColors(
       id: 'musgo_noturno',
       label: 'Musgo noturno',
       mainButtons: Color(0xFF4A6B32),
@@ -332,6 +332,9 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
       frameColor: Color(0xFF10170C),
     ),
   ];
+
+  /// Tema padrão do Spendle.
+  static const defaultId = 'musgo_lima';
 
   static SpendleColors byId(String? id) =>
       all.firstWhere((t) => t.id == id, orElse: () => all.first);

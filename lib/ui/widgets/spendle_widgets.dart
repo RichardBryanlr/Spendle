@@ -15,6 +15,7 @@ import '../../core/money.dart';
 import '../../core/month_summary.dart';
 import '../../state/providers.dart';
 import '../theme/spendle_theme.dart';
+import 'glass.dart';
 
 // ---------------------------------------------------------------------------
 // Ícones
@@ -45,7 +46,12 @@ enum SpendleIcons {
 
 /// Ícone SVG original, recolorido (equivalente ao `recolor_svg` do protótipo).
 class SpendleIcon extends StatelessWidget {
-  const SpendleIcon(this.icon, {super.key, required this.color, this.size = 16});
+  const SpendleIcon(
+    this.icon, {
+    super.key,
+    required this.color,
+    this.size = 16,
+  });
 
   final SpendleIcons icon;
   final Color color;
@@ -53,11 +59,11 @@ class SpendleIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SvgPicture.asset(
-        icon.asset,
-        width: size,
-        height: size,
-        colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-      );
+    icon.asset,
+    width: size,
+    height: size,
+    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -94,7 +100,9 @@ class CircleIconButton extends StatelessWidget {
         child: SizedBox(
           width: size,
           height: size,
-          child: Center(child: SpendleIcon(icon, color: c.icons1, size: iconSize)),
+          child: Center(
+            child: SpendleIcon(icon, color: c.icons1, size: iconSize),
+          ),
         ),
       ),
     );
@@ -105,7 +113,8 @@ class CircleIconButton extends StatelessWidget {
 /// Ícone sem fundo, usado nas linhas (engrenagem da linha, lixeira).
 /// Telas de celular estreitas (≤ 400 px): linhas usam colunas mais justas
 /// para sobrar espaço para o nome.
-bool isCompactWidth(BuildContext context) => MediaQuery.sizeOf(context).width <= 400;
+bool isCompactWidth(BuildContext context) =>
+    MediaQuery.sizeOf(context).width <= 400;
 
 class GhostIconButton extends StatelessWidget {
   const GhostIconButton({
@@ -132,7 +141,9 @@ class GhostIconButton extends StatelessWidget {
       child: SizedBox(
         width: size,
         height: size,
-        child: Center(child: SpendleIcon(icon, color: color ?? c.icons2, size: 16)),
+        child: Center(
+          child: SpendleIcon(icon, color: color ?? c.icons2, size: 16),
+        ),
       ),
     );
     return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
@@ -250,28 +261,38 @@ class ValuePill extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: width, minHeight: height, maxHeight: height),
+          constraints: BoxConstraints(
+            maxWidth: width,
+            minHeight: height,
+            maxHeight: height,
+          ),
           child: SizedBox(
-          width: double.infinity,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              if (dotColor != null)
-                Positioned(
-                  left: 10,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+            width: double.infinity,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                if (dotColor != null)
+                  Positioned(
+                    left: 10,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: dotColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: EdgeInsets.only(right: trailing == null ? 0 : 24),
+                  child: Text(
+                    formatCents(cents),
+                    style: TextStyle(color: fg, fontSize: 15),
                   ),
                 ),
-              Padding(
-                padding: EdgeInsets.only(right: trailing == null ? 0 : 24),
-                child: Text(formatCents(cents), style: TextStyle(color: fg, fontSize: 15)),
-              ),
-              if (trailing != null) Positioned(right: 3, child: trailing!),
-            ],
-          ),
+                if (trailing != null) Positioned(right: 3, child: trailing!),
+              ],
+            ),
           ),
         ),
       ),
@@ -292,7 +313,14 @@ class Labeled extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: TextStyle(color: c.text, fontWeight: FontWeight.bold, fontSize: 14)),
+        Text(
+          label,
+          style: TextStyle(
+            color: c.text,
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+          ),
+        ),
         const SizedBox(height: 4),
         child,
       ],
@@ -311,33 +339,53 @@ class MoneyInputFormatter extends TextInputFormatter {
   static String _digits(String s) => s.replaceAll(RegExp(r'\D'), '');
 
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     final oldDigits = _digits(oldValue.text);
     final sel = oldValue.selection;
-    final allSelected = sel.isValid && sel.start == 0 && sel.end == oldValue.text.length && sel.end > 0;
+    final allSelected =
+        sel.isValid &&
+        sel.start == 0 &&
+        sel.end == oldValue.text.length &&
+        sel.end > 0;
     String digits;
     if (newValue.text.length >= oldValue.text.length || allSelected) {
       // Inserção (ou colagem): pega só o que foi digitado agora.
-      final start = sel.isValid ? sel.start.clamp(0, newValue.text.length) : oldValue.text.length;
-      final insertedLen = newValue.text.length - oldValue.text.length + (sel.isValid ? sel.end - sel.start : 0);
+      final start = sel.isValid
+          ? sel.start.clamp(0, newValue.text.length)
+          : oldValue.text.length;
+      final insertedLen =
+          newValue.text.length -
+          oldValue.text.length +
+          (sel.isValid ? sel.end - sel.start : 0);
       final end = (start + insertedLen).clamp(start, newValue.text.length);
       final inserted = _digits(newValue.text.substring(start, end));
       digits = allSelected ? inserted : oldDigits + inserted;
     } else {
       // Apagou algo: remove o último dígito.
-      digits = oldDigits.isEmpty ? '' : oldDigits.substring(0, oldDigits.length - 1);
+      digits = oldDigits.isEmpty
+          ? ''
+          : oldDigits.substring(0, oldDigits.length - 1);
     }
     digits = digits.replaceFirst(RegExp(r'^0+'), '');
     if (digits.length > 13) digits = digits.substring(0, 13);
     final text = formatCents(digits.isEmpty ? 0 : int.parse(digits));
-    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 }
 
 /// Formata datas como dd/MM/aaaa enquanto digita.
 class DateInputFormatter extends TextInputFormatter {
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
     final d = digits.length > 8 ? digits.substring(0, 8) : digits;
     final b = StringBuffer();
@@ -346,7 +394,10 @@ class DateInputFormatter extends TextInputFormatter {
       b.write(d[i]);
     }
     final text = b.toString();
-    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 }
 
@@ -354,7 +405,9 @@ class DateInputFormatter extends TextInputFormatter {
 DateTime? parseBrDate(String text) {
   final m = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(text.trim());
   if (m == null) return null;
-  final day = int.parse(m[1]!), month = int.parse(m[2]!), year = int.parse(m[3]!);
+  final day = int.parse(m[1]!),
+      month = int.parse(m[2]!),
+      year = int.parse(m[3]!);
   final date = DateTime(year, month, day);
   if (date.year != year || date.month != month || date.day != day) return null;
   return date;
@@ -420,15 +473,25 @@ class PillTextField extends StatelessWidget {
           filled: true,
           fillColor: c.area,
           isCollapsed: true,
-          contentPadding: EdgeInsets.symmetric(horizontal: compact ? 6 : 16, vertical: vPad),
-          border: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: compact ? 6 : 16,
+            vertical: vPad,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: BorderSide.none,
+          ),
           enabledBorder: OutlineInputBorder(
             borderRadius: radius,
-            borderSide: error ? const BorderSide(color: SpendleColors.danger) : BorderSide.none,
+            borderSide: error
+                ? const BorderSide(color: SpendleColors.danger)
+                : BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: radius,
-            borderSide: error ? const BorderSide(color: SpendleColors.danger) : BorderSide.none,
+            borderSide: error
+                ? const BorderSide(color: SpendleColors.danger)
+                : BorderSide.none,
           ),
         ),
       ),
@@ -470,7 +533,9 @@ class InlineField extends StatefulWidget {
 }
 
 class _InlineFieldState extends State<InlineField> {
-  late final TextEditingController _controller = TextEditingController(text: widget.value);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.value,
+  );
   final FocusNode _focus = FocusNode();
   Timer? _debounce;
   String? _lastCommitted;
@@ -525,7 +590,9 @@ class _InlineFieldState extends State<InlineField> {
       readOnly: widget.readOnly,
       textAlign: widget.textAlign,
       keyboardType: widget.money ? TextInputType.number : widget.keyboardType,
-      inputFormatters: widget.money ? [MoneyInputFormatter()] : widget.inputFormatters,
+      inputFormatters: widget.money
+          ? [MoneyInputFormatter()]
+          : widget.inputFormatters,
       onChanged: _changed,
       onSubmitted: (_) => _flush(),
       mouseCursor: widget.readOnly ? SystemMouseCursors.basic : null,
@@ -543,7 +610,12 @@ class _InlineFieldState extends State<InlineField> {
 
 /// Círculo de "pago" das linhas.
 class RoundCheck extends StatelessWidget {
-  const RoundCheck({super.key, required this.value, required this.onChanged, this.tooltip});
+  const RoundCheck({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.tooltip,
+  });
 
   final bool value;
   final ValueChanged<bool>? onChanged;
@@ -564,7 +636,15 @@ class RoundCheck extends StatelessWidget {
           color: value ? color : Colors.transparent,
           border: Border.all(color: color, width: 1.6),
         ),
-        child: value ? Center(child: SpendleIcon(SpendleIcons.check, color: c.window, size: 12)) : null,
+        child: value
+            ? Center(
+                child: SpendleIcon(
+                  SpendleIcons.check,
+                  color: c.window,
+                  size: 12,
+                ),
+              )
+            : null,
       ),
     );
     return tooltip == null ? circle : Tooltip(message: tooltip!, child: circle);
@@ -584,8 +664,20 @@ class RowCard extends StatelessWidget {
     return Container(
       height: height,
       margin: const EdgeInsets.only(bottom: 8),
-      padding: EdgeInsets.symmetric(horizontal: isCompactWidth(context) ? 8 : 12),
-      decoration: BoxDecoration(color: c.window, borderRadius: BorderRadius.circular(height / 2)),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompactWidth(context) ? 8 : 12,
+      ),
+      decoration: BoxDecoration(
+        color: c.window.withValues(
+          alpha: c.brightness == Brightness.dark ? 0.55 : 0.78,
+        ),
+        borderRadius: BorderRadius.circular(height / 2),
+        border: Border.all(
+          color: c.brightness == Brightness.dark
+              ? Colors.white.withValues(alpha: 0.06)
+              : Colors.white.withValues(alpha: 0.9),
+        ),
+      ),
       child: Row(children: children),
     );
   }
@@ -593,7 +685,12 @@ class RowCard extends StatelessWidget {
 
 /// Área cinza arredondada com lista rolável e rodapé (antiga SquareArea).
 class SquareArea extends StatelessWidget {
-  const SquareArea({super.key, required this.rows, required this.footer, this.empty});
+  const SquareArea({
+    super.key,
+    required this.rows,
+    required this.footer,
+    this.empty,
+  });
 
   final List<Widget> rows;
   final Widget footer;
@@ -602,31 +699,44 @@ class SquareArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
-    return Container(
-      decoration: BoxDecoration(color: c.area, borderRadius: BorderRadius.circular(16)),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      child: Column(
-        children: [
-          Expanded(
-            child: ShaderMask(
-              // Esmaecimento no fim da lista (bottom_fade do protótipo).
-              shaderCallback: (rect) => const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.black, Colors.black, Colors.transparent],
-                stops: [0, 0.9, 1],
-              ).createShader(rect),
-              blendMode: BlendMode.dstIn,
-              child: rows.isEmpty && empty != null
-                  ? Center(
-                      child: Text(empty!, style: TextStyle(color: c.text.withValues(alpha: 0.6))),
-                    )
-                  : ListView(padding: const EdgeInsets.only(top: 12, bottom: 40), children: rows),
+    return Glass(
+      radius: 22,
+      color: c.area,
+      opacity: c.brightness == Brightness.dark ? 0.5 : 0.55,
+      blur: 16,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        child: Column(
+          children: [
+            Expanded(
+              child: ShaderMask(
+                // Esmaecimento no fim da lista (bottom_fade do protótipo).
+                shaderCallback: (rect) => const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.black, Colors.black, Colors.transparent],
+                  stops: [0, 0.9, 1],
+                ).createShader(rect),
+                blendMode: BlendMode.dstIn,
+                child: rows.isEmpty && empty != null
+                    ? Center(
+                        child: Text(
+                          empty!,
+                          style: TextStyle(
+                            color: c.text.withValues(alpha: 0.6),
+                          ),
+                        ),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.only(top: 12, bottom: 40),
+                        children: rows,
+                      ),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          footer,
-        ],
+            const SizedBox(height: 8),
+            footer,
+          ],
+        ),
       ),
     );
   }
@@ -634,7 +744,12 @@ class SquareArea extends StatelessWidget {
 
 /// Abas em pílula ("Despesas mensais" / "Gastos Avulsos").
 class PillTabs extends StatelessWidget {
-  const PillTabs({super.key, required this.labels, required this.index, required this.onChanged});
+  const PillTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
 
   final List<String> labels;
   final int index;
@@ -675,18 +790,20 @@ class MonthNavigator extends ConsumerWidget {
     final month = ref.watch(selectedMonthProvider);
     final notifier = ref.read(selectedMonthProvider.notifier);
     Widget arrow(SpendleIcons icon, VoidCallback onTap, String tip) => Tooltip(
-          message: tip,
-          child: InkResponse(
-            onTap: onTap,
-            radius: 18,
-            hoverColor: c.monthArrowHover,
-            child: SizedBox(
-              width: 32,
-              height: 32,
-              child: Center(child: SpendleIcon(icon, color: const Color(0xFFA0A0A0), size: 16)),
-            ),
+      message: tip,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 18,
+        hoverColor: c.monthArrowHover,
+        child: SizedBox(
+          width: 32,
+          height: 32,
+          child: Center(
+            child: SpendleIcon(icon, color: const Color(0xFFA0A0A0), size: 16),
           ),
-        );
+        ),
+      ),
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -699,7 +816,10 @@ class MonthNavigator extends ConsumerWidget {
             onTap: notifier.today,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              child: Text(month.label(), style: TextStyle(color: c.text, fontSize: 14)),
+              child: Text(
+                month.label(),
+                style: TextStyle(color: c.text, fontSize: 14),
+              ),
             ),
           ),
         ),
@@ -729,24 +849,49 @@ class SpendleFrame extends StatelessWidget {
     final c = SpendleColors.of(context);
     final size = MediaQuery.sizeOf(context);
     final framed = size.width > width + 40 && size.height > 560;
+    final dark = c.brightness == Brightness.dark;
     if (!framed) {
-      return ColoredBox(color: c.window, child: SafeArea(child: child));
-    }
-    return ColoredBox(
-      color: c.frame,
-      child: Center(
-        child: Container(
-          width: width,
-          height: size.height < height + 40 ? size.height - 40 : height,
-          decoration: BoxDecoration(
-            color: c.window,
-            borderRadius: BorderRadius.circular(40),
-            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 30, offset: Offset(0, 8))],
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          const AmbientBackground(),
+          Glass(
+            radius: 0,
+            border: false,
+            opacity: dark ? 0.62 : 0.42,
+            blur: 30,
+            child: SafeArea(child: child),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: child,
+        ],
+      );
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const AmbientBackground(),
+        Center(
+          child: Container(
+            width: width,
+            height: size.height < height + 40 ? size.height - 40 : height,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(40),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: dark ? 0.4 : 0.12),
+                  blurRadius: 40,
+                  offset: const Offset(0, 16),
+                ),
+              ],
+            ),
+            child: Glass(
+              radius: 40,
+              opacity: dark ? 0.62 : 0.48,
+              blur: 30,
+              child: child,
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -771,13 +916,18 @@ Future<T?> showSpendleDialog<T>(
           constraints: BoxConstraints(maxWidth: width),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Material(
-              color: SpendleColors.of(ctx).window,
-              borderRadius: BorderRadius.circular(24),
-              clipBehavior: Clip.antiAlias,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-                child: builder(ctx),
+            child: Glass(
+              radius: 28,
+              opacity: SpendleColors.of(ctx).brightness == Brightness.dark
+                  ? 0.8
+                  : 0.72,
+              blur: 30,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                  child: builder(ctx),
+                ),
               ),
             ),
           ),
@@ -786,7 +936,10 @@ Future<T?> showSpendleDialog<T>(
     ),
     transitionBuilder: (ctx, anim, _, child) => FadeTransition(
       opacity: anim,
-      child: ScaleTransition(scale: Tween(begin: 0.96, end: 1.0).animate(anim), child: child),
+      child: ScaleTransition(
+        scale: Tween(begin: 0.96, end: 1.0).animate(anim),
+        child: child,
+      ),
     ),
   );
 }
@@ -800,13 +953,13 @@ class DialogLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: SpendleColors.of(context).text, fontSize: size),
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: TextStyle(color: SpendleColors.of(context).text, fontSize: size),
+    ),
+  );
 }
 
 /// Linha "Cancelar | OK" dos diálogos. OK fica cinza escuro até ser válido.
@@ -826,31 +979,35 @@ class DialogActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 16),
-        child: Row(
-          children: [
-            Expanded(
-              child: PillButton(
-                label: cancelLabel,
-                primary: false,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: PillButton(
-                label: okLabel,
-                onPressed: onOk,
-                background: okEnabled ? null : SpendleColors.okButtonDisabled,
-              ),
-            ),
-          ],
+    padding: const EdgeInsets.only(top: 16),
+    child: Row(
+      children: [
+        Expanded(
+          child: PillButton(
+            label: cancelLabel,
+            primary: false,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         ),
-      );
+        const SizedBox(width: 20),
+        Expanded(
+          child: PillButton(
+            label: okLabel,
+            onPressed: onOk,
+            background: okEnabled ? null : SpendleColors.okButtonDisabled,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Diálogo de um único valor em dinheiro (Salário, Reserva, Receita extra).
-Future<int?> showMoneyDialog(BuildContext context, {required String title, required int cents}) {
+Future<int?> showMoneyDialog(
+  BuildContext context, {
+  required String title,
+  required int cents,
+}) {
   final controller = TextEditingController(text: formatCents(cents));
   return showSpendleDialog<int>(
     context,
@@ -866,7 +1023,9 @@ Future<int?> showMoneyDialog(BuildContext context, {required String title, requi
           inputFormatters: [MoneyInputFormatter()],
           onSubmitted: (t) => Navigator.of(ctx).pop(parseCents(t)),
         ),
-        DialogActions(onOk: () => Navigator.of(ctx).pop(parseCents(controller.text))),
+        DialogActions(
+          onOk: () => Navigator.of(ctx).pop(parseCents(controller.text)),
+        ),
       ],
     ),
   ).whenComplete(controller.dispose);
@@ -881,7 +1040,10 @@ Future<bool> confirmDelete(BuildContext context, String what) async {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DialogLabel('Deseja realmente excluir "$what"?'),
-        DialogActions(okLabel: 'Excluir', onOk: () => Navigator.of(ctx).pop(true)),
+        DialogActions(
+          okLabel: 'Excluir',
+          onOk: () => Navigator.of(ctx).pop(true),
+        ),
       ],
     ),
   );
@@ -923,12 +1085,17 @@ Future<void> showPillMenu(
 
 /// Mostra erros de gravação (ex.: sem internet) em vez de engoli-los, como
 /// fazia o protótipo com `except Exception: pass`.
-Future<void> runGuarded(BuildContext context, Future<void> Function() action) async {
+Future<void> runGuarded(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {
     await action();
   } catch (e) {
-    messenger?.showSnackBar(SnackBar(content: Text('Não foi possível salvar: $e')));
+    messenger?.showSnackBar(
+      SnackBar(content: Text('Não foi possível salvar: $e')),
+    );
   }
 }
 
@@ -941,20 +1108,20 @@ class AsyncBody<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => value.when(
-        data: builder,
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text('Erro ao carregar dados:\n$e', textAlign: TextAlign.center),
-          ),
-        ),
-      );
+    data: builder,
+    loading: () => const Center(child: CircularProgressIndicator()),
+    error: (e, _) => Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text('Erro ao carregar dados:\n$e', textAlign: TextAlign.center),
+      ),
+    ),
+  );
 }
 
 /// Cor da bolinha de status da fatura.
 Color statusColor(BillStatus status) => switch (status) {
-      BillStatus.ok => SpendleColors.ok,
-      BillStatus.warning => SpendleColors.warning,
-      BillStatus.danger => SpendleColors.danger,
-    };
+  BillStatus.ok => SpendleColors.ok,
+  BillStatus.warning => SpendleColors.warning,
+  BillStatus.danger => SpendleColors.danger,
+};

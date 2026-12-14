@@ -32,7 +32,7 @@ class UserSettings implements Entity {
     this.salaryCents = 0,
     this.reserveCents = 0,
     this.closingDay = 1,
-    this.themeName = 'default',
+    this.themeName = 'musgo_lima',
   });
 
   factory UserSettings.fromMap(Map<String, dynamic> map) => UserSettings(
@@ -40,7 +40,7 @@ class UserSettings implements Entity {
         salaryCents: _int(map['salary_cents']),
         reserveCents: _int(map['reserve_cents']),
         closingDay: _int(map['closing_day'], 1),
-        themeName: (map['theme'] as String?) ?? 'default',
+        themeName: (map['theme'] as String?) ?? 'musgo_lima',
       );
 
   /// Para as configurações o id é o próprio `user_id`.
