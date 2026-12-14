@@ -120,6 +120,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v${VERSION}-build.${{ github.run_number }}"
+          # Ao rodar de novo a mesma build, só troca o APK da release existente.
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" build/spendle.apk --clobber
+            exit 0
+          fi
           gh release create "$tag" build/spendle.apk \
             --title "Spendle ${VERSION} (build ${{ github.run_number }})" \
             --notes "Instale o APK no Android. Commit: ${{ github.sha }}" \
