@@ -2,7 +2,7 @@
 #   - site em https://richardbryanlr.github.io/Spendle (GitHub Pages)
 #   - APK Android numa Release do GitHub; o link fixo
 #     .../releases/latest/download/spendle.apk sempre aponta para o mais novo
-#   - <site>/version.json, que o app Android lê para avisar da atualização
+#   - <site>/version.json, que o app Android lê para se atualizar sozinho
 #
 # Segredos necessários (Settings > Secrets and variables > Actions):
 #   SUPABASE_URL, SUPABASE_ANON_KEY
@@ -110,7 +110,11 @@ jobs:
             --dart-define-from-file=ci-env.json
           version=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
           echo "VERSION=$version" >> "$GITHUB_ENV"
-          printf '{"version":"%s","build":%s}\n' "$version" "${{ github.run_number }}" > build/web/version.json
+          # "apk" aponta para o APK exato desta build, para o app baixar o
+          # arquivo que combina com o número da versão.
+          tag="v${version}-build.${{ github.run_number }}"
+          apk="https://github.com/${{ github.repository }}/releases/download/${tag}/spendle.apk"
+          printf '{"version":"%s","build":%s,"apk":"%s"}\n' "$version" "${{ github.run_number }}" "$apk" > build/web/version.json
           cp build/app/outputs/flutter-apk/app-release.apk build/spendle.apk
           rm -f ci-env.json android/key.properties android/app/upload.p12
 
