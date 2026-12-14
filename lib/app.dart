@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'features/home/main_screen.dart';
+import 'features/home/home_shell.dart';
 import 'state/providers.dart';
 import 'ui/theme/spendle_theme.dart';
 
@@ -23,7 +23,7 @@ class SpendleApp extends ConsumerWidget {
       locale: _locales.first,
       supportedLocales: _locales,
       localizationsDelegates: _delegates,
-      home: const MainScreen(),
+      home: const HomeShell(),
     );
   }
 }

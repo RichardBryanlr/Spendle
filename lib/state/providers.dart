@@ -6,6 +6,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -35,10 +36,18 @@ class SelectedMonth extends Notifier<YearMonth> {
   @override
   YearMonth build() => YearMonth.now();
 
-  void next() => state = state.next;
-  void previous() => state = state.previous;
-  void goTo(YearMonth month) => state = month;
-  void today() => state = YearMonth.now();
+  void next() => _go(state.next);
+  void previous() => _go(state.previous);
+  void goTo(YearMonth month) => _go(month);
+  void today() => _go(YearMonth.now());
+
+  /// Chegar no mês atual vibra o celular (uma vez, mesmo com várias telas
+  /// mostrando o seletor de mês).
+  void _go(YearMonth month) {
+    if (month == state) return;
+    state = month;
+    if (month == YearMonth.now()) HapticFeedback.mediumImpact();
+  }
 }
 
 final selectedMonthProvider = NotifierProvider<SelectedMonth, YearMonth>(

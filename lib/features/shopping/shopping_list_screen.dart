@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
+import '../../core/year_month.dart';
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
 import '../../ui/widgets/secondary_screen.dart';
@@ -273,14 +274,18 @@ class ShoppingListScreen extends ConsumerWidget {
                     icon: SpendleIcons.plus,
                     size: 32,
                     tooltip: 'Adicionar item',
-                    onPressed: () => save(
-                      ShoppingItem(
-                        id: newId(),
-                        month: month,
-                        name: 'Item de mercado',
-                        householdId: house?.id,
-                      ),
-                    ),
+                    // No app do celular o + abre um painel com nome, preço
+                    // e quantidade, em vez de criar um item em branco.
+                    onPressed: isMobileApp(context)
+                        ? () => _showNewItemSheet(context, ref, products)
+                        : () => save(
+                            ShoppingItem(
+                              id: newId(),
+                              month: month,
+                              name: 'Item de mercado',
+                              householdId: house?.id,
+                            ),
+                          ),
                   ),
                 ),
                 Expanded(
@@ -326,4 +331,140 @@ class _PriceTrend extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Painel do + da lista de compras no celular.
+Future<void> _showNewItemSheet(
+  BuildContext context,
+  WidgetRef ref,
+  List<Product> products,
+) async {
+  final item = await showSpendleDialog<ShoppingItem>(
+    context,
+    builder: (_) => _NewItemForm(
+      month: ref.read(selectedMonthProvider),
+      householdId: ref.read(activeHouseholdProvider)?.id,
+      products: products,
+    ),
+  );
+  if (item == null || !context.mounted) return;
+  await runGuarded(
+    context,
+    () => ref.read(repositoryProvider).shoppingItems.upsert(item),
+  );
+  if (item.priceCents > 0) {
+    await rememberPrice(ref, name: item.name, priceCents: item.priceCents);
+  }
+}
+
+class _NewItemForm extends StatefulWidget {
+  const _NewItemForm({
+    required this.month,
+    required this.householdId,
+    required this.products,
+  });
+
+  final YearMonth month;
+  final String? householdId;
+  final List<Product> products;
+
+  @override
+  State<_NewItemForm> createState() => _NewItemFormState();
+}
+
+class _NewItemFormState extends State<_NewItemForm> {
+  final _name = TextEditingController();
+  final _price = TextEditingController(text: formatCents(0));
+  final _qty = TextEditingController(text: '1');
+  bool _tried = false;
+  bool _priceTouched = false;
+
+  bool get _nameOk => _name.text.trim().isNotEmpty;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _price.dispose();
+    _qty.dispose();
+    super.dispose();
+  }
+
+  void _nameChanged(String t) {
+    // Produto já comprado antes: sugere o último preço pago.
+    if (!_priceTouched) {
+      final known = findProduct(widget.products, name: t);
+      _price.text = formatCents(known?.lastPriceCents ?? 0);
+    }
+    setState(() {});
+  }
+
+  void _ok() {
+    setState(() => _tried = true);
+    if (!_nameOk) return;
+    final q = int.tryParse(_qty.text) ?? 1;
+    Navigator.of(context).pop(
+      ShoppingItem(
+        id: newId(),
+        month: widget.month,
+        name: _name.text.trim(),
+        priceCents: parseCents(_price.text),
+        quantity: q < 1 ? 1 : q,
+        householdId: widget.householdId,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const DialogLabel('Novo item', size: 18),
+      const SizedBox(height: 10),
+      const DialogLabel('Nome:', size: 14),
+      PillTextField(
+        controller: _name,
+        autofocus: true,
+        hint: 'Ex.: Arroz',
+        error: _tried && !_nameOk,
+        onChanged: _nameChanged,
+      ),
+      const SizedBox(height: 12),
+      Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const DialogLabel('Preço:', size: 14),
+                PillTextField(
+                  controller: _price,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [MoneyInputFormatter()],
+                  onChanged: (_) => _priceTouched = true,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const DialogLabel('Quantidade:', size: 14),
+                PillTextField(
+                  controller: _qty,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      DialogActions(onOk: _ok, okLabel: 'Adicionar'),
+    ],
+  );
 }

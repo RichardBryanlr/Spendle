@@ -26,7 +26,8 @@ Future<SpendleRepository> open(WidgetTester tester) async {
 }
 
 Future<void> openFinancings(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('Configurações'));
+  // No app do celular os ajustes ficam na barra de baixo.
+  await tester.tap(find.text('Ajustes'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Financiamentos'));
   await tester.pumpAndSettle();
@@ -94,6 +95,8 @@ void main() {
 
     // De volta à tela inicial, a parcela aparece nas despesas do mês.
     await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Início'));
     await tester.pumpAndSettle();
     expect(find.text('Carro'), findsOneWidget);
     expect(find.text('parcela 1/12'), findsOneWidget);

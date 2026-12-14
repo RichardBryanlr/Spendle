@@ -44,7 +44,9 @@ class WindowHeader extends StatelessWidget {
     final phone = isPhoneLayout(context);
     final gap = phone ? 8.0 : 12.0;
     final most = leading.length > right.length ? leading.length : right.length;
-    final sideWidth = phone ? most * phoneTapTarget + (most - 1) * gap : 92.0;
+    final sideWidth = phone
+        ? (most == 0 ? 0.0 : most * phoneTapTarget + (most - 1) * gap)
+        : 92.0;
     Widget side(List<Widget> items, MainAxisAlignment align) => SizedBox(
       width: sideWidth,
       child: Row(

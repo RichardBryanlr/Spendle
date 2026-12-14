@@ -8,6 +8,7 @@ import '../../data/models/models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import 'expense_sheet.dart';
 import 'installment_dialog.dart';
 
 /// Linha de "Despesas mensais":
@@ -59,6 +60,47 @@ class ExpenseRow extends ConsumerWidget {
 
     final installment = expense.installmentLabel(month);
     final paid = expense.isPaidIn(month);
+    // No app do celular a linha só mostra; tocar abre o painel da despesa,
+    // com todos os campos e o Excluir.
+    if (isMobileApp(context)) {
+      return ItemRow(
+        done: paid,
+        onTap: readOnly
+            ? null
+            : () => showExpenseSheet(
+                context,
+                ref,
+                expense: expense,
+                month: month,
+              ),
+        name: PlainName(expense.name, muted: readOnly),
+        details: (_) => [
+          PlainAmount(expense.amountCents, muted: readOnly),
+          if (installment != null)
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'parcela $installment',
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: readOnly ? c.muted : c.text.withValues(alpha: 0.7),
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ),
+        ],
+        actions: [
+          RoundCheck(
+            value: paid,
+            tooltip: 'Pago',
+            onChanged: readOnly ? null : (_) => save(expense.togglePaid(month)),
+          ),
+        ],
+      );
+    }
     return ItemRow(
       done: paid,
       name: NameCell(
@@ -160,6 +202,23 @@ class OneOffRow extends ConsumerWidget {
     Future<void> save(OneOffExpense e) =>
         runGuarded(context, () => repo.oneOffs.upsert(e));
 
+    if (isMobileApp(context)) {
+      return ItemRow(
+        done: item.paid,
+        onTap: readOnly
+            ? null
+            : () => showOneOffSheet(context, ref, item: item),
+        name: PlainName(item.name, muted: readOnly),
+        details: (_) => [PlainAmount(item.amountCents, muted: readOnly)],
+        actions: [
+          RoundCheck(
+            value: item.paid,
+            tooltip: 'Pago',
+            onChanged: readOnly ? null : (v) => save(item.copyWith(paid: v)),
+          ),
+        ],
+      );
+    }
     return ItemRow(
       done: item.paid,
       name: NameCell(
@@ -239,8 +298,10 @@ class FinancingRow extends ConsumerWidget {
       color: readOnly ? c.muted : c.text.withValues(alpha: 0.7),
       fontSize: 13,
     );
+    final mobile = isMobileApp(context);
     return ItemRow(
       done: paid,
+      onTap: mobile ? onOpen : null,
       name: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onOpen,
@@ -314,13 +375,63 @@ class FinancingRow extends ConsumerWidget {
                 ),
         ),
         if (!phone) SizedBox(width: compact ? 4 : 6),
-        GhostIconButton(
-          icon: SpendleIcons.gear,
-          tooltip: 'Financiamento',
-          size: compact ? 26 : 30,
-          onPressed: onOpen,
-        ),
+        if (!mobile)
+          GhostIconButton(
+            icon: SpendleIcons.gear,
+            tooltip: 'Financiamento',
+            size: compact ? 26 : 30,
+            onPressed: onOpen,
+          ),
       ],
+    );
+  }
+}
+
+/// Nome de uma linha no app do celular: só texto (tocar na linha abre o
+/// painel do item).
+class PlainName extends StatelessWidget {
+  const PlainName(this.text, {super.key, this.muted = false});
+
+  final String text;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Text(
+      text,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: muted ? c.muted : c.text,
+        fontSize: 15,
+        height: 1.25,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+/// Valor de uma linha no app do celular: só texto.
+class PlainAmount extends StatelessWidget {
+  const PlainAmount(this.cents, {super.key, this.muted = false});
+
+  final int cents;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return SizedBox(
+      width: 112,
+      child: Padding(
+        padding: phoneDetailPadding,
+        child: Text(
+          formatCents(cents),
+          maxLines: 1,
+          style: TextStyle(color: muted ? c.muted : c.text, fontSize: 14),
+        ),
+      ),
     );
   }
 }

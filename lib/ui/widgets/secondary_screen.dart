@@ -33,12 +33,15 @@ class SecondaryScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               WindowHeader(
+                // Numa aba do celular (tela de baixo da pilha) não há para
+                // onde voltar.
                 leading: [
-                  CircleIconButton(
-                    icon: SpendleIcons.leftArrow,
-                    tooltip: 'Voltar',
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
+                  if (Navigator.of(context).canPop())
+                    CircleIconButton(
+                      icon: SpendleIcons.leftArrow,
+                      tooltip: 'Voltar',
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
                 ],
                 center: center,
                 trailing: trailing,

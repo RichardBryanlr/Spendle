@@ -12,9 +12,13 @@ import 'package:spendle/data/repositories/spendle_repository.dart';
 import 'package:spendle/state/providers.dart';
 import 'package:spendle/ui/widgets/spendle_widgets.dart';
 
-/// Celular de 390 × 844 com uma despesa paga e uma não paga.
-Future<void> openPhone(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(390, 844) * 2;
+/// Celular de 390 × 844 (ou o tamanho pedido) com uma despesa paga e uma
+/// não paga.
+Future<SpendleRepository> openPhone(
+  WidgetTester tester, {
+  Size size = const Size(390, 844),
+}) async {
+  tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   final repo = SpendleRepository.memory();
@@ -38,7 +42,11 @@ Future<void> openPhone(WidgetTester tester) async {
     ),
   );
   await tester.pumpAndSettle();
+  return repo;
 }
+
+/// Tablet Android: mantém o layout de janela, com edição direto na linha.
+const tablet = Size(1024, 768);
 
 EditableText moneyField(WidgetTester tester, String text) =>
     tester.widget<EditableText>(
@@ -75,7 +83,7 @@ void main() {
   testWidgets('tocar fora do valor termina a edição e tira o cursor', (
     tester,
   ) async {
-    await openPhone(tester);
+    await openPhone(tester, size: tablet);
     await tester.tap(find.text(formatCents(11000)));
     await tester.pump();
     expect(moneyField(tester, formatCents(11000)).focusNode.hasFocus, isTrue);
@@ -91,7 +99,7 @@ void main() {
   });
 
   testWidgets('fechar o teclado termina a edição do valor', (tester) async {
-    await openPhone(tester);
+    await openPhone(tester, size: tablet);
     await tester.tap(find.text(formatCents(11000)));
     tester.view.viewInsets = const FakeViewPadding(bottom: 600);
     await tester.pump();
@@ -155,7 +163,11 @@ void main() {
 
   testWidgets('menu de parcelas fica acima do teclado', (tester) async {
     await openPhone(tester);
-    await tester.tap(find.byTooltip('Cartão e parcelas').first);
+    // No celular: tocar na linha abre o painel da despesa, e dali o de
+    // cartão e parcelas.
+    await tester.tap(find.text('Internet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Cartão e parcelas'));
     await tester.pumpAndSettle();
     tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 2);
     await tester.pumpAndSettle();

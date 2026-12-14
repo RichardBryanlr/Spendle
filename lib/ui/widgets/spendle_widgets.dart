@@ -87,6 +87,30 @@ class SpendleIcon extends StatelessWidget {
 bool isPhoneLayout(BuildContext context) =>
     !SpendleFrame.isFramed(MediaQuery.sizeOf(context));
 
+/// App de celular de verdade: Android ou iOS com a tela toda (sem a moldura
+/// de desktop). Aqui o Spendle usa a barra de navegação embaixo, painéis que
+/// sobem de baixo e linhas que abrem ao toque. O computador (mesmo numa
+/// janela estreita) e o tablet continuam com o layout de janela flutuante.
+bool isMobileApp(BuildContext context) =>
+    isMobileDevice && isPhoneLayout(context);
+
+/// Abre uma tela por cima da atual. No celular ela entra deslizando e dá
+/// para voltar com o gesto do sistema; no computador aparece com um fade,
+/// como antes.
+Future<T?> pushScreen<T>(BuildContext context, Widget screen) {
+  if (isMobileApp(context)) {
+    return Navigator.of(context)
+        .push<T>(MaterialPageRoute(builder: (_) => screen));
+  }
+  return Navigator.of(context).push<T>(
+    PageRouteBuilder(
+      pageBuilder: (_, _, _) => screen,
+      transitionsBuilder: (_, anim, _, child) =>
+          FadeTransition(opacity: anim, child: child),
+    ),
+  );
+}
+
 /// Menor área de toque no celular. A Apple recomenda 44 pt e o Google 48 dp;
 /// 44 cabe nas linhas sem apertar o nome.
 const phoneTapTarget = 44.0;
@@ -896,7 +920,11 @@ class ItemRow extends StatelessWidget {
     this.leading,
     this.nameFlex = 1,
     this.done = false,
+    this.onTap,
   });
+
+  /// Tocar na linha (fora dos botões). No celular abre o painel do item.
+  final VoidCallback? onTap;
 
   /// Item resolvido (pago): nome, detalhes e botões ficam apagados, como
   /// desativados. Só o primeiro botão de [actions] (o círculo de pago) fica
@@ -918,7 +946,7 @@ class ItemRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final phone = isPhoneLayout(context);
     Widget dim(Widget w) => done ? Opacity(opacity: doneOpacity, child: w) : w;
-    return RowCard(
+    final card = RowCard(
       dimmed: done,
       children: [
         if (leading != null) ...[leading!, const SizedBox(width: 10)],
@@ -945,6 +973,13 @@ class ItemRow extends StatelessWidget {
         for (var i = 0; i < actions.length; i++)
           i == 0 ? actions[i] : dim(actions[i]),
       ],
+    );
+    final tap = onTap;
+    if (tap == null) return card;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: tap,
+      child: card,
     );
   }
 }
@@ -1150,7 +1185,6 @@ class _MonthNavigatorState extends ConsumerState<MonthNavigator> {
     ref.listen(selectedMonthProvider, (prev, next) {
       if (prev == null || prev == next) return;
       setState(() => _direction = next.isAfter(prev) ? 1 : -1);
-      if (next == YearMonth.now()) HapticFeedback.mediumImpact();
     });
     final notifier = ref.read(selectedMonthProvider.notifier);
     final current = month == YearMonth.now();
@@ -1389,11 +1423,15 @@ class _OutsideFrame extends CustomClipper<Path> {
 
 /// Abre um diálogo branco com o fundo escurecido e desfocado
 /// (película escura + blur do protótipo).
+///
+/// No celular o mesmo conteúdo vira um painel que sobe de baixo e acompanha
+/// o teclado, como nos apps de celular.
 Future<T?> showSpendleDialog<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   double width = 400,
 }) {
+  if (isMobileApp(context)) return _showSpendleSheet(context, builder);
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
@@ -1447,6 +1485,105 @@ Future<T?> showSpendleDialog<T>(
         child: child,
       ),
     ),
+  );
+}
+
+/// Painel que sobe de baixo (celular). Fica logo acima do teclado; se o
+/// conteúdo não couber, rola dentro do painel. Arrastar a alça para baixo ou
+/// tocar fora fecha.
+Future<T?> _showSpendleSheet<T>(BuildContext context, WidgetBuilder builder) {
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Fechar',
+    barrierColor: Colors.black.withValues(alpha: 0.3),
+    transitionDuration: const Duration(milliseconds: 220),
+    pageBuilder: (ctx, _, _) {
+      final media = MediaQuery.of(ctx);
+      final c = SpendleColors.of(ctx);
+      final keyboard = media.viewInsets.bottom;
+      return Align(
+        alignment: Alignment.bottomCenter,
+        child: AnimatedPadding(
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          padding: EdgeInsets.only(
+            top: media.padding.top + 24,
+            bottom: keyboard,
+          ),
+          child: _SheetDrag(
+            child: Glass(
+              radius: 28,
+              bottomRadius: keyboard > 0 ? 28 : 0,
+              opacity: c.brightness == Brightness.dark ? 0.9 : 0.86,
+              blur: 30,
+              child: Material(
+                type: MaterialType.transparency,
+                child: SafeArea(
+                  top: false,
+                  bottom: keyboard == 0,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 10),
+                      Container(
+                        width: 40,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: c.text.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      Flexible(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+                          child: builder(ctx),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+    transitionBuilder: (ctx, anim, _, child) => SlideTransition(
+      position: Tween(
+        begin: const Offset(0, 1),
+        end: Offset.zero,
+      ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+      child: child,
+    ),
+  );
+}
+
+/// Arrastar o painel para baixo o fecha.
+class _SheetDrag extends StatefulWidget {
+  const _SheetDrag({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_SheetDrag> createState() => _SheetDragState();
+}
+
+class _SheetDragState extends State<_SheetDrag> {
+  double _dy = 0;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onVerticalDragUpdate: (d) =>
+        setState(() => _dy = math.max(0, _dy + d.delta.dy)),
+    onVerticalDragEnd: (d) {
+      if (_dy > 80 || (d.primaryVelocity ?? 0) > 700) {
+        Navigator.of(context).maybePop();
+      } else {
+        setState(() => _dy = 0);
+      }
+    },
+    child: Transform.translate(offset: Offset(0, _dy), child: widget.child),
   );
 }
 

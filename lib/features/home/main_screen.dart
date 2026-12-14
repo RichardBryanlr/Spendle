@@ -17,6 +17,7 @@ import '../../ui/platform/device_kind.dart';
 import '../../ui/widgets/window_header.dart';
 import '../expenses/bulk_delete.dart';
 import '../expenses/expense_rows.dart';
+import '../expenses/expense_sheet.dart';
 import '../settings/settings_menu.dart';
 import '../shopping/shopping_list_screen.dart';
 import '../vouchers/manage_vouchers_screen.dart';
@@ -88,13 +89,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     });
   }
 
-  void _open(Widget screen) => Navigator.of(context).push(
-    PageRouteBuilder(
-      pageBuilder: (_, _, _) => screen,
-      transitionsBuilder: (_, anim, _, child) =>
-          FadeTransition(opacity: anim, child: child),
-    ),
-  );
+  void _open(Widget screen) => pushScreen(context, screen);
 
   void _shopcartMenu() => showPillMenu(
     context,
@@ -168,6 +163,16 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   }
 
   Future<void> _add(MonthSummary s) async {
+    // No celular o + abre um painel para preencher a despesa, em vez de
+    // criar uma linha "Despesa R$ 0,00" para editar depois.
+    if (isMobileApp(context)) {
+      return showNewExpenseSheet(
+        context,
+        ref,
+        month: s.month,
+        oneOff: _tab != 0,
+      );
+    }
     final repo = ref.read(repositoryProvider);
     final house = ref.read(activeHouseholdProvider);
     final card = house == null ? ref.read(selectedCardProvider) : null;
@@ -247,6 +252,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final gap = compact ? 10.0 : 14.0;
     // Teclado aberto: esconde o topo para a lista continuar visível.
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final mobile = isMobileApp(context);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -266,17 +272,21 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                 child: Column(
                   children: [
                     WindowHeader(
+                      // No celular, configurações, compras e vales ficam na
+                      // barra de baixo.
                       leading: [
-                        CircleIconButton(
-                          icon: SpendleIcons.gear,
-                          tooltip: 'Configurações',
-                          onPressed: () => showSettingsMenu(context, ref),
-                        ),
-                        CircleIconButton(
-                          icon: SpendleIcons.shopcart,
-                          tooltip: 'Compras e vales',
-                          onPressed: _shopcartMenu,
-                        ),
+                        if (!mobile) ...[
+                          CircleIconButton(
+                            icon: SpendleIcons.gear,
+                            tooltip: 'Configurações',
+                            onPressed: () => showSettingsMenu(context, ref),
+                          ),
+                          CircleIconButton(
+                            icon: SpendleIcons.shopcart,
+                            tooltip: 'Compras e vales',
+                            onPressed: _shopcartMenu,
+                          ),
+                        ],
                       ],
                       trailing: [
                         if (house == null)
