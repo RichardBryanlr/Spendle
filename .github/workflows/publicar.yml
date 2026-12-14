@@ -7,7 +7,7 @@
 #   SUPABASE_URL, SUPABASE_ANON_KEY
 #   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
-# Sem eles o workflow só roda os testes e avisa o que falta.
+# Sem eles o workflow testa e compila, mas não publica, e avisa o que falta.
 name: Publicar
 
 on:
@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Verificar segredos
         id: segredos
@@ -65,8 +65,7 @@ jobs:
       - run: flutter pub get
       - run: flutter test
 
-      - uses: actions/setup-java@v4
-        if: steps.segredos.outputs.ok == 'true'
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -100,8 +99,8 @@ jobs:
           sed -i 's/^ *//' android/key.properties
 
       - name: Compilar APK
-        if: steps.segredos.outputs.ok == 'true'
         run: |
+          [ -f ci-env.json ] || echo '{}' > ci-env.json
           flutter build apk --release \
             --target-platform android-arm64 \
             --obfuscate --split-debug-info=build/symbols \
@@ -109,7 +108,6 @@ jobs:
             --dart-define-from-file=ci-env.json
 
       - name: Compilar site
-        if: steps.segredos.outputs.ok == 'true'
         run: flutter build web --release --dart-define-from-file=ci-env.json
 
       - name: Juntar site, APK e version.json
