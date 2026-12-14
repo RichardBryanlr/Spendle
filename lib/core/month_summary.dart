@@ -1,0 +1,126 @@
+/// Cálculo dos totais de um mês.
+///
+/// No protótipo esses números eram lidos de volta dos campos de texto da tela
+/// (`findChildren(QLineEdit)`) e recalculados por um timer a cada 250 ms.
+/// Aqui eles são uma função pura dos dados, testável e igual em todas as
+/// plataformas.
+library;
+
+import '../data/models/models.dart';
+import 'year_month.dart';
+
+enum BillStatus {
+  /// Fatura abaixo de 95% do salário.
+  ok,
+
+  /// Fatura em 95% do salário ou mais.
+  warning,
+
+  /// Saldo negativo.
+  danger,
+}
+
+class MonthSummary {
+  const MonthSummary({
+    required this.month,
+    required this.expenses,
+    required this.oneOffs,
+    required this.voucherExpenses,
+    required this.expensesTotal,
+    required this.oneOffTotal,
+    required this.voucherExpensesTotal,
+    required this.voucherBudget,
+    required this.voucherOverflow,
+    required this.billTotal,
+    required this.balance,
+    required this.reserveRemaining,
+    required this.status,
+  });
+
+  factory MonthSummary.compute({
+    required YearMonth month,
+    required UserSettings settings,
+    required List<Expense> allExpenses,
+    required List<OneOffExpense> allOneOffs,
+    required List<Voucher> vouchers,
+    required List<VoucherExpense> allVoucherExpenses,
+  }) {
+    final expenses = allExpenses.where((e) => e.appearsIn(month)).toList();
+    final oneOffs = allOneOffs.where((e) => e.month == month).toList();
+    final voucherExpenses =
+        allVoucherExpenses.where((e) => e.month == month).toList();
+
+    final expensesTotal = _sum(expenses.map((e) => e.amountCents));
+    final oneOffTotal = _sum(oneOffs.map((e) => e.amountCents));
+    final voucherExpensesTotal = _sum(voucherExpenses.map((e) => e.amountCents));
+    final voucherBudget = _sum(vouchers.map((v) => v.amountCents));
+
+    // O que passar do valor dos vales vai para a fatura (regra do backlog).
+    final overflow = voucherExpensesTotal > voucherBudget
+        ? voucherExpensesTotal - voucherBudget
+        : 0;
+
+    final billTotal = expensesTotal + oneOffTotal + overflow;
+    final balance = settings.salaryCents - billTotal;
+
+    final BillStatus status;
+    if (balance < 0) {
+      status = BillStatus.danger;
+    } else if (settings.salaryCents > 0 && billTotal * 100 >= settings.salaryCents * 95) {
+      status = BillStatus.warning;
+    } else {
+      status = BillStatus.ok;
+    }
+
+    return MonthSummary(
+      month: month,
+      expenses: expenses,
+      oneOffs: oneOffs,
+      voucherExpenses: voucherExpenses,
+      expensesTotal: expensesTotal,
+      oneOffTotal: oneOffTotal,
+      voucherExpensesTotal: voucherExpensesTotal,
+      voucherBudget: voucherBudget,
+      voucherOverflow: overflow,
+      billTotal: billTotal,
+      balance: balance,
+      reserveRemaining: settings.reserveCents - oneOffTotal,
+      status: status,
+    );
+  }
+
+  final YearMonth month;
+  final List<Expense> expenses;
+  final List<OneOffExpense> oneOffs;
+  final List<VoucherExpense> voucherExpenses;
+
+  final int expensesTotal;
+  final int oneOffTotal;
+  final int voucherExpensesTotal;
+  final int voucherBudget;
+  final int voucherOverflow;
+
+  /// Despesas mensais + avulsos + excedente dos vales.
+  final int billTotal;
+
+  /// Salário - fatura.
+  final int balance;
+
+  /// Reserva - avulsos.
+  final int reserveRemaining;
+  final BillStatus status;
+
+  /// Saldo dos vales no mês (pode ser negativo).
+  int get voucherRemaining => voucherBudget - voucherExpensesTotal;
+
+  /// Gastos com vale agrupados por tipo, com total de cada grupo.
+  Map<String, int> get voucherTotalsByCategory {
+    final result = <String, int>{};
+    for (final e in voucherExpenses) {
+      result.update(e.category, (v) => v + e.amountCents, ifAbsent: () => e.amountCents);
+    }
+    return result;
+  }
+
+  static int _sum(Iterable<int> values) => values.fold(0, (a, b) => a + b);
+}
