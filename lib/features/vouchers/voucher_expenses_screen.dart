@@ -150,103 +150,119 @@ class _NewVoucherExpenseFormState
         .where((v) => v.id == _voucherId)
         .firstOrNull
         ?.name;
+    final name = PillTextField(
+      controller: _name,
+      hint: 'Nome',
+      height: 36,
+      error: _tried && !_nameOk,
+      onChanged: (_) => setState(() {}),
+    );
+    final value = PillTextField(
+      controller: _value,
+      height: 36,
+      keyboardType: TextInputType.number,
+      inputFormatters: [MoneyInputFormatter()],
+      error: _tried && !_valueOk,
+      onChanged: (_) => setState(() {}),
+    );
+    final date = PillTextField(
+      controller: _date,
+      height: 36,
+      hint: 'dd/mm/aaaa',
+      keyboardType: TextInputType.datetime,
+      inputFormatters: [DateInputFormatter()],
+      error: _tried && !_dateOk,
+      onChanged: (_) => setState(() {}),
+    );
+    final category = Stack(
+      alignment: Alignment.centerRight,
+      children: [
+        PillTextField(
+          controller: _category,
+          hint: 'Tipo *',
+          height: 36,
+          textAlign: TextAlign.start,
+          error: _tried && !_categoryOk,
+          onChanged: (_) => setState(() {}),
+        ),
+        PopupMenuButton<String>(
+          tooltip: 'Tipos',
+          onSelected: (v) => setState(() => _category.text = v),
+          itemBuilder: (_) => [
+            for (final c in widget.categories)
+              PopupMenuItem(value: c, child: Text(c)),
+          ],
+          icon: SpendleIcon(
+            SpendleIcons.downArrow,
+            color: SpendleColors.of(context).icons2,
+            size: 12,
+          ),
+        ),
+      ],
+    );
+    final voucher = PillDropdown<String?>(
+      label: voucherName ?? 'Vales',
+      height: isPhoneLayout(context) ? 40 : 36,
+      items: [
+        (null, 'Sem vale'),
+        for (final v in widget.vouchers) (v.id, v.name),
+      ],
+      onSelected: (v) => setState(() => _voucherId = v),
+    );
+    final add = CircleIconButton(
+      icon: SpendleIcons.plus,
+      size: 32,
+      tooltip: 'Adicionar gasto',
+      onPressed: _add,
+    );
+
+    // Celular: nome numa linha só, valor e data lado a lado, e tipo, vale e
+    // o botão de adicionar embaixo. Assim nenhum campo fica estreito demais
+    // e a data aparece inteira.
+    if (isPhoneLayout(context)) {
+      return Column(
+        children: [
+          name,
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: value),
+              const SizedBox(width: 8),
+              Expanded(child: date),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(flex: 4, child: category),
+              const SizedBox(width: 8),
+              Expanded(flex: 3, child: voucher),
+              const SizedBox(width: 8),
+              add,
+            ],
+          ),
+        ],
+      );
+    }
     return Column(
       children: [
         Row(
           children: [
-            Expanded(
-              flex: isCompactWidth(context) ? 3 : 4,
-              child: PillTextField(
-                controller: _name,
-                hint: 'Nome',
-                height: 36,
-                error: _tried && !_nameOk,
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
+            Expanded(flex: isCompactWidth(context) ? 3 : 4, child: name),
             const SizedBox(width: 8),
-            Expanded(
-              flex: 3,
-              child: PillTextField(
-                controller: _value,
-                height: 36,
-                keyboardType: TextInputType.number,
-                inputFormatters: [MoneyInputFormatter()],
-                error: _tried && !_valueOk,
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
+            Expanded(flex: 3, child: value),
             const SizedBox(width: 8),
-            Expanded(
-              flex: 3,
-              child: PillTextField(
-                controller: _date,
-                height: 36,
-                hint: 'dd/mm/aaaa',
-                keyboardType: TextInputType.datetime,
-                inputFormatters: [DateInputFormatter()],
-                error: _tried && !_dateOk,
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
+            Expanded(flex: 3, child: date),
           ],
         ),
         const SizedBox(height: 8),
         Row(
           children: [
-            Expanded(
-              flex: 4,
-              child: Stack(
-                alignment: Alignment.centerRight,
-                children: [
-                  PillTextField(
-                    controller: _category,
-                    hint: 'Tipo *',
-                    height: 36,
-                    textAlign: TextAlign.start,
-                    error: _tried && !_categoryOk,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  PopupMenuButton<String>(
-                    tooltip: 'Tipos',
-                    onSelected: (v) => setState(() => _category.text = v),
-                    itemBuilder: (_) => [
-                      for (final c in widget.categories)
-                        PopupMenuItem(value: c, child: Text(c)),
-                    ],
-                    icon: SpendleIcon(
-                      SpendleIcons.downArrow,
-                      color: SpendleColors.of(context).icons2,
-                      size: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            Expanded(flex: 4, child: category),
             const SizedBox(width: 8),
-            Expanded(
-              flex: 3,
-              child: PillDropdown<String?>(
-                label: voucherName ?? 'Vales',
-                items: [
-                  (null, 'Sem vale'),
-                  for (final v in widget.vouchers) (v.id, v.name),
-                ],
-                onSelected: (v) => setState(() => _voucherId = v),
-              ),
-            ),
+            Expanded(flex: 3, child: voucher),
             const SizedBox(width: 8),
-            Expanded(
-              flex: 3,
-              child: Center(
-                child: CircleIconButton(
-                  icon: SpendleIcons.plus,
-                  size: 32,
-                  tooltip: 'Adicionar gasto',
-                  onPressed: _add,
-                ),
-              ),
-            ),
+            Expanded(flex: 3, child: Center(child: add)),
           ],
         ),
       ],

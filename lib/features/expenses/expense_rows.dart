@@ -57,7 +57,9 @@ class ExpenseRow extends ConsumerWidget {
     }
 
     final installment = expense.installmentLabel(month);
+    final paid = expense.isPaidIn(month);
     return ItemRow(
+      done: paid,
       name: NameCell(
         value: expense.name,
         readOnly: readOnly,
@@ -70,7 +72,7 @@ class ExpenseRow extends ConsumerWidget {
       ),
       details: (phone) => [
         SizedBox(
-          width: phone ? 112 : (compact ? 80 : 92),
+          width: phone ? 104 : (compact ? 80 : 92),
           child: InlineField(
             value: formatCents(expense.amountCents),
             money: true,
@@ -80,15 +82,32 @@ class ExpenseRow extends ConsumerWidget {
             onCommit: (t) => save(expense.copyWith(amountCents: parseCents(t))),
           ),
         ),
-        if (!phone || installment != null)
+        if (phone && installment != null)
+          // No celular a parcela divide a segunda linha com o valor; se o
+          // espaço for curto, o texto diminui um pouco em vez de vazar.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'parcela $installment',
+                maxLines: 1,
+                style: TextStyle(
+                  color: readOnly ? c.muted : c.text.withValues(alpha: 0.7),
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          )
+        else if (!phone)
           SizedBox(
-            width: phone ? null : (compact ? 32 : 44),
+            width: compact ? 32 : 44,
             child: Tooltip(
               message: expense.isInstallment
                   ? 'Parcela atual / total'
                   : 'Sem parcelamento',
               child: Text(
-                phone ? 'parcela $installment' : (installment ?? '-'),
+                installment ?? '-',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: readOnly ? c.muted : c.text.withValues(alpha: 0.7),
@@ -101,7 +120,7 @@ class ExpenseRow extends ConsumerWidget {
       ],
       actions: [
         RoundCheck(
-          value: expense.isPaidIn(month),
+          value: paid,
           tooltip: 'Pago',
           onChanged: readOnly ? null : (_) => save(expense.togglePaid(month)),
         ),
@@ -141,6 +160,7 @@ class OneOffRow extends ConsumerWidget {
         runGuarded(context, () => repo.oneOffs.upsert(e));
 
     return ItemRow(
+      done: item.paid,
       name: NameCell(
         value: item.name,
         readOnly: readOnly,

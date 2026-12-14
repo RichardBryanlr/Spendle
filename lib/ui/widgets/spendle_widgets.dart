@@ -14,7 +14,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
 import '../../core/month_summary.dart';
+import '../../core/year_month.dart';
 import '../../state/providers.dart';
+import '../platform/device_kind.dart';
 import '../theme/spendle_theme.dart';
 import 'glass.dart';
 import 'rename_focus.dart';
@@ -194,6 +196,7 @@ class PillButton extends StatelessWidget {
     this.background,
     this.bold = false,
     this.fontSize = 14,
+    this.foreground,
   });
 
   final String label;
@@ -205,11 +208,16 @@ class PillButton extends StatelessWidget {
   final bool bold;
   final double fontSize;
 
+  /// Cor do texto e do ícone. Sem ela, segue [primary]. Botões de excluir
+  /// (fundo vermelho) usam branco, porque a cor dos ícones de alguns temas
+  /// (o lima do "Musgo e lima") quase some no vermelho.
+  final Color? foreground;
+
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final bg = background ?? (primary ? c.mainButtons : c.area);
-    final fg = primary ? c.icons1 : c.text;
+    final fg = foreground ?? (primary ? c.icons1 : c.text);
     // No celular o botão fica 8 px mais alto. Texto que não cabe numa linha
     // quebra para a segunda e o botão cresce, em vez de cortar o texto.
     final h = isPhoneLayout(context) ? height + 8 : height;
@@ -512,49 +520,74 @@ class PillTextField extends StatelessWidget {
     // Padding vertical calculado pela altura, para o texto ficar centrado
     // também nos campos baixos (36 px) sem ser cortado.
     final vPad = ((height - fontSize * 1.35) / 2).clamp(0.0, 14.0);
-    return SizedBox(
-      height: height,
-      child: TextField(
-        controller: controller,
-        autofocus: autofocus,
-        keyboardType: keyboardType,
-        inputFormatters: inputFormatters,
-        textAlign: textAlign,
-        textAlignVertical: TextAlignVertical.center,
-        obscureText: obscureText,
-        onChanged: onChanged,
-        onSubmitted: onSubmitted,
-        style: TextStyle(color: c.text, fontSize: fontSize),
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: TextStyle(color: c.text.withValues(alpha: 0.55)),
-          filled: true,
-          fillColor: c.area,
-          isCollapsed: true,
-          contentPadding: EdgeInsets.symmetric(
-            horizontal: compact ? 6 : 16,
-            vertical: vPad,
+    // O espaço dos lados diminui em campos estreitos, para o texto (uma
+    // data, um valor) caber inteiro em vez de ser cortado.
+    return LayoutBuilder(
+      builder: (context, box) {
+        final narrow = box.maxWidth < 130;
+        return SizedBox(
+          height: height,
+          child: _field(
+            c,
+            radius,
+            fontSize,
+            vPad,
+            narrow ? 6 : (compact ? 8 : 16),
           ),
-          border: OutlineInputBorder(
-            borderRadius: radius,
-            borderSide: BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: radius,
-            borderSide: error
-                ? const BorderSide(color: SpendleColors.danger)
-                : BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: radius,
-            borderSide: error
-                ? const BorderSide(color: SpendleColors.danger)
-                : BorderSide.none,
-          ),
-        ),
-      ),
+        );
+      },
     );
   }
+
+  Widget _field(
+    SpendleColors c,
+    BorderRadius radius,
+    double fontSize,
+    double vPad,
+    double hPad,
+  ) => TextField(
+    controller: controller,
+    autofocus: autofocus,
+    keyboardType: keyboardType,
+    inputFormatters: inputFormatters,
+    textAlign: textAlign,
+    textAlignVertical: TextAlignVertical.center,
+    obscureText: obscureText,
+    onChanged: onChanged,
+    onSubmitted: onSubmitted,
+    style: TextStyle(color: c.text, fontSize: fontSize),
+    decoration: InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(color: c.text.withValues(alpha: 0.55)),
+      filled: true,
+      fillColor: c.area,
+      isCollapsed: true,
+      // A Comfortaa desenha as letras um pouco acima do meio da linha;
+      // 2 px a mais em cima deixam o texto centralizado no campo.
+      contentPadding: EdgeInsets.fromLTRB(
+        hPad,
+        vPad + 2,
+        hPad,
+        math.max(0, vPad - 2),
+      ),
+      border: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: error
+            ? const BorderSide(color: SpendleColors.danger)
+            : BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: radius,
+        borderSide: error
+            ? const BorderSide(color: SpendleColors.danger)
+            : BorderSide.none,
+      ),
+    ),
+  );
 }
 
 /// Campo sem borda editável direto na linha, como os QLineEdit do protótipo.
@@ -597,7 +630,7 @@ class InlineField extends StatefulWidget {
   State<InlineField> createState() => _InlineFieldState();
 }
 
-class _InlineFieldState extends State<InlineField> {
+class _InlineFieldState extends State<InlineField> with WidgetsBindingObserver {
   late final TextEditingController _controller = TextEditingController(
     text: widget.value,
   );
@@ -609,11 +642,33 @@ class _InlineFieldState extends State<InlineField> {
   void initState() {
     super.initState();
     _focus.addListener(() {
-      if (!_focus.hasFocus) {
+      if (_focus.hasFocus) {
+        _keyboardWasOpen = false;
+        WidgetsBinding.instance.addObserver(this);
+      } else {
+        WidgetsBinding.instance.removeObserver(this);
         _flush();
         if (_controller.text != widget.value) _controller.text = widget.value;
       }
     });
+  }
+
+  /// O teclado já abriu desde que o campo ganhou o foco.
+  bool _keyboardWasOpen = false;
+
+  /// Android: fechar o teclado (botão Voltar ou a seta do teclado) não tira
+  /// o foco do campo, e o cursor ficava piscando no meio do valor. Quando o
+  /// teclado fecha com este campo em foco, a edição termina.
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final open = View.of(context).viewInsets.bottom > 0;
+    if (_keyboardWasOpen && !open) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _done();
+      });
+    }
+    _keyboardWasOpen = open;
   }
 
   @override
@@ -639,11 +694,17 @@ class _InlineFieldState extends State<InlineField> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _flush();
     _debounce?.cancel();
     _controller.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  /// Termina a edição: salva e tira o cursor do campo.
+  void _done() {
+    if (_focus.hasFocus) _focus.unfocus();
   }
 
   @override
@@ -658,8 +719,19 @@ class _InlineFieldState extends State<InlineField> {
       inputFormatters: widget.money
           ? [MoneyInputFormatter()]
           : widget.inputFormatters,
+      // Valores: cada dígito entra pela direita, então o cursor fica sempre
+      // no fim, e segurar o dedo não abre a seleção de texto.
+      enableInteractiveSelection: !widget.money,
+      onTap: widget.money
+          ? () => _controller.selection = TextSelection.collapsed(
+              offset: _controller.text.length,
+            )
+          : null,
+      // No celular o Flutter só tira o foco ao tocar fora quando é mouse;
+      // aqui qualquer toque fora do campo termina a edição.
+      onTapOutside: (_) => _done(),
       onChanged: _changed,
-      onSubmitted: (_) => _flush(),
+      onSubmitted: (_) => _done(),
       mouseCursor: widget.readOnly ? SystemMouseCursors.basic : null,
       style: TextStyle(color: widget.readOnly ? c.muted : c.text, fontSize: 14),
       decoration: InputDecoration(
@@ -734,10 +806,18 @@ class RoundCheck extends StatelessWidget {
 /// de cortar o texto. É também de onde sai o item quando ele é renomeado em
 /// foco (ver [showRenameFocus]).
 class RowCard extends StatefulWidget {
-  const RowCard({super.key, required this.children, this.height = 40});
+  const RowCard({
+    super.key,
+    required this.children,
+    this.height = 40,
+    this.dimmed = false,
+  });
 
   final List<Widget> children;
   final double height;
+
+  /// Item já resolvido (ex.: despesa paga): fundo mais transparente.
+  final bool dimmed;
 
   @override
   State<RowCard> createState() => _RowCardState();
@@ -761,7 +841,9 @@ class _RowCardState extends State<RowCard> {
       padding: EdgeInsets.fromLTRB(phone ? 16 : side, 2, phone ? 4 : side, 2),
       decoration: BoxDecoration(
         color: c.window.withValues(
-          alpha: c.brightness == Brightness.dark ? 0.55 : 0.78,
+          alpha: c.brightness == Brightness.dark
+              ? (widget.dimmed ? 0.25 : 0.55)
+              : (widget.dimmed ? 0.35 : 0.78),
         ),
         borderRadius: BorderRadius.circular(phone ? 24 : widget.height / 2),
         border: Border.all(
@@ -797,6 +879,9 @@ Rect? itemRectOf(BuildContext context) {
   return box.localToGlobal(Offset.zero) & box.size;
 }
 
+/// Opacidade de um item resolvido (despesa paga).
+const doneOpacity = 0.45;
+
 /// Linha de item (despesa, gasto, compra, vale).
 ///
 /// No desktop tudo fica numa linha só, como no protótipo. No celular o nome
@@ -810,7 +895,13 @@ class ItemRow extends StatelessWidget {
     required this.actions,
     this.leading,
     this.nameFlex = 1,
+    this.done = false,
   });
+
+  /// Item resolvido (pago): nome, detalhes e botões ficam apagados, como
+  /// desativados. Só o primeiro botão de [actions] (o círculo de pago) fica
+  /// com a cor normal, para dar para desmarcar.
+  final bool done;
 
   final Widget name;
 
@@ -826,28 +917,33 @@ class ItemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final phone = isPhoneLayout(context);
+    Widget dim(Widget w) => done ? Opacity(opacity: doneOpacity, child: w) : w;
     return RowCard(
+      dimmed: done,
       children: [
         if (leading != null) ...[leading!, const SizedBox(width: 10)],
         if (phone)
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 10, bottom: 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  name,
-                  Row(children: details(true)),
-                ],
+            child: dim(
+              Padding(
+                padding: const EdgeInsets.only(top: 10, bottom: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    name,
+                    Row(children: details(true)),
+                  ],
+                ),
               ),
             ),
           )
         else ...[
-          Expanded(flex: nameFlex, child: name),
-          ...details(false),
+          Expanded(flex: nameFlex, child: dim(name)),
+          for (final d in details(false)) dim(d),
         ],
-        ...actions,
+        for (var i = 0; i < actions.length; i++)
+          i == 0 ? actions[i] : dim(actions[i]),
       ],
     );
   }
@@ -1032,14 +1128,32 @@ class PillTabs extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 /// "<  dezembro | 2026  >" com as setas cinza do protótipo.
-class MonthNavigator extends ConsumerWidget {
+///
+/// O mês de hoje aparece em destaque (fundo, negrito e um pontinho). Ao
+/// passar pelos meses, o celular vibra quando chega no mês de hoje. Fora
+/// dele, tocar no nome do mês volta para hoje.
+class MonthNavigator extends ConsumerStatefulWidget {
   const MonthNavigator({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MonthNavigator> createState() => _MonthNavigatorState();
+}
+
+class _MonthNavigatorState extends ConsumerState<MonthNavigator> {
+  /// +1 indo para frente, -1 voltando: de que lado o nome novo entra.
+  int _direction = 1;
+
+  @override
+  Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final month = ref.watch(selectedMonthProvider);
+    ref.listen(selectedMonthProvider, (prev, next) {
+      if (prev == null || prev == next) return;
+      setState(() => _direction = next.isAfter(prev) ? 1 : -1);
+      if (next == YearMonth.now()) HapticFeedback.mediumImpact();
+    });
     final notifier = ref.read(selectedMonthProvider.notifier);
+    final current = month == YearMonth.now();
     final phone = isPhoneLayout(context);
     final tap = phone ? phoneTapTarget : 32.0;
     // Celular estreito: "dez. | 2026", para o mês caber sem encolher.
@@ -1059,24 +1173,75 @@ class MonthNavigator extends ConsumerWidget {
         ),
       ),
     );
+    final label = Text(
+      short ? month.shortLabel() : month.label(),
+      key: ValueKey(month),
+      style: TextStyle(
+        color: c.text,
+        fontSize: 14,
+        fontWeight: current ? FontWeight.bold : FontWeight.normal,
+      ),
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         arrow(SpendleIcons.leftArrow, notifier.previous, 'Mês anterior'),
         SizedBox(width: phone ? 0 : 8),
         Tooltip(
-          message: 'Voltar para o mês atual',
-          child: InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: notifier.today,
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: 6,
-                vertical: phone ? 12 : 4,
-              ),
-              child: Text(
-                short ? month.shortLabel() : month.label(),
-                style: TextStyle(color: c.text, fontSize: 14),
+          message: current ? 'Mês atual' : 'Voltar para o mês atual',
+          child: Semantics(
+            selected: current,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: notifier.today,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: phone ? 8 : 3,
+                ),
+                decoration: BoxDecoration(
+                  color: current
+                      ? c.mainButtons.withValues(alpha: 0.14)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      transitionBuilder: (child, anim) {
+                        final incoming = child.key == ValueKey(month);
+                        final dx = (incoming ? 0.35 : -0.35) * _direction;
+                        return ClipRect(
+                          child: SlideTransition(
+                            position: Tween(
+                              begin: Offset(dx, 0),
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: FadeTransition(opacity: anim, child: child),
+                          ),
+                        );
+                      },
+                      child: label,
+                    ),
+                    const SizedBox(height: 2),
+                    // Pontinho do mês de hoje (some nos outros meses).
+                    AnimatedOpacity(
+                      duration: const Duration(milliseconds: 200),
+                      opacity: current ? 1 : 0,
+                      child: Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: c.mainButtons,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1084,6 +1249,34 @@ class MonthNavigator extends ConsumerWidget {
         SizedBox(width: phone ? 0 : 8),
         arrow(SpendleIcons.rightArrow, notifier.next, 'Próximo mês'),
       ],
+    );
+  }
+}
+
+/// Arrastar para os lados troca o mês: para a esquerda vai para o próximo,
+/// para a direita volta (como virar uma página).
+class MonthSwipe extends ConsumerWidget {
+  const MonthSwipe({super.key, required this.child});
+
+  final Widget child;
+
+  /// Velocidade mínima (px/s) para contar como arrasto de troca de mês.
+  static const minVelocity = 250.0;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Só no celular e no tablet: no computador, arrastar com o mouse é para
+    // selecionar texto e mover a janela.
+    if (!isMobileDevice) return child;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v.abs() < minVelocity) return;
+        final notifier = ref.read(selectedMonthProvider.notifier);
+        v < 0 ? notifier.next() : notifier.previous();
+      },
+      child: child,
     );
   }
 }
@@ -1207,31 +1400,46 @@ Future<T?> showSpendleDialog<T>(
     barrierLabel: 'Fechar',
     barrierColor: Colors.black.withValues(alpha: 0.25),
     transitionDuration: const Duration(milliseconds: 160),
-    pageBuilder: (ctx, _, _) => BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: width),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Glass(
-              radius: 28,
-              opacity: SpendleColors.of(ctx).brightness == Brightness.dark
-                  ? 0.8
-                  : 0.72,
-              blur: 30,
-              child: Material(
-                type: MaterialType.transparency,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-                  child: builder(ctx),
+    pageBuilder: (ctx, _, _) {
+      // O diálogo fica no espaço acima do teclado (e abaixo da barra de
+      // status). Se não couber, o conteúdo rola dentro dele, em vez de ficar
+      // escondido atrás do teclado.
+      final media = MediaQuery.of(ctx);
+      final bottom = math.max(media.viewInsets.bottom, media.padding.bottom);
+      return BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+        child: AnimatedPadding(
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          padding: EdgeInsets.only(
+            top: media.padding.top + 12,
+            bottom: bottom + 12,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: width),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Glass(
+                  radius: 28,
+                  opacity: SpendleColors.of(ctx).brightness == Brightness.dark
+                      ? 0.8
+                      : 0.72,
+                  blur: 30,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                      child: builder(ctx),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    ),
+      );
+    },
     transitionBuilder: (ctx, anim, _, child) => FadeTransition(
       opacity: anim,
       child: ScaleTransition(
@@ -1268,12 +1476,16 @@ class DialogActions extends StatelessWidget {
     this.okLabel = 'OK',
     this.cancelLabel = 'Cancelar',
     this.okEnabled = true,
+    this.danger = false,
   });
 
   final VoidCallback onOk;
   final String okLabel;
   final String cancelLabel;
   final bool okEnabled;
+
+  /// Ação que apaga algo: botão vermelho com texto branco.
+  final bool danger;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -1292,7 +1504,10 @@ class DialogActions extends StatelessWidget {
           child: PillButton(
             label: okLabel,
             onPressed: onOk,
-            background: okEnabled ? null : SpendleColors.okButtonDisabled,
+            background: !okEnabled
+                ? SpendleColors.okButtonDisabled
+                : (danger ? SpendleColors.danger : null),
+            foreground: danger ? Colors.white : null,
           ),
         ),
       ],
@@ -1381,6 +1596,7 @@ Future<bool> confirmDelete(BuildContext context, String what) async {
         DialogLabel('Deseja realmente excluir "$what"?'),
         DialogActions(
           okLabel: 'Excluir',
+          danger: true,
           onOk: () => Navigator.of(ctx).pop(true),
         ),
       ],

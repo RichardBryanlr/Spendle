@@ -55,7 +55,12 @@ class SecondaryScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 18),
-              Expanded(child: body),
+              // Telas com o seletor de mês: arrastar para os lados troca o mês.
+              Expanded(
+                child: center is MonthNavigator
+                    ? MonthSwipe(child: body)
+                    : body,
+              ),
             ],
           ),
         ),
