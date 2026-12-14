@@ -68,7 +68,10 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
   Color get accent => accentColor ?? salaryBg;
   Color get onAccent => onAccentColor ?? salaryText;
   Color get frame =>
-      frameColor ?? (brightness == Brightness.dark ? const Color(0xFF0A0A0A) : const Color(0xFFEDE7F6));
+      frameColor ??
+      (brightness == Brightness.dark
+          ? const Color(0xFF0A0A0A)
+          : const Color(0xFFEDE7F6));
 
   /// Texto de meses passados (só leitura).
   Color get muted => const Color(0xFF858585);
@@ -346,26 +349,31 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      colorScheme: ColorScheme.fromSeed(seedColor: mainButtons, brightness: brightness).copyWith(
-        primary: mainButtons,
-        onPrimary: icons1,
-        surface: window,
-        onSurface: text,
-      ),
+      colorScheme:
+          ColorScheme.fromSeed(
+            seedColor: mainButtons,
+            brightness: brightness,
+          ).copyWith(
+            primary: mainButtons,
+            onPrimary: icons1,
+            surface: window,
+            onSurface: text,
+          ),
       scaffoldBackgroundColor: window,
       extensions: [this],
     );
     return base.copyWith(
-      textTheme: GoogleFonts.comfortaaTextTheme(base.textTheme).apply(
-        bodyColor: text,
-        displayColor: text,
-      ),
+      textTheme: GoogleFonts.comfortaaTextTheme(base.textTheme)
+          .apply(bodyColor: text, displayColor: text),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: text,
         selectionColor: mainButtonsHover.withValues(alpha: 0.4),
       ),
       tooltipTheme: TooltipThemeData(
-        decoration: BoxDecoration(color: mainButtons, borderRadius: BorderRadius.circular(4)),
+        decoration: BoxDecoration(
+          color: mainButtons,
+          borderRadius: BorderRadius.circular(4),
+        ),
         textStyle: GoogleFonts.comfortaa(color: icons1, fontSize: 12),
       ),
     );
@@ -375,5 +383,6 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
   SpendleColors copyWith() => this;
 
   @override
-  SpendleColors lerp(SpendleColors? other, double t) => t < 0.5 ? this : (other ?? this);
+  SpendleColors lerp(SpendleColors? other, double t) =>
+      t < 0.5 ? this : (other ?? this);
 }

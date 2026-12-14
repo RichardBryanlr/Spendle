@@ -36,12 +36,12 @@ class UserSettings implements Entity {
   });
 
   factory UserSettings.fromMap(Map<String, dynamic> map) => UserSettings(
-        id: map['user_id'] as String,
-        salaryCents: _int(map['salary_cents']),
-        reserveCents: _int(map['reserve_cents']),
-        closingDay: _int(map['closing_day'], 1),
-        themeName: (map['theme'] as String?) ?? 'musgo_lima',
-      );
+    id: map['user_id'] as String,
+    salaryCents: _int(map['salary_cents']),
+    reserveCents: _int(map['reserve_cents']),
+    closingDay: _int(map['closing_day'], 1),
+    themeName: (map['theme'] as String?) ?? 'musgo_lima',
+  );
 
   /// Para as configurações o id é o próprio `user_id`.
   @override
@@ -60,23 +60,22 @@ class UserSettings implements Entity {
     int? reserveCents,
     int? closingDay,
     String? themeName,
-  }) =>
-      UserSettings(
-        id: id,
-        salaryCents: salaryCents ?? this.salaryCents,
-        reserveCents: reserveCents ?? this.reserveCents,
-        closingDay: closingDay ?? this.closingDay,
-        themeName: themeName ?? this.themeName,
-      );
+  }) => UserSettings(
+    id: id,
+    salaryCents: salaryCents ?? this.salaryCents,
+    reserveCents: reserveCents ?? this.reserveCents,
+    closingDay: closingDay ?? this.closingDay,
+    themeName: themeName ?? this.themeName,
+  );
 
   @override
   Map<String, dynamic> toMap() => {
-        'user_id': id,
-        'salary_cents': salaryCents,
-        'reserve_cents': reserveCents,
-        'closing_day': closingDay,
-        'theme': themeName,
-      };
+    'user_id': id,
+    'salary_cents': salaryCents,
+    'reserve_cents': reserveCents,
+    'closing_day': closingDay,
+    'theme': themeName,
+  };
 }
 
 /// Despesa mensal da fatura (antigo "squarearea1").
@@ -100,22 +99,30 @@ class Expense implements Entity {
     this.installments,
     this.purchaseDate,
     this.paidMonths = const {},
+    this.cardId,
+    this.householdId,
+    this.createdBy,
   });
 
   factory Expense.fromMap(Map<String, dynamic> map) => Expense(
-        id: map['id'] as String,
-        name: (map['name'] as String?) ?? '',
-        amountCents: _int(map['amount_cents']),
-        startMonth: YearMonth.parse(map['start_month'] as String),
-        endMonth: map['end_month'] == null
-            ? null
-            : YearMonth.parse(map['end_month'] as String),
-        installments: map['installments'] == null ? null : _int(map['installments']),
-        purchaseDate: _parseDate(map['purchase_date']),
-        paidMonths: {
-          for (final m in (map['paid_months'] as List?) ?? const []) m as String,
-        },
-      );
+    id: map['id'] as String,
+    name: (map['name'] as String?) ?? '',
+    amountCents: _int(map['amount_cents']),
+    startMonth: YearMonth.parse(map['start_month'] as String),
+    endMonth: map['end_month'] == null
+        ? null
+        : YearMonth.parse(map['end_month'] as String),
+    installments: map['installments'] == null
+        ? null
+        : _int(map['installments']),
+    purchaseDate: _parseDate(map['purchase_date']),
+    paidMonths: {
+      for (final m in (map['paid_months'] as List?) ?? const []) m as String,
+    },
+    cardId: map['card_id'] as String?,
+    householdId: map['household_id'] as String?,
+    createdBy: map['user_id'] as String?,
+  );
 
   @override
   final String id;
@@ -128,6 +135,15 @@ class Expense implements Entity {
 
   /// Meses (`YYYY-MM`) em que a despesa foi marcada como paga.
   final Set<String> paidMonths;
+
+  /// Cartão em que a despesa cai (null = cartão padrão / sem cartão).
+  final String? cardId;
+
+  /// Casa compartilhada dona da despesa (null = despesa pessoal).
+  final String? householdId;
+
+  /// Quem lançou (preenchido pelo banco; não é gravado pelo app).
+  final String? createdBy;
 
   bool get isInstallment => installments != null && installments! > 1;
 
@@ -165,17 +181,25 @@ class Expense implements Entity {
     DateTime? purchaseDate,
     bool clearPurchaseDate = false,
     Set<String>? paidMonths,
-  }) =>
-      Expense(
-        id: id,
-        name: name ?? this.name,
-        amountCents: amountCents ?? this.amountCents,
-        startMonth: startMonth ?? this.startMonth,
-        endMonth: clearEndMonth ? null : (endMonth ?? this.endMonth),
-        installments: clearInstallments ? null : (installments ?? this.installments),
-        purchaseDate: clearPurchaseDate ? null : (purchaseDate ?? this.purchaseDate),
-        paidMonths: paidMonths ?? this.paidMonths,
-      );
+    String? cardId,
+    bool clearCard = false,
+  }) => Expense(
+    id: id,
+    name: name ?? this.name,
+    amountCents: amountCents ?? this.amountCents,
+    startMonth: startMonth ?? this.startMonth,
+    endMonth: clearEndMonth ? null : (endMonth ?? this.endMonth),
+    installments: clearInstallments
+        ? null
+        : (installments ?? this.installments),
+    purchaseDate: clearPurchaseDate
+        ? null
+        : (purchaseDate ?? this.purchaseDate),
+    paidMonths: paidMonths ?? this.paidMonths,
+    cardId: clearCard ? null : (cardId ?? this.cardId),
+    householdId: householdId,
+    createdBy: createdBy,
+  );
 
   Expense togglePaid(YearMonth month) {
     final key = month.toKey();
@@ -186,15 +210,17 @@ class Expense implements Entity {
 
   @override
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'name': name,
-        'amount_cents': amountCents,
-        'start_month': startMonth.toKey(),
-        'end_month': endMonth?.toKey(),
-        'installments': installments,
-        'purchase_date': _formatDate(purchaseDate),
-        'paid_months': paidMonths.toList()..sort(),
-      };
+    'id': id,
+    'name': name,
+    'amount_cents': amountCents,
+    'start_month': startMonth.toKey(),
+    'end_month': endMonth?.toKey(),
+    'installments': installments,
+    'purchase_date': _formatDate(purchaseDate),
+    'paid_months': paidMonths.toList()..sort(),
+    'card_id': cardId,
+    'household_id': householdId,
+  };
 }
 
 /// Gasto avulso do mês, descontado da reserva (antigo "squarearea2").
@@ -205,15 +231,21 @@ class OneOffExpense implements Entity {
     required this.name,
     required this.amountCents,
     this.paid = false,
+    this.cardId,
+    this.householdId,
+    this.createdBy,
   });
 
   factory OneOffExpense.fromMap(Map<String, dynamic> map) => OneOffExpense(
-        id: map['id'] as String,
-        month: YearMonth.parse(map['month'] as String),
-        name: (map['name'] as String?) ?? '',
-        amountCents: _int(map['amount_cents']),
-        paid: (map['paid'] as bool?) ?? false,
-      );
+    id: map['id'] as String,
+    month: YearMonth.parse(map['month'] as String),
+    name: (map['name'] as String?) ?? '',
+    amountCents: _int(map['amount_cents']),
+    paid: (map['paid'] as bool?) ?? false,
+    cardId: map['card_id'] as String?,
+    householdId: map['household_id'] as String?,
+    createdBy: map['user_id'] as String?,
+  );
 
   @override
   final String id;
@@ -221,23 +253,37 @@ class OneOffExpense implements Entity {
   final String name;
   final int amountCents;
   final bool paid;
+  final String? cardId;
+  final String? householdId;
+  final String? createdBy;
 
-  OneOffExpense copyWith({String? name, int? amountCents, bool? paid}) => OneOffExpense(
-        id: id,
-        month: month,
-        name: name ?? this.name,
-        amountCents: amountCents ?? this.amountCents,
-        paid: paid ?? this.paid,
-      );
+  OneOffExpense copyWith({
+    String? name,
+    int? amountCents,
+    bool? paid,
+    String? cardId,
+    bool clearCard = false,
+  }) => OneOffExpense(
+    id: id,
+    month: month,
+    name: name ?? this.name,
+    amountCents: amountCents ?? this.amountCents,
+    paid: paid ?? this.paid,
+    cardId: clearCard ? null : (cardId ?? this.cardId),
+    householdId: householdId,
+    createdBy: createdBy,
+  );
 
   @override
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'month': month.toKey(),
-        'name': name,
-        'amount_cents': amountCents,
-        'paid': paid,
-      };
+    'id': id,
+    'month': month.toKey(),
+    'name': name,
+    'amount_cents': amountCents,
+    'paid': paid,
+    'card_id': cardId,
+    'household_id': householdId,
+  };
 }
 
 /// Vale (alimentação, refeição, combustível...). Antigo "Gerenciar Vales".
@@ -250,11 +296,11 @@ class Voucher implements Entity {
   });
 
   factory Voucher.fromMap(Map<String, dynamic> map) => Voucher(
-        id: map['id'] as String,
-        name: (map['name'] as String?) ?? '',
-        amountCents: _int(map['amount_cents']),
-        position: _int(map['position']),
-      );
+    id: map['id'] as String,
+    name: (map['name'] as String?) ?? '',
+    amountCents: _int(map['amount_cents']),
+    position: _int(map['position']),
+  );
 
   @override
   final String id;
@@ -265,19 +311,19 @@ class Voucher implements Entity {
   final int position;
 
   Voucher copyWith({String? name, int? amountCents}) => Voucher(
-        id: id,
-        name: name ?? this.name,
-        amountCents: amountCents ?? this.amountCents,
-        position: position,
-      );
+    id: id,
+    name: name ?? this.name,
+    amountCents: amountCents ?? this.amountCents,
+    position: position,
+  );
 
   @override
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'name': name,
-        'amount_cents': amountCents,
-        'position': position,
-      };
+    'id': id,
+    'name': name,
+    'amount_cents': amountCents,
+    'position': position,
+  };
 }
 
 /// Gasto relacionado a vales, agrupado por tipo (antigo "squarearea3",
@@ -294,14 +340,14 @@ class VoucherExpense implements Entity {
   });
 
   factory VoucherExpense.fromMap(Map<String, dynamic> map) => VoucherExpense(
-        id: map['id'] as String,
-        month: YearMonth.parse(map['month'] as String),
-        date: _parseDate(map['spent_on']) ?? DateTime.now(),
-        category: (map['category'] as String?) ?? '',
-        name: (map['name'] as String?) ?? '',
-        amountCents: _int(map['amount_cents']),
-        voucherId: map['voucher_id'] as String?,
-      );
+    id: map['id'] as String,
+    month: YearMonth.parse(map['month'] as String),
+    date: _parseDate(map['spent_on']) ?? DateTime.now(),
+    category: (map['category'] as String?) ?? '',
+    name: (map['name'] as String?) ?? '',
+    amountCents: _int(map['amount_cents']),
+    voucherId: map['voucher_id'] as String?,
+  );
 
   @override
   final String id;
@@ -338,14 +384,14 @@ class VoucherExpense implements Entity {
 
   @override
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'month': month.toKey(),
-        'spent_on': _formatDate(date),
-        'category': category,
-        'name': name,
-        'amount_cents': amountCents,
-        'voucher_id': voucherId,
-      };
+    'id': id,
+    'month': month.toKey(),
+    'spent_on': _formatDate(date),
+    'category': category,
+    'name': name,
+    'amount_cents': amountCents,
+    'voucher_id': voucherId,
+  };
 }
 
 /// Item da lista de compras do mês (antigo "squarearea4").
@@ -357,16 +403,20 @@ class ShoppingItem implements Entity {
     this.priceCents = 0,
     this.quantity = 1,
     this.checked = false,
+    this.barcode,
+    this.householdId,
   });
 
   factory ShoppingItem.fromMap(Map<String, dynamic> map) => ShoppingItem(
-        id: map['id'] as String,
-        month: YearMonth.parse(map['month'] as String),
-        name: (map['name'] as String?) ?? '',
-        priceCents: _int(map['price_cents']),
-        quantity: _int(map['quantity'], 1),
-        checked: (map['checked'] as bool?) ?? false,
-      );
+    id: map['id'] as String,
+    month: YearMonth.parse(map['month'] as String),
+    name: (map['name'] as String?) ?? '',
+    priceCents: _int(map['price_cents']),
+    quantity: _int(map['quantity'], 1),
+    checked: (map['checked'] as bool?) ?? false,
+    barcode: map['barcode'] as String?,
+    householdId: map['household_id'] as String?,
+  );
 
   @override
   final String id;
@@ -378,27 +428,41 @@ class ShoppingItem implements Entity {
   final int quantity;
   final bool checked;
 
+  /// Código de barras, quando o item foi lido pela câmera.
+  final String? barcode;
+
+  /// Lista compartilhada de uma casa (null = lista pessoal).
+  final String? householdId;
+
   int get totalCents => priceCents * quantity;
 
-  ShoppingItem copyWith({String? name, int? priceCents, int? quantity, bool? checked}) =>
-      ShoppingItem(
-        id: id,
-        month: month,
-        name: name ?? this.name,
-        priceCents: priceCents ?? this.priceCents,
-        quantity: quantity ?? this.quantity,
-        checked: checked ?? this.checked,
-      );
+  ShoppingItem copyWith({
+    String? name,
+    int? priceCents,
+    int? quantity,
+    bool? checked,
+  }) => ShoppingItem(
+    id: id,
+    month: month,
+    name: name ?? this.name,
+    priceCents: priceCents ?? this.priceCents,
+    quantity: quantity ?? this.quantity,
+    checked: checked ?? this.checked,
+    barcode: barcode,
+    householdId: householdId,
+  );
 
   @override
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'month': month.toKey(),
-        'name': name,
-        'price_cents': priceCents,
-        'quantity': quantity,
-        'checked': checked,
-      };
+    'id': id,
+    'month': month.toKey(),
+    'name': name,
+    'price_cents': priceCents,
+    'quantity': quantity,
+    'checked': checked,
+    'barcode': barcode,
+    'household_id': householdId,
+  };
 }
 
 /// Dinheiro extra do mês (botão "adicionar receita" do protótipo).
@@ -407,13 +471,17 @@ class ShoppingItem implements Entity {
 /// `extraIncomeId`), assim dois aparelhos editando o mesmo mês atualizam a
 /// mesma linha em vez de criar duplicatas.
 class ExtraIncome implements Entity {
-  const ExtraIncome({required this.id, required this.month, required this.amountCents});
+  const ExtraIncome({
+    required this.id,
+    required this.month,
+    required this.amountCents,
+  });
 
   factory ExtraIncome.fromMap(Map<String, dynamic> map) => ExtraIncome(
-        id: map['id'] as String,
-        month: YearMonth.parse(map['month'] as String),
-        amountCents: _int(map['amount_cents']),
-      );
+    id: map['id'] as String,
+    month: YearMonth.parse(map['month'] as String),
+    amountCents: _int(map['amount_cents']),
+  );
 
   @override
   final String id;
@@ -422,8 +490,252 @@ class ExtraIncome implements Entity {
 
   @override
   Map<String, dynamic> toMap() => {
-        'id': id,
-        'month': month.toKey(),
-        'amount_cents': amountCents,
-      };
+    'id': id,
+    'month': month.toKey(),
+    'amount_cents': amountCents,
+  };
+}
+
+/// Cartão de crédito. Só apelido, cor e fechamento: nenhum dado sensível.
+class SpendleCard implements Entity {
+  const SpendleCard({
+    required this.id,
+    required this.name,
+    this.color = 0xFF4A6B32,
+    this.closingDay = 1,
+    this.position = 0,
+  });
+
+  factory SpendleCard.fromMap(Map<String, dynamic> map) => SpendleCard(
+    id: map['id'] as String,
+    name: (map['name'] as String?) ?? '',
+    color: _parseHex(map['color'] as String?),
+    closingDay: _int(map['closing_day'], 1),
+    position: _int(map['position']),
+  );
+
+  static int _parseHex(String? hex) {
+    final v = int.tryParse((hex ?? '').replaceAll('#', ''), radix: 16);
+    return v == null ? 0xFF4A6B32 : 0xFF000000 | v;
+  }
+
+  @override
+  final String id;
+  final String name;
+
+  /// Cor ARGB do cartão desenhado.
+  final int color;
+  final int closingDay;
+  final int position;
+
+  SpendleCard copyWith({
+    String? name,
+    int? color,
+    int? closingDay,
+    int? position,
+  }) => SpendleCard(
+    id: id,
+    name: name ?? this.name,
+    color: color ?? this.color,
+    closingDay: closingDay ?? this.closingDay,
+    position: position ?? this.position,
+  );
+
+  @override
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'color': (color & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase(),
+    'closing_day': closingDay,
+    'position': position,
+  };
+}
+
+/// Como uma casa divide as despesas.
+enum SplitMode {
+  /// Partes iguais.
+  equal('equal', 'Partes iguais'),
+
+  /// Proporcional à renda: quem ganha mais paga mais.
+  proportional('proportional', 'Proporcional à renda'),
+
+  /// Junta a renda, paga a casa e divide a sobra igualmente para o lazer.
+  pooled('pooled', 'Renda junta, sobra dividida');
+
+  const SplitMode(this.key, this.label);
+  final String key;
+  final String label;
+
+  static SplitMode parse(String? key) =>
+      values.firstWhere((m) => m.key == key, orElse: () => SplitMode.equal);
+}
+
+/// Casa compartilhada (casal, amigos que moram juntos...).
+class Household implements Entity {
+  const Household({
+    required this.id,
+    required this.name,
+    required this.inviteCode,
+    this.splitMode = SplitMode.equal,
+    this.createdBy,
+  });
+
+  factory Household.fromMap(Map<String, dynamic> map) => Household(
+    id: map['id'] as String,
+    name: (map['name'] as String?) ?? 'Casa',
+    inviteCode: (map['invite_code'] as String?) ?? '',
+    splitMode: SplitMode.parse(map['split_mode'] as String?),
+    createdBy: map['created_by'] as String?,
+  );
+
+  @override
+  final String id;
+  final String name;
+  final String inviteCode;
+  final SplitMode splitMode;
+  final String? createdBy;
+
+  Household copyWith({String? name, SplitMode? splitMode}) => Household(
+    id: id,
+    name: name ?? this.name,
+    inviteCode: inviteCode,
+    splitMode: splitMode ?? this.splitMode,
+    createdBy: createdBy,
+  );
+
+  @override
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'invite_code': inviteCode,
+    'split_mode': splitMode.key,
+    if (createdBy != null) 'created_by': createdBy,
+  };
+}
+
+/// Pessoa dentro de uma casa.
+class HouseholdMember implements Entity {
+  const HouseholdMember({
+    required this.id,
+    required this.householdId,
+    required this.userId,
+    this.displayName = '',
+    this.incomeCents = 0,
+  });
+
+  factory HouseholdMember.fromMap(Map<String, dynamic> map) => HouseholdMember(
+    id: map['id'] as String,
+    householdId: map['household_id'] as String,
+    userId: map['user_id'] as String,
+    displayName: (map['display_name'] as String?) ?? '',
+    incomeCents: _int(map['income_cents']),
+  );
+
+  @override
+  final String id;
+  final String householdId;
+  final String userId;
+  final String displayName;
+
+  /// Renda informada para a divisão.
+  final int incomeCents;
+
+  HouseholdMember copyWith({String? displayName, int? incomeCents}) =>
+      HouseholdMember(
+        id: id,
+        householdId: householdId,
+        userId: userId,
+        displayName: displayName ?? this.displayName,
+        incomeCents: incomeCents ?? this.incomeCents,
+      );
+
+  @override
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'household_id': householdId,
+    'user_id': userId,
+    'display_name': displayName,
+    'income_cents': incomeCents,
+  };
+}
+
+/// Produto já comprado: guarda o último preço pago (e o anterior) para
+/// preencher a lista de compras e mostrar o que subiu.
+class Product implements Entity {
+  const Product({
+    required this.id,
+    required this.name,
+    this.barcode,
+    this.lastPriceCents = 0,
+    this.prevPriceCents,
+    this.lastBoughtOn,
+  });
+
+  factory Product.fromMap(Map<String, dynamic> map) => Product(
+    id: map['id'] as String,
+    name: (map['name'] as String?) ?? '',
+    barcode: map['barcode'] as String?,
+    lastPriceCents: _int(map['last_price_cents']),
+    prevPriceCents: map['prev_price_cents'] == null
+        ? null
+        : _int(map['prev_price_cents']),
+    lastBoughtOn: _parseDate(map['last_bought_on']),
+  );
+
+  @override
+  final String id;
+  final String name;
+  final String? barcode;
+  final int lastPriceCents;
+  final int? prevPriceCents;
+  final DateTime? lastBoughtOn;
+
+  /// Variação em relação ao preço anterior (positivo = subiu).
+  int get priceChangeCents => prevPriceCents == null || prevPriceCents == 0
+      ? 0
+      : lastPriceCents - prevPriceCents!;
+
+  /// Registra um novo preço pago. Preço igual não mexe no histórico.
+  Product withNewPrice(int cents, {DateTime? on, String? name}) {
+    if (cents <= 0) return this;
+    final changed = cents != lastPriceCents;
+    return Product(
+      id: id,
+      name: name ?? this.name,
+      barcode: barcode,
+      lastPriceCents: cents,
+      prevPriceCents: changed && lastPriceCents > 0
+          ? lastPriceCents
+          : prevPriceCents,
+      lastBoughtOn: on ?? DateTime.now(),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'barcode': barcode,
+    'last_price_cents': lastPriceCents,
+    'prev_price_cents': prevPriceCents,
+    'last_bought_on': _formatDate(lastBoughtOn),
+  };
+}
+
+/// Chave normalizada de um nome de produto ("Leite  Integral 1L" →
+/// "leite integral 1l"), usada para achar o mesmo produto digitado de novo.
+String normalizeProductName(String name) {
+  const from = 'áàâãäéèêëíìîïóòôõöúùûüçñ';
+  const to = 'aaaaaeeeeiiiiooooouuuucn';
+  final lower = name.toLowerCase();
+  final buffer = StringBuffer();
+  for (final ch in lower.split('')) {
+    final i = from.indexOf(ch);
+    buffer.write(i >= 0 ? to[i] : ch);
+  }
+  return buffer
+      .toString()
+      .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 }

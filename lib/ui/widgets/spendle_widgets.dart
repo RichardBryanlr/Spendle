@@ -23,18 +23,23 @@ import 'glass.dart';
 
 enum SpendleIcons {
   addMoney('add_money'),
+  barcode('barcode'),
   brush('brush'),
+  card('card'),
   check('check'),
   downArrow('down_arrow'),
   gear('gear'),
+  house('house'),
   leftArrow('left_arrow'),
   openDownArrow('open_down_arrow'),
   openRightArrow('open_right_arrow'),
   pencil('pencil'),
   plus('plus'),
+  receipt('receipt'),
   rightArrow('right_arrow'),
   shopcart('shopcart'),
   shoppingBasket('shopping_basket'),
+  sparkle('sparkle'),
   trash('trash'),
   wishList('wish_list'),
   x('x');
@@ -1029,6 +1034,47 @@ Future<int?> showMoneyDialog(
       ],
     ),
   ).whenComplete(controller.dispose);
+}
+
+/// Diálogo de um texto curto (nome da casa, código de convite...).
+Future<String?> showTextDialog(
+  BuildContext context, {
+  required String title,
+  String initial = '',
+  String? hint,
+  String okLabel = 'OK',
+  bool upperCase = false,
+}) {
+  final controller = TextEditingController(text: initial);
+  return showSpendleDialog<String>(
+    context,
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DialogLabel(title),
+        PillTextField(
+          controller: controller,
+          hint: hint,
+          autofocus: true,
+          inputFormatters: [if (upperCase) _UpperCaseFormatter()],
+          onSubmitted: (t) => Navigator.of(ctx).pop(t.trim()),
+        ),
+        DialogActions(
+          okLabel: okLabel,
+          onOk: () => Navigator.of(ctx).pop(controller.text.trim()),
+        ),
+      ],
+    ),
+  ).whenComplete(controller.dispose);
+}
+
+class _UpperCaseFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) => newValue.copyWith(text: newValue.text.toUpperCase());
 }
 
 /// Confirmação antes de excluir (item do backlog).

@@ -89,7 +89,11 @@ class _LoginPageState extends State<LoginPage> {
                 Text(
                   'Spendle',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: c.text, fontSize: 40, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    color: c.text,
+                    fontSize: 40,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 40),
                 const DialogLabel('E-mail:'),
@@ -104,7 +108,10 @@ class _LoginPageState extends State<LoginPage> {
                   controller: _password,
                   obscureText: true,
                   onChanged: (_) => setState(() {}),
-                  onSubmitted: (_) => _run(() => widget.auth.signIn(_email.text.trim(), _password.text)),
+                  onSubmitted: (_) => _run(
+                    () =>
+                        widget.auth.signIn(_email.text.trim(), _password.text),
+                  ),
                 ),
                 const SizedBox(height: 28),
                 PillButton(
@@ -124,7 +131,11 @@ class _LoginPageState extends State<LoginPage> {
                 ],
                 if (_message != null) ...[
                   const SizedBox(height: 16),
-                  Text(_message!, textAlign: TextAlign.center, style: TextStyle(color: c.text)),
+                  Text(
+                    _message!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: c.text),
+                  ),
                 ],
               ],
             ),

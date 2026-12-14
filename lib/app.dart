@@ -36,12 +36,12 @@ class BareApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Spendle',
-        debugShowCheckedModeBanner: false,
-        theme: SpendleColors.all.first.toThemeData(),
-        locale: _locales.first,
-        supportedLocales: _locales,
-        localizationsDelegates: _delegates,
-        home: home,
-      );
+    title: 'Spendle',
+    debugShowCheckedModeBanner: false,
+    theme: SpendleColors.all.first.toThemeData(),
+    locale: _locales.first,
+    supportedLocales: _locales,
+    localizationsDelegates: _delegates,
+    home: home,
+  );
 }

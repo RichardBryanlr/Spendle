@@ -19,7 +19,10 @@ void main() {
     test('vira o ano', () {
       expect(const YearMonth(2025, 12).next, const YearMonth(2026, 1));
       expect(const YearMonth(2026, 1).previous, const YearMonth(2025, 12));
-      expect(const YearMonth(2026, 3).monthsSince(const YearMonth(2025, 11)), 4);
+      expect(
+        const YearMonth(2026, 3).monthsSince(const YearMonth(2025, 11)),
+        4,
+      );
     });
 
     test('dia além do fim do mês é limitado', () {
@@ -29,13 +32,22 @@ void main() {
 
   group('fatura', () {
     test('compra antes do fechamento fica no mesmo mês', () {
-      expect(billMonthFor(DateTime(2025, 10, 20), 21), const YearMonth(2025, 10));
+      expect(
+        billMonthFor(DateTime(2025, 10, 20), 21),
+        const YearMonth(2025, 10),
+      );
     });
 
     test('compra no dia do fechamento ou depois vai para o mês seguinte', () {
       // Bug dos backups 28/29: compra após o dia 21 não ia para frente.
-      expect(billMonthFor(DateTime(2025, 10, 21), 21), const YearMonth(2025, 11));
-      expect(billMonthFor(DateTime(2025, 12, 25), 21), const YearMonth(2026, 1));
+      expect(
+        billMonthFor(DateTime(2025, 10, 21), 21),
+        const YearMonth(2025, 11),
+      );
+      expect(
+        billMonthFor(DateTime(2025, 12, 25), 21),
+        const YearMonth(2026, 1),
+      );
     });
 
     test('fechamento dia 31 em fevereiro', () {
@@ -46,10 +58,38 @@ void main() {
     test('contagem de parcelas começa em 1', () {
       // Bug do backup 27: contagem começava em 0.
       const first = YearMonth(2025, 11);
-      expect(installmentNumber(firstBill: first, totalInstallments: 3, viewed: first), 1);
-      expect(installmentNumber(firstBill: first, totalInstallments: 3, viewed: const YearMonth(2026, 1)), 3);
-      expect(installmentNumber(firstBill: first, totalInstallments: 3, viewed: const YearMonth(2026, 2)), isNull);
-      expect(installmentNumber(firstBill: first, totalInstallments: 3, viewed: const YearMonth(2025, 10)), isNull);
+      expect(
+        installmentNumber(
+          firstBill: first,
+          totalInstallments: 3,
+          viewed: first,
+        ),
+        1,
+      );
+      expect(
+        installmentNumber(
+          firstBill: first,
+          totalInstallments: 3,
+          viewed: const YearMonth(2026, 1),
+        ),
+        3,
+      );
+      expect(
+        installmentNumber(
+          firstBill: first,
+          totalInstallments: 3,
+          viewed: const YearMonth(2026, 2),
+        ),
+        isNull,
+      );
+      expect(
+        installmentNumber(
+          firstBill: first,
+          totalInstallments: 3,
+          viewed: const YearMonth(2025, 10),
+        ),
+        isNull,
+      );
     });
   });
 
@@ -81,7 +121,12 @@ void main() {
     });
 
     test('pago é por mês', () {
-      const e = Expense(id: '1', name: 'x', amountCents: 1, startMonth: YearMonth(2025, 1));
+      const e = Expense(
+        id: '1',
+        name: 'x',
+        amountCents: 1,
+        startMonth: YearMonth(2025, 1),
+      );
       final paid = e.togglePaid(const YearMonth(2025, 2));
       expect(paid.isPaidIn(const YearMonth(2025, 2)), isTrue);
       expect(paid.isPaidIn(const YearMonth(2025, 3)), isFalse);
@@ -91,32 +136,56 @@ void main() {
 
   group('MonthSummary', () {
     const month = YearMonth(2025, 12);
-    const settings = UserSettings(id: 'u', salaryCents: 300000, reserveCents: 20000, closingDay: 21);
+    const settings = UserSettings(
+      id: 'u',
+      salaryCents: 300000,
+      reserveCents: 20000,
+      closingDay: 21,
+    );
 
     MonthSummary compute({
       List<Expense> expenses = const [],
       List<OneOffExpense> oneOffs = const [],
       List<Voucher> vouchers = const [],
       List<VoucherExpense> voucherExpenses = const [],
-    }) =>
-        MonthSummary.compute(
-          month: month,
-          settings: settings,
-          allExpenses: expenses,
-          allOneOffs: oneOffs,
-          vouchers: vouchers,
-          allVoucherExpenses: voucherExpenses,
-        );
+    }) => MonthSummary.compute(
+      month: month,
+      settings: settings,
+      allExpenses: expenses,
+      allOneOffs: oneOffs,
+      vouchers: vouchers,
+      allVoucherExpenses: voucherExpenses,
+    );
 
     test('fatura, saldo e reserva', () {
       final s = compute(
         expenses: const [
-          Expense(id: 'a', name: 'Aluguel', amountCents: 150000, startMonth: YearMonth(2025, 1)),
-          Expense(id: 'b', name: 'Futuro', amountCents: 999, startMonth: YearMonth(2026, 1)),
+          Expense(
+            id: 'a',
+            name: 'Aluguel',
+            amountCents: 150000,
+            startMonth: YearMonth(2025, 1),
+          ),
+          Expense(
+            id: 'b',
+            name: 'Futuro',
+            amountCents: 999,
+            startMonth: YearMonth(2026, 1),
+          ),
         ],
         oneOffs: const [
-          OneOffExpense(id: 'c', month: month, name: 'Cinema', amountCents: 5000),
-          OneOffExpense(id: 'd', month: YearMonth(2025, 11), name: 'Outro mês', amountCents: 7000),
+          OneOffExpense(
+            id: 'c',
+            month: month,
+            name: 'Cinema',
+            amountCents: 5000,
+          ),
+          OneOffExpense(
+            id: 'd',
+            month: YearMonth(2025, 11),
+            name: 'Outro mês',
+            amountCents: 7000,
+          ),
         ],
       );
       expect(s.expensesTotal, 150000);
@@ -149,8 +218,12 @@ void main() {
     });
 
     test('status amarelo em 95% e vermelho com saldo negativo', () {
-      Expense exp(int cents) =>
-          Expense(id: 'e', name: 'e', amountCents: cents, startMonth: const YearMonth(2025, 1));
+      Expense exp(int cents) => Expense(
+        id: 'e',
+        name: 'e',
+        amountCents: cents,
+        startMonth: const YearMonth(2025, 1),
+      );
       expect(compute(expenses: [exp(285000)]).status, BillStatus.warning);
       expect(compute(expenses: [exp(300001)]).status, BillStatus.danger);
     });

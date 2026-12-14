@@ -1,0 +1,447 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/household_split.dart';
+import '../../core/money.dart';
+import '../../data/models/models.dart';
+import '../../state/providers.dart';
+import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/glass.dart';
+import '../../ui/widgets/secondary_screen.dart';
+import '../../ui/widgets/spendle_widgets.dart';
+import '../auth/auth.dart';
+
+/// Casas compartilhadas: cada pessoa continua com as próprias finanças e,
+/// além disso, participa de casas cujas despesas todos os membros veem e
+/// editam. Entra-se numa casa com o código de convite.
+class HouseholdsScreen extends ConsumerWidget {
+  const HouseholdsScreen({super.key});
+
+  String _defaultName(WidgetRef ref) {
+    final email = ref.read(authServiceProvider)?.currentEmail ?? '';
+    final name = email.split('@').first;
+    return name.isEmpty ? 'Eu' : name[0].toUpperCase() + name.substring(1);
+  }
+
+  Future<void> _create(BuildContext context, WidgetRef ref) async {
+    final name = await showTextDialog(
+      context,
+      title: 'Nome da casa:',
+      hint: 'Ex.: Apê, Casa da praia',
+      okLabel: 'Criar',
+    );
+    if (name == null || name.isEmpty || !context.mounted) return;
+    final repo = ref.read(repositoryProvider);
+    await runGuarded(context, () async {
+      final id = await repo.householdActions.create(name, _defaultName(ref));
+      ref.read(selectedSpaceProvider.notifier).select(id);
+    });
+  }
+
+  Future<void> _join(BuildContext context, WidgetRef ref) async {
+    final code = await showTextDialog(
+      context,
+      title: 'Código de convite:',
+      hint: 'Ex.: 7F3A9C',
+      okLabel: 'Entrar',
+      upperCase: true,
+    );
+    if (code == null || code.isEmpty || !context.mounted) return;
+    final repo = ref.read(repositoryProvider);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final id = await repo.householdActions.join(code, _defaultName(ref));
+      ref.read(selectedSpaceProvider.notifier).select(id);
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('Você entrou na casa!')),
+      );
+    } catch (e) {
+      messenger?.showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(spendleDataProvider);
+    final month = ref.watch(selectedMonthProvider);
+    return SecondaryScreen(
+      title: 'Casas compartilhadas',
+      body: AsyncBody(
+        value: data,
+        builder: (d) {
+          final mine = d.households
+              .where((h) => d.membersOf(h.id).any((m) => m.userId == d.userId))
+              .toList();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: mine.isEmpty
+                    ? const _EmptyHouses()
+                    : ListView(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        children: [
+                          for (final h in mine)
+                            _HouseCard(
+                              key: ValueKey(h.id),
+                              house: h,
+                              members: d.membersOf(h.id),
+                              split: d.splitOf(h, month),
+                              userId: d.userId,
+                              monthLabel: month.longLabel(),
+                            ),
+                        ],
+                      ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: PillButton(
+                      label: 'Criar casa',
+                      icon: SpendleIcons.house,
+                      onPressed: () => _create(context, ref),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: PillButton(
+                      label: 'Entrar com código',
+                      primary: false,
+                      onPressed: () => _join(context, ref),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _EmptyHouses extends StatelessWidget {
+  const _EmptyHouses();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SpendleIcon(SpendleIcons.house, color: c.mainButtons, size: 44),
+            const SizedBox(height: 14),
+            Text(
+              'Divida as despesas da casa',
+              style: TextStyle(
+                color: c.text,
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Crie uma casa e mande o código para quem mora com você. '
+              'Todos veem e editam as mesmas despesas, e o Spendle calcula '
+              'a parte de cada um. Suas finanças pessoais continuam só suas.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: c.text.withValues(alpha: 0.75),
+                fontSize: 13,
+                height: 1.45,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HouseCard extends ConsumerWidget {
+  const _HouseCard({
+    super.key,
+    required this.house,
+    required this.members,
+    required this.split,
+    required this.userId,
+    required this.monthLabel,
+  });
+
+  final Household house;
+  final List<HouseholdMember> members;
+  final HouseholdSplit split;
+  final String userId;
+  final String monthLabel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = SpendleColors.of(context);
+    final repo = ref.read(repositoryProvider);
+    final me = members.where((m) => m.userId == userId).firstOrNull;
+    final sorted = [...members]
+      ..sort((a, b) => a.userId == userId ? -1 : (b.userId == userId ? 1 : 0));
+
+    Future<void> saveHouse(Household h) =>
+        runGuarded(context, () => repo.households.upsert(h));
+    Future<void> saveMe(HouseholdMember m) =>
+        runGuarded(context, () => repo.members.upsert(m));
+
+    final small = TextStyle(color: c.text.withValues(alpha: 0.7), fontSize: 12);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Glass(
+        radius: 22,
+        color: c.area,
+        opacity: 0.55,
+        blur: 14,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  SpendleIcon(
+                    SpendleIcons.house,
+                    color: c.mainButtons,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () async {
+                        final name = await showTextDialog(
+                          context,
+                          title: 'Nome da casa:',
+                          initial: house.name,
+                        );
+                        if (name != null && name.isNotEmpty) {
+                          await saveHouse(house.copyWith(name: name));
+                        }
+                      },
+                      child: Text(
+                        house.name,
+                        style: TextStyle(
+                          color: c.text,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Tooltip(
+                    message: 'Copiar código de convite',
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () {
+                        Clipboard.setData(
+                          ClipboardData(text: house.inviteCode),
+                        );
+                        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Código ${house.inviteCode} copiado. Envie para quem vai entrar.',
+                            ),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.accent,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          'Código ${house.inviteCode}',
+                          style: TextStyle(
+                            color: c.onAccent,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text('Como dividir:', style: small),
+              const SizedBox(height: 6),
+              PillDropdown<SplitMode>(
+                label: house.splitMode.label,
+                items: [for (final m in SplitMode.values) (m, m.label)],
+                onSelected: (m) => saveHouse(house.copyWith(splitMode: m)),
+              ),
+              const SizedBox(height: 6),
+              Text(_modeHelp(house.splitMode), style: small),
+              const SizedBox(height: 12),
+              for (final m in sorted)
+                RowCard(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        m.userId == userId
+                            ? '${m.displayName.isEmpty ? 'Você' : m.displayName} (você)'
+                            : m.displayName,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: c.text, fontSize: 14),
+                      ),
+                    ),
+                    if (house.splitMode != SplitMode.equal)
+                      Tooltip(
+                        message: m.userId == userId
+                            ? 'Editar sua renda'
+                            : 'Renda informada',
+                        child: InkWell(
+                          onTap: m.userId != userId
+                              ? null
+                              : () async {
+                                  final v = await showMoneyDialog(
+                                    context,
+                                    title: 'Sua renda para a divisão:',
+                                    cents: m.incomeCents,
+                                  );
+                                  if (v != null) {
+                                    await saveMe(m.copyWith(incomeCents: v));
+                                  }
+                                },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: Text(
+                              formatCents(m.incomeCents),
+                              style: small,
+                            ),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(width: 6),
+                    Text(
+                      formatCents(split.shareOf(m.userId)),
+                      style: TextStyle(
+                        color: c.text,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                    if (m.userId == userId)
+                      GhostIconButton(
+                        icon: SpendleIcons.pencil,
+                        tooltip: 'Seu nome na casa',
+                        size: 28,
+                        onPressed: () async {
+                          final name = await showTextDialog(
+                            context,
+                            title: 'Seu nome na casa:',
+                            initial: m.displayName,
+                          );
+                          if (name != null && name.isNotEmpty) {
+                            await saveMe(m.copyWith(displayName: name));
+                          }
+                        },
+                      ),
+                  ],
+                ),
+              const SizedBox(height: 4),
+              Text(
+                'Total da casa em $monthLabel: ${formatCents(split.totalCents)}'
+                '${split.leisurePerPersonCents != null ? '\nSobra para cada um (lazer): ${formatCents(split.leisurePerPersonCents!)}' : ''}',
+                style: small,
+              ),
+              if (house.splitMode != SplitMode.equal &&
+                  me != null &&
+                  me.incomeCents == 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    'Toque no valor ao lado do seu nome para informar sua renda.',
+                    style: TextStyle(
+                      color: SpendleColors.warning,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: PillButton(
+                      label: 'Abrir',
+                      height: 36,
+                      onPressed: () {
+                        ref
+                            .read(selectedSpaceProvider.notifier)
+                            .select(house.id);
+                        Navigator.of(context).pop();
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: PillButton(
+                      label: 'Sair da casa',
+                      primary: false,
+                      height: 36,
+                      onPressed: () async {
+                        if (!await confirmLeave(context, house.name) ||
+                            !context.mounted) {
+                          return;
+                        }
+                        if (ref.read(selectedSpaceProvider) == house.id) {
+                          ref.read(selectedSpaceProvider.notifier).select(null);
+                        }
+                        await runGuarded(
+                          context,
+                          () => repo.householdActions.leave(house.id),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _modeHelp(SplitMode mode) => switch (mode) {
+    SplitMode.equal => 'Cada um paga a mesma parte das despesas da casa.',
+    SplitMode.proportional => 'Quem ganha mais paga mais: a parte de cada um segue a proporção da renda informada.',
+    SplitMode.pooled => 'Todos juntam a renda, pagam a casa e as faturas, e a sobra é dividida igualmente para o lazer.',
+  };
+}
+
+Future<bool> confirmLeave(BuildContext context, String name) async {
+  final result = await showSpendleDialog<bool>(
+    context,
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DialogLabel('Sair da casa "$name"?'),
+        Text(
+          'As despesas da casa continuam para os outros membros. Para voltar, '
+          'você vai precisar do código de convite.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: SpendleColors.of(ctx).muted, fontSize: 12),
+        ),
+        DialogActions(okLabel: 'Sair', onOk: () => Navigator.of(ctx).pop(true)),
+      ],
+    ),
+  );
+  return result ?? false;
+}

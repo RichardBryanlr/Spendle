@@ -15,14 +15,20 @@ bool _checked = false;
 /// do site. Se houver versão nova, oferece baixar o APK (o Android pede um
 /// toque para instalar). Na web não faz nada: o site já é sempre o mais novo.
 Future<void> checkForUpdate(BuildContext context) async {
-  if (_checked || kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+  if (_checked || kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+    return;
+  }
   if (AppConfig.siteUrl.isEmpty) return;
   _checked = true;
   try {
     final info = await PackageInfo.fromPlatform();
     final installed = int.tryParse(info.buildNumber) ?? 0;
     final res = await http
-        .get(Uri.parse('${AppConfig.versionUrl}?t=${DateTime.now().millisecondsSinceEpoch}'))
+        .get(
+          Uri.parse(
+            '${AppConfig.versionUrl}?t=${DateTime.now().millisecondsSinceEpoch}',
+          ),
+        )
         .timeout(const Duration(seconds: 10));
     if (res.statusCode != 200) return;
     final json = jsonDecode(res.body) as Map<String, dynamic>;
@@ -38,7 +44,9 @@ Future<void> checkForUpdate(BuildContext context) async {
           const DialogLabel('Nova versão disponível'),
           const SizedBox(height: 8),
           Text(
-            version.isEmpty ? 'Baixe e instale para atualizar o Spendle.' : 'Versão $version ($latest).',
+            version.isEmpty
+                ? 'Baixe e instale para atualizar o Spendle.'
+                : 'Versão $version ($latest).',
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 20),
@@ -51,7 +59,10 @@ Future<void> checkForUpdate(BuildContext context) async {
       ),
     );
     if (update == true) {
-      await launchUrl(Uri.parse(AppConfig.apkUrl), mode: LaunchMode.externalApplication);
+      await launchUrl(
+        Uri.parse(AppConfig.apkUrl),
+        mode: LaunchMode.externalApplication,
+      );
     }
   } catch (_) {
     // Sem internet ou site fora do ar: tenta de novo na próxima abertura.

@@ -46,6 +46,8 @@ dependencies:
   package_info_plus: ^10.2.2
   url_launcher: ^6.3.3
   http: ^1.7.0
+  mobile_scanner: ^7.5.1
+  html: ^0.15.8
 dev_dependencies:
   flutter_test:
     sdk: flutter

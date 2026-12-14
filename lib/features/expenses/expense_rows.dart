@@ -23,12 +23,15 @@ class ExpenseRow extends ConsumerWidget {
     final repo = ref.read(repositoryProvider);
     final readOnly = ref.watch(isReadOnlyMonthProvider);
     final compact = isCompactWidth(context);
-    final closingDay = ref.watch(settingsProvider).value?.closingDay ?? 1;
+    final data = ref.watch(spendleDataProvider).value;
 
-    Future<void> save(Expense e) => runGuarded(context, () => repo.expenses.upsert(e));
+    Future<void> save(Expense e) =>
+        runGuarded(context, () => repo.expenses.upsert(e));
 
     Future<void> remove() async {
-      if (!await confirmDelete(context, expense.name) || !context.mounted) return;
+      if (!await confirmDelete(context, expense.name) || !context.mounted) {
+        return;
+      }
       // Recorrente criada antes deste mês: encerra no mês anterior para não
       // apagar o histórico dos meses passados.
       if (!expense.isInstallment && expense.startMonth.isBefore(month)) {
@@ -39,7 +42,15 @@ class ExpenseRow extends ConsumerWidget {
     }
 
     Future<void> settings() async {
-      final updated = await showInstallmentDialog(context, expense: expense, closingDay: closingDay);
+      final updated = await showInstallmentDialog(
+        context,
+        expense: expense,
+        closingDayFor: (cardId) => data?.closingDayFor(cardId) ?? 1,
+        // Despesas da casa não ficam em cartão pessoal.
+        cards: expense.householdId == null
+            ? (data?.cards ?? const [])
+            : const [],
+      );
       if (updated != null) await save(updated);
     }
 
@@ -66,11 +77,16 @@ class ExpenseRow extends ConsumerWidget {
         SizedBox(
           width: compact ? 32 : 44,
           child: Tooltip(
-            message: expense.isInstallment ? 'Parcela atual / total' : 'Sem parcelamento',
+            message: expense.isInstallment
+                ? 'Parcela atual / total'
+                : 'Sem parcelamento',
             child: Text(
               expense.installmentLabel(month) ?? '-',
               textAlign: TextAlign.center,
-              style: TextStyle(color: readOnly ? c.muted : c.text, fontSize: 13),
+              style: TextStyle(
+                color: readOnly ? c.muted : c.text,
+                fontSize: 13,
+              ),
             ),
           ),
         ),
@@ -83,7 +99,7 @@ class ExpenseRow extends ConsumerWidget {
         SizedBox(width: compact ? 4 : 6),
         GhostIconButton(
           icon: SpendleIcons.gear,
-          tooltip: 'Parcelas',
+          tooltip: 'Cartão e parcelas',
           size: compact ? 26 : 30,
           color: readOnly ? c.muted : null,
           onPressed: readOnly ? null : settings,
@@ -112,7 +128,8 @@ class OneOffRow extends ConsumerWidget {
     final repo = ref.read(repositoryProvider);
     final readOnly = ref.watch(isReadOnlyMonthProvider);
     final compact = isCompactWidth(context);
-    Future<void> save(OneOffExpense e) => runGuarded(context, () => repo.oneOffs.upsert(e));
+    Future<void> save(OneOffExpense e) =>
+        runGuarded(context, () => repo.oneOffs.upsert(e));
 
     return RowCard(
       children: [
@@ -148,8 +165,12 @@ class OneOffRow extends ConsumerWidget {
           onPressed: readOnly
               ? null
               : () async {
-                  if (await confirmDelete(context, item.name) && context.mounted) {
-                    await runGuarded(context, () => repo.oneOffs.delete(item.id));
+                  if (await confirmDelete(context, item.name) &&
+                      context.mounted) {
+                    await runGuarded(
+                      context,
+                      () => repo.oneOffs.delete(item.id),
+                    );
                   }
                 },
         ),

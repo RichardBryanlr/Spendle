@@ -12,7 +12,14 @@ import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import 'manage_vouchers_screen.dart';
 
-const defaultCategories = ['Mercado', 'Restaurante', 'Gasolina', 'Farmácia', 'Médico', 'Outros'];
+const defaultCategories = [
+  'Mercado',
+  'Restaurante',
+  'Gasolina',
+  'Farmácia',
+  'Médico',
+  'Outros',
+];
 
 /// "Gastos Gerais Relacionados a Vales" (antiga squarearea3).
 ///
@@ -49,10 +56,15 @@ class VoucherExpensesScreen extends ConsumerWidget {
               key: ValueKey(s.month),
               month: s.month,
               vouchers: vouchers,
-              categories: {...defaultCategories, ...s.voucherTotalsByCategory.keys}.toList(),
+              categories: {
+                ...defaultCategories,
+                ...s.voucherTotalsByCategory.keys,
+              }.toList(),
             ),
             const SizedBox(height: 16),
-            Expanded(child: _GroupedList(summary: s, vouchers: vouchers)),
+            Expanded(
+              child: _GroupedList(summary: s, vouchers: vouchers),
+            ),
           ],
         ),
       ),
@@ -73,10 +85,12 @@ class _NewVoucherExpenseForm extends ConsumerStatefulWidget {
   final List<String> categories;
 
   @override
-  ConsumerState<_NewVoucherExpenseForm> createState() => _NewVoucherExpenseFormState();
+  ConsumerState<_NewVoucherExpenseForm> createState() =>
+      _NewVoucherExpenseFormState();
 }
 
-class _NewVoucherExpenseFormState extends ConsumerState<_NewVoucherExpenseForm> {
+class _NewVoucherExpenseFormState
+    extends ConsumerState<_NewVoucherExpenseForm> {
   final _name = TextEditingController();
   final _value = TextEditingController(text: formatCents(0));
   final _category = TextEditingController();
@@ -86,7 +100,9 @@ class _NewVoucherExpenseFormState extends ConsumerState<_NewVoucherExpenseForm> 
 
   DateTime _defaultDate() {
     final now = DateTime.now();
-    return widget.month == YearMonth.fromDate(now) ? now : widget.month.dateAt(1);
+    return widget.month == YearMonth.fromDate(now)
+        ? now
+        : widget.month.dateAt(1);
   }
 
   @override
@@ -116,7 +132,10 @@ class _NewVoucherExpenseFormState extends ConsumerState<_NewVoucherExpenseForm> 
       amountCents: parseCents(_value.text),
       voucherId: _voucherId,
     );
-    await runGuarded(context, () => ref.read(repositoryProvider).voucherExpenses.upsert(expense));
+    await runGuarded(
+      context,
+      () => ref.read(repositoryProvider).voucherExpenses.upsert(expense),
+    );
     if (!mounted) return;
     setState(() {
       _tried = false;
@@ -127,7 +146,10 @@ class _NewVoucherExpenseFormState extends ConsumerState<_NewVoucherExpenseForm> 
 
   @override
   Widget build(BuildContext context) {
-    final voucherName = widget.vouchers.where((v) => v.id == _voucherId).firstOrNull?.name;
+    final voucherName = widget.vouchers
+        .where((v) => v.id == _voucherId)
+        .firstOrNull
+        ?.name;
     return Column(
       children: [
         Row(
@@ -189,9 +211,14 @@ class _NewVoucherExpenseFormState extends ConsumerState<_NewVoucherExpenseForm> 
                     tooltip: 'Tipos',
                     onSelected: (v) => setState(() => _category.text = v),
                     itemBuilder: (_) => [
-                      for (final c in widget.categories) PopupMenuItem(value: c, child: Text(c)),
+                      for (final c in widget.categories)
+                        PopupMenuItem(value: c, child: Text(c)),
                     ],
-                    icon: SpendleIcon(SpendleIcons.downArrow, color: SpendleColors.of(context).icons2, size: 12),
+                    icon: SpendleIcon(
+                      SpendleIcons.downArrow,
+                      color: SpendleColors.of(context).icons2,
+                      size: 12,
+                    ),
                   ),
                 ],
               ),
@@ -254,29 +281,43 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
       children.add(
         InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () => setState(() => open ? _collapsed.add(category) : _collapsed.remove(category)),
+          onTap: () => setState(
+            () => open ? _collapsed.add(category) : _collapsed.remove(category),
+          ),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
               children: [
                 SpendleIcon(
-                  open ? SpendleIcons.openDownArrow : SpendleIcons.openRightArrow,
+                  open
+                      ? SpendleIcons.openDownArrow
+                      : SpendleIcons.openRightArrow,
                   color: c.icons2,
                   size: 14,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(category, style: TextStyle(color: c.text, fontWeight: FontWeight.bold)),
+                  child: Text(
+                    category,
+                    style: TextStyle(
+                      color: c.text,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
-                Text(formatCents(totals[category]!), style: TextStyle(color: c.text, fontWeight: FontWeight.bold)),
+                Text(
+                  formatCents(totals[category]!),
+                  style: TextStyle(color: c.text, fontWeight: FontWeight.bold),
+                ),
               ],
             ),
           ),
         ),
       );
       if (!open) continue;
-      final items = s.voucherExpenses.where((e) => e.category == category).toList()
-        ..sort((a, b) => a.date.compareTo(b.date));
+      final items =
+          s.voucherExpenses.where((e) => e.category == category).toList()
+            ..sort((a, b) => a.date.compareTo(b.date));
       DateTime? lastDay;
       for (final e in items) {
         final day = DateTime(e.date.year, e.date.month, e.date.day);
@@ -285,14 +326,21 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
           children.add(
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 2, 0, 6),
-              child: Text(dayFormat.format(day), style: TextStyle(color: c.text, fontSize: 12)),
+              child: Text(
+                dayFormat.format(day),
+                style: TextStyle(color: c.text, fontSize: 12),
+              ),
             ),
           );
         }
         children.add(
           Padding(
             padding: const EdgeInsets.only(left: 16),
-            child: _VoucherExpenseRow(key: ValueKey(e.id), expense: e, vouchers: widget.vouchers),
+            child: _VoucherExpenseRow(
+              key: ValueKey(e.id),
+              expense: e,
+              vouchers: widget.vouchers,
+            ),
           ),
         );
       }
@@ -304,13 +352,20 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
       footer: Row(
         children: [
           Expanded(
-            child: Labeled(label: 'Total', child: ValuePill(cents: s.voucherExpensesTotal)),
+            child: Labeled(
+              label: 'Total',
+              child: ValuePill(cents: s.voucherExpensesTotal),
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Tooltip(
-              message: 'O que passa do valor dos vales (${formatCents(s.voucherBudget)}) e entra na fatura',
-              child: Labeled(label: 'A completar', child: ValuePill(cents: s.voucherOverflow)),
+              message:
+                  'O que passa do valor dos vales (${formatCents(s.voucherBudget)}) e entra na fatura',
+              child: Labeled(
+                label: 'A completar',
+                child: ValuePill(cents: s.voucherOverflow),
+              ),
             ),
           ),
         ],
@@ -320,7 +375,11 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
 }
 
 class _VoucherExpenseRow extends ConsumerWidget {
-  const _VoucherExpenseRow({super.key, required this.expense, required this.vouchers});
+  const _VoucherExpenseRow({
+    super.key,
+    required this.expense,
+    required this.vouchers,
+  });
 
   final VoucherExpense expense;
   final List<Voucher> vouchers;
@@ -330,8 +389,11 @@ class _VoucherExpenseRow extends ConsumerWidget {
     final repo = ref.read(repositoryProvider);
     final readOnly = ref.watch(isReadOnlyMonthProvider);
     final c = SpendleColors.of(context);
-    Future<void> save(VoucherExpense e) => runGuarded(context, () => repo.voucherExpenses.upsert(e));
-    final voucherName = vouchers.where((v) => v.id == expense.voucherId).firstOrNull?.name ?? 'Sem vale';
+    Future<void> save(VoucherExpense e) =>
+        runGuarded(context, () => repo.voucherExpenses.upsert(e));
+    final voucherName =
+        vouchers.where((v) => v.id == expense.voucherId).firstOrNull?.name ??
+        'Sem vale';
 
     final compact = isCompactWidth(context);
     return RowCard(
@@ -357,7 +419,10 @@ class _VoucherExpenseRow extends ConsumerWidget {
         Flexible(
           flex: 2,
           child: readOnly
-              ? Text(voucherName, style: TextStyle(color: c.muted, fontSize: 12))
+              ? Text(
+                  voucherName,
+                  style: TextStyle(color: c.muted, fontSize: 12),
+                )
               : PillDropdown<String?>(
                   label: voucherName,
                   height: 28,
@@ -365,7 +430,9 @@ class _VoucherExpenseRow extends ConsumerWidget {
                     (null, 'Sem vale'),
                     for (final v in vouchers) (v.id, v.name),
                   ],
-                  onSelected: (v) => save(expense.copyWith(voucherId: v, clearVoucher: v == null)),
+                  onSelected: (v) => save(
+                    expense.copyWith(voucherId: v, clearVoucher: v == null),
+                  ),
                 ),
         ),
         GhostIconButton(
@@ -376,8 +443,12 @@ class _VoucherExpenseRow extends ConsumerWidget {
           onPressed: readOnly
               ? null
               : () async {
-                  if (await confirmDelete(context, expense.name) && context.mounted) {
-                    await runGuarded(context, () => repo.voucherExpenses.delete(expense.id));
+                  if (await confirmDelete(context, expense.name) &&
+                      context.mounted) {
+                    await runGuarded(
+                      context,
+                      () => repo.voucherExpenses.delete(expense.id),
+                    );
                   }
                 },
         ),

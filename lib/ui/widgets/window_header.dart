@@ -40,21 +40,25 @@ class WindowHeader extends StatelessWidget {
         ),
     ];
     Widget side(List<Widget> items, MainAxisAlignment align) => SizedBox(
-          width: 92,
-          child: Row(
-            mainAxisAlignment: align,
-            children: [
-              for (var i = 0; i < items.length; i++) ...[
-                if (i > 0) const SizedBox(width: 12),
-                items[i],
-              ],
-            ],
-          ),
-        );
+      width: 92,
+      child: Row(
+        mainAxisAlignment: align,
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(width: 12),
+            items[i],
+          ],
+        ],
+      ),
+    );
     final row = Row(
       children: [
         side(leading, MainAxisAlignment.start),
-        Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: center))),
+        Expanded(
+          child: Center(
+            child: FittedBox(fit: BoxFit.scaleDown, child: center),
+          ),
+        ),
         side(right, MainAxisAlignment.end),
       ],
     );

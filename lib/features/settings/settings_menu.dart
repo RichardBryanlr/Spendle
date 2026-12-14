@@ -7,6 +7,8 @@ import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../auth/auth.dart';
+import '../households/households_screen.dart';
+import '../insights/insights_screen.dart';
 
 /// Menu da engrenagem (ConfigMenu do protótipo).
 Future<void> showSettingsMenu(BuildContext context, WidgetRef ref) async {
@@ -15,7 +17,8 @@ Future<void> showSettingsMenu(BuildContext context, WidgetRef ref) async {
   final repo = ref.read(repositoryProvider);
   final auth = ref.read(authServiceProvider);
 
-  Future<void> save(UserSettings s) => runGuarded(context, () => repo.settings.upsert(s));
+  Future<void> save(UserSettings s) =>
+      runGuarded(context, () => repo.settings.upsert(s));
 
   await showPillMenu(
     context,
@@ -24,7 +27,11 @@ Future<void> showSettingsMenu(BuildContext context, WidgetRef ref) async {
         'Editar Salário',
         SpendleIcons.pencil,
         () async {
-          final v = await showMoneyDialog(context, title: 'Salário Mensal:', cents: settings.salaryCents);
+          final v = await showMoneyDialog(
+            context,
+            title: 'Salário Mensal:',
+            cents: settings.salaryCents,
+          );
           if (v != null) await save(settings.copyWith(salaryCents: v));
         },
       ),
@@ -44,10 +51,28 @@ Future<void> showSettingsMenu(BuildContext context, WidgetRef ref) async {
           if (day != null) await save(settings.copyWith(closingDay: day));
         },
       ),
+      (
+        'Casas compartilhadas',
+        SpendleIcons.house,
+        () => _push(context, const HouseholdsScreen()),
+      ),
+      (
+        'Resumo do mês',
+        SpendleIcons.sparkle,
+        () => _push(context, const InsightsScreen()),
+      ),
       if (auth != null) ('Sair da conta', null, auth.signOut),
     ],
   );
 }
+
+void _push(BuildContext context, Widget screen) => Navigator.of(context).push(
+  PageRouteBuilder(
+    pageBuilder: (_, _, _) => screen,
+    transitionsBuilder: (_, anim, _, child) =>
+        FadeTransition(opacity: anim, child: child),
+  ),
+);
 
 Future<String?> _showThemeDialog(BuildContext context, String current) {
   return showSpendleDialog<String>(
@@ -59,7 +84,9 @@ Future<String?> _showThemeDialog(BuildContext context, String current) {
       children: [
         const DialogLabel('Temas'),
         ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.6),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.6,
+          ),
           child: GridView.count(
             shrinkWrap: true,
             crossAxisCount: 2,
@@ -72,7 +99,9 @@ Future<String?> _showThemeDialog(BuildContext context, String current) {
                   color: t.window,
                   shape: StadiumBorder(
                     side: BorderSide(
-                      color: t.brightness == Brightness.dark ? t.mainButtons : t.text,
+                      color: t.brightness == Brightness.dark
+                          ? t.mainButtons
+                          : t.text,
                       width: t.id == current ? 3 : 1,
                     ),
                   ),
@@ -93,7 +122,11 @@ Future<String?> _showThemeDialog(BuildContext context, String current) {
                             child: Text(
                               t.label,
                               maxLines: 1,
-                              style: TextStyle(color: t.text, fontWeight: FontWeight.w600, fontSize: 13),
+                              style: TextStyle(
+                                color: t.text,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                         ),

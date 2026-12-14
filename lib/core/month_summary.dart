@@ -36,6 +36,8 @@ class MonthSummary {
     required this.reserveRemaining,
     required this.status,
     required this.extraIncome,
+    this.householdShare = 0,
+    this.income = 0,
   });
 
   factory MonthSummary.compute({
@@ -46,15 +48,20 @@ class MonthSummary {
     required List<Voucher> vouchers,
     required List<VoucherExpense> allVoucherExpenses,
     List<ExtraIncome> allExtraIncomes = const [],
+    int householdShare = 0,
+    int? incomeOverride,
   }) {
     final expenses = allExpenses.where((e) => e.appearsIn(month)).toList();
     final oneOffs = allOneOffs.where((e) => e.month == month).toList();
-    final voucherExpenses =
-        allVoucherExpenses.where((e) => e.month == month).toList();
+    final voucherExpenses = allVoucherExpenses
+        .where((e) => e.month == month)
+        .toList();
 
     final expensesTotal = _sum(expenses.map((e) => e.amountCents));
     final oneOffTotal = _sum(oneOffs.map((e) => e.amountCents));
-    final voucherExpensesTotal = _sum(voucherExpenses.map((e) => e.amountCents));
+    final voucherExpensesTotal = _sum(
+      voucherExpenses.map((e) => e.amountCents),
+    );
     final voucherBudget = _sum(vouchers.map((v) => v.amountCents));
 
     // O que passar do valor dos vales vai para a fatura (regra do backlog).
@@ -67,8 +74,8 @@ class MonthSummary {
         .fold<int>(0, (a, e) => a + e.amountCents);
 
     final billTotal = expensesTotal + oneOffTotal + overflow;
-    final income = settings.salaryCents + extra;
-    final balance = income - billTotal;
+    final income = incomeOverride ?? settings.salaryCents + extra;
+    final balance = income - billTotal - householdShare;
 
     final BillStatus status;
     if (balance < 0) {
@@ -94,6 +101,8 @@ class MonthSummary {
       reserveRemaining: settings.reserveCents - oneOffTotal,
       status: status,
       extraIncome: extra,
+      householdShare: householdShare,
+      income: income,
     );
   }
 
@@ -111,8 +120,17 @@ class MonthSummary {
   /// Despesas mensais + avulsos + excedente dos vales.
   final int billTotal;
 
-  /// Salário + receita extra - fatura.
+  /// Salário + receita extra - fatura - parte nas casas.
   final int balance;
+
+  /// Quanto o usuário paga nas casas compartilhadas neste mês.
+  final int householdShare;
+
+  /// Renda considerada (salário + extra, ou renda da casa).
+  final int income;
+
+  /// Tudo o que saiu no mês: fatura + parte nas casas.
+  int get spentTotal => billTotal + householdShare;
 
   /// Reserva - avulsos.
   final int reserveRemaining;
@@ -128,7 +146,11 @@ class MonthSummary {
   Map<String, int> get voucherTotalsByCategory {
     final result = <String, int>{};
     for (final e in voucherExpenses) {
-      result.update(e.category, (v) => v + e.amountCents, ifAbsent: () => e.amountCents);
+      result.update(
+        e.category,
+        (v) => v + e.amountCents,
+        ifAbsent: () => e.amountCents,
+      );
     }
     return result;
   }

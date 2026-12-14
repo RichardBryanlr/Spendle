@@ -6,7 +6,91 @@ import '../../core/money.dart';
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
 import '../../ui/widgets/secondary_screen.dart';
+import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../receipts/receipt_import.dart';
+import '../scanner/scanner_screen.dart';
+import 'product_memory.dart';
+
+/// Lê um código de barras e põe o produto na lista: nome pela memória ou
+/// pela base Open Food Facts, preço pelo último pago.
+Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
+  final code = await scanCode(context, ScanKind.barcode);
+  if (code == null || !context.mounted) return;
+  final repo = ref.read(repositoryProvider);
+  final month = ref.read(selectedMonthProvider);
+  final house = ref.read(activeHouseholdProvider);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final products = ref.read(productsProvider).value ?? const <Product>[];
+  final items =
+      ref.read(monthShoppingItemsProvider).value ?? const <ShoppingItem>[];
+
+  // Já está na lista: soma 1 na quantidade.
+  final existing = items.where((i) => i.barcode == code).firstOrNull;
+  if (existing != null) {
+    await runGuarded(
+      context,
+      () => repo.shoppingItems.upsert(
+        existing.copyWith(quantity: existing.quantity + 1),
+      ),
+    );
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(
+          '${existing.name}: agora ${existing.quantity + 1} unidades',
+        ),
+      ),
+    );
+    return;
+  }
+
+  final known = findProduct(products, barcode: code);
+  var name = known?.name ?? await lookupProductName(code);
+  if (name == null && context.mounted) {
+    name = await showTextDialog(
+      context,
+      title: 'Produto novo! Qual o nome?',
+      hint: 'Ex.: Café Pilão 500g',
+      okLabel: 'Adicionar',
+    );
+  }
+  if (name == null || name.trim().isEmpty || !context.mounted) return;
+
+  final price = known?.lastPriceCents ?? 0;
+  await runGuarded(
+    context,
+    () => repo.shoppingItems.upsert(
+      ShoppingItem(
+        id: newId(),
+        month: month,
+        name: name!.trim(),
+        priceCents: price,
+        barcode: code,
+        householdId: house?.id,
+      ),
+    ),
+  );
+  // Guarda o nome para a próxima leitura, mesmo sem preço ainda.
+  if (known == null) {
+    final userId = ref.read(userIdProvider);
+    await repo.products.upsert(
+      Product(
+        id: productId(userId, barcode: code, name: name),
+        name: name.trim(),
+        barcode: code,
+      ),
+    );
+  }
+  messenger?.showSnackBar(
+    SnackBar(
+      content: Text(
+        price > 0
+            ? '$name: último preço ${formatCents(price)}'
+            : '$name adicionado',
+      ),
+    ),
+  );
+}
 
 /// "Lista de compras" (antiga squarearea4):
 /// [Nome] [R$ 0,00] [Qtd] (✔) [lixeira] ... Total (+) No carrinho
@@ -18,17 +102,42 @@ class ShoppingListScreen extends ConsumerWidget {
     final items = ref.watch(monthShoppingItemsProvider);
     final month = ref.watch(selectedMonthProvider);
     final repo = ref.read(repositoryProvider);
+    final house = ref.watch(activeHouseholdProvider);
+    final products = ref.watch(productsProvider).value ?? const <Product>[];
+    final c = SpendleColors.of(context);
 
     return SecondaryScreen(
-      title: 'Lista de compras',
+      title: house == null
+          ? 'Lista de compras'
+          : 'Lista de compras · ${house.name}',
+      trailing: [
+        CircleIconButton(
+          icon: SpendleIcons.barcode,
+          tooltip: 'Ler código de barras',
+          onPressed: () => scanProductToList(context, ref),
+        ),
+        CircleIconButton(
+          icon: SpendleIcons.receipt,
+          iconSize: 15,
+          tooltip: 'Ler nota fiscal e marcar itens',
+          onPressed: () => importReceipt(context, ref),
+        ),
+      ],
       body: AsyncBody(
         value: items,
         builder: (list) {
           final sorted = [...list]
-            ..sort((a, b) => a.checked == b.checked ? a.name.compareTo(b.name) : (a.checked ? 1 : -1));
+            ..sort(
+              (a, b) => a.checked == b.checked
+                  ? a.name.compareTo(b.name)
+                  : (a.checked ? 1 : -1),
+            );
           final total = list.fold<int>(0, (s, i) => s + i.totalCents);
-          final inCart = list.where((i) => i.checked).fold<int>(0, (s, i) => s + i.totalCents);
-          Future<void> save(ShoppingItem i) => runGuarded(context, () => repo.shoppingItems.upsert(i));
+          final inCart = list
+              .where((i) => i.checked)
+              .fold<int>(0, (s, i) => s + i.totalCents);
+          Future<void> save(ShoppingItem i) =>
+              runGuarded(context, () => repo.shoppingItems.upsert(i));
 
           return SquareArea(
             empty: 'Lista vazia',
@@ -41,8 +150,27 @@ class ShoppingListScreen extends ConsumerWidget {
                       child: InlineField(
                         value: item.name,
                         hint: 'Nome',
-                        onCommit: (t) => save(item.copyWith(name: t)),
+                        onCommit: (t) {
+                          // Produto já comprado antes: preenche o último preço.
+                          final known = item.priceCents == 0
+                              ? findProduct(products, name: t)
+                              : null;
+                          save(
+                            item.copyWith(
+                              name: t,
+                              priceCents: known?.lastPriceCents,
+                            ),
+                          );
+                        },
                       ),
+                    ),
+                    _PriceTrend(
+                      product: findProduct(
+                        products,
+                        barcode: item.barcode,
+                        name: item.name,
+                      ),
+                      c: c,
                     ),
                     SizedBox(
                       width: 86,
@@ -50,7 +178,16 @@ class ShoppingListScreen extends ConsumerWidget {
                         value: formatCents(item.priceCents),
                         money: true,
                         textAlign: TextAlign.center,
-                        onCommit: (t) => save(item.copyWith(priceCents: parseCents(t))),
+                        onCommit: (t) {
+                          final cents = parseCents(t);
+                          save(item.copyWith(priceCents: cents));
+                          rememberPrice(
+                            ref,
+                            name: item.name,
+                            priceCents: cents,
+                            barcode: item.barcode,
+                          );
+                        },
                       ),
                     ),
                     SizedBox(
@@ -61,7 +198,9 @@ class ShoppingListScreen extends ConsumerWidget {
                           value: '${item.quantity}',
                           textAlign: TextAlign.center,
                           keyboardType: TextInputType.number,
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
                           onCommit: (t) {
                             final q = int.tryParse(t) ?? 1;
                             save(item.copyWith(quantity: q < 1 ? 1 : q));
@@ -80,8 +219,12 @@ class ShoppingListScreen extends ConsumerWidget {
                       icon: SpendleIcons.trash,
                       tooltip: 'Excluir',
                       onPressed: () async {
-                        if (await confirmDelete(context, item.name) && context.mounted) {
-                          await runGuarded(context, () => repo.shoppingItems.delete(item.id));
+                        if (await confirmDelete(context, item.name) &&
+                            context.mounted) {
+                          await runGuarded(
+                            context,
+                            () => repo.shoppingItems.delete(item.id),
+                          );
                         }
                       },
                     ),
@@ -91,14 +234,26 @@ class ShoppingListScreen extends ConsumerWidget {
             footer: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Expanded(child: Labeled(label: 'Total', child: ValuePill(cents: total))),
+                Expanded(
+                  child: Labeled(
+                    label: 'Total',
+                    child: ValuePill(cents: total),
+                  ),
+                ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: CircleIconButton(
                     icon: SpendleIcons.plus,
                     size: 32,
                     tooltip: 'Adicionar item',
-                    onPressed: () => save(ShoppingItem(id: newId(), month: month, name: 'Item de mercado')),
+                    onPressed: () => save(
+                      ShoppingItem(
+                        id: newId(),
+                        month: month,
+                        name: 'Item de mercado',
+                        householdId: house?.id,
+                      ),
+                    ),
                   ),
                 ),
                 Expanded(
@@ -111,6 +266,36 @@ class ShoppingListScreen extends ConsumerWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Setinha ↑/↓ quando o último preço pago mudou em relação ao anterior.
+class _PriceTrend extends StatelessWidget {
+  const _PriceTrend({required this.product, required this.c});
+
+  final Product? product;
+  final SpendleColors c;
+
+  @override
+  Widget build(BuildContext context) {
+    final change = product?.priceChangeCents ?? 0;
+    if (change == 0) return const SizedBox.shrink();
+    final up = change > 0;
+    return Tooltip(
+      message:
+          '${up ? 'Subiu' : 'Baixou'} ${formatCents(change.abs())} desde a compra anterior '
+          '(${formatCents(product!.prevPriceCents!)} → ${formatCents(product!.lastPriceCents)})',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Text(
+          up ? '▲' : '▼',
+          style: TextStyle(
+            color: up ? SpendleColors.danger : SpendleColors.ok,
+            fontSize: 10,
+          ),
+        ),
       ),
     );
   }

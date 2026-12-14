@@ -48,7 +48,11 @@ class SecondaryScreen extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: c.text, fontWeight: FontWeight.bold, fontSize: 16),
+                style: TextStyle(
+                  color: c.text,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
               ),
               const SizedBox(height: 18),
               Expanded(child: body),
@@ -87,7 +91,10 @@ class PillDropdown<T> extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       itemBuilder: (_) => [
         for (final (value, text) in items)
-          PopupMenuItem<T>(value: value, child: Text(text, style: TextStyle(color: c.text))),
+          PopupMenuItem<T>(
+            value: value,
+            child: Text(text, style: TextStyle(color: c.text)),
+          ),
       ],
       child: Container(
         height: height,

@@ -6,7 +6,7 @@ import 'package:intl/intl.dart';
 /// `122025.json`. No banco é guardado como texto `YYYY-MM`.
 class YearMonth implements Comparable<YearMonth> {
   const YearMonth(this.year, this.month)
-      : assert(month >= 1 && month <= 12, 'mês inválido');
+    : assert(month >= 1 && month <= 12, 'mês inválido');
 
   factory YearMonth.fromDate(DateTime date) => YearMonth(date.year, date.month);
 
@@ -45,7 +45,8 @@ class YearMonth implements Comparable<YearMonth> {
   /// (ex.: dia 31 em fevereiro vira 28/29).
   DateTime dateAt(int day) => DateTime(year, month, day.clamp(1, daysInMonth));
 
-  String toKey() => '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}';
+  String toKey() =>
+      '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}';
 
   /// "dezembro | 2025"
   String label([String locale = 'pt_BR']) =>

@@ -11,7 +11,10 @@ void main() {
     final text = v.text.substring(0, cursor) + ch + v.text.substring(cursor);
     return f.formatEditUpdate(
       v.copyWith(selection: TextSelection.collapsed(offset: cursor)),
-      TextEditingValue(text: text, selection: TextSelection.collapsed(offset: cursor + ch.length)),
+      TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: cursor + ch.length),
+      ),
     );
   }
 
@@ -24,14 +27,26 @@ void main() {
   });
 
   test('backspace remove o último dígito', () {
-    const old = TextEditingValue(text: 'R\$ 85,50', selection: TextSelection.collapsed(offset: 8));
+    const old = TextEditingValue(
+      text: 'R\$ 85,50',
+      selection: TextSelection.collapsed(offset: 8),
+    );
     final v = f.formatEditUpdate(old, const TextEditingValue(text: 'R\$ 85,5'));
     expect(_norm(v.text), 'R\$ 8,55');
   });
 
   test('selecionar tudo e digitar substitui', () {
-    const old = TextEditingValue(text: 'R\$ 85,50', selection: TextSelection(baseOffset: 0, extentOffset: 8));
-    final v = f.formatEditUpdate(old, const TextEditingValue(text: '7', selection: TextSelection.collapsed(offset: 1)));
+    const old = TextEditingValue(
+      text: 'R\$ 85,50',
+      selection: TextSelection(baseOffset: 0, extentOffset: 8),
+    );
+    final v = f.formatEditUpdate(
+      old,
+      const TextEditingValue(
+        text: '7',
+        selection: TextSelection.collapsed(offset: 1),
+      ),
+    );
     expect(_norm(v.text), 'R\$ 0,07');
   });
 }

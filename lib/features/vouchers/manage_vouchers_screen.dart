@@ -25,7 +25,8 @@ class ManageVouchersScreen extends ConsumerWidget {
         value: vouchers,
         builder: (list) {
           final total = list.fold<int>(0, (s, v) => s + v.amountCents);
-          Future<void> save(Voucher v) => runGuarded(context, () => repo.vouchers.upsert(v));
+          Future<void> save(Voucher v) =>
+              runGuarded(context, () => repo.vouchers.upsert(v));
           return SquareArea(
             empty: 'Nenhum vale cadastrado',
             rows: [
@@ -36,11 +37,17 @@ class ManageVouchersScreen extends ConsumerWidget {
                     CircleAvatar(
                       radius: 11,
                       backgroundColor: c.mainButtons,
-                      child: Text('${i + 1}', style: TextStyle(color: c.icons1, fontSize: 11)),
+                      child: Text(
+                        '${i + 1}',
+                        style: TextStyle(color: c.icons1, fontSize: 11),
+                      ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: InlineField(value: v.name, onCommit: (t) => save(v.copyWith(name: t))),
+                      child: InlineField(
+                        value: v.name,
+                        onCommit: (t) => save(v.copyWith(name: t)),
+                      ),
                     ),
                     SizedBox(
                       width: 100,
@@ -48,15 +55,20 @@ class ManageVouchersScreen extends ConsumerWidget {
                         value: formatCents(v.amountCents),
                         money: true,
                         textAlign: TextAlign.center,
-                        onCommit: (t) => save(v.copyWith(amountCents: parseCents(t))),
+                        onCommit: (t) =>
+                            save(v.copyWith(amountCents: parseCents(t))),
                       ),
                     ),
                     GhostIconButton(
                       icon: SpendleIcons.trash,
                       tooltip: 'Excluir',
                       onPressed: () async {
-                        if (await confirmDelete(context, v.name) && context.mounted) {
-                          await runGuarded(context, () => repo.vouchers.delete(v.id));
+                        if (await confirmDelete(context, v.name) &&
+                            context.mounted) {
+                          await runGuarded(
+                            context,
+                            () => repo.vouchers.delete(v.id),
+                          );
                         }
                       },
                     ),
@@ -66,7 +78,12 @@ class ManageVouchersScreen extends ConsumerWidget {
             footer: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Expanded(child: Labeled(label: 'Total em vales', child: ValuePill(cents: total))),
+                Expanded(
+                  child: Labeled(
+                    label: 'Total em vales',
+                    child: ValuePill(cents: total),
+                  ),
+                ),
                 const SizedBox(width: 16),
                 CircleIconButton(
                   icon: SpendleIcons.plus,

@@ -17,9 +17,11 @@ abstract final class AppConfig {
   /// ninguém use o app publicado sem login.
   static const _demoFlag = bool.fromEnvironment('SPENDLE_DEMO');
 
-  static bool get hasBackend => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
+  static bool get hasBackend =>
+      supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
   static bool get demoAllowed => _demoFlag || !kReleaseMode;
 
-  static String get apkUrl => _apkUrl.isNotEmpty ? _apkUrl : '$siteUrl/download/spendle.apk';
+  static String get apkUrl =>
+      _apkUrl.isNotEmpty ? _apkUrl : '$siteUrl/download/spendle.apk';
   static String get versionUrl => '$siteUrl/version.json';
 }

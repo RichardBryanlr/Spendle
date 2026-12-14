@@ -20,7 +20,8 @@ int parseCents(String? text) {
   if (text == null) return 0;
   final trimmed = text.trim();
   if (trimmed.isEmpty) return 0;
-  final negative = trimmed.contains('-') ||
+  final negative =
+      trimmed.contains('-') ||
       trimmed.contains('−') ||
       (trimmed.contains('(') && trimmed.contains(')'));
   final digits = trimmed.replaceAll(RegExp(r'[^0-9]'), '');

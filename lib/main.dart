@@ -25,14 +25,19 @@ Future<void> main() async {
     }
     runApp(
       ProviderScope(
-        overrides: [repositoryProvider.overrideWithValue(SpendleRepository.memory())],
+        overrides: [
+          repositoryProvider.overrideWithValue(SpendleRepository.memory()),
+        ],
         child: const SpendleApp(),
       ),
     );
     return;
   }
 
-  await Supabase.initialize(url: AppConfig.supabaseUrl, publishableKey: AppConfig.supabaseAnonKey);
+  await Supabase.initialize(
+    url: AppConfig.supabaseUrl,
+    publishableKey: AppConfig.supabaseAnonKey,
+  );
   final client = Supabase.instance.client;
   runApp(
     _AuthGate(
@@ -76,6 +81,6 @@ class _NotConfiguredPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Scaffold(
-        body: Center(child: Text('Spendle indisponível no momento.')),
-      );
+    body: Center(child: Text('Spendle indisponível no momento.')),
+  );
 }

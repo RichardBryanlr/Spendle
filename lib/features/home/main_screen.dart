@@ -7,6 +7,10 @@ import '../../data/models/models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../cards/card_carousel.dart';
+import '../households/households_screen.dart';
+import '../insights/insights_screen.dart';
+import '../receipts/receipt_import.dart';
 import '../update/update_checker.dart';
 import '../../ui/widgets/window_header.dart';
 import '../expenses/expense_rows.dart';
@@ -42,20 +46,25 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   }
 
   void _open(Widget screen) => Navigator.of(context).push(
-        PageRouteBuilder(
-          pageBuilder: (_, _, _) => screen,
-          transitionsBuilder: (_, anim, _, child) => FadeTransition(opacity: anim, child: child),
-        ),
-      );
+    PageRouteBuilder(
+      pageBuilder: (_, _, _) => screen,
+      transitionsBuilder: (_, anim, _, child) =>
+          FadeTransition(opacity: anim, child: child),
+    ),
+  );
 
   void _shopcartMenu() => showPillMenu(
-        context,
-        items: [
-          ('Compras Relacionadas a Vales', null, () => _open(const VoucherExpensesScreen())),
-          ('Lista de compras', null, () => _open(const ShoppingListScreen())),
-          ('Gerenciar Vales', null, () => _open(const ManageVouchersScreen())),
-        ],
-      );
+    context,
+    items: [
+      (
+        'Compras Relacionadas a Vales',
+        null,
+        () => _open(const VoucherExpensesScreen()),
+      ),
+      ('Lista de compras', null, () => _open(const ShoppingListScreen())),
+      ('Gerenciar Vales', null, () => _open(const ManageVouchersScreen())),
+    ],
+  );
 
   Future<void> _extraIncome(MonthSummary s) async {
     final userId = ref.read(userIdProvider);
@@ -71,191 +80,442 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       context,
       () => v == 0
           ? repo.extraIncomes.delete(id)
-          : repo.extraIncomes.upsert(ExtraIncome(id: id, month: s.month, amountCents: v)),
+          : repo.extraIncomes.upsert(
+              ExtraIncome(id: id, month: s.month, amountCents: v),
+            ),
     );
   }
 
   Future<void> _editSalary() async {
     final s = ref.read(settingsProvider).value;
     if (s == null) return;
-    final v = await showMoneyDialog(context, title: 'Salário Mensal:', cents: s.salaryCents);
+    final v = await showMoneyDialog(
+      context,
+      title: 'Salário Mensal:',
+      cents: s.salaryCents,
+    );
     if (v != null && mounted) {
-      await runGuarded(context, () => ref.read(repositoryProvider).settings.upsert(s.copyWith(salaryCents: v)));
+      await runGuarded(
+        context,
+        () => ref
+            .read(repositoryProvider)
+            .settings
+            .upsert(s.copyWith(salaryCents: v)),
+      );
     }
   }
 
   Future<void> _editReserve() async {
     final s = ref.read(settingsProvider).value;
     if (s == null) return;
-    final v = await showMoneyDialog(context, title: 'Reserva Livre:', cents: s.reserveCents);
+    final v = await showMoneyDialog(
+      context,
+      title: 'Reserva Livre:',
+      cents: s.reserveCents,
+    );
     if (v != null && mounted) {
-      await runGuarded(context, () => ref.read(repositoryProvider).settings.upsert(s.copyWith(reserveCents: v)));
+      await runGuarded(
+        context,
+        () => ref
+            .read(repositoryProvider)
+            .settings
+            .upsert(s.copyWith(reserveCents: v)),
+      );
     }
   }
 
   Future<void> _add(MonthSummary s) async {
     final repo = ref.read(repositoryProvider);
+    final house = ref.read(activeHouseholdProvider);
+    final card = house == null ? ref.read(selectedCardProvider) : null;
     if (_tab == 0) {
       await runGuarded(
         context,
         () => repo.expenses.upsert(
-          Expense(id: newId(), name: 'Despesa', amountCents: 0, startMonth: s.month),
+          Expense(
+            id: newId(),
+            name: 'Despesa',
+            amountCents: 0,
+            startMonth: s.month,
+            cardId: card,
+            householdId: house?.id,
+          ),
         ),
       );
     } else {
       await runGuarded(
         context,
         () => repo.oneOffs.upsert(
-          OneOffExpense(id: newId(), month: s.month, name: 'Gasto avulso', amountCents: 0),
+          OneOffExpense(
+            id: newId(),
+            month: s.month,
+            name: 'Gasto avulso',
+            amountCents: 0,
+            cardId: card,
+            householdId: house?.id,
+          ),
         ),
+      );
+    }
+  }
+
+  Future<void> _editMyIncome(Household house) async {
+    final data = ref.read(spendleDataProvider).value;
+    final me = data
+        ?.membersOf(house.id)
+        .where((m) => m.userId == data.userId)
+        .firstOrNull;
+    if (me == null) return;
+    final v = await showMoneyDialog(
+      context,
+      title: 'Sua renda para a divisão:',
+      cents: me.incomeCents,
+    );
+    if (v != null && mounted) {
+      await runGuarded(
+        context,
+        () => ref
+            .read(repositoryProvider)
+            .members
+            .upsert(me.copyWith(incomeCents: v)),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final summary = ref.watch(monthSummaryProvider);
-    final settings = ref.watch(settingsProvider).value;
+    final visible = ref.watch(visibleSummaryProvider);
+    final overall = ref.watch(monthSummaryProvider).value;
+    final data = ref.watch(spendleDataProvider).value;
+    final settings = data?.settings;
+    final house = ref.watch(activeHouseholdProvider);
     final readOnly = ref.watch(isReadOnlyMonthProvider);
     final c = SpendleColors.of(context);
+    final compact = MediaQuery.sizeOf(context).height < 700;
+    final gap = compact ? 10.0 : 14.0;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SpendleFrame(
         child: AsyncBody(
-          value: summary,
-          builder: (s) => Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-            child: Column(
-              children: [
-                WindowHeader(
-                  leading: [
-                    CircleIconButton(
-                      icon: SpendleIcons.gear,
-                      tooltip: 'Configurações',
-                      onPressed: () => showSettingsMenu(context, ref),
-                    ),
-                    CircleIconButton(
-                      icon: SpendleIcons.shopcart,
-                      tooltip: 'Compras e vales',
-                      onPressed: _shopcartMenu,
-                    ),
+          value: visible,
+          builder: (s) {
+            final split = house == null || data == null
+                ? null
+                : data.splitOf(house, s.month);
+            final myShare = split?.shareOf(data!.userId) ?? 0;
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+              child: Column(
+                children: [
+                  WindowHeader(
+                    leading: [
+                      CircleIconButton(
+                        icon: SpendleIcons.gear,
+                        tooltip: 'Configurações',
+                        onPressed: () => showSettingsMenu(context, ref),
+                      ),
+                      CircleIconButton(
+                        icon: SpendleIcons.shopcart,
+                        tooltip: 'Compras e vales',
+                        onPressed: _shopcartMenu,
+                      ),
+                    ],
+                    trailing: [
+                      if (house == null)
+                        CircleIconButton(
+                          icon: SpendleIcons.addMoney,
+                          tooltip: 'Receita extra do mês',
+                          onPressed: () => _extraIncome(s),
+                        )
+                      else
+                        CircleIconButton(
+                          icon: SpendleIcons.house,
+                          tooltip: 'Gerenciar casa',
+                          onPressed: () => _open(const HouseholdsScreen()),
+                        ),
+                    ],
+                  ),
+                  if ((data?.households.isNotEmpty ?? false)) ...[
+                    SizedBox(height: gap),
+                    const SpaceSwitcher(),
                   ],
-                  trailing: [
-                    CircleIconButton(
-                      icon: SpendleIcons.addMoney,
-                      tooltip: 'Receita extra do mês',
-                      onPressed: () => _extraIncome(s),
-                    ),
+                  SizedBox(height: gap),
+                  if (house == null)
+                    _personalTop(s, settings, c)
+                  else
+                    _houseTop(house, s, myShare),
+                  SizedBox(height: gap),
+                  if (house == null) ...[
+                    CardCarousel(height: compact ? 100 : 112),
+                    SizedBox(height: gap - 4),
+                    InsightStrip(onTap: () => _open(const InsightsScreen())),
+                    SizedBox(height: gap),
                   ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Tooltip(
-                          message: s.extraIncome > 0
-                              ? 'Salário ${formatCents(settings?.salaryCents ?? 0)} + extra ${formatCents(s.extraIncome)}'
-                              : 'Editar salário',
-                          child: Labeled(
-                            label: 'Salário',
-                            child: ValuePill(
-                              cents: (settings?.salaryCents ?? 0) + s.extraIncome,
-                              onTap: _editSalary,
+                  PillTabs(
+                    labels: [
+                      house == null ? 'Despesas mensais' : 'Despesas da casa',
+                      'Gastos Avulsos',
+                    ],
+                    index: _tab,
+                    onChanged: (i) => setState(() => _tab = i),
+                  ),
+                  SizedBox(height: gap),
+                  Expanded(
+                    child: SquareArea(
+                      empty: _tab == 0
+                          ? 'Nenhuma despesa neste mês'
+                          : 'Nenhum gasto avulso neste mês',
+                      rows: _tab == 0
+                          ? [
+                              for (final e in s.expenses)
+                                ExpenseRow(
+                                  key: ValueKey(e.id),
+                                  expense: e,
+                                  month: s.month,
+                                ),
+                            ]
+                          : [
+                              for (final o in s.oneOffs)
+                                OneOffRow(key: ValueKey(o.id), item: o),
+                            ],
+                      footer: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Expanded(
+                            child: Labeled(
+                              label: house == null ? 'Fatura' : 'Total da casa',
+                              child: ValuePill(
+                                cents: s.billTotal,
+                                dotColor: house == null
+                                    ? statusColor(overall?.status ?? s.status)
+                                    : null,
+                                width: 150,
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Labeled(
-                          label: 'Reserva Livre',
-                          child: ValuePill(
-                            cents: s.reserveRemaining,
-                            primary: false,
-                            width: 136,
-                            trailing: Tooltip(
-                              message: 'Editar reserva',
-                              child: Material(
-                                color: c.window,
-                                shape: const CircleBorder(),
-                                child: InkWell(
-                                  customBorder: const CircleBorder(),
-                                  onTap: _editReserve,
-                                  child: SizedBox(
-                                    width: 26,
-                                    height: 26,
-                                    child: Center(
-                                      child: SpendleIcon(SpendleIcons.pencil, color: c.icons2, size: 14),
-                                    ),
-                                  ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: Row(
+                              children: [
+                                CircleIconButton(
+                                  icon: SpendleIcons.plus,
+                                  size: 32,
+                                  tooltip: _tab == 0
+                                      ? 'Adicionar despesa'
+                                      : 'Adicionar gasto avulso',
+                                  onPressed: readOnly ? null : () => _add(s),
+                                ),
+                                const SizedBox(width: 6),
+                                CircleIconButton(
+                                  icon: SpendleIcons.receipt,
+                                  size: 32,
+                                  iconSize: 15,
+                                  tooltip: 'Ler nota fiscal (QR Code)',
+                                  onPressed: () => importReceipt(context, ref),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Labeled(
+                              label: house == null
+                                  ? 'Saldo'
+                                  : (split?.leisurePerPersonCents != null
+                                        ? 'Lazer p/ cada'
+                                        : 'Sobra'),
+                              child: Tooltip(
+                                message:
+                                    house == null &&
+                                        (overall?.householdShare ?? 0) > 0
+                                    ? 'Já descontada sua parte nas casas: ${formatCents(overall!.householdShare)}'
+                                    : '',
+                                child: ValuePill(
+                                  cents: house == null
+                                      ? (overall?.balance ?? s.balance)
+                                      : (split?.leisurePerPersonCents ??
+                                            s.balance),
+                                  width: 150,
+                                  accent: true,
                                 ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                PillTabs(
-                  labels: const ['Despesas mensais', 'Gastos Avulsos'],
-                  index: _tab,
-                  onChanged: (i) => setState(() => _tab = i),
-                ),
-                const SizedBox(height: 24),
-                Expanded(
-                  child: SquareArea(
-                    empty: _tab == 0 ? 'Nenhuma despesa neste mês' : 'Nenhum gasto avulso neste mês',
-                    rows: _tab == 0
-                        ? [
-                            for (final e in s.expenses)
-                              ExpenseRow(key: ValueKey(e.id), expense: e, month: s.month),
-                          ]
-                        : [
-                            for (final o in s.oneOffs) OneOffRow(key: ValueKey(o.id), item: o),
-                          ],
-                    footer: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Labeled(
-                            label: 'Fatura',
-                            child: ValuePill(
-                              cents: s.billTotal,
-                              dotColor: statusColor(s.status),
-                              width: 150,
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: CircleIconButton(
-                            icon: SpendleIcons.plus,
-                            size: 32,
-                            tooltip: _tab == 0 ? 'Adicionar despesa' : 'Adicionar gasto avulso',
-                            onPressed: readOnly ? null : () => _add(s),
-                          ),
-                        ),
-                        Expanded(
-                          child: Labeled(
-                            label: 'Saldo',
-                            child: ValuePill(cents: s.balance, width: 150, accent: true),
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _personalTop(
+    MonthSummary s,
+    UserSettings? settings,
+    SpendleColors c,
+  ) => Row(
+    children: [
+      Expanded(
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Tooltip(
+            message: s.extraIncome > 0
+                ? 'Salário ${formatCents(settings?.salaryCents ?? 0)} + extra ${formatCents(s.extraIncome)}'
+                : 'Editar salário',
+            child: Labeled(
+              label: 'Salário',
+              child: ValuePill(
+                cents: (settings?.salaryCents ?? 0) + s.extraIncome,
+                onTap: _editSalary,
+              ),
             ),
           ),
         ),
+      ),
+      Expanded(
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Labeled(
+            label: 'Reserva Livre',
+            child: ValuePill(
+              cents:
+                  ref.watch(monthSummaryProvider).value?.reserveRemaining ??
+                  s.reserveRemaining,
+              primary: false,
+              width: 136,
+              trailing: Tooltip(
+                message: 'Editar reserva',
+                child: Material(
+                  color: c.window,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _editReserve,
+                    child: SizedBox(
+                      width: 26,
+                      height: 26,
+                      child: Center(
+                        child: SpendleIcon(
+                          SpendleIcons.pencil,
+                          color: c.icons2,
+                          size: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _houseTop(Household house, MonthSummary s, int myShare) => Row(
+    children: [
+      Expanded(
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Tooltip(
+            message: 'Toque para informar sua renda',
+            child: Labeled(
+              label: 'Renda da casa',
+              child: ValuePill(
+                cents: s.income,
+                onTap: () => _editMyIncome(house),
+              ),
+            ),
+          ),
+        ),
+      ),
+      Expanded(
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Tooltip(
+            message: house.splitMode.label,
+            child: Labeled(
+              label: 'Sua parte',
+              child: ValuePill(cents: myShare, primary: false, width: 136),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// "Pessoal | Apê | Praia": troca entre as finanças pessoais e as casas.
+class SpaceSwitcher extends ConsumerWidget {
+  const SpaceSwitcher({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = SpendleColors.of(context);
+    final data = ref.watch(spendleDataProvider).value;
+    final active = ref.watch(activeHouseholdProvider)?.id;
+    final houses = data == null
+        ? const <Household>[]
+        : data.households
+              .where(
+                (h) => data.membersOf(h.id).any((m) => m.userId == data.userId),
+              )
+              .toList();
+    Widget chip(String label, String? id, {SpendleIcons? icon}) {
+      final selected = active == id;
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: Material(
+          color: selected ? c.mainButtons : c.window.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(15),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(15),
+            onTap: () {
+              ref.read(selectedSpaceProvider.notifier).select(id);
+              ref.read(selectedCardProvider.notifier).select(null);
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    SpendleIcon(
+                      icon,
+                      color: selected ? c.icons1 : c.text,
+                      size: 13,
+                    ),
+                    const SizedBox(width: 5),
+                  ],
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: selected ? c.icons1 : c.text,
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 30,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          chip('Pessoal', null),
+          for (final h in houses) chip(h.name, h.id, icon: SpendleIcons.house),
+        ],
       ),
     );
   }
