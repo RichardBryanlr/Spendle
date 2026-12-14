@@ -107,8 +107,20 @@ A cada envio para a branch `main`, o GitHub Actions (`.github/workflows/publicar
    <https://github.com/RichardBryanlr/Spendle/releases/latest/download/spendle.apk>
    sempre baixa a versão mais nova.
 
-O app Android lê `version.json` no site ao abrir e, se houver versão nova,
-oferece baixar e instalar (o Android pede um toque de confirmação).
+O app Android lê `version.json` no site ao abrir. Se houver versão nova, ele
+baixa o APK sozinho, em segundo plano, e pergunta se pode instalar. A
+instalação é feita pelo próprio app (`UpdateInstaller.kt`), sem navegador:
+
+- na primeira vez, o Android pede para liberar o Spendle a instalar apps
+  (*Permitir desta fonte*); isso é feito uma vez só;
+- no Android 12 ou mais novo, as atualizações seguintes instalam sem tela de
+  confirmação; o app fecha e é só abrir de novo;
+- se algo falhar, o app oferece baixar pelo navegador, como antes.
+
+O aviso de "desenvolvedor não verificado" do Android (no Brasil desde 30/09/2026)
+não depende do código: some quando o app `com.spendle.spendle` e a chave de
+assinatura são registrados no Android Developer Console (conta de distribuição
+limitada, grátis).
 
 **Acesso restrito (fase de testes):** o app não tem cadastro. No Supabase,
 desligue *Authentication › Sign In / Providers › Allow new users to sign up* e

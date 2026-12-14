@@ -3,6 +3,11 @@
     <!-- Câmera: código de barras dos produtos e QR Code da nota fiscal. -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Atualizador: o app instala a versão nova dele mesmo, sem navegador.
+         O Android pede para o usuário liberar isso uma vez. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- Android 12+: atualizar a si mesmo sem a tela de confirmação. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
     <application
         android:label="Spendle"
         android:name="${applicationName}"
@@ -29,6 +34,10 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Resultado da instalação de uma atualização (UpdateInstaller.kt). -->
+        <receiver
+            android:name=".UpdateStatusReceiver"
+            android:exported="false"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -45,7 +54,7 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- Abrir o link do APK novo no navegador (verificador de atualização). -->
+        <!-- Abrir o link do APK no navegador, se a instalação pelo app falhar. -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
