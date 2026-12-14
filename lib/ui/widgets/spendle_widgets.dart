@@ -103,6 +103,10 @@ class CircleIconButton extends StatelessWidget {
 }
 
 /// Ícone sem fundo, usado nas linhas (engrenagem da linha, lixeira).
+/// Telas de celular estreitas (≤ 400 px): linhas usam colunas mais justas
+/// para sobrar espaço para o nome.
+bool isCompactWidth(BuildContext context) => MediaQuery.sizeOf(context).width <= 400;
+
 class GhostIconButton extends StatelessWidget {
   const GhostIconButton({
     super.key,
@@ -110,12 +114,14 @@ class GhostIconButton extends StatelessWidget {
     required this.onPressed,
     this.tooltip,
     this.color,
+    this.size = 30,
   });
 
   final SpendleIcons icon;
   final VoidCallback? onPressed;
   final String? tooltip;
   final Color? color;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -124,8 +130,8 @@ class GhostIconButton extends StatelessWidget {
       onTap: onPressed,
       radius: 16,
       child: SizedBox(
-        width: 30,
-        height: 30,
+        width: size,
+        height: size,
         child: Center(child: SpendleIcon(icon, color: color ?? c.icons2, size: 16)),
       ),
     );
@@ -382,6 +388,11 @@ class PillTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final radius = BorderRadius.circular(height / 2);
+    final compact = isCompactWidth(context);
+    final fontSize = compact ? 14.0 : 15.0;
+    // Padding vertical calculado pela altura, para o texto ficar centrado
+    // também nos campos baixos (36 px) sem ser cortado.
+    final vPad = ((height - fontSize * 1.35) / 2).clamp(0.0, 14.0);
     return SizedBox(
       height: height,
       child: TextField(
@@ -394,14 +405,14 @@ class PillTextField extends StatelessWidget {
         obscureText: obscureText,
         onChanged: onChanged,
         onSubmitted: onSubmitted,
-        style: TextStyle(color: c.text, fontSize: 15),
+        style: TextStyle(color: c.text, fontSize: fontSize),
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: TextStyle(color: c.text.withValues(alpha: 0.55)),
           filled: true,
           fillColor: c.area,
           isCollapsed: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          contentPadding: EdgeInsets.symmetric(horizontal: compact ? 6 : 16, vertical: vPad),
           border: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
           enabledBorder: OutlineInputBorder(
             borderRadius: radius,
@@ -565,7 +576,7 @@ class RowCard extends StatelessWidget {
     return Container(
       height: height,
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: EdgeInsets.symmetric(horizontal: isCompactWidth(context) ? 8 : 12),
       decoration: BoxDecoration(color: c.window, borderRadius: BorderRadius.circular(height / 2)),
       child: Row(children: children),
     );

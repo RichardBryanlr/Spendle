@@ -22,6 +22,7 @@ class ExpenseRow extends ConsumerWidget {
     final c = SpendleColors.of(context);
     final repo = ref.read(repositoryProvider);
     final readOnly = ref.watch(isReadOnlyMonthProvider);
+    final compact = isCompactWidth(context);
     final closingDay = ref.watch(settingsProvider).value?.closingDay ?? 1;
 
     Future<void> save(Expense e) => runGuarded(context, () => repo.expenses.upsert(e));
@@ -53,7 +54,7 @@ class ExpenseRow extends ConsumerWidget {
           ),
         ),
         SizedBox(
-          width: 92,
+          width: compact ? 80 : 92,
           child: InlineField(
             value: formatCents(expense.amountCents),
             money: true,
@@ -63,7 +64,7 @@ class ExpenseRow extends ConsumerWidget {
           ),
         ),
         SizedBox(
-          width: 44,
+          width: compact ? 32 : 44,
           child: Tooltip(
             message: expense.isInstallment ? 'Parcela atual / total' : 'Sem parcelamento',
             child: Text(
@@ -73,22 +74,24 @@ class ExpenseRow extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(width: 6),
+        SizedBox(width: compact ? 4 : 6),
         RoundCheck(
           value: expense.isPaidIn(month),
           tooltip: 'Pago',
           onChanged: readOnly ? null : (_) => save(expense.togglePaid(month)),
         ),
-        const SizedBox(width: 6),
+        SizedBox(width: compact ? 4 : 6),
         GhostIconButton(
           icon: SpendleIcons.gear,
           tooltip: 'Parcelas',
+          size: compact ? 26 : 30,
           color: readOnly ? c.muted : null,
           onPressed: readOnly ? null : settings,
         ),
         GhostIconButton(
           icon: SpendleIcons.trash,
           tooltip: 'Excluir',
+          size: compact ? 26 : 30,
           color: readOnly ? c.muted : null,
           onPressed: readOnly ? null : remove,
         ),
@@ -108,6 +111,7 @@ class OneOffRow extends ConsumerWidget {
     final c = SpendleColors.of(context);
     final repo = ref.read(repositoryProvider);
     final readOnly = ref.watch(isReadOnlyMonthProvider);
+    final compact = isCompactWidth(context);
     Future<void> save(OneOffExpense e) => runGuarded(context, () => repo.oneOffs.upsert(e));
 
     return RowCard(
@@ -121,7 +125,7 @@ class OneOffRow extends ConsumerWidget {
           ),
         ),
         SizedBox(
-          width: 92,
+          width: compact ? 80 : 92,
           child: InlineField(
             value: formatCents(item.amountCents),
             money: true,
@@ -130,13 +134,13 @@ class OneOffRow extends ConsumerWidget {
             onCommit: (t) => save(item.copyWith(amountCents: parseCents(t))),
           ),
         ),
-        const SizedBox(width: 6),
+        SizedBox(width: compact ? 4 : 6),
         RoundCheck(
           value: item.paid,
           tooltip: 'Pago',
           onChanged: readOnly ? null : (v) => save(item.copyWith(paid: v)),
         ),
-        const SizedBox(width: 6),
+        SizedBox(width: compact ? 4 : 6),
         GhostIconButton(
           icon: SpendleIcons.trash,
           tooltip: 'Excluir',

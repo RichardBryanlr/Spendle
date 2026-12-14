@@ -133,7 +133,7 @@ class _NewVoucherExpenseFormState extends ConsumerState<_NewVoucherExpenseForm> 
         Row(
           children: [
             Expanded(
-              flex: 4,
+              flex: isCompactWidth(context) ? 3 : 4,
               child: PillTextField(
                 controller: _name,
                 hint: 'Nome',
@@ -331,11 +331,13 @@ class _VoucherExpenseRow extends ConsumerWidget {
     final readOnly = ref.watch(isReadOnlyMonthProvider);
     final c = SpendleColors.of(context);
     Future<void> save(VoucherExpense e) => runGuarded(context, () => repo.voucherExpenses.upsert(e));
-    final voucherName = vouchers.where((v) => v.id == expense.voucherId).firstOrNull?.name ?? 'Sem vale(s)';
+    final voucherName = vouchers.where((v) => v.id == expense.voucherId).firstOrNull?.name ?? 'Sem vale';
 
+    final compact = isCompactWidth(context);
     return RowCard(
       children: [
         Expanded(
+          flex: 3,
           child: InlineField(
             value: expense.name,
             readOnly: readOnly,
@@ -343,7 +345,7 @@ class _VoucherExpenseRow extends ConsumerWidget {
           ),
         ),
         SizedBox(
-          width: 86,
+          width: compact ? 76 : 86,
           child: InlineField(
             value: formatCents(expense.amountCents),
             money: true,
@@ -353,6 +355,7 @@ class _VoucherExpenseRow extends ConsumerWidget {
           ),
         ),
         Flexible(
+          flex: 2,
           child: readOnly
               ? Text(voucherName, style: TextStyle(color: c.muted, fontSize: 12))
               : PillDropdown<String?>(
@@ -368,6 +371,7 @@ class _VoucherExpenseRow extends ConsumerWidget {
         GhostIconButton(
           icon: SpendleIcons.trash,
           tooltip: 'Excluir',
+          size: compact ? 26 : 30,
           color: readOnly ? c.muted : null,
           onPressed: readOnly
               ? null
