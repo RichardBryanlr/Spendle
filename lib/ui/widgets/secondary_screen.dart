@@ -28,7 +28,7 @@ class SecondaryScreen extends StatelessWidget {
       backgroundColor: Colors.transparent,
       body: SpendleFrame(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(isPhoneLayout(context) ? 16 : 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -306,12 +306,21 @@ class CardFace extends StatelessWidget {
                       style: TextStyle(color: soft, fontSize: 10),
                     ),
                   ),
-                  Text(
-                    formatCents(amountCents),
-                    style: TextStyle(
-                      color: fg,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
+                  // Valor alto diminui um pouco em vez de vazar do cartão.
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 110),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        formatCents(amountCents),
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: fg,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
                     ),
                   ),
                 ],

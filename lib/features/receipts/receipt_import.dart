@@ -254,7 +254,7 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
                       Expanded(
                         child: Text(
                           _titleCase(item.name),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(color: c.text, fontSize: 12.5),
                         ),

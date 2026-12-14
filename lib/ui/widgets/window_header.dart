@@ -39,13 +39,19 @@ class WindowHeader extends StatelessWidget {
           onPressed: closeDesktopWindow,
         ),
     ];
+    // Os dois lados têm a mesma largura, para o mês ficar no meio da tela.
+    // No celular os botões são maiores (44 px) e mais juntos.
+    final phone = isPhoneLayout(context);
+    final gap = phone ? 8.0 : 12.0;
+    final most = leading.length > right.length ? leading.length : right.length;
+    final sideWidth = phone ? most * phoneTapTarget + (most - 1) * gap : 92.0;
     Widget side(List<Widget> items, MainAxisAlignment align) => SizedBox(
-      width: 92,
+      width: sideWidth,
       child: Row(
         mainAxisAlignment: align,
         children: [
           for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const SizedBox(width: 12),
+            if (i > 0) SizedBox(width: gap),
             items[i],
           ],
         ],
