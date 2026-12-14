@@ -23,7 +23,6 @@ class ExpenseRow extends ConsumerWidget {
     final repo = ref.read(repositoryProvider);
     final readOnly = ref.watch(isReadOnlyMonthProvider);
     final compact = isCompactWidth(context);
-    final data = ref.watch(spendleDataProvider).value;
 
     Future<void> save(Expense e) =>
         runGuarded(context, () => repo.expenses.upsert(e));
@@ -42,6 +41,9 @@ class ExpenseRow extends ConsumerWidget {
     }
 
     Future<void> settings() async {
+      // Lido só ao abrir o diálogo: se a linha "assistisse" a todos os dados,
+      // qualquer mudança em qualquer tabela reconstruiria todas as linhas.
+      final data = ref.read(spendleDataProvider).value;
       final updated = await showInstallmentDialog(
         context,
         expense: expense,
