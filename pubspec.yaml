@@ -43,6 +43,9 @@ dependencies:
   uuid: ^4.7.0
   flutter_svg: ^2.6.0
   google_fonts: ^9.0.0
+  package_info_plus: ^10.2.2
+  url_launcher: ^6.3.3
+  http: ^1.7.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

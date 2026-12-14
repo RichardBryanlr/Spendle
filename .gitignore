@@ -49,3 +49,10 @@ app.*.map.json
 
 # Chaves do Supabase (nunca versionar)
 env.json
+
+# Chaves de assinatura e configuração gerada no CI
+*.p12
+*.keystore
+*.jks
+ci-env.json
+android/key.properties

@@ -803,10 +803,17 @@ class DialogLabel extends StatelessWidget {
 
 /// Linha "Cancelar | OK" dos diálogos. OK fica cinza escuro até ser válido.
 class DialogActions extends StatelessWidget {
-  const DialogActions({super.key, required this.onOk, this.okLabel = 'OK', this.okEnabled = true});
+  const DialogActions({
+    super.key,
+    required this.onOk,
+    this.okLabel = 'OK',
+    this.cancelLabel = 'Cancelar',
+    this.okEnabled = true,
+  });
 
   final VoidCallback onOk;
   final String okLabel;
+  final String cancelLabel;
   final bool okEnabled;
 
   @override
@@ -816,7 +823,7 @@ class DialogActions extends StatelessWidget {
           children: [
             Expanded(
               child: PillButton(
-                label: 'Cancelar',
+                label: cancelLabel,
                 primary: false,
                 onPressed: () => Navigator.of(context).pop(),
               ),

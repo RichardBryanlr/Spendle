@@ -7,6 +7,7 @@ import '../../data/models/models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../update/update_checker.dart';
 import '../../ui/widgets/window_header.dart';
 import '../expenses/expense_rows.dart';
 import '../settings/settings_menu.dart';
@@ -31,6 +32,14 @@ class MainScreen extends ConsumerStatefulWidget {
 
 class _MainScreenState extends ConsumerState<MainScreen> {
   int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) checkForUpdate(context);
+    });
+  }
 
   void _open(Widget screen) => Navigator.of(context).push(
         PageRouteBuilder(

@@ -96,6 +96,39 @@ flutter analyze
 flutter test
 ```
 
+## Publicação (link fixo + APK)
+
+A cada envio para a branch `main`, o GitHub Actions (`.github/workflows/publicar.yml`):
+
+1. roda os testes;
+2. compila o **APK** Android (assinado, código ofuscado) e o **site**;
+3. publica tudo no **Cloudflare Pages**: o app em `https://spendle-app.pages.dev`,
+   o APK em `/download/spendle.apk` e o número da versão em `/version.json`.
+
+O app Android lê o `version.json` ao abrir e, se houver versão nova, oferece
+baixar e instalar (o Android pede um toque de confirmação).
+
+**Acesso restrito:** o app não tem cadastro. No Supabase, desligue
+*Authentication › Sign In / Providers › Allow new users to sign up* e crie a sua
+conta em *Authentication › Users › Add user*. Só contas criadas por você entram.
+Uma versão publicada sem as chaves do Supabase não abre (o modo demonstração só
+existe em desenvolvimento, ou com `--dart-define=SPENDLE_DEMO=true`).
+
+### Configuração (uma vez)
+
+| Segredo do repositório | De onde vem |
+|---|---|
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Supabase › Project Settings › API (URL e chave *publishable/anon*) |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare › Workers & Pages (coluna da direita, *Account ID*) |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare › My Profile › API Tokens › Create Token › modelo *Edit Cloudflare Workers* ou permissão *Cloudflare Pages: Edit* |
+| `ANDROID_KEYSTORE_*`, `ANDROID_KEY_ALIAS` | `python tool/criar_chave_android.py` (gera a chave e envia sozinho) |
+
+Para gravar um segredo: `gh secret set NOME` e cole o valor quando pedir.
+Depois, *Actions › Publicar › Run workflow* (ou qualquer envio para `main`).
+
+**Guarde a pasta `Documentos/Spendle-chave-android`**: sem a mesma chave, os
+celulares não instalam as próximas versões por cima da atual.
+
 ## O que mudou em relação ao protótipo (PySide6)
 
 O protótipo era um único arquivo `Spendle.py` com ~5.500 linhas. Bugs corrigidos na reescrita:

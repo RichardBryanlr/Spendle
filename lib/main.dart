@@ -4,23 +4,25 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
+import 'core/app_config.dart';
 import 'data/repositories/spendle_repository.dart';
 import 'features/auth/auth.dart';
 import 'state/providers.dart';
 import 'ui/platform/desktop_window.dart';
-
-/// Chaves do Supabase, passadas na compilação:
-///   flutter run --dart-define-from-file=env.json
-/// Sem elas o app abre em "modo demonstração" (dados só em memória).
-const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('pt_BR');
   await setupDesktopWindow();
 
-  if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {
+  if (!AppConfig.hasBackend) {
+    // Sem as chaves do Supabase: modo demonstração só em desenvolvimento.
+    // Uma versão publicada sem chaves não abre, para não ficar utilizável
+    // sem login.
+    if (!AppConfig.demoAllowed) {
+      runApp(const BareApp(home: _NotConfiguredPage()));
+      return;
+    }
     runApp(
       ProviderScope(
         overrides: [repositoryProvider.overrideWithValue(SpendleRepository.memory())],
@@ -30,7 +32,7 @@ Future<void> main() async {
     return;
   }
 
-  await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseAnonKey);
+  await Supabase.initialize(url: AppConfig.supabaseUrl, publishableKey: AppConfig.supabaseAnonKey);
   final client = Supabase.instance.client;
   runApp(
     _AuthGate(
@@ -67,4 +69,13 @@ class _AuthGate extends StatelessWidget {
       },
     );
   }
+}
+
+class _NotConfiguredPage extends StatelessWidget {
+  const _NotConfiguredPage();
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+        body: Center(child: Text('Spendle indisponível no momento.')),
+      );
 }
