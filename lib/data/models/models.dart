@@ -400,3 +400,30 @@ class ShoppingItem implements Entity {
         'checked': checked,
       };
 }
+
+/// Dinheiro extra do mês (botão "adicionar receita" do protótipo).
+///
+/// Um valor por mês. O id é derivado do usuário + mês (ver
+/// `extraIncomeId`), assim dois aparelhos editando o mesmo mês atualizam a
+/// mesma linha em vez de criar duplicatas.
+class ExtraIncome implements Entity {
+  const ExtraIncome({required this.id, required this.month, required this.amountCents});
+
+  factory ExtraIncome.fromMap(Map<String, dynamic> map) => ExtraIncome(
+        id: map['id'] as String,
+        month: YearMonth.parse(map['month'] as String),
+        amountCents: _int(map['amount_cents']),
+      );
+
+  @override
+  final String id;
+  final YearMonth month;
+  final int amountCents;
+
+  @override
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'month': month.toKey(),
+        'amount_cents': amountCents,
+      };
+}

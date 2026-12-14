@@ -8,14 +8,23 @@ computador e na web na hora, e vice-versa.
 - **Supabase** (Postgres + login + Realtime)
 - **Riverpod** (estado)
 
+## Design
+
+O visual segue o protótipo original em PySide6: janela branca arredondada de ~480 px,
+fonte **Comfortaa**, botões redondos roxos com os **ícones SVG originais**
+(`assets/icons`), pílulas de valor, área cinza com linhas brancas editáveis direto na
+linha, diálogos brancos com fundo desfocado e os 4 temas (Spendle, Dark mode,
+Dark Spendle, Sakura). No celular a janela ocupa a tela inteira; no desktop e na web
+ela aparece centralizada como no protótipo.
+
 ## Funcionalidades
 
-| Tela | O que faz |
+| Onde | O que faz |
 |------|-----------|
-| **Mês** | Despesas mensais (recorrentes ou parceladas), gastos avulsos, Fatura, Saldo e Reserva restante. Bolinha de status: verde, amarela (≥ 95% do salário) e vermelha (saldo negativo). Meses passados ficam só para leitura. |
-| **Vales** | Gastos com vale agrupados por tipo, com total por grupo. O que passar do valor dos vales é somado à fatura. Cadastro dos vales. |
-| **Compras** | Lista de compras do mês com preço, quantidade e "já peguei". |
-| **Ajustes** | Salário, reserva, **dia de fechamento da fatura** (antes fixo em 21), tema (Spendle, Escuro, Spendle escuro, Sakura) e conta. |
+| **Janela principal** | Salário, Reserva Livre (com lápis), abas *Despesas mensais* / *Gastos Avulsos*, Fatura com bolinha de status (verde, amarela ≥ 95% do salário, vermelha com saldo negativo), botão (+) e Saldo. Linhas: nome, valor, parcela (`2/10` ou `-`), círculo de pago, engrenagem (parcelas) e lixeira. Meses passados ficam cinza e só leitura. |
+| **Engrenagem** | Editar Salário, Alterar Tema, Definir fechamento da fatura (antes fixo no dia 21), Sair da conta. |
+| **Carrinho** | Compras Relacionadas a Vales (gastos por tipo e data, Total e *A completar* — o que passa dos vales entra na fatura), Lista de compras, Gerenciar Vales. |
+| **Receita extra** (botão de dinheiro) | Valor extra do mês somado ao salário. |
 
 ## Estrutura do projeto
 
@@ -34,7 +43,7 @@ lib/
   state/providers.dart      providers Riverpod (mês selecionado, streams, resumo)
   features/                 uma pasta por tela
     auth/  expenses/  one_off/  vouchers/  shopping/  settings/  home/
-  ui/                       tema e widgets reutilizáveis
+  ui/                       tema (cores do protótipo), widgets do design e janela do desktop
 supabase/migrations/        esquema do banco (tabelas, RLS, realtime)
 test/                       testes das regras e da tela
 ```
@@ -59,7 +68,7 @@ Sem as chaves do Supabase o app abre com dados só em memória — bom para test
 
 ### 3. Sincronização em tempo real (Supabase)
 1. Crie um projeto gratuito em <https://supabase.com>.
-2. Em **SQL Editor**, cole e rode `supabase/migrations/0001_init.sql`.
+2. Em **SQL Editor**, rode os arquivos de `supabase/migrations` em ordem (`0001_init.sql`, depois `0002_extra_incomes.sql`).
 3. Em **Project Settings > API**, copie a *Project URL* e a *anon/publishable key*.
 4. Copie `env.example.json` para `env.json` e preencha. O `env.json` está no `.gitignore`.
 5. Rode:
@@ -105,6 +114,8 @@ O protótipo era um único arquivo `Spendle.py` com ~5.500 linhas. Bugs corrigid
   para o usuário.
 - **Método `_change_to_next_month` definido duas vezes** e um timer recalculando a tela a cada
   250 ms → recálculo só quando os dados mudam.
+- **Campo de valor**: digitar com o cursor no meio do texto embaralhava os dígitos; agora
+  eles sempre entram pela direita, como no protótipo.
 - **Excluir** agora pede confirmação. Excluir uma despesa recorrente encerra a partir do mês
   exibido, sem apagar o histórico dos meses anteriores.
 

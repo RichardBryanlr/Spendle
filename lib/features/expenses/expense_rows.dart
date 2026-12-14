@@ -1,0 +1,155 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/money.dart';
+import '../../core/year_month.dart';
+import '../../data/models/models.dart';
+import '../../state/providers.dart';
+import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/spendle_widgets.dart';
+import 'installment_dialog.dart';
+
+/// Linha de "Despesas mensais":
+/// [Nome] [R$ 0,00] [1/3 ou -] (o) [engrenagem] [lixeira]
+class ExpenseRow extends ConsumerWidget {
+  const ExpenseRow({super.key, required this.expense, required this.month});
+
+  final Expense expense;
+  final YearMonth month;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = SpendleColors.of(context);
+    final repo = ref.read(repositoryProvider);
+    final readOnly = ref.watch(isReadOnlyMonthProvider);
+    final closingDay = ref.watch(settingsProvider).value?.closingDay ?? 1;
+
+    Future<void> save(Expense e) => runGuarded(context, () => repo.expenses.upsert(e));
+
+    Future<void> remove() async {
+      if (!await confirmDelete(context, expense.name) || !context.mounted) return;
+      // Recorrente criada antes deste mês: encerra no mês anterior para não
+      // apagar o histórico dos meses passados.
+      if (!expense.isInstallment && expense.startMonth.isBefore(month)) {
+        await save(expense.copyWith(endMonth: month.previous));
+      } else {
+        await runGuarded(context, () => repo.expenses.delete(expense.id));
+      }
+    }
+
+    Future<void> settings() async {
+      final updated = await showInstallmentDialog(context, expense: expense, closingDay: closingDay);
+      if (updated != null) await save(updated);
+    }
+
+    return RowCard(
+      children: [
+        Expanded(
+          child: InlineField(
+            value: expense.name,
+            readOnly: readOnly,
+            hint: 'Nome',
+            onCommit: (t) => save(expense.copyWith(name: t)),
+          ),
+        ),
+        SizedBox(
+          width: 92,
+          child: InlineField(
+            value: formatCents(expense.amountCents),
+            money: true,
+            readOnly: readOnly,
+            textAlign: TextAlign.center,
+            onCommit: (t) => save(expense.copyWith(amountCents: parseCents(t))),
+          ),
+        ),
+        SizedBox(
+          width: 44,
+          child: Tooltip(
+            message: expense.isInstallment ? 'Parcela atual / total' : 'Sem parcelamento',
+            child: Text(
+              expense.installmentLabel(month) ?? '-',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: readOnly ? c.muted : c.text, fontSize: 13),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        RoundCheck(
+          value: expense.isPaidIn(month),
+          tooltip: 'Pago',
+          onChanged: readOnly ? null : (_) => save(expense.togglePaid(month)),
+        ),
+        const SizedBox(width: 6),
+        GhostIconButton(
+          icon: SpendleIcons.gear,
+          tooltip: 'Parcelas',
+          color: readOnly ? c.muted : null,
+          onPressed: readOnly ? null : settings,
+        ),
+        GhostIconButton(
+          icon: SpendleIcons.trash,
+          tooltip: 'Excluir',
+          color: readOnly ? c.muted : null,
+          onPressed: readOnly ? null : remove,
+        ),
+      ],
+    );
+  }
+}
+
+/// Linha de "Gastos Avulsos": [Nome] [R$ 0,00] (o) [lixeira]
+class OneOffRow extends ConsumerWidget {
+  const OneOffRow({super.key, required this.item});
+
+  final OneOffExpense item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = SpendleColors.of(context);
+    final repo = ref.read(repositoryProvider);
+    final readOnly = ref.watch(isReadOnlyMonthProvider);
+    Future<void> save(OneOffExpense e) => runGuarded(context, () => repo.oneOffs.upsert(e));
+
+    return RowCard(
+      children: [
+        Expanded(
+          child: InlineField(
+            value: item.name,
+            readOnly: readOnly,
+            hint: 'Nome',
+            onCommit: (t) => save(item.copyWith(name: t)),
+          ),
+        ),
+        SizedBox(
+          width: 92,
+          child: InlineField(
+            value: formatCents(item.amountCents),
+            money: true,
+            readOnly: readOnly,
+            textAlign: TextAlign.center,
+            onCommit: (t) => save(item.copyWith(amountCents: parseCents(t))),
+          ),
+        ),
+        const SizedBox(width: 6),
+        RoundCheck(
+          value: item.paid,
+          tooltip: 'Pago',
+          onChanged: readOnly ? null : (v) => save(item.copyWith(paid: v)),
+        ),
+        const SizedBox(width: 6),
+        GhostIconButton(
+          icon: SpendleIcons.trash,
+          tooltip: 'Excluir',
+          color: readOnly ? c.muted : null,
+          onPressed: readOnly
+              ? null
+              : () async {
+                  if (await confirmDelete(context, item.name) && context.mounted) {
+                    await runGuarded(context, () => repo.oneOffs.delete(item.id));
+                  }
+                },
+        ),
+      ],
+    );
+  }
+}

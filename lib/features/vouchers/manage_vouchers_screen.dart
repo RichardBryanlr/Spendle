@@ -1,0 +1,93 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/money.dart';
+import '../../data/models/models.dart';
+import '../../state/providers.dart';
+import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/secondary_screen.dart';
+import '../../ui/widgets/spendle_widgets.dart';
+
+/// "Gerenciar Vales": [n] [Nome] [R$ 0,00] [lixeira], total e (+).
+class ManageVouchersScreen extends ConsumerWidget {
+  const ManageVouchersScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = SpendleColors.of(context);
+    final vouchers = ref.watch(vouchersProvider);
+    final repo = ref.read(repositoryProvider);
+
+    return SecondaryScreen(
+      title: 'Gerenciar Vales',
+      center: Text('Vales', style: TextStyle(color: c.text, fontSize: 14)),
+      body: AsyncBody(
+        value: vouchers,
+        builder: (list) {
+          final total = list.fold<int>(0, (s, v) => s + v.amountCents);
+          Future<void> save(Voucher v) => runGuarded(context, () => repo.vouchers.upsert(v));
+          return SquareArea(
+            empty: 'Nenhum vale cadastrado',
+            rows: [
+              for (final (i, v) in list.indexed)
+                RowCard(
+                  key: ValueKey(v.id),
+                  children: [
+                    CircleAvatar(
+                      radius: 11,
+                      backgroundColor: c.mainButtons,
+                      child: Text('${i + 1}', style: TextStyle(color: c.icons1, fontSize: 11)),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: InlineField(value: v.name, onCommit: (t) => save(v.copyWith(name: t))),
+                    ),
+                    SizedBox(
+                      width: 100,
+                      child: InlineField(
+                        value: formatCents(v.amountCents),
+                        money: true,
+                        textAlign: TextAlign.center,
+                        onCommit: (t) => save(v.copyWith(amountCents: parseCents(t))),
+                      ),
+                    ),
+                    GhostIconButton(
+                      icon: SpendleIcons.trash,
+                      tooltip: 'Excluir',
+                      onPressed: () async {
+                        if (await confirmDelete(context, v.name) && context.mounted) {
+                          await runGuarded(context, () => repo.vouchers.delete(v.id));
+                        }
+                      },
+                    ),
+                  ],
+                ),
+            ],
+            footer: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: Labeled(label: 'Total em vales', child: ValuePill(cents: total))),
+                const SizedBox(width: 16),
+                CircleIconButton(
+                  icon: SpendleIcons.plus,
+                  size: 32,
+                  tooltip: 'Adicionar vale',
+                  onPressed: () => save(
+                    Voucher(
+                      id: newId(),
+                      name: 'Vale',
+                      amountCents: 0,
+                      position: list.isEmpty ? 0 : list.last.position + 1,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                const Expanded(child: SizedBox()),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

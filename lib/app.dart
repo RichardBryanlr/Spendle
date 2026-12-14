@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'features/home/home_shell.dart';
+import 'features/home/main_screen.dart';
 import 'state/providers.dart';
 import 'ui/theme/spendle_theme.dart';
 
@@ -19,11 +19,11 @@ class SpendleApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Spendle',
       debugShowCheckedModeBanner: false,
-      theme: SpendleTheme.byId(themeId).toThemeData(),
+      theme: SpendleColors.byId(themeId).toThemeData(),
       locale: _locales.first,
       supportedLocales: _locales,
       localizationsDelegates: _delegates,
-      home: const HomeShell(),
+      home: const MainScreen(),
     );
   }
 }
@@ -38,7 +38,7 @@ class BareApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
         title: 'Spendle',
         debugShowCheckedModeBanner: false,
-        theme: SpendleTheme.all.first.toThemeData(),
+        theme: SpendleColors.all.first.toThemeData(),
         locale: _locales.first,
         supportedLocales: _locales,
         localizationsDelegates: _delegates,

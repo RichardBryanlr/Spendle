@@ -74,6 +74,14 @@ final shoppingItemsProvider = StreamProvider<List<ShoppingItem>>(
   (ref) => ref.watch(repositoryProvider).shoppingItems.watchAll(),
 );
 
+final extraIncomesProvider = StreamProvider<List<ExtraIncome>>(
+  (ref) => ref.watch(repositoryProvider).extraIncomes.watchAll(),
+);
+
+/// Id fixo da receita extra de um mês para o usuário atual.
+String extraIncomeId(String userId, YearMonth month) =>
+    _uuid.v5(Namespace.url.value, 'spendle:extra:$userId:${month.toKey()}');
+
 /// Resumo do mês selecionado. Fica em "carregando" até todos os streams
 /// terem emitido pelo menos uma vez.
 final monthSummaryProvider = Provider<AsyncValue<MonthSummary>>((ref) {
@@ -83,8 +91,9 @@ final monthSummaryProvider = Provider<AsyncValue<MonthSummary>>((ref) {
   final oneOffs = ref.watch(oneOffsProvider);
   final vouchers = ref.watch(vouchersProvider);
   final voucherExpenses = ref.watch(voucherExpensesProvider);
+  final extras = ref.watch(extraIncomesProvider);
 
-  final all = [settings, expenses, oneOffs, vouchers, voucherExpenses];
+  final all = [settings, expenses, oneOffs, vouchers, voucherExpenses, extras];
   for (final value in all) {
     if (value.hasError) {
       return AsyncValue.error(value.error!, value.stackTrace ?? StackTrace.current);
@@ -100,6 +109,7 @@ final monthSummaryProvider = Provider<AsyncValue<MonthSummary>>((ref) {
       allOneOffs: oneOffs.requireValue,
       vouchers: vouchers.requireValue,
       allVoucherExpenses: voucherExpenses.requireValue,
+      allExtraIncomes: extras.requireValue,
     ),
   );
 });

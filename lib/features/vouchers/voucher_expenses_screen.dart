@@ -1,0 +1,383 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/money.dart';
+import '../../core/month_summary.dart';
+import '../../core/year_month.dart';
+import '../../data/models/models.dart';
+import '../../state/providers.dart';
+import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/secondary_screen.dart';
+import '../../ui/widgets/spendle_widgets.dart';
+import 'manage_vouchers_screen.dart';
+
+const defaultCategories = ['Mercado', 'Restaurante', 'Gasolina', 'Farmácia', 'Médico', 'Outros'];
+
+/// "Gastos Gerais Relacionados a Vales" (antiga squarearea3).
+///
+/// [Nome]        [R$ 0,00]      [dd/mm/aaaa]
+/// [Tipo ▼]      [Vales ▼]              (+)
+/// ▼ Tipo                          R$ total
+///    ▼ 18 de agosto de 2025
+///       [Nome  R$ 0,00  Sem vale ▼  lixeira]
+/// Total                        A completar
+class VoucherExpensesScreen extends ConsumerWidget {
+  const VoucherExpensesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summary = ref.watch(monthSummaryProvider);
+    final vouchers = ref.watch(vouchersProvider).value ?? const <Voucher>[];
+    return SecondaryScreen(
+      title: 'Gastos Gerais Relacionados a Vales',
+      trailing: [
+        CircleIconButton(
+          icon: SpendleIcons.gear,
+          tooltip: 'Gerenciar vales',
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ManageVouchersScreen()),
+          ),
+        ),
+      ],
+      body: AsyncBody(
+        value: summary,
+        builder: (s) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _NewVoucherExpenseForm(
+              key: ValueKey(s.month),
+              month: s.month,
+              vouchers: vouchers,
+              categories: {...defaultCategories, ...s.voucherTotalsByCategory.keys}.toList(),
+            ),
+            const SizedBox(height: 16),
+            Expanded(child: _GroupedList(summary: s, vouchers: vouchers)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NewVoucherExpenseForm extends ConsumerStatefulWidget {
+  const _NewVoucherExpenseForm({
+    super.key,
+    required this.month,
+    required this.vouchers,
+    required this.categories,
+  });
+
+  final YearMonth month;
+  final List<Voucher> vouchers;
+  final List<String> categories;
+
+  @override
+  ConsumerState<_NewVoucherExpenseForm> createState() => _NewVoucherExpenseFormState();
+}
+
+class _NewVoucherExpenseFormState extends ConsumerState<_NewVoucherExpenseForm> {
+  final _name = TextEditingController();
+  final _value = TextEditingController(text: formatCents(0));
+  final _category = TextEditingController();
+  late final _date = TextEditingController(text: formatBrDate(_defaultDate()));
+  String? _voucherId;
+  bool _tried = false;
+
+  DateTime _defaultDate() {
+    final now = DateTime.now();
+    return widget.month == YearMonth.fromDate(now) ? now : widget.month.dateAt(1);
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _value.dispose();
+    _category.dispose();
+    _date.dispose();
+    super.dispose();
+  }
+
+  bool get _nameOk => _name.text.trim().isNotEmpty;
+  bool get _valueOk => parseCents(_value.text) > 0;
+  bool get _dateOk => parseBrDate(_date.text) != null;
+  bool get _categoryOk => _category.text.trim().isNotEmpty;
+
+  Future<void> _add() async {
+    setState(() => _tried = true);
+    if (!(_nameOk && _valueOk && _dateOk && _categoryOk)) return;
+    final date = parseBrDate(_date.text)!;
+    final expense = VoucherExpense(
+      id: newId(),
+      month: YearMonth.fromDate(date),
+      date: date,
+      category: _category.text.trim(),
+      name: _name.text.trim(),
+      amountCents: parseCents(_value.text),
+      voucherId: _voucherId,
+    );
+    await runGuarded(context, () => ref.read(repositoryProvider).voucherExpenses.upsert(expense));
+    if (!mounted) return;
+    setState(() {
+      _tried = false;
+      _name.clear();
+      _value.text = formatCents(0);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final voucherName = widget.vouchers.where((v) => v.id == _voucherId).firstOrNull?.name;
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              flex: 4,
+              child: PillTextField(
+                controller: _name,
+                hint: 'Nome',
+                height: 36,
+                error: _tried && !_nameOk,
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 3,
+              child: PillTextField(
+                controller: _value,
+                height: 36,
+                keyboardType: TextInputType.number,
+                inputFormatters: [MoneyInputFormatter()],
+                error: _tried && !_valueOk,
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 3,
+              child: PillTextField(
+                controller: _date,
+                height: 36,
+                hint: 'dd/mm/aaaa',
+                keyboardType: TextInputType.datetime,
+                inputFormatters: [DateInputFormatter()],
+                error: _tried && !_dateOk,
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              flex: 4,
+              child: Stack(
+                alignment: Alignment.centerRight,
+                children: [
+                  PillTextField(
+                    controller: _category,
+                    hint: 'Tipo *',
+                    height: 36,
+                    textAlign: TextAlign.start,
+                    error: _tried && !_categoryOk,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Tipos',
+                    onSelected: (v) => setState(() => _category.text = v),
+                    itemBuilder: (_) => [
+                      for (final c in widget.categories) PopupMenuItem(value: c, child: Text(c)),
+                    ],
+                    icon: SpendleIcon(SpendleIcons.downArrow, color: SpendleColors.of(context).icons2, size: 12),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 3,
+              child: PillDropdown<String?>(
+                label: voucherName ?? 'Vales',
+                items: [
+                  (null, 'Sem vale'),
+                  for (final v in widget.vouchers) (v.id, v.name),
+                ],
+                onSelected: (v) => setState(() => _voucherId = v),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              flex: 3,
+              child: Center(
+                child: CircleIconButton(
+                  icon: SpendleIcons.plus,
+                  size: 32,
+                  tooltip: 'Adicionar gasto',
+                  onPressed: _add,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _GroupedList extends ConsumerStatefulWidget {
+  const _GroupedList({required this.summary, required this.vouchers});
+
+  final MonthSummary summary;
+  final List<Voucher> vouchers;
+
+  @override
+  ConsumerState<_GroupedList> createState() => _GroupedListState();
+}
+
+class _GroupedListState extends ConsumerState<_GroupedList> {
+  final Set<String> _collapsed = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final s = widget.summary;
+    final totals = s.voucherTotalsByCategory;
+    final categories = totals.keys.toList()..sort();
+    final dayFormat = DateFormat("d 'de' MMMM 'de' y", 'pt_BR');
+
+    final children = <Widget>[];
+    for (final category in categories) {
+      final open = !_collapsed.contains(category);
+      children.add(
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => setState(() => open ? _collapsed.add(category) : _collapsed.remove(category)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                SpendleIcon(
+                  open ? SpendleIcons.openDownArrow : SpendleIcons.openRightArrow,
+                  color: c.icons2,
+                  size: 14,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(category, style: TextStyle(color: c.text, fontWeight: FontWeight.bold)),
+                ),
+                Text(formatCents(totals[category]!), style: TextStyle(color: c.text, fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (!open) continue;
+      final items = s.voucherExpenses.where((e) => e.category == category).toList()
+        ..sort((a, b) => a.date.compareTo(b.date));
+      DateTime? lastDay;
+      for (final e in items) {
+        final day = DateTime(e.date.year, e.date.month, e.date.day);
+        if (day != lastDay) {
+          lastDay = day;
+          children.add(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 2, 0, 6),
+              child: Text(dayFormat.format(day), style: TextStyle(color: c.text, fontSize: 12)),
+            ),
+          );
+        }
+        children.add(
+          Padding(
+            padding: const EdgeInsets.only(left: 16),
+            child: _VoucherExpenseRow(key: ValueKey(e.id), expense: e, vouchers: widget.vouchers),
+          ),
+        );
+      }
+    }
+
+    return SquareArea(
+      empty: 'Nenhum gasto com vale neste mês',
+      rows: children,
+      footer: Row(
+        children: [
+          Expanded(
+            child: Labeled(label: 'Total', child: ValuePill(cents: s.voucherExpensesTotal)),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Tooltip(
+              message: 'O que passa do valor dos vales (${formatCents(s.voucherBudget)}) e entra na fatura',
+              child: Labeled(label: 'A completar', child: ValuePill(cents: s.voucherOverflow)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VoucherExpenseRow extends ConsumerWidget {
+  const _VoucherExpenseRow({super.key, required this.expense, required this.vouchers});
+
+  final VoucherExpense expense;
+  final List<Voucher> vouchers;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final repo = ref.read(repositoryProvider);
+    final readOnly = ref.watch(isReadOnlyMonthProvider);
+    final c = SpendleColors.of(context);
+    Future<void> save(VoucherExpense e) => runGuarded(context, () => repo.voucherExpenses.upsert(e));
+    final voucherName = vouchers.where((v) => v.id == expense.voucherId).firstOrNull?.name ?? 'Sem vale(s)';
+
+    return RowCard(
+      children: [
+        Expanded(
+          child: InlineField(
+            value: expense.name,
+            readOnly: readOnly,
+            onCommit: (t) => save(expense.copyWith(name: t)),
+          ),
+        ),
+        SizedBox(
+          width: 86,
+          child: InlineField(
+            value: formatCents(expense.amountCents),
+            money: true,
+            readOnly: readOnly,
+            textAlign: TextAlign.center,
+            onCommit: (t) => save(expense.copyWith(amountCents: parseCents(t))),
+          ),
+        ),
+        Flexible(
+          child: readOnly
+              ? Text(voucherName, style: TextStyle(color: c.muted, fontSize: 12))
+              : PillDropdown<String?>(
+                  label: voucherName,
+                  height: 28,
+                  items: [
+                    (null, 'Sem vale'),
+                    for (final v in vouchers) (v.id, v.name),
+                  ],
+                  onSelected: (v) => save(expense.copyWith(voucherId: v, clearVoucher: v == null)),
+                ),
+        ),
+        GhostIconButton(
+          icon: SpendleIcons.trash,
+          tooltip: 'Excluir',
+          color: readOnly ? c.muted : null,
+          onPressed: readOnly
+              ? null
+              : () async {
+                  if (await confirmDelete(context, expense.name) && context.mounted) {
+                    await runGuarded(context, () => repo.voucherExpenses.delete(expense.id));
+                  }
+                },
+        ),
+      ],
+    );
+  }
+}

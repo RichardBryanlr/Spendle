@@ -1,0 +1,934 @@
+/// Peças visuais do Spendle, copiadas do protótipo PySide6:
+/// botões redondos de 36 px, "pílulas" de valor, campos cinza arredondados,
+/// diálogos brancos com fundo desfocado e os ícones SVG originais.
+library;
+
+import 'dart:async';
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/money.dart';
+import '../../core/month_summary.dart';
+import '../../state/providers.dart';
+import '../theme/spendle_theme.dart';
+
+// ---------------------------------------------------------------------------
+// Ícones
+// ---------------------------------------------------------------------------
+
+enum SpendleIcons {
+  addMoney('add_money'),
+  brush('brush'),
+  check('check'),
+  downArrow('down_arrow'),
+  gear('gear'),
+  leftArrow('left_arrow'),
+  openDownArrow('open_down_arrow'),
+  openRightArrow('open_right_arrow'),
+  pencil('pencil'),
+  plus('plus'),
+  rightArrow('right_arrow'),
+  shopcart('shopcart'),
+  shoppingBasket('shopping_basket'),
+  trash('trash'),
+  wishList('wish_list'),
+  x('x');
+
+  const SpendleIcons(this.file);
+  final String file;
+  String get asset => 'assets/icons/$file.svg';
+}
+
+/// Ícone SVG original, recolorido (equivalente ao `recolor_svg` do protótipo).
+class SpendleIcon extends StatelessWidget {
+  const SpendleIcon(this.icon, {super.key, required this.color, this.size = 16});
+
+  final SpendleIcons icon;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SvgPicture.asset(
+        icon.asset,
+        width: size,
+        height: size,
+        colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+      );
+}
+
+// ---------------------------------------------------------------------------
+// Botões
+// ---------------------------------------------------------------------------
+
+/// Botão redondo roxo com ícone branco (engrenagem, carrinho, +, X...).
+class CircleIconButton extends StatelessWidget {
+  const CircleIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.tooltip,
+    this.size = 36,
+    this.iconSize = 16,
+  });
+
+  final SpendleIcons icon;
+  final VoidCallback? onPressed;
+  final String? tooltip;
+  final double size;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final button = Material(
+      color: c.mainButtons,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        hoverColor: c.mainButtonsHover,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Center(child: SpendleIcon(icon, color: c.icons1, size: iconSize)),
+        ),
+      ),
+    );
+    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
+  }
+}
+
+/// Ícone sem fundo, usado nas linhas (engrenagem da linha, lixeira).
+class GhostIconButton extends StatelessWidget {
+  const GhostIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.tooltip,
+    this.color,
+  });
+
+  final SpendleIcons icon;
+  final VoidCallback? onPressed;
+  final String? tooltip;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final button = InkResponse(
+      onTap: onPressed,
+      radius: 16,
+      child: SizedBox(
+        width: 30,
+        height: 30,
+        child: Center(child: SpendleIcon(icon, color: color ?? c.icons2, size: 16)),
+      ),
+    );
+    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
+  }
+}
+
+/// Botão em pílula. [primary] = roxo com texto branco; senão cinza com texto
+/// roxo (como "Cancelar").
+class PillButton extends StatelessWidget {
+  const PillButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.primary = true,
+    this.icon,
+    this.height = 40,
+    this.background,
+    this.bold = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool primary;
+  final SpendleIcons? icon;
+  final double height;
+  final Color? background;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final bg = background ?? (primary ? c.mainButtons : c.area);
+    final fg = primary ? c.icons1 : c.text;
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(height / 2),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        hoverColor: primary ? c.mainButtonsHover : null,
+        child: SizedBox(
+          height: height,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  SpendleIcon(icon!, color: fg, size: 14),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: fg,
+                      fontSize: 14,
+                      fontWeight: bold ? FontWeight.bold : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Pílulas de valor
+// ---------------------------------------------------------------------------
+
+/// Pílula de valor (Fatura, Saldo, Salário...). Fica vermelha quando
+/// negativa, como o campo de reserva do protótipo.
+class ValuePill extends StatelessWidget {
+  const ValuePill({
+    super.key,
+    required this.cents,
+    this.primary = true,
+    this.dotColor,
+    this.trailing,
+    this.width = 150,
+    this.height = 32,
+    this.onTap,
+  });
+
+  final int cents;
+  final bool primary;
+  final Color? dotColor;
+  final Widget? trailing;
+  final double width;
+  final double height;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final negative = cents < 0;
+    final bg = negative ? SpendleColors.dangerBg : (primary ? c.salaryBg : c.area);
+    final fg = negative ? Colors.red : (primary ? c.salaryText : c.reserveText);
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(height / 2),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: width, minHeight: height, maxHeight: height),
+          child: SizedBox(
+          width: double.infinity,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (dotColor != null)
+                Positioned(
+                  left: 10,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+                  ),
+                ),
+              Padding(
+                padding: EdgeInsets.only(right: trailing == null ? 0 : 24),
+                child: Text(formatCents(cents), style: TextStyle(color: fg, fontSize: 15)),
+              ),
+              if (trailing != null) Positioned(right: 3, child: trailing!),
+            ],
+          ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Título em negrito em cima de um widget (ex.: "Fatura" sobre a pílula).
+class Labeled extends StatelessWidget {
+  const Labeled({super.key, required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: TextStyle(color: c.text, fontWeight: FontWeight.bold, fontSize: 14)),
+        const SizedBox(height: 4),
+        child,
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Campos
+// ---------------------------------------------------------------------------
+
+/// Formata enquanto digita, como o campo do protótipo: cada dígito entra
+/// pela direita (R$ 0,01 → R$ 0,12 → R$ 1,23), não importa onde o cursor
+/// esteja; apagar remove o último dígito.
+class MoneyInputFormatter extends TextInputFormatter {
+  static String _digits(String s) => s.replaceAll(RegExp(r'\D'), '');
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final oldDigits = _digits(oldValue.text);
+    final sel = oldValue.selection;
+    final allSelected = sel.isValid && sel.start == 0 && sel.end == oldValue.text.length && sel.end > 0;
+    String digits;
+    if (newValue.text.length >= oldValue.text.length || allSelected) {
+      // Inserção (ou colagem): pega só o que foi digitado agora.
+      final start = sel.isValid ? sel.start.clamp(0, newValue.text.length) : oldValue.text.length;
+      final insertedLen = newValue.text.length - oldValue.text.length + (sel.isValid ? sel.end - sel.start : 0);
+      final end = (start + insertedLen).clamp(start, newValue.text.length);
+      final inserted = _digits(newValue.text.substring(start, end));
+      digits = allSelected ? inserted : oldDigits + inserted;
+    } else {
+      // Apagou algo: remove o último dígito.
+      digits = oldDigits.isEmpty ? '' : oldDigits.substring(0, oldDigits.length - 1);
+    }
+    digits = digits.replaceFirst(RegExp(r'^0+'), '');
+    if (digits.length > 13) digits = digits.substring(0, 13);
+    final text = formatCents(digits.isEmpty ? 0 : int.parse(digits));
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
+}
+
+/// Formata datas como dd/MM/aaaa enquanto digita.
+class DateInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
+    final d = digits.length > 8 ? digits.substring(0, 8) : digits;
+    final b = StringBuffer();
+    for (var i = 0; i < d.length; i++) {
+      if (i == 2 || i == 4) b.write('/');
+      b.write(d[i]);
+    }
+    final text = b.toString();
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
+}
+
+/// Lê "dd/MM/aaaa"; null se inválida.
+DateTime? parseBrDate(String text) {
+  final m = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(text.trim());
+  if (m == null) return null;
+  final day = int.parse(m[1]!), month = int.parse(m[2]!), year = int.parse(m[3]!);
+  final date = DateTime(year, month, day);
+  if (date.year != year || date.month != month || date.day != day) return null;
+  return date;
+}
+
+String formatBrDate(DateTime d) =>
+    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+/// Campo cinza em pílula, texto centralizado (diálogos e formulários).
+class PillTextField extends StatelessWidget {
+  const PillTextField({
+    super.key,
+    required this.controller,
+    this.hint,
+    this.keyboardType,
+    this.inputFormatters,
+    this.autofocus = false,
+    this.error = false,
+    this.onChanged,
+    this.onSubmitted,
+    this.height = 44,
+    this.textAlign = TextAlign.center,
+    this.obscureText = false,
+  });
+
+  final TextEditingController controller;
+  final String? hint;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool autofocus;
+  final bool error;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final double height;
+  final TextAlign textAlign;
+  final bool obscureText;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final radius = BorderRadius.circular(height / 2);
+    return SizedBox(
+      height: height,
+      child: TextField(
+        controller: controller,
+        autofocus: autofocus,
+        keyboardType: keyboardType,
+        inputFormatters: inputFormatters,
+        textAlign: textAlign,
+        textAlignVertical: TextAlignVertical.center,
+        obscureText: obscureText,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        style: TextStyle(color: c.text, fontSize: 15),
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: TextStyle(color: c.text.withValues(alpha: 0.55)),
+          filled: true,
+          fillColor: c.area,
+          isCollapsed: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          border: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: error ? const BorderSide(color: SpendleColors.danger) : BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: radius,
+            borderSide: error ? const BorderSide(color: SpendleColors.danger) : BorderSide.none,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Campo sem borda editável direto na linha, como os QLineEdit do protótipo.
+///
+/// Salva depois de uma pausa na digitação (e ao sair do campo). Enquanto o
+/// campo está em foco, atualizações vindas de outro aparelho não apagam o
+/// que está sendo digitado; ao sair do foco ele passa a mostrar o valor
+/// sincronizado.
+class InlineField extends StatefulWidget {
+  const InlineField({
+    super.key,
+    required this.value,
+    required this.onCommit,
+    this.money = false,
+    this.readOnly = false,
+    this.textAlign = TextAlign.start,
+    this.hint,
+    this.keyboardType,
+    this.inputFormatters,
+  });
+
+  /// Texto vindo dos dados (para dinheiro, já formatado).
+  final String value;
+  final ValueChanged<String> onCommit;
+  final bool money;
+  final bool readOnly;
+  final TextAlign textAlign;
+  final String? hint;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
+
+  @override
+  State<InlineField> createState() => _InlineFieldState();
+}
+
+class _InlineFieldState extends State<InlineField> {
+  late final TextEditingController _controller = TextEditingController(text: widget.value);
+  final FocusNode _focus = FocusNode();
+  Timer? _debounce;
+  String? _lastCommitted;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) {
+        _flush();
+        if (_controller.text != widget.value) _controller.text = widget.value;
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(InlineField old) {
+    super.didUpdateWidget(old);
+    if (!_focus.hasFocus && _controller.text != widget.value) {
+      _controller.text = widget.value;
+    }
+  }
+
+  void _changed(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), _flush);
+  }
+
+  void _flush() {
+    _debounce?.cancel();
+    final text = _controller.text;
+    if (text == widget.value || text == _lastCommitted) return;
+    _lastCommitted = text;
+    widget.onCommit(text);
+  }
+
+  @override
+  void dispose() {
+    _flush();
+    _debounce?.cancel();
+    _controller.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return TextField(
+      controller: _controller,
+      focusNode: _focus,
+      readOnly: widget.readOnly,
+      textAlign: widget.textAlign,
+      keyboardType: widget.money ? TextInputType.number : widget.keyboardType,
+      inputFormatters: widget.money ? [MoneyInputFormatter()] : widget.inputFormatters,
+      onChanged: _changed,
+      onSubmitted: (_) => _flush(),
+      mouseCursor: widget.readOnly ? SystemMouseCursors.basic : null,
+      style: TextStyle(color: widget.readOnly ? c.muted : c.text, fontSize: 14),
+      decoration: InputDecoration(
+        isDense: true,
+        border: InputBorder.none,
+        hintText: widget.hint,
+        hintStyle: TextStyle(color: c.text.withValues(alpha: 0.45)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      ),
+    );
+  }
+}
+
+/// Círculo de "pago" das linhas.
+class RoundCheck extends StatelessWidget {
+  const RoundCheck({super.key, required this.value, required this.onChanged, this.tooltip});
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final color = onChanged == null ? c.muted : c.icons2;
+    final circle = InkResponse(
+      onTap: onChanged == null ? null : () => onChanged!(!value),
+      radius: 16,
+      child: Container(
+        width: 20,
+        height: 20,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: value ? color : Colors.transparent,
+          border: Border.all(color: color, width: 1.6),
+        ),
+        child: value ? Center(child: SpendleIcon(SpendleIcons.check, color: c.window, size: 12)) : null,
+      ),
+    );
+    return tooltip == null ? circle : Tooltip(message: tooltip!, child: circle);
+  }
+}
+
+/// Linha branca arredondada dentro da área cinza.
+class RowCard extends StatelessWidget {
+  const RowCard({super.key, required this.children, this.height = 40});
+
+  final List<Widget> children;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Container(
+      height: height,
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(color: c.window, borderRadius: BorderRadius.circular(height / 2)),
+      child: Row(children: children),
+    );
+  }
+}
+
+/// Área cinza arredondada com lista rolável e rodapé (antiga SquareArea).
+class SquareArea extends StatelessWidget {
+  const SquareArea({super.key, required this.rows, required this.footer, this.empty});
+
+  final List<Widget> rows;
+  final Widget footer;
+  final String? empty;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Container(
+      decoration: BoxDecoration(color: c.area, borderRadius: BorderRadius.circular(16)),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: Column(
+        children: [
+          Expanded(
+            child: ShaderMask(
+              // Esmaecimento no fim da lista (bottom_fade do protótipo).
+              shaderCallback: (rect) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.black, Colors.black, Colors.transparent],
+                stops: [0, 0.9, 1],
+              ).createShader(rect),
+              blendMode: BlendMode.dstIn,
+              child: rows.isEmpty && empty != null
+                  ? Center(
+                      child: Text(empty!, style: TextStyle(color: c.text.withValues(alpha: 0.6))),
+                    )
+                  : ListView(padding: const EdgeInsets.only(top: 12, bottom: 40), children: rows),
+            ),
+          ),
+          const SizedBox(height: 8),
+          footer,
+        ],
+      ),
+    );
+  }
+}
+
+/// Abas em pílula ("Despesas mensais" / "Gastos Avulsos").
+class PillTabs extends StatelessWidget {
+  const PillTabs({super.key, required this.labels, required this.index, required this.onChanged});
+
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < labels.length; i++) ...[
+          if (i > 0) const SizedBox(width: 20),
+          Expanded(
+            child: PillButton(
+              label: labels[i],
+              primary: i == index,
+              bold: true,
+              height: 36,
+              onPressed: () => onChanged(i),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Navegação de mês
+// ---------------------------------------------------------------------------
+
+/// "<  dezembro | 2026  >" com as setas cinza do protótipo.
+class MonthNavigator extends ConsumerWidget {
+  const MonthNavigator({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = SpendleColors.of(context);
+    final month = ref.watch(selectedMonthProvider);
+    final notifier = ref.read(selectedMonthProvider.notifier);
+    Widget arrow(SpendleIcons icon, VoidCallback onTap, String tip) => Tooltip(
+          message: tip,
+          child: InkResponse(
+            onTap: onTap,
+            radius: 18,
+            hoverColor: c.monthArrowHover,
+            child: SizedBox(
+              width: 32,
+              height: 32,
+              child: Center(child: SpendleIcon(icon, color: const Color(0xFFA0A0A0), size: 16)),
+            ),
+          ),
+        );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        arrow(SpendleIcons.leftArrow, notifier.previous, 'Mês anterior'),
+        const SizedBox(width: 8),
+        Tooltip(
+          message: 'Voltar para o mês atual',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: notifier.today,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Text(month.label(), style: TextStyle(color: c.text, fontSize: 14)),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        arrow(SpendleIcons.rightArrow, notifier.next, 'Próximo mês'),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Janela e diálogos
+// ---------------------------------------------------------------------------
+
+/// Moldura da janela: em telas largas (desktop/web) é o cartão branco
+/// arredondado de ~480 px do protótipo, centralizado; no celular ocupa a tela.
+class SpendleFrame extends StatelessWidget {
+  const SpendleFrame({super.key, required this.child});
+
+  final Widget child;
+
+  static const width = 480.0;
+  static const height = 720.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final size = MediaQuery.sizeOf(context);
+    final framed = size.width > width + 40 && size.height > 560;
+    if (!framed) {
+      return ColoredBox(color: c.window, child: SafeArea(child: child));
+    }
+    return ColoredBox(
+      color: c.brightness == Brightness.dark ? const Color(0xFF0A0A0A) : const Color(0xFFEDE7F6),
+      child: Center(
+        child: Container(
+          width: width,
+          height: size.height < height + 40 ? size.height - 40 : height,
+          decoration: BoxDecoration(
+            color: c.window,
+            borderRadius: BorderRadius.circular(40),
+            boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 30, offset: Offset(0, 8))],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Abre um diálogo branco com o fundo escurecido e desfocado
+/// (película escura + blur do protótipo).
+Future<T?> showSpendleDialog<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  double width = 400,
+}) {
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Fechar',
+    barrierColor: Colors.black.withValues(alpha: 0.25),
+    transitionDuration: const Duration(milliseconds: 160),
+    pageBuilder: (ctx, _, _) => BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: width),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Material(
+              color: SpendleColors.of(ctx).window,
+              borderRadius: BorderRadius.circular(24),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                child: builder(ctx),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+    transitionBuilder: (ctx, anim, _, child) => FadeTransition(
+      opacity: anim,
+      child: ScaleTransition(scale: Tween(begin: 0.96, end: 1.0).animate(anim), child: child),
+    ),
+  );
+}
+
+/// Título roxo centralizado usado nos diálogos ("Número de parcelas:").
+class DialogLabel extends StatelessWidget {
+  const DialogLabel(this.text, {super.key, this.size = 16});
+
+  final String text;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: SpendleColors.of(context).text, fontSize: size),
+        ),
+      );
+}
+
+/// Linha "Cancelar | OK" dos diálogos. OK fica cinza escuro até ser válido.
+class DialogActions extends StatelessWidget {
+  const DialogActions({super.key, required this.onOk, this.okLabel = 'OK', this.okEnabled = true});
+
+  final VoidCallback onOk;
+  final String okLabel;
+  final bool okEnabled;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 16),
+        child: Row(
+          children: [
+            Expanded(
+              child: PillButton(
+                label: 'Cancelar',
+                primary: false,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+            const SizedBox(width: 20),
+            Expanded(
+              child: PillButton(
+                label: okLabel,
+                onPressed: onOk,
+                background: okEnabled ? null : SpendleColors.okButtonDisabled,
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+/// Diálogo de um único valor em dinheiro (Salário, Reserva, Receita extra).
+Future<int?> showMoneyDialog(BuildContext context, {required String title, required int cents}) {
+  final controller = TextEditingController(text: formatCents(cents));
+  return showSpendleDialog<int>(
+    context,
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DialogLabel(title),
+        PillTextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [MoneyInputFormatter()],
+          onSubmitted: (t) => Navigator.of(ctx).pop(parseCents(t)),
+        ),
+        DialogActions(onOk: () => Navigator.of(ctx).pop(parseCents(controller.text))),
+      ],
+    ),
+  ).whenComplete(controller.dispose);
+}
+
+/// Confirmação antes de excluir (item do backlog).
+Future<bool> confirmDelete(BuildContext context, String what) async {
+  final result = await showSpendleDialog<bool>(
+    context,
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DialogLabel('Deseja realmente excluir "$what"?'),
+        DialogActions(okLabel: 'Excluir', onOk: () => Navigator.of(ctx).pop(true)),
+      ],
+    ),
+  );
+  return result ?? false;
+}
+
+/// Menu de botões em pílula (menu da engrenagem e do carrinho).
+Future<void> showPillMenu(
+  BuildContext context, {
+  required List<(String, SpendleIcons?, VoidCallback)> items,
+}) {
+  return showSpendleDialog<void>(
+    context,
+    width: 380,
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (label, icon, action) in items) ...[
+          PillButton(
+            label: label,
+            icon: icon,
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              action();
+            },
+          ),
+          const SizedBox(height: 12),
+        ],
+        PillButton(label: 'Fechar', onPressed: () => Navigator.of(ctx).pop()),
+      ],
+    ),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Utilidades
+// ---------------------------------------------------------------------------
+
+/// Mostra erros de gravação (ex.: sem internet) em vez de engoli-los, como
+/// fazia o protótipo com `except Exception: pass`.
+Future<void> runGuarded(BuildContext context, Future<void> Function() action) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  try {
+    await action();
+  } catch (e) {
+    messenger?.showSnackBar(SnackBar(content: Text('Não foi possível salvar: $e')));
+  }
+}
+
+/// Exibe um AsyncValue com carregando/erro padrão.
+class AsyncBody<T> extends StatelessWidget {
+  const AsyncBody({super.key, required this.value, required this.builder});
+
+  final AsyncValue<T> value;
+  final Widget Function(T data) builder;
+
+  @override
+  Widget build(BuildContext context) => value.when(
+        data: builder,
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text('Erro ao carregar dados:\n$e', textAlign: TextAlign.center),
+          ),
+        ),
+      );
+}
+
+/// Cor da bolinha de status da fatura.
+Color statusColor(BillStatus status) => switch (status) {
+      BillStatus.ok => SpendleColors.ok,
+      BillStatus.warning => SpendleColors.warning,
+      BillStatus.danger => SpendleColors.danger,
+    };

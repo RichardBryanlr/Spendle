@@ -7,6 +7,7 @@ import 'app.dart';
 import 'data/repositories/spendle_repository.dart';
 import 'features/auth/auth.dart';
 import 'state/providers.dart';
+import 'ui/platform/desktop_window.dart';
 
 /// Chaves do Supabase, passadas na compilação:
 ///   flutter run --dart-define-from-file=env.json
@@ -17,6 +18,7 @@ const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('pt_BR');
+  await setupDesktopWindow();
 
   if (supabaseUrl.isEmpty || supabaseAnonKey.isEmpty) {
     runApp(

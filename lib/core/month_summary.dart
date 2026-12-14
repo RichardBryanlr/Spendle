@@ -35,6 +35,7 @@ class MonthSummary {
     required this.balance,
     required this.reserveRemaining,
     required this.status,
+    required this.extraIncome,
   });
 
   factory MonthSummary.compute({
@@ -44,6 +45,7 @@ class MonthSummary {
     required List<OneOffExpense> allOneOffs,
     required List<Voucher> vouchers,
     required List<VoucherExpense> allVoucherExpenses,
+    List<ExtraIncome> allExtraIncomes = const [],
   }) {
     final expenses = allExpenses.where((e) => e.appearsIn(month)).toList();
     final oneOffs = allOneOffs.where((e) => e.month == month).toList();
@@ -60,13 +62,18 @@ class MonthSummary {
         ? voucherExpensesTotal - voucherBudget
         : 0;
 
+    final extra = allExtraIncomes
+        .where((e) => e.month == month)
+        .fold<int>(0, (a, e) => a + e.amountCents);
+
     final billTotal = expensesTotal + oneOffTotal + overflow;
-    final balance = settings.salaryCents - billTotal;
+    final income = settings.salaryCents + extra;
+    final balance = income - billTotal;
 
     final BillStatus status;
     if (balance < 0) {
       status = BillStatus.danger;
-    } else if (settings.salaryCents > 0 && billTotal * 100 >= settings.salaryCents * 95) {
+    } else if (income > 0 && billTotal * 100 >= income * 95) {
       status = BillStatus.warning;
     } else {
       status = BillStatus.ok;
@@ -86,6 +93,7 @@ class MonthSummary {
       balance: balance,
       reserveRemaining: settings.reserveCents - oneOffTotal,
       status: status,
+      extraIncome: extra,
     );
   }
 
@@ -103,12 +111,15 @@ class MonthSummary {
   /// Despesas mensais + avulsos + excedente dos vales.
   final int billTotal;
 
-  /// Salário - fatura.
+  /// Salário + receita extra - fatura.
   final int balance;
 
   /// Reserva - avulsos.
   final int reserveRemaining;
   final BillStatus status;
+
+  /// Receita extra do mês (somada ao salário no saldo).
+  final int extraIncome;
 
   /// Saldo dos vales no mês (pode ser negativo).
   int get voucherRemaining => voucherBudget - voucherExpensesTotal;

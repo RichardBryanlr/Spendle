@@ -14,6 +14,7 @@ class SpendleRepository {
     required this.vouchers,
     required this.voucherExpenses,
     required this.shoppingItems,
+    required this.extraIncomes,
   });
 
   factory SpendleRepository.supabase(SupabaseClient client) => SpendleRepository(
@@ -48,6 +49,11 @@ class SpendleRepository {
           table: 'shopping_items',
           fromMap: ShoppingItem.fromMap,
         ),
+        extraIncomes: SupabaseTableRepository(
+          client: client,
+          table: 'extra_incomes',
+          fromMap: ExtraIncome.fromMap,
+        ),
       );
 
   factory SpendleRepository.memory() => SpendleRepository(
@@ -57,6 +63,7 @@ class SpendleRepository {
         vouchers: MemoryTableRepository(),
         voucherExpenses: MemoryTableRepository(),
         shoppingItems: MemoryTableRepository(),
+        extraIncomes: MemoryTableRepository(),
       );
 
   final TableRepository<UserSettings> settings;
@@ -65,4 +72,5 @@ class SpendleRepository {
   final TableRepository<Voucher> vouchers;
   final TableRepository<VoucherExpense> voucherExpenses;
   final TableRepository<ShoppingItem> shoppingItems;
+  final TableRepository<ExtraIncome> extraIncomes;
 }

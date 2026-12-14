@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/spendle_widgets.dart';
+
 /// Login com e-mail e senha no Supabase.
 ///
 /// Cada usuário tem os próprios dados; ao entrar com a mesma conta no
@@ -71,64 +74,63 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
     final email = _email.text.trim();
     final password = _password.text;
     return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 380),
+      backgroundColor: Colors.transparent,
+      body: SpendleFrame(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(32),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
                   'Spendle',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: TextStyle(color: c.text, fontSize: 40, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 32),
-                TextField(
+                const SizedBox(height: 40),
+                const DialogLabel('E-mail:'),
+                PillTextField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  decoration: const InputDecoration(labelText: 'E-mail'),
                   onChanged: (_) => setState(() {}),
                 ),
-                const SizedBox(height: 12),
-                TextField(
+                const SizedBox(height: 16),
+                const DialogLabel('Senha:'),
+                PillTextField(
                   controller: _password,
                   obscureText: true,
-                  autofillHints: const [AutofillHints.password],
-                  decoration: const InputDecoration(labelText: 'Senha'),
                   onChanged: (_) => setState(() {}),
                   onSubmitted: (_) => _run(() => widget.auth.signIn(_email.text.trim(), _password.text)),
                 ),
-                const SizedBox(height: 20),
-                FilledButton(
+                const SizedBox(height: 28),
+                PillButton(
+                  label: 'Entrar',
+                  bold: true,
                   onPressed: _busy || email.isEmpty || password.isEmpty
                       ? null
                       : () => _run(() => widget.auth.signIn(email, password)),
-                  child: const Text('Entrar'),
                 ),
-                const SizedBox(height: 8),
-                OutlinedButton(
+                const SizedBox(height: 12),
+                PillButton(
+                  label: 'Criar conta',
+                  primary: false,
                   onPressed: _busy || email.isEmpty || password.length < 6
                       ? null
                       : () => _run(() async {
                             final active = await widget.auth.signUp(email, password);
                             if (!active) {
-                              setState(() => _message = 'Conta criada. Confirme pelo link enviado ao seu e-mail e depois entre.');
+                              setState(() => _message =
+                                  'Conta criada. Confirme pelo link enviado ao seu e-mail e depois entre.');
                             }
                           }),
-                  child: const Text('Criar conta'),
                 ),
                 if (_message != null) ...[
                   const SizedBox(height: 16),
-                  Text(_message!, textAlign: TextAlign.center),
+                  Text(_message!, textAlign: TextAlign.center, style: TextStyle(color: c.text)),
                 ],
               ],
             ),
