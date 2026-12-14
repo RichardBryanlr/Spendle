@@ -1,0 +1,144 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/money.dart';
+import '../../core/year_month.dart';
+import '../../data/models/models.dart';
+import '../../state/providers.dart';
+import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/spendle_widgets.dart';
+
+/// Linha no modo de seleção: toque marca ou desmarca.
+/// (o) Nome ............ R$ 0,00
+class SelectableRow extends StatelessWidget {
+  const SelectableRow({
+    super.key,
+    required this.name,
+    required this.amountCents,
+    required this.selected,
+    required this.onToggle,
+  });
+
+  final String name;
+  final int amountCents;
+  final bool selected;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onToggle,
+      child: RowCard(
+        children: [
+          RoundCheck(
+            value: selected,
+            tooltip: selected ? 'Desmarcar' : 'Marcar',
+            onChanged: (_) => onToggle(),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              name.isEmpty ? 'Sem nome' : name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: c.text, fontSize: 14),
+            ),
+          ),
+          Text(
+            formatCents(amountCents),
+            style: TextStyle(color: c.text, fontSize: 14),
+          ),
+          const SizedBox(width: 6),
+        ],
+      ),
+    );
+  }
+}
+
+/// Barra que substitui o rodapé enquanto há seleção:
+/// [Cancelar] [Todas] [Excluir (n)]
+class BulkDeleteBar extends StatelessWidget {
+  const BulkDeleteBar({
+    super.key,
+    required this.count,
+    required this.allSelected,
+    required this.onCancel,
+    required this.onToggleAll,
+    required this.onDelete,
+  });
+
+  final int count;
+  final bool allSelected;
+  final VoidCallback onCancel;
+  final VoidCallback onToggleAll;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: PillButton(
+          label: 'Cancelar',
+          primary: false,
+          onPressed: onCancel,
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: PillButton(
+          label: allSelected ? 'Nenhuma' : 'Todas',
+          primary: false,
+          onPressed: onToggleAll,
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: PillButton(
+          label: count == 0 ? 'Excluir' : 'Excluir ($count)',
+          primary: count > 0,
+          background: count == 0 ? null : SpendleColors.danger,
+          onPressed: count == 0 ? null : onDelete,
+        ),
+      ),
+    ],
+  );
+}
+
+/// Pergunta antes de excluir várias linhas de uma vez.
+Future<bool> confirmBulkDelete(
+  BuildContext context,
+  int count,
+  String noun,
+) async {
+  final result = await showSpendleDialog<bool>(
+    context,
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DialogLabel('Excluir $count $noun de uma vez?'),
+        DialogActions(
+          okLabel: 'Excluir',
+          onOk: () => Navigator.of(ctx).pop(true),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
+}
+
+/// Tira a despesa do mês. Recorrente criada antes deste mês é encerrada no mês
+/// anterior (o histórico dos meses passados continua); as outras são apagadas.
+Future<void> removeExpenseFromMonth(
+  WidgetRef ref,
+  Expense expense,
+  YearMonth month,
+) {
+  final repo = ref.read(repositoryProvider);
+  if (!expense.isInstallment && expense.startMonth.isBefore(month)) {
+    return repo.expenses.upsert(expense.copyWith(endMonth: month.previous));
+  }
+  return repo.expenses.delete(expense.id);
+}
