@@ -8,6 +8,7 @@ import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../cards/card_carousel.dart';
+import '../financing/financing_screen.dart';
 import '../households/households_screen.dart';
 import '../insights/insights_screen.dart';
 import '../receipts/receipt_import.dart';
@@ -366,6 +367,14 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                       expense: e,
                                       month: s.month,
                                     ),
+                                  ),
+                                for (final f in s.financings)
+                                  FinancingRow(
+                                    key: ValueKey('fin-${f.financing.id}'),
+                                    installment: f,
+                                    month: s.month,
+                                    onOpen: () =>
+                                        _open(const FinancingScreen()),
                                   ),
                               ]
                             : [

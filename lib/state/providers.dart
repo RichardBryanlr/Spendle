@@ -4,6 +4,8 @@
 /// nenhuma tela fala direto com o banco.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -126,6 +128,34 @@ final productsProvider = StreamProvider<List<Product>>(
   (ref) => ref.watch(repositoryProvider).products.watchAll(),
 );
 
+/// Financiamentos. Se a tabela ainda não existe no banco (migração 0005 não
+/// aplicada), a lista fica vazia em vez de travar o app inteiro.
+final financingsProvider = StreamProvider<List<Financing>>((ref) {
+  return ref
+      .watch(repositoryProvider)
+      .financings
+      .watchAll()
+      .map((list) => [...list]..sort((a, b) => a.name.compareTo(b.name)))
+      .transform(
+        StreamTransformer<List<Financing>, List<Financing>>.fromHandlers(
+          handleError: (error, stack, sink) {
+            ref.read(financingsUnavailableProvider.notifier).set(true);
+            sink.add(const []);
+          },
+        ),
+      );
+});
+
+class _Flag extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) => state = value;
+}
+
+/// true quando a tabela de financiamentos não pôde ser lida.
+final financingsUnavailableProvider = NotifierProvider<_Flag, bool>(_Flag.new);
+
 // ---------------------------------------------------------------------------
 // Espaço (pessoal ou casa) e cartão selecionados
 // ---------------------------------------------------------------------------
@@ -176,6 +206,7 @@ class SpendleData {
     required this.households,
     required this.members,
     required this.products,
+    this.financings = const [],
   });
 
   final String userId;
@@ -189,6 +220,7 @@ class SpendleData {
   final List<Household> households;
   final List<HouseholdMember> members;
   final List<Product> products;
+  final List<Financing> financings;
 
   List<Expense> get personalExpenses =>
       expenses.where((e) => e.householdId == null).toList();
@@ -231,6 +263,7 @@ class SpendleData {
     allVoucherExpenses: voucherExpenses,
     allExtraIncomes: extras,
     householdShare: myHouseholdShare(month),
+    allFinancings: financings,
   );
 
   /// Só as despesas de um cartão (para o carrossel).
@@ -276,6 +309,7 @@ final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
     ref.watch(householdsProvider),
     ref.watch(membersProvider),
     ref.watch(productsProvider),
+    ref.watch(financingsProvider),
   ];
   for (final value in values) {
     if (value.hasError) {
@@ -299,6 +333,7 @@ final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
       households: values[7].value as List<Household>,
       members: values[8].value as List<HouseholdMember>,
       products: values[9].value as List<Product>,
+      financings: values[10].value as List<Financing>,
     ),
   );
 });

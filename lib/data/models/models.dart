@@ -7,6 +7,7 @@
 library;
 
 import '../../core/billing.dart';
+import '../../core/financing.dart';
 import '../../core/year_month.dart';
 
 /// Contrato comum a tudo que é salvo numa tabela.
@@ -738,4 +739,152 @@ String normalizeProductName(String name) {
       .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
+}
+
+/// Financiamento de valor alto (apartamento, carro...), com tabela SAC ou
+/// Price e amortizações extras. A parcela de cada mês entra na fatura.
+class Financing implements Entity {
+  const Financing({
+    required this.id,
+    required this.name,
+    required this.principalCents,
+    required this.ratePercent,
+    required this.firstMonth,
+    required this.termMonths,
+    this.ratePeriod = RatePeriod.year,
+    this.system = AmortizationSystem.price,
+    this.paidMonths = const {},
+    this.extraPayments = const [],
+    this.createdBy,
+  });
+
+  factory Financing.fromMap(Map<String, dynamic> map) => Financing(
+    id: map['id'] as String,
+    name: (map['name'] as String?) ?? '',
+    principalCents: _int(map['principal_cents']),
+    ratePercent: _double(map['rate_percent']),
+    ratePeriod: RatePeriod.parse(map['rate_period'] as String?),
+    system: AmortizationSystem.parse(map['system'] as String?),
+    termMonths: _int(map['term_months'], 1),
+    firstMonth: YearMonth.parse(map['first_month'] as String),
+    paidMonths: {
+      for (final m in (map['paid_months'] as List?) ?? const []) m as String,
+    },
+    extraPayments: [
+      for (final e in (map['extra_payments'] as List?) ?? const [])
+        ExtraPayment.fromMap(Map<String, dynamic>.from(e as Map)),
+    ],
+    createdBy: map['user_id'] as String?,
+  );
+
+  static double _double(dynamic value) => switch (value) {
+    null => 0,
+    num n => n.toDouble(),
+    String s => double.tryParse(s) ?? 0,
+    _ => 0,
+  };
+
+  @override
+  final String id;
+  final String name;
+
+  /// Valor financiado (sem a entrada).
+  final int principalCents;
+
+  /// Taxa de juros em %, no período [ratePeriod].
+  final double ratePercent;
+  final RatePeriod ratePeriod;
+  final AmortizationSystem system;
+
+  /// Prazo contratado, em meses.
+  final int termMonths;
+
+  /// Mês da primeira parcela.
+  final YearMonth firstMonth;
+
+  /// Meses (`YYYY-MM`) em que a parcela foi marcada como paga.
+  final Set<String> paidMonths;
+
+  /// Amortizações extras, em ordem de mês.
+  final List<ExtraPayment> extraPayments;
+
+  /// Quem lançou (preenchido pelo banco).
+  final String? createdBy;
+
+  double get monthlyRateValue => monthlyRate(ratePercent, ratePeriod);
+
+  /// Tabela com as amortizações extras.
+  FinancingPlan get plan => FinancingPlan.build(
+    principalCents: principalCents,
+    monthlyRate: monthlyRateValue,
+    termMonths: termMonths,
+    system: system,
+    firstMonth: firstMonth,
+    extras: extraPayments,
+  );
+
+  /// Juros que as amortizações extras evitaram.
+  int get interestSaved => interestSavedCents(
+    principalCents: principalCents,
+    monthlyRate: monthlyRateValue,
+    termMonths: termMonths,
+    system: system,
+    firstMonth: firstMonth,
+    extras: extraPayments,
+  );
+
+  bool isPaidIn(YearMonth month) => paidMonths.contains(month.toKey());
+
+  Financing copyWith({
+    String? name,
+    int? principalCents,
+    double? ratePercent,
+    RatePeriod? ratePeriod,
+    AmortizationSystem? system,
+    int? termMonths,
+    YearMonth? firstMonth,
+    Set<String>? paidMonths,
+    List<ExtraPayment>? extraPayments,
+  }) => Financing(
+    id: id,
+    name: name ?? this.name,
+    principalCents: principalCents ?? this.principalCents,
+    ratePercent: ratePercent ?? this.ratePercent,
+    ratePeriod: ratePeriod ?? this.ratePeriod,
+    system: system ?? this.system,
+    termMonths: termMonths ?? this.termMonths,
+    firstMonth: firstMonth ?? this.firstMonth,
+    paidMonths: paidMonths ?? this.paidMonths,
+    extraPayments: extraPayments ?? this.extraPayments,
+    createdBy: createdBy,
+  );
+
+  Financing togglePaid(YearMonth month) {
+    final key = month.toKey();
+    final next = {...paidMonths};
+    next.contains(key) ? next.remove(key) : next.add(key);
+    return copyWith(paidMonths: next);
+  }
+
+  Financing addExtra(ExtraPayment extra) => copyWith(
+    extraPayments: [...extraPayments, extra]
+      ..sort((a, b) => a.month.compareTo(b.month)),
+  );
+
+  Financing removeExtraAt(int index) =>
+      copyWith(extraPayments: [...extraPayments]..removeAt(index));
+
+  @override
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'principal_cents': principalCents,
+    'rate_percent': ratePercent,
+    'rate_period': ratePeriod.id,
+    'system': system.id,
+    'term_months': termMonths,
+    'first_month': firstMonth.toKey(),
+    'paid_months': paidMonths.toList()..sort(),
+    'extra_payments': [for (final e in extraPayments) e.toMap()],
+  };
 }

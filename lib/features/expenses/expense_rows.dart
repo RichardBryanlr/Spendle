@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
+import '../../core/month_summary.dart';
 import '../../core/year_month.dart';
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
@@ -204,6 +205,120 @@ class OneOffRow extends ConsumerWidget {
                     );
                   }
                 },
+        ),
+      ],
+    );
+  }
+}
+
+/// Parcela de um financiamento na lista de despesas do mês. O valor vem da
+/// tabela do financiamento; para mudar algo, a engrenagem abre a tela de
+/// financiamentos.
+class FinancingRow extends ConsumerWidget {
+  const FinancingRow({
+    super.key,
+    required this.installment,
+    required this.month,
+    required this.onOpen,
+  });
+
+  final FinancingInstallment installment;
+  final YearMonth month;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = SpendleColors.of(context);
+    final f = installment.financing;
+    final readOnly = ref.watch(isReadOnlyMonthProvider);
+    final compact = isCompactWidth(context);
+    final paid = f.isPaidIn(month);
+    final phone = isPhoneLayout(context);
+    final label = 'parcela ${installment.label}';
+    final style = TextStyle(
+      color: readOnly ? c.muted : c.text.withValues(alpha: 0.7),
+      fontSize: 13,
+    );
+    return ItemRow(
+      done: paid,
+      name: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onOpen,
+        child: Padding(
+          padding: phone
+              ? EdgeInsets.zero
+              : const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          child: Text(
+            f.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: readOnly ? c.muted : c.text,
+              fontSize: phone ? 15 : 14,
+              height: 1.25,
+              fontWeight: phone ? FontWeight.w600 : FontWeight.normal,
+            ),
+          ),
+        ),
+      ),
+      details: (phone) => [
+        SizedBox(
+          width: phone ? 104 : (compact ? 80 : 92),
+          child: Padding(
+            padding: phone ? phoneDetailPadding : InlineField.defaultPadding,
+            child: Text(
+              formatCents(installment.amountCents),
+              maxLines: 1,
+              textAlign: phone ? TextAlign.start : TextAlign.center,
+              style: TextStyle(
+                color: readOnly ? c.muted : c.text,
+                fontSize: 14,
+              ),
+            ),
+          ),
+        ),
+        if (phone)
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(label, maxLines: 1, style: style),
+            ),
+          )
+        else ...[
+          SizedBox(
+            width: compact ? 32 : 44,
+            child: Tooltip(
+              message: 'Financiamento: parcela atual / total',
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(installment.label, style: style),
+              ),
+            ),
+          ),
+          SizedBox(width: compact ? 4 : 6),
+        ],
+      ],
+      actions: [
+        RoundCheck(
+          value: paid,
+          tooltip: 'Pago',
+          onChanged: readOnly
+              ? null
+              : (_) => runGuarded(
+                  context,
+                  () => ref
+                      .read(repositoryProvider)
+                      .financings
+                      .upsert(f.togglePaid(month)),
+                ),
+        ),
+        if (!phone) SizedBox(width: compact ? 4 : 6),
+        GhostIconButton(
+          icon: SpendleIcons.gear,
+          tooltip: 'Financiamento',
+          size: compact ? 26 : 30,
+          onPressed: onOpen,
         ),
       ],
     );

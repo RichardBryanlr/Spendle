@@ -6,6 +6,7 @@ import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../auth/auth.dart';
+import '../financing/financing_screen.dart';
 import '../households/households_screen.dart';
 import '../insights/insights_screen.dart';
 
@@ -29,6 +30,11 @@ Future<void> showSettingsMenu(BuildContext context, WidgetRef ref) async {
           final id = await _showThemeDialog(context, settings.themeName);
           if (id != null) await save(settings.copyWith(themeName: id));
         },
+      ),
+      (
+        'Financiamentos',
+        SpendleIcons.house,
+        () => _push(context, const FinancingScreen()),
       ),
       (
         'Casas compartilhadas',
