@@ -855,29 +855,40 @@ class SpendleFrame extends StatelessWidget {
     final size = MediaQuery.sizeOf(context);
     final framed = size.width > width + 40 && size.height > 560;
     final dark = c.brightness == Brightness.dark;
+    // O vidro da moldura não desfoca (blur: 0): atrás dele só há o fundo
+    // ambiente, que já é feito de manchas desfocadas, então desfocar de novo
+    // não mudava nada na tela e custava caro a cada quadro. O granulado do
+    // fundo, que antes sumia sob o desfoque, fica só fora da moldura.
     if (!framed) {
       return Stack(
         fit: StackFit.expand,
         children: [
-          const AmbientBackground(),
+          const AmbientBackground(noise: false),
           Glass(
             radius: 0,
             border: false,
             opacity: dark ? 0.62 : 0.42,
-            blur: 30,
+            blur: 0,
             child: SafeArea(child: child),
           ),
         ],
       );
     }
+    final frameHeight = size.height < height + 40 ? size.height - 40 : height;
     return Stack(
       fit: StackFit.expand,
       children: [
-        const AmbientBackground(),
+        const AmbientBackground(noise: false),
+        ClipPath(
+          clipper: _OutsideFrame(Size(width, frameHeight), radius: 40),
+          child: DecoratedBox(
+            decoration: BoxDecoration(image: noiseImage(opacity: 0.06)),
+          ),
+        ),
         Center(
           child: Container(
             width: width,
-            height: size.height < height + 40 ? size.height - 40 : height,
+            height: frameHeight,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(40),
               boxShadow: [
@@ -891,7 +902,7 @@ class SpendleFrame extends StatelessWidget {
             child: Glass(
               radius: 40,
               opacity: dark ? 0.62 : 0.48,
-              blur: 30,
+              blur: 0,
               child: child,
             ),
           ),
@@ -899,6 +910,31 @@ class SpendleFrame extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Recorta tudo menos a moldura centralizada (um furo arredondado no meio).
+class _OutsideFrame extends CustomClipper<Path> {
+  const _OutsideFrame(this.frame, {required this.radius});
+
+  final Size frame;
+  final double radius;
+
+  @override
+  Path getClip(Size size) {
+    final hole = Rect.fromCenter(
+      center: size.center(Offset.zero),
+      width: frame.width,
+      height: frame.height,
+    );
+    return Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRRect(RRect.fromRectAndRadius(hole, Radius.circular(radius)));
+  }
+
+  @override
+  bool shouldReclip(_OutsideFrame oldClipper) =>
+      oldClipper.frame != frame || oldClipper.radius != radius;
 }
 
 /// Abre um diálogo branco com o fundo escurecido e desfocado
