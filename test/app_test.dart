@@ -39,12 +39,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(TextField, 'Internet'), findsOneWidget);
+      expect(find.text('Internet'), findsOneWidget);
 
       // Navega para o próximo mês: recorrente continua aparecendo.
       await tester.tap(find.byTooltip('Próximo mês'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(TextField, 'Internet'), findsOneWidget);
+      expect(find.text('Internet'), findsOneWidget);
     },
   );
 

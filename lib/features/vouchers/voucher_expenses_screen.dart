@@ -396,45 +396,52 @@ class _VoucherExpenseRow extends ConsumerWidget {
         'Sem vale';
 
     final compact = isCompactWidth(context);
-    return RowCard(
-      children: [
-        Expanded(
-          flex: 3,
-          child: InlineField(
-            value: expense.name,
-            readOnly: readOnly,
-            onCommit: (t) => save(expense.copyWith(name: t)),
-          ),
-        ),
-        SizedBox(
-          width: compact ? 76 : 86,
-          child: InlineField(
-            value: formatCents(expense.amountCents),
-            money: true,
-            readOnly: readOnly,
-            textAlign: TextAlign.center,
-            onCommit: (t) => save(expense.copyWith(amountCents: parseCents(t))),
-          ),
-        ),
-        Flexible(
-          flex: 2,
-          child: readOnly
-              ? Text(
-                  voucherName,
-                  style: TextStyle(color: c.muted, fontSize: 12),
-                )
-              : PillDropdown<String?>(
-                  label: voucherName,
-                  height: 28,
-                  items: [
-                    (null, 'Sem vale'),
-                    for (final v in vouchers) (v.id, v.name),
-                  ],
-                  onSelected: (v) => save(
-                    expense.copyWith(voucherId: v, clearVoucher: v == null),
-                  ),
+    return ItemRow(
+      nameFlex: 3,
+      name: NameCell(
+        value: expense.name,
+        readOnly: readOnly,
+        focusTitle: 'Renomear compra',
+        details: '${formatCents(expense.amountCents)}  ·  $voucherName',
+        onRename: (t) => save(expense.copyWith(name: t)),
+      ),
+      details: (phone) {
+        final voucher = readOnly
+            ? Text(
+                voucherName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.muted, fontSize: 12),
+              )
+            : PillDropdown<String?>(
+                label: voucherName,
+                height: phone ? 32 : 28,
+                items: [
+                  (null, 'Sem vale'),
+                  for (final v in vouchers) (v.id, v.name),
+                ],
+                onSelected: (v) => save(
+                  expense.copyWith(voucherId: v, clearVoucher: v == null),
                 ),
-        ),
+              );
+        return [
+          SizedBox(
+            width: phone ? 108 : (compact ? 76 : 86),
+            child: InlineField(
+              value: formatCents(expense.amountCents),
+              money: true,
+              readOnly: readOnly,
+              textAlign: phone ? TextAlign.start : TextAlign.center,
+              padding: phone ? phoneDetailPadding : InlineField.defaultPadding,
+              onCommit: (t) =>
+                  save(expense.copyWith(amountCents: parseCents(t))),
+            ),
+          ),
+          // No celular o vale fica na segunda linha e pode usar o resto dela.
+          Flexible(flex: 2, child: voucher),
+        ];
+      },
+      actions: [
         GhostIconButton(
           icon: SpendleIcons.trash,
           tooltip: 'Excluir',

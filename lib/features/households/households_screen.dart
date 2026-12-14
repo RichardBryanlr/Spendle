@@ -217,23 +217,31 @@ class _HouseCard extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: InkWell(
-                      onTap: () async {
-                        final name = await showTextDialog(
-                          context,
-                          title: 'Nome da casa:',
-                          initial: house.name,
-                        );
-                        if (name != null && name.isNotEmpty) {
-                          await saveHouse(house.copyWith(name: name));
-                        }
-                      },
-                      child: Text(
-                        house.name,
-                        style: TextStyle(
-                          color: c.text,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                    child: Builder(
+                      builder: (nameContext) => InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () async {
+                          final name = await showRenameFocus(
+                            nameContext,
+                            title: 'Nome da casa',
+                            initial: house.name,
+                            details: 'Código ${house.inviteCode}',
+                            from: itemRectOf(nameContext),
+                          );
+                          if (name != null && name != house.name) {
+                            await saveHouse(house.copyWith(name: name));
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            house.name,
+                            style: TextStyle(
+                              color: c.text,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -296,6 +304,7 @@ class _HouseCard extends ConsumerWidget {
                         m.userId == userId
                             ? '${m.displayName.isEmpty ? 'Você' : m.displayName} (você)'
                             : m.displayName,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: c.text, fontSize: 14),
                       ),
@@ -337,20 +346,26 @@ class _HouseCard extends ConsumerWidget {
                       ),
                     ),
                     if (m.userId == userId)
-                      GhostIconButton(
-                        icon: SpendleIcons.pencil,
-                        tooltip: 'Seu nome na casa',
-                        size: 28,
-                        onPressed: () async {
-                          final name = await showTextDialog(
-                            context,
-                            title: 'Seu nome na casa:',
-                            initial: m.displayName,
-                          );
-                          if (name != null && name.isNotEmpty) {
-                            await saveMe(m.copyWith(displayName: name));
-                          }
-                        },
+                      Builder(
+                        // O contexto de dentro da linha, para o item em foco
+                        // sair dela.
+                        builder: (rowContext) => GhostIconButton(
+                          icon: SpendleIcons.pencil,
+                          tooltip: 'Seu nome na casa',
+                          size: 28,
+                          onPressed: () async {
+                            final name = await showRenameFocus(
+                              rowContext,
+                              title: 'Seu nome na casa',
+                              initial: m.displayName,
+                              details: house.name,
+                              from: itemRectOf(rowContext),
+                            );
+                            if (name != null && name != m.displayName) {
+                              await saveMe(m.copyWith(displayName: name));
+                            }
+                          },
+                        ),
                       ),
                   ],
                 ),

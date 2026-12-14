@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
@@ -16,6 +17,9 @@ import '../../core/month_summary.dart';
 import '../../state/providers.dart';
 import '../theme/spendle_theme.dart';
 import 'glass.dart';
+import 'rename_focus.dart';
+
+export 'rename_focus.dart';
 
 // ---------------------------------------------------------------------------
 // Ícones
@@ -75,6 +79,16 @@ class SpendleIcon extends StatelessWidget {
 // Botões
 // ---------------------------------------------------------------------------
 
+/// Celular: o app ocupa a tela toda (sem a moldura do desktop). Aqui os
+/// botões ficam maiores, para o dedo acertar sem esforço, e as linhas das
+/// listas usam duas linhas para o nome caber inteiro.
+bool isPhoneLayout(BuildContext context) =>
+    !SpendleFrame.isFramed(MediaQuery.sizeOf(context));
+
+/// Menor área de toque no celular. A Apple recomenda 44 pt e o Google 48 dp;
+/// 44 cabe nas linhas sem apertar o nome.
+const phoneTapTarget = 44.0;
+
 /// Botão redondo roxo com ícone branco (engrenagem, carrinho, +, X...).
 class CircleIconButton extends StatelessWidget {
   const CircleIconButton({
@@ -95,6 +109,8 @@ class CircleIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
+    final phone = isPhoneLayout(context);
+    final side = phone ? math.max(size, phoneTapTarget) : size;
     final button = Material(
       color: c.mainButtons,
       shape: const CircleBorder(),
@@ -103,10 +119,14 @@ class CircleIconButton extends StatelessWidget {
         onTap: onPressed,
         hoverColor: c.mainButtonsHover,
         child: SizedBox(
-          width: size,
-          height: size,
+          width: side,
+          height: side,
           child: Center(
-            child: SpendleIcon(icon, color: c.icons1, size: iconSize),
+            child: SpendleIcon(
+              icon,
+              color: c.icons1,
+              size: phone ? iconSize + 2 : iconSize,
+            ),
           ),
         ),
       ),
@@ -140,14 +160,20 @@ class GhostIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
+    final phone = isPhoneLayout(context);
+    final side = phone ? math.max(size, phoneTapTarget) : size;
     final button = InkResponse(
       onTap: onPressed,
-      radius: 16,
+      radius: side / 2,
       child: SizedBox(
-        width: size,
-        height: size,
+        width: side,
+        height: side,
         child: Center(
-          child: SpendleIcon(icon, color: color ?? c.icons2, size: 16),
+          child: SpendleIcon(
+            icon,
+            color: color ?? c.icons2,
+            size: phone ? 18 : 16,
+          ),
         ),
       ),
     );
@@ -167,6 +193,7 @@ class PillButton extends StatelessWidget {
     this.height = 40,
     this.background,
     this.bold = false,
+    this.fontSize = 14,
   });
 
   final String label;
@@ -176,41 +203,51 @@ class PillButton extends StatelessWidget {
   final double height;
   final Color? background;
   final bool bold;
+  final double fontSize;
 
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final bg = background ?? (primary ? c.mainButtons : c.area);
     final fg = primary ? c.icons1 : c.text;
+    // No celular o botão fica 8 px mais alto. Texto que não cabe numa linha
+    // quebra para a segunda e o botão cresce, em vez de cortar o texto.
+    final h = isPhoneLayout(context) ? height + 8 : height;
     return Material(
       color: bg,
-      borderRadius: BorderRadius.circular(height / 2),
+      borderRadius: BorderRadius.circular(h / 2),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,
         hoverColor: primary ? c.mainButtonsHover : null,
-        child: SizedBox(
-          height: height,
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ...[
-                  SpendleIcon(icon!, color: fg, size: 14),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                  child: Text(
-                    label,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: fg,
-                      fontSize: 14,
-                      fontWeight: bold ? FontWeight.bold : FontWeight.w500,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: h),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            child: Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    SpendleIcon(icon!, color: fg, size: 14),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: fg,
+                        fontSize: fontSize,
+                        height: 1.2,
+                        fontWeight: bold ? FontWeight.bold : FontWeight.w500,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -259,17 +296,18 @@ class ValuePill extends StatelessWidget {
     final fg = negative
         ? Colors.red
         : (accent ? c.onAccent : (primary ? c.salaryText : c.reserveText));
+    final h = pillHeight(context, height);
     return Material(
       color: bg,
-      borderRadius: BorderRadius.circular(height / 2),
+      borderRadius: BorderRadius.circular(h / 2),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: width,
-            minHeight: height,
-            maxHeight: height,
+            minHeight: h,
+            maxHeight: h,
           ),
           child: SizedBox(
             width: double.infinity,
@@ -288,11 +326,21 @@ class ValuePill extends StatelessWidget {
                       ),
                     ),
                   ),
+                // O valor nunca passa por baixo da bolinha nem do botão do
+                // lado: se a pílula ficar estreita, ele diminui um pouco em
+                // vez de ser cortado.
                 Padding(
-                  padding: EdgeInsets.only(right: trailing == null ? 0 : 24),
-                  child: Text(
-                    formatCents(cents),
-                    style: TextStyle(color: fg, fontSize: 15),
+                  padding: EdgeInsets.only(
+                    left: dotColor == null ? 10 : 24,
+                    right: trailing == null ? 10 : h - 2,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      formatCents(cents),
+                      maxLines: 1,
+                      style: TextStyle(color: fg, fontSize: 15),
+                    ),
                   ),
                 ),
                 if (trailing != null) Positioned(right: 3, child: trailing!),
@@ -304,6 +352,10 @@ class ValuePill extends StatelessWidget {
     );
   }
 }
+
+/// Altura das pílulas de valor: 8 px a mais no celular.
+double pillHeight(BuildContext context, [double base = 32]) =>
+    isPhoneLayout(context) ? base + 8 : base;
 
 /// Título em negrito em cima de um widget (ex.: "Fatura" sobre a pílula).
 class Labeled extends StatelessWidget {
@@ -453,6 +505,7 @@ class PillTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
+    final height = isPhoneLayout(context) ? this.height + 4 : this.height;
     final radius = BorderRadius.circular(height / 2);
     final compact = isCompactWidth(context);
     final fontSize = compact ? 14.0 : 15.0;
@@ -521,7 +574,13 @@ class InlineField extends StatefulWidget {
     this.hint,
     this.keyboardType,
     this.inputFormatters,
+    this.padding = defaultPadding,
   });
+
+  static const defaultPadding = EdgeInsets.symmetric(
+    horizontal: 4,
+    vertical: 8,
+  );
 
   /// Texto vindo dos dados (para dinheiro, já formatado).
   final String value;
@@ -532,6 +591,7 @@ class InlineField extends StatefulWidget {
   final String? hint;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
+  final EdgeInsets padding;
 
   @override
   State<InlineField> createState() => _InlineFieldState();
@@ -607,11 +667,14 @@ class _InlineFieldState extends State<InlineField> {
         border: InputBorder.none,
         hintText: widget.hint,
         hintStyle: TextStyle(color: c.text.withValues(alpha: 0.45)),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        contentPadding: widget.padding,
       ),
     );
   }
 }
+
+/// Espaçamento dos campos que ficam na segunda linha das linhas no celular.
+const phoneDetailPadding = EdgeInsets.symmetric(vertical: 4);
 
 /// Círculo de "pago" das linhas.
 class RoundCheck extends StatelessWidget {
@@ -630,12 +693,24 @@ class RoundCheck extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final color = onChanged == null ? c.muted : c.icons2;
+    final phone = isPhoneLayout(context);
+    final dot = phone ? 24.0 : 20.0;
     final circle = InkResponse(
       onTap: onChanged == null ? null : () => onChanged!(!value),
-      radius: 16,
-      child: Container(
-        width: 20,
-        height: 20,
+      radius: phone ? phoneTapTarget / 2 : 16,
+      // No celular a área de toque é maior que o círculo desenhado.
+      child: SizedBox.square(
+        dimension: phone ? phoneTapTarget : dot,
+        child: Center(child: _checkCircle(value, color, c, dot)),
+      ),
+    );
+    return tooltip == null ? circle : Tooltip(message: tooltip!, child: circle);
+  }
+
+  Widget _checkCircle(bool value, Color color, SpendleColors c, double dot) =>
+      Container(
+        width: dot,
+        height: dot,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: value ? color : Colors.transparent,
@@ -646,44 +721,211 @@ class RoundCheck extends StatelessWidget {
                 child: SpendleIcon(
                   SpendleIcons.check,
                   color: c.window,
-                  size: 12,
+                  size: dot * 0.6,
                 ),
               )
             : null,
-      ),
-    );
-    return tooltip == null ? circle : Tooltip(message: tooltip!, child: circle);
-  }
+      );
 }
 
 /// Linha branca arredondada dentro da área cinza.
-class RowCard extends StatelessWidget {
+///
+/// A altura é a mínima: se o nome ocupar duas linhas, a linha cresce em vez
+/// de cortar o texto. É também de onde sai o item quando ele é renomeado em
+/// foco (ver [showRenameFocus]).
+class RowCard extends StatefulWidget {
   const RowCard({super.key, required this.children, this.height = 40});
 
   final List<Widget> children;
   final double height;
 
   @override
+  State<RowCard> createState() => _RowCardState();
+}
+
+class _RowCardState extends State<RowCard> {
+  final _box = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
+    final phone = isPhoneLayout(context);
+    final minHeight = phone ? math.max(widget.height, 56.0) : widget.height;
+    final side = isCompactWidth(context) ? 8.0 : 12.0;
     return Container(
-      height: height,
+      key: _box,
+      constraints: BoxConstraints(minHeight: minHeight),
       margin: const EdgeInsets.only(bottom: 8),
-      padding: EdgeInsets.symmetric(
-        horizontal: isCompactWidth(context) ? 8 : 12,
-      ),
+      // No celular os botões da direita já têm 44 px de área de toque, que
+      // funciona como margem; por isso o lado direito tem menos espaço.
+      padding: EdgeInsets.fromLTRB(phone ? 16 : side, 2, phone ? 4 : side, 2),
       decoration: BoxDecoration(
         color: c.window.withValues(
           alpha: c.brightness == Brightness.dark ? 0.55 : 0.78,
         ),
-        borderRadius: BorderRadius.circular(height / 2),
+        borderRadius: BorderRadius.circular(phone ? 24 : widget.height / 2),
         border: Border.all(
           color: c.brightness == Brightness.dark
               ? Colors.white.withValues(alpha: 0.06)
               : Colors.white.withValues(alpha: 0.9),
         ),
       ),
-      child: Row(children: children),
+      child: _RowCardScope(
+        box: _box,
+        child: Row(children: widget.children),
+      ),
+    );
+  }
+}
+
+/// Deixa os itens de dentro de uma [RowCard] saberem onde ela está na tela.
+class _RowCardScope extends InheritedWidget {
+  const _RowCardScope({required this.box, required super.child});
+
+  final GlobalKey box;
+
+  @override
+  bool updateShouldNotify(_RowCardScope oldWidget) => box != oldWidget.box;
+}
+
+/// Onde o item está na tela: a linha inteira, se [context] estiver dentro de
+/// uma [RowCard]; senão, o próprio widget de [context].
+Rect? itemRectOf(BuildContext context) {
+  final scope = context.getInheritedWidgetOfExactType<_RowCardScope>();
+  final box = (scope?.box.currentContext ?? context).findRenderObject();
+  if (box is! RenderBox || !box.hasSize || !box.attached) return null;
+  return box.localToGlobal(Offset.zero) & box.size;
+}
+
+/// Linha de item (despesa, gasto, compra, vale).
+///
+/// No desktop tudo fica numa linha só, como no protótipo. No celular o nome
+/// vai em cima, com até duas linhas, e os detalhes (valor, parcela...) logo
+/// abaixo; os botões ficam à direita, com área de toque de 44 px.
+class ItemRow extends StatelessWidget {
+  const ItemRow({
+    super.key,
+    required this.name,
+    required this.details,
+    required this.actions,
+    this.leading,
+    this.nameFlex = 1,
+  });
+
+  final Widget name;
+
+  /// Quanto do espaço livre o nome pega no desktop (os detalhes podem ter
+  /// partes flexíveis também).
+  final int nameFlex;
+
+  /// Recebe `phone` para cada detalhe escolher a largura certa.
+  final List<Widget> Function(bool phone) details;
+  final List<Widget> actions;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = isPhoneLayout(context);
+    return RowCard(
+      children: [
+        if (leading != null) ...[leading!, const SizedBox(width: 10)],
+        if (phone)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  name,
+                  Row(children: details(true)),
+                ],
+              ),
+            ),
+          )
+        else ...[
+          Expanded(flex: nameFlex, child: name),
+          ...details(false),
+        ],
+        ...actions,
+      ],
+    );
+  }
+}
+
+/// Nome de um item, mostrado inteiro (quebra em até [maxLines] linhas).
+/// Tocar abre o item em foco, no meio da tela, para renomear.
+class NameCell extends StatelessWidget {
+  const NameCell({
+    super.key,
+    required this.value,
+    required this.onRename,
+    required this.focusTitle,
+    this.readOnly = false,
+    this.hint = 'Nome',
+    this.details,
+    this.maxLines = 2,
+  });
+
+  final String value;
+  final ValueChanged<String> onRename;
+
+  /// Título do item em foco, ex.: "Renomear despesa".
+  final String focusTitle;
+  final bool readOnly;
+  final String hint;
+
+  /// Informação extra mostrada no item em foco (ex.: o valor).
+  final String? details;
+  final int maxLines;
+
+  Future<void> _rename(BuildContext context) async {
+    final name = await showRenameFocus(
+      context,
+      title: focusTitle,
+      initial: value,
+      hint: hint,
+      details: details,
+      from: itemRectOf(context),
+    );
+    if (name != null && name != value) onRename(name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final phone = isPhoneLayout(context);
+    final empty = value.trim().isEmpty;
+    final text = Padding(
+      padding: phone
+          ? EdgeInsets.zero
+          : const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      child: Text(
+        empty ? hint : value,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: readOnly
+              ? c.muted
+              : (empty ? c.text.withValues(alpha: 0.45) : c.text),
+          fontSize: phone ? 15 : 14,
+          height: 1.25,
+          fontWeight: phone ? FontWeight.w600 : FontWeight.normal,
+        ),
+      ),
+    );
+    if (readOnly) return text;
+    return Semantics(
+      button: true,
+      hint: 'Toque para renomear',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.text,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _rename(context),
+          child: Align(alignment: Alignment.centerLeft, child: text),
+        ),
+      ),
     );
   }
 }
@@ -710,7 +952,8 @@ class SquareArea extends StatelessWidget {
       opacity: c.brightness == Brightness.dark ? 0.5 : 0.55,
       blur: 16,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        // No celular a borda é mais fina, para sobrar espaço para as linhas.
+        padding: EdgeInsets.all(isPhoneLayout(context) ? 10 : 16),
         child: Column(
           children: [
             Expanded(
@@ -765,13 +1008,16 @@ class PillTabs extends StatelessWidget {
     return Row(
       children: [
         for (var i = 0; i < labels.length; i++) ...[
-          if (i > 0) const SizedBox(width: 20),
+          if (i > 0) SizedBox(width: isPhoneLayout(context) ? 12 : 20),
           Expanded(
             child: PillButton(
               label: labels[i],
               primary: i == index,
               bold: true,
               height: 36,
+              // Celular estreito: um ponto menor, para "Despesas mensais"
+              // caber numa linha só.
+              fontSize: MediaQuery.sizeOf(context).width < 400 ? 13 : 14,
               onPressed: () => onChanged(i),
             ),
           ),
@@ -794,15 +1040,19 @@ class MonthNavigator extends ConsumerWidget {
     final c = SpendleColors.of(context);
     final month = ref.watch(selectedMonthProvider);
     final notifier = ref.read(selectedMonthProvider.notifier);
+    final phone = isPhoneLayout(context);
+    final tap = phone ? phoneTapTarget : 32.0;
+    // Celular estreito: "dez. | 2026", para o mês caber sem encolher.
+    final short = phone && MediaQuery.sizeOf(context).width < 400;
     Widget arrow(SpendleIcons icon, VoidCallback onTap, String tip) => Tooltip(
       message: tip,
       child: InkResponse(
         onTap: onTap,
-        radius: 18,
+        radius: tap / 2,
         hoverColor: c.monthArrowHover,
         child: SizedBox(
-          width: 32,
-          height: 32,
+          width: tap,
+          height: tap,
           child: Center(
             child: SpendleIcon(icon, color: const Color(0xFFA0A0A0), size: 16),
           ),
@@ -813,22 +1063,25 @@ class MonthNavigator extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         arrow(SpendleIcons.leftArrow, notifier.previous, 'Mês anterior'),
-        const SizedBox(width: 8),
+        SizedBox(width: phone ? 0 : 8),
         Tooltip(
           message: 'Voltar para o mês atual',
           child: InkWell(
             borderRadius: BorderRadius.circular(8),
             onTap: notifier.today,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              padding: EdgeInsets.symmetric(
+                horizontal: 6,
+                vertical: phone ? 12 : 4,
+              ),
               child: Text(
-                month.label(),
+                short ? month.shortLabel() : month.label(),
                 style: TextStyle(color: c.text, fontSize: 14),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        SizedBox(width: phone ? 0 : 8),
         arrow(SpendleIcons.rightArrow, notifier.next, 'Próximo mês'),
       ],
     );
@@ -849,11 +1102,15 @@ class SpendleFrame extends StatelessWidget {
   static const width = 480.0;
   static const height = 720.0;
 
+  /// Tela grande o bastante para mostrar a moldura de desktop.
+  static bool isFramed(Size size) =>
+      size.width > width + 40 && size.height > 560;
+
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final size = MediaQuery.sizeOf(context);
-    final framed = size.width > width + 40 && size.height > 560;
+    final framed = isFramed(size);
     final dark = c.brightness == Brightness.dark;
     // O vidro da moldura não desfoca (blur: 0): atrás dele só há o fundo
     // ambiente, que já é feito de manchas desfocadas, então desfocar de novo

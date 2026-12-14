@@ -56,49 +56,56 @@ class ExpenseRow extends ConsumerWidget {
       if (updated != null) await save(updated);
     }
 
-    return RowCard(
-      children: [
-        Expanded(
-          child: InlineField(
-            value: expense.name,
-            readOnly: readOnly,
-            hint: 'Nome',
-            onCommit: (t) => save(expense.copyWith(name: t)),
-          ),
-        ),
+    final installment = expense.installmentLabel(month);
+    return ItemRow(
+      name: NameCell(
+        value: expense.name,
+        readOnly: readOnly,
+        focusTitle: 'Renomear despesa',
+        details: [
+          formatCents(expense.amountCents),
+          if (installment != null) 'parcela $installment',
+        ].join('  ·  '),
+        onRename: (t) => save(expense.copyWith(name: t)),
+      ),
+      details: (phone) => [
         SizedBox(
-          width: compact ? 80 : 92,
+          width: phone ? 112 : (compact ? 80 : 92),
           child: InlineField(
             value: formatCents(expense.amountCents),
             money: true,
             readOnly: readOnly,
-            textAlign: TextAlign.center,
+            textAlign: phone ? TextAlign.start : TextAlign.center,
+            padding: phone ? phoneDetailPadding : InlineField.defaultPadding,
             onCommit: (t) => save(expense.copyWith(amountCents: parseCents(t))),
           ),
         ),
-        SizedBox(
-          width: compact ? 32 : 44,
-          child: Tooltip(
-            message: expense.isInstallment
-                ? 'Parcela atual / total'
-                : 'Sem parcelamento',
-            child: Text(
-              expense.installmentLabel(month) ?? '-',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: readOnly ? c.muted : c.text,
-                fontSize: 13,
+        if (!phone || installment != null)
+          SizedBox(
+            width: phone ? null : (compact ? 32 : 44),
+            child: Tooltip(
+              message: expense.isInstallment
+                  ? 'Parcela atual / total'
+                  : 'Sem parcelamento',
+              child: Text(
+                phone ? 'parcela $installment' : (installment ?? '-'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: readOnly ? c.muted : c.text.withValues(alpha: 0.7),
+                  fontSize: 13,
+                ),
               ),
             ),
           ),
-        ),
-        SizedBox(width: compact ? 4 : 6),
+        if (!phone) SizedBox(width: compact ? 4 : 6),
+      ],
+      actions: [
         RoundCheck(
           value: expense.isPaidIn(month),
           tooltip: 'Pago',
           onChanged: readOnly ? null : (_) => save(expense.togglePaid(month)),
         ),
-        SizedBox(width: compact ? 4 : 6),
+        if (!isPhoneLayout(context)) SizedBox(width: compact ? 4 : 6),
         GhostIconButton(
           icon: SpendleIcons.gear,
           tooltip: 'Cartão e parcelas',
@@ -133,33 +140,35 @@ class OneOffRow extends ConsumerWidget {
     Future<void> save(OneOffExpense e) =>
         runGuarded(context, () => repo.oneOffs.upsert(e));
 
-    return RowCard(
-      children: [
-        Expanded(
-          child: InlineField(
-            value: item.name,
-            readOnly: readOnly,
-            hint: 'Nome',
-            onCommit: (t) => save(item.copyWith(name: t)),
-          ),
-        ),
+    return ItemRow(
+      name: NameCell(
+        value: item.name,
+        readOnly: readOnly,
+        focusTitle: 'Renomear gasto avulso',
+        details: formatCents(item.amountCents),
+        onRename: (t) => save(item.copyWith(name: t)),
+      ),
+      details: (phone) => [
         SizedBox(
-          width: compact ? 80 : 92,
+          width: phone ? 112 : (compact ? 80 : 92),
           child: InlineField(
             value: formatCents(item.amountCents),
             money: true,
             readOnly: readOnly,
-            textAlign: TextAlign.center,
+            textAlign: phone ? TextAlign.start : TextAlign.center,
+            padding: phone ? phoneDetailPadding : InlineField.defaultPadding,
             onCommit: (t) => save(item.copyWith(amountCents: parseCents(t))),
           ),
         ),
-        SizedBox(width: compact ? 4 : 6),
+        if (!phone) SizedBox(width: compact ? 4 : 6),
+      ],
+      actions: [
         RoundCheck(
           value: item.paid,
           tooltip: 'Pago',
           onChanged: readOnly ? null : (v) => save(item.copyWith(paid: v)),
         ),
-        SizedBox(width: compact ? 4 : 6),
+        if (!isPhoneLayout(context)) SizedBox(width: compact ? 4 : 6),
         GhostIconButton(
           icon: SpendleIcons.trash,
           tooltip: 'Excluir',

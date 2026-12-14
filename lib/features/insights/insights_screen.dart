@@ -247,10 +247,14 @@ class InsightStrip extends ConsumerWidget {
         color: c.window,
         opacity: c.brightness == Brightness.dark ? 0.4 : 0.6,
         blur: 10,
-        child: SizedBox(
-          height: 34,
+        child: ConstrainedBox(
+          // No celular a faixa é mais alta, para ser fácil de tocar, e o
+          // texto pode ocupar duas linhas em vez de ser cortado.
+          constraints: BoxConstraints(
+            minHeight: isPhoneLayout(context) ? phoneTapTarget : 34,
+          ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: Row(
               children: [
                 SpendleIcon(
@@ -264,7 +268,7 @@ class InsightStrip extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     first?.title ?? 'Resumo do mês',
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: c.text,

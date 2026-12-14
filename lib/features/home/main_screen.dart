@@ -241,7 +241,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                 : data.splitOf(house, s.month);
             final myShare = split?.shareOf(data!.userId) ?? 0;
             return Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+              padding: EdgeInsets.all(isPhoneLayout(context) ? 16 : 24),
               child: Column(
                 children: [
                   WindowHeader(
@@ -505,9 +505,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                   child: InkWell(
                     customBorder: const CircleBorder(),
                     onTap: _editReserve,
-                    child: SizedBox(
-                      width: 26,
-                      height: 26,
+                    child: SizedBox.square(
+                      // No celular a pílula é mais alta e o lápis também.
+                      dimension: pillHeight(context) - 6,
                       child: Center(
                         child: SpendleIcon(
                           SpendleIcons.pencil,
@@ -566,6 +566,7 @@ class SpaceSwitcher extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = SpendleColors.of(context);
+    final phone = isPhoneLayout(context);
     final data = ref.watch(spendleDataProvider).value;
     final active = ref.watch(activeHouseholdProvider)?.id;
     final houses = data == null
@@ -581,15 +582,18 @@ class SpaceSwitcher extends ConsumerWidget {
         padding: const EdgeInsets.only(right: 8),
         child: Material(
           color: selected ? c.mainButtons : c.window.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(phone ? 19 : 15),
           child: InkWell(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(phone ? 19 : 15),
             onTap: () {
               ref.read(selectedSpaceProvider.notifier).select(id);
               ref.read(selectedCardProvider.notifier).select(null);
             },
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: EdgeInsets.symmetric(
+                horizontal: phone ? 14 : 12,
+                vertical: phone ? 10 : 6,
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -618,7 +622,7 @@ class SpaceSwitcher extends ConsumerWidget {
     }
 
     return SizedBox(
-      height: 30,
+      height: phone ? 38 : 30,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [

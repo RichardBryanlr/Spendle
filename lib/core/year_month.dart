@@ -52,6 +52,10 @@ class YearMonth implements Comparable<YearMonth> {
   String label([String locale = 'pt_BR']) =>
       '${DateFormat.MMMM(locale).format(DateTime(year, month))} | $year';
 
+  /// "dez. | 2025" (celular estreito).
+  String shortLabel([String locale = 'pt_BR']) =>
+      '${DateFormat.MMM(locale).format(DateTime(year, month))} | $year';
+
   /// "dezembro de 2025"
   String longLabel([String locale = 'pt_BR']) =>
       DateFormat("MMMM 'de' yyyy", locale).format(DateTime(year, month));

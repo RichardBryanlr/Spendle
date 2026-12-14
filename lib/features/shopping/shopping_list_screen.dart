@@ -143,41 +143,46 @@ class ShoppingListScreen extends ConsumerWidget {
             empty: 'Lista vazia',
             rows: [
               for (final item in sorted)
-                RowCard(
+                ItemRow(
                   key: ValueKey(item.id),
-                  children: [
-                    Expanded(
-                      child: InlineField(
-                        value: item.name,
-                        hint: 'Nome',
-                        onCommit: (t) {
-                          // Produto já comprado antes: preenche o último preço.
-                          final known = item.priceCents == 0
-                              ? findProduct(products, name: t)
-                              : null;
-                          save(
-                            item.copyWith(
-                              name: t,
-                              priceCents: known?.lastPriceCents,
-                            ),
-                          );
-                        },
+                  name: NameCell(
+                    value: item.name,
+                    focusTitle: 'Renomear item',
+                    details: item.quantity == 1
+                        ? formatCents(item.priceCents)
+                        : '${item.quantity} × ${formatCents(item.priceCents)}',
+                    onRename: (t) {
+                      // Produto já comprado antes: preenche o último preço.
+                      final known = item.priceCents == 0
+                          ? findProduct(products, name: t)
+                          : null;
+                      save(
+                        item.copyWith(
+                          name: t,
+                          priceCents: known?.lastPriceCents,
+                        ),
+                      );
+                    },
+                  ),
+                  details: (phone) => [
+                    if (!phone)
+                      _PriceTrend(
+                        product: findProduct(
+                          products,
+                          barcode: item.barcode,
+                          name: item.name,
+                        ),
+                        c: c,
                       ),
-                    ),
-                    _PriceTrend(
-                      product: findProduct(
-                        products,
-                        barcode: item.barcode,
-                        name: item.name,
-                      ),
-                      c: c,
-                    ),
                     SizedBox(
-                      width: 86,
+                      width: phone ? 104 : 86,
                       child: InlineField(
                         value: formatCents(item.priceCents),
                         money: true,
-                        textAlign: TextAlign.center,
+                        textAlign: phone ? TextAlign.start : TextAlign.center,
+                        padding: phone
+                            ? phoneDetailPadding
+                            : InlineField.defaultPadding,
                         onCommit: (t) {
                           final cents = parseCents(t);
                           save(item.copyWith(priceCents: cents));
@@ -190,6 +195,23 @@ class ShoppingListScreen extends ConsumerWidget {
                         },
                       ),
                     ),
+                    if (phone)
+                      _PriceTrend(
+                        product: findProduct(
+                          products,
+                          barcode: item.barcode,
+                          name: item.name,
+                        ),
+                        c: c,
+                      ),
+                    if (phone)
+                      Text(
+                        '  qtd.',
+                        style: TextStyle(
+                          color: c.text.withValues(alpha: 0.6),
+                          fontSize: 12,
+                        ),
+                      ),
                     SizedBox(
                       width: 40,
                       child: Tooltip(
@@ -198,6 +220,9 @@ class ShoppingListScreen extends ConsumerWidget {
                           value: '${item.quantity}',
                           textAlign: TextAlign.center,
                           keyboardType: TextInputType.number,
+                          padding: phone
+                              ? phoneDetailPadding
+                              : InlineField.defaultPadding,
                           inputFormatters: [
                             FilteringTextInputFormatter.digitsOnly,
                           ],
@@ -208,13 +233,15 @@ class ShoppingListScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    if (!phone) const SizedBox(width: 6),
+                  ],
+                  actions: [
                     RoundCheck(
                       value: item.checked,
                       tooltip: 'Já peguei',
                       onChanged: (v) => save(item.copyWith(checked: v)),
                     ),
-                    const SizedBox(width: 6),
+                    if (!isPhoneLayout(context)) const SizedBox(width: 6),
                     GhostIconButton(
                       icon: SpendleIcons.trash,
                       tooltip: 'Excluir',

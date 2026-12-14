@@ -31,34 +31,38 @@ class ManageVouchersScreen extends ConsumerWidget {
             empty: 'Nenhum vale cadastrado',
             rows: [
               for (final (i, v) in list.indexed)
-                RowCard(
+                ItemRow(
                   key: ValueKey(v.id),
-                  children: [
-                    CircleAvatar(
-                      radius: 11,
-                      backgroundColor: c.mainButtons,
-                      child: Text(
-                        '${i + 1}',
-                        style: TextStyle(color: c.icons1, fontSize: 11),
-                      ),
+                  leading: CircleAvatar(
+                    radius: 11,
+                    backgroundColor: c.mainButtons,
+                    child: Text(
+                      '${i + 1}',
+                      style: TextStyle(color: c.icons1, fontSize: 11),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: InlineField(
-                        value: v.name,
-                        onCommit: (t) => save(v.copyWith(name: t)),
-                      ),
-                    ),
+                  ),
+                  name: NameCell(
+                    value: v.name,
+                    focusTitle: 'Renomear vale',
+                    details: formatCents(v.amountCents),
+                    onRename: (t) => save(v.copyWith(name: t)),
+                  ),
+                  details: (phone) => [
                     SizedBox(
-                      width: 100,
+                      width: phone ? 120 : 100,
                       child: InlineField(
                         value: formatCents(v.amountCents),
                         money: true,
-                        textAlign: TextAlign.center,
+                        textAlign: phone ? TextAlign.start : TextAlign.center,
+                        padding: phone
+                            ? phoneDetailPadding
+                            : InlineField.defaultPadding,
                         onCommit: (t) =>
                             save(v.copyWith(amountCents: parseCents(t))),
                       ),
                     ),
+                  ],
+                  actions: [
                     GhostIconButton(
                       icon: SpendleIcons.trash,
                       tooltip: 'Excluir',
