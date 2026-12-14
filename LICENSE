@@ -1,0 +1,43 @@
+Licença do Spendle
+Copyright (c) 2026 Richard Bryan. Todos os direitos reservados.
+
+O código-fonte do Spendle é disponibilizado publicamente apenas para consulta.
+Ele não é software livre nem de código aberto.
+
+1. PERMITIDO SEM AUTORIZAÇÃO
+   a) Ver e ler o código-fonte neste repositório.
+   b) Usar gratuitamente, para fins pessoais, as versões oficiais do Spendle
+      publicadas pelo autor (site e APK oficiais).
+   c) Criar uma cópia (fork) dentro do GitHub, na medida exigida pelos Termos
+      de Serviço do GitHub, sem uso além do previsto neste item 1.
+
+2. PROIBIDO SEM AUTORIZAÇÃO PRÉVIA E POR ESCRITO DO AUTOR
+   a) Modificar o código, total ou parcialmente, ou criar obras derivadas.
+   b) Copiar, distribuir, publicar, sublicenciar ou hospedar o software ou
+      partes dele, modificados ou não, fora do item 1.
+   c) Usar o software ou partes dele com fins comerciais, incluindo vendê-lo,
+      cobrar pelo acesso, por assinatura, por anúncios ou incluí-lo em
+      produto ou serviço pago.
+   d) Remover ou alterar este aviso de direitos autorais.
+
+3. AUTORIZAÇÃO E REMUNERAÇÃO
+   Quem quiser fazer algo listado no item 2 deve pedir autorização ao autor
+   antes, pelo GitHub (https://github.com/RichardBryanlr). A autorização, se
+   concedida, será dada por escrito e poderá exigir o pagamento ao autor de
+   uma porcentagem da receita obtida ou de outro valor combinado, antes do
+   início do uso.
+
+4. SEM GARANTIA
+   O software é fornecido "no estado em que se encontra", sem garantia de
+   qualquer tipo. O autor não se responsabiliza por danos ou perdas
+   decorrentes do seu uso.
+
+Contribuições enviadas ao repositório (pull requests) passam a ser regidas
+por esta mesma licença.
+
+---
+English summary: Source-available, all rights reserved. You may read the code
+and use the official builds for free for personal use. Modifying,
+redistributing or any commercial use requires the author's prior written
+permission, which may require paying the author a percentage of revenue.
+Provided "as is", without warranty.

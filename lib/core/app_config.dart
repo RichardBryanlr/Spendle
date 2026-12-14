@@ -5,9 +5,12 @@ abstract final class AppConfig {
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
-  /// Endereço do site publicado (ex.: https://spendle-app.pages.dev).
-  /// É de onde o app Android baixa `version.json` e o APK novo.
+  /// Endereço do site publicado (ex.: https://richardbryanlr.github.io/Spendle).
+  /// É de onde o app Android lê `version.json`.
   static const siteUrl = String.fromEnvironment('SITE_URL');
+
+  /// Link fixo do APK mais recente (GitHub Releases).
+  static const _apkUrl = String.fromEnvironment('APK_URL');
 
   /// Modo demonstração (dados só na memória). Liberado em debug; numa
   /// versão de produção só com `--dart-define=SPENDLE_DEMO=true`, para que
@@ -17,6 +20,6 @@ abstract final class AppConfig {
   static bool get hasBackend => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
   static bool get demoAllowed => _demoFlag || !kReleaseMode;
 
-  static String get apkUrl => '$siteUrl/download/spendle.apk';
+  static String get apkUrl => _apkUrl.isNotEmpty ? _apkUrl : '$siteUrl/download/spendle.apk';
   static String get versionUrl => '$siteUrl/version.json';
 }

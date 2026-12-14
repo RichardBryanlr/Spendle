@@ -102,29 +102,29 @@ A cada envio para a branch `main`, o GitHub Actions (`.github/workflows/publicar
 
 1. roda os testes;
 2. compila o **APK** Android (assinado, código ofuscado) e o **site**;
-3. publica tudo no **Cloudflare Pages**: o app em `https://spendle-app.pages.dev`,
-   o APK em `/download/spendle.apk` e o número da versão em `/version.json`.
+3. publica o site no **GitHub Pages**: <https://richardbryanlr.github.io/Spendle>;
+4. cria uma **Release** com o APK. O link fixo
+   <https://github.com/RichardBryanlr/Spendle/releases/latest/download/spendle.apk>
+   sempre baixa a versão mais nova.
 
-O app Android lê o `version.json` ao abrir e, se houver versão nova, oferece
-baixar e instalar (o Android pede um toque de confirmação).
+O app Android lê `version.json` no site ao abrir e, se houver versão nova,
+oferece baixar e instalar (o Android pede um toque de confirmação).
 
-**Acesso restrito:** o app não tem cadastro. No Supabase, desligue
-*Authentication › Sign In / Providers › Allow new users to sign up* e crie a sua
-conta em *Authentication › Users › Add user*. Só contas criadas por você entram.
-Uma versão publicada sem as chaves do Supabase não abre (o modo demonstração só
-existe em desenvolvimento, ou com `--dart-define=SPENDLE_DEMO=true`).
+**Acesso restrito (fase de testes):** o app não tem cadastro. No Supabase,
+desligue *Authentication › Sign In / Providers › Allow new users to sign up* e
+crie a sua conta em *Authentication › Users › Add user*. Só contas criadas por
+você entram. Uma versão publicada sem as chaves do Supabase não abre (o modo
+demonstração só existe em desenvolvimento, ou com `--dart-define=SPENDLE_DEMO=true`).
 
 ### Configuração (uma vez)
 
 | Segredo do repositório | De onde vem |
 |---|---|
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Supabase › Project Settings › API (URL e chave *publishable/anon*) |
-| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare › Workers & Pages (coluna da direita, *Account ID*) |
-| `CLOUDFLARE_API_TOKEN` | Cloudflare › My Profile › API Tokens › Create Token › modelo *Edit Cloudflare Workers* ou permissão *Cloudflare Pages: Edit* |
 | `ANDROID_KEYSTORE_*`, `ANDROID_KEY_ALIAS` | `python tool/criar_chave_android.py` (gera a chave e envia sozinho) |
 
 Para gravar um segredo: `gh secret set NOME` e cole o valor quando pedir.
-Depois, *Actions › Publicar › Run workflow* (ou qualquer envio para `main`).
+Os segredos ficam ocultos mesmo com o repositório público.
 
 **Guarde a pasta `Documentos/Spendle-chave-android`**: sem a mesma chave, os
 celulares não instalam as próximas versões por cima da atual.
@@ -158,3 +158,10 @@ O protótipo era um único arquivo `Spendle.py` com ~5.500 linhas. Bugs corrigid
 - Saldo por conta bancária
 - Histórico de preços de produtos com gráfico
 - Seleção múltipla para excluir
+
+## Licença
+
+Código disponível para consulta, **todos os direitos reservados**. Usar as
+versões oficiais é gratuito; modificar, redistribuir ou usar comercialmente
+exige autorização prévia e por escrito do autor, que pode cobrar uma
+porcentagem. Veja [LICENSE](LICENSE).
