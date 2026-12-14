@@ -162,13 +162,7 @@ class AmbientBackground extends StatelessWidget {
                   c.mainButtons,
                   dark ? 0.55 : 0.45,
                 ),
-                blob(
-                  w * 0.92,
-                  h * 0.35,
-                  r * 1.1,
-                  c.accent,
-                  dark ? 0.22 : 0.55,
-                ),
+                blob(w * 0.92, h * 0.35, r * 1.1, c.accent, dark ? 0.22 : 0.55),
                 blob(
                   w * 0.35,
                   h * 0.95,
@@ -178,9 +172,7 @@ class AmbientBackground extends StatelessWidget {
                 ),
                 if (noise)
                   DecoratedBox(
-                    decoration: BoxDecoration(
-                      image: noiseImage(opacity: 0.06),
-                    ),
+                    decoration: BoxDecoration(image: noiseImage(opacity: 0.06)),
                   ),
               ],
             ),
