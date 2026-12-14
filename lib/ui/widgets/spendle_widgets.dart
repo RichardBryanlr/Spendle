@@ -214,6 +214,7 @@ class ValuePill extends StatelessWidget {
     super.key,
     required this.cents,
     this.primary = true,
+    this.accent = false,
     this.dotColor,
     this.trailing,
     this.width = 150,
@@ -223,6 +224,9 @@ class ValuePill extends StatelessWidget {
 
   final int cents;
   final bool primary;
+
+  /// Usa a cor de destaque do tema (pílula de Saldo).
+  final bool accent;
   final Color? dotColor;
   final Widget? trailing;
   final double width;
@@ -233,8 +237,12 @@ class ValuePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final negative = cents < 0;
-    final bg = negative ? SpendleColors.dangerBg : (primary ? c.salaryBg : c.area);
-    final fg = negative ? Colors.red : (primary ? c.salaryText : c.reserveText);
+    final bg = negative
+        ? SpendleColors.dangerBg
+        : (accent ? c.accent : (primary ? c.salaryBg : c.area));
+    final fg = negative
+        ? Colors.red
+        : (accent ? c.onAccent : (primary ? c.salaryText : c.reserveText));
     return Material(
       color: bg,
       borderRadius: BorderRadius.circular(height / 2),
@@ -725,7 +733,7 @@ class SpendleFrame extends StatelessWidget {
       return ColoredBox(color: c.window, child: SafeArea(child: child));
     }
     return ColoredBox(
-      color: c.brightness == Brightness.dark ? const Color(0xFF0A0A0A) : const Color(0xFFEDE7F6),
+      color: c.frame,
       child: Center(
         child: Container(
           width: width,

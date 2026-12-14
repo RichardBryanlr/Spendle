@@ -245,7 +245,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                         Expanded(
                           child: Labeled(
                             label: 'Saldo',
-                            child: ValuePill(cents: s.balance, width: 150),
+                            child: ValuePill(cents: s.balance, width: 150, accent: true),
                           ),
                         ),
                       ],

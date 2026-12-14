@@ -52,38 +52,59 @@ Future<void> showSettingsMenu(BuildContext context, WidgetRef ref) async {
 Future<String?> _showThemeDialog(BuildContext context, String current) {
   return showSpendleDialog<String>(
     context,
-    width: 380,
+    width: 440,
     builder: (ctx) => Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const DialogLabel('Temas'),
-        for (final t in SpendleColors.all) ...[
-          Material(
-            color: t.window,
-            shape: StadiumBorder(
-              side: BorderSide(color: t.mainButtons, width: t.id == current ? 3 : 1),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => Navigator.of(ctx).pop(t.id),
-              child: SizedBox(
-                height: 44,
-                child: Row(
-                  children: [
-                    const SizedBox(width: 12),
-                    CircleAvatar(radius: 10, backgroundColor: t.mainButtons),
-                    const SizedBox(width: 6),
-                    CircleAvatar(radius: 10, backgroundColor: t.area),
-                    const SizedBox(width: 12),
-                    Text(t.label, style: TextStyle(color: t.text, fontWeight: FontWeight.w600)),
-                  ],
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.6),
+          child: GridView.count(
+            shrinkWrap: true,
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 3.2,
+            children: [
+              for (final t in SpendleColors.all)
+                Material(
+                  color: t.window,
+                  shape: StadiumBorder(
+                    side: BorderSide(
+                      color: t.brightness == Brightness.dark ? t.mainButtons : t.text,
+                      width: t.id == current ? 3 : 1,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => Navigator.of(ctx).pop(t.id),
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 10),
+                        CircleAvatar(radius: 8, backgroundColor: t.mainButtons),
+                        const SizedBox(width: 3),
+                        CircleAvatar(radius: 8, backgroundColor: t.accent),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              t.label,
+                              maxLines: 1,
+                              style: TextStyle(color: t.text, fontWeight: FontWeight.w600, fontSize: 13),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
+            ],
           ),
-          const SizedBox(height: 10),
-        ],
+        ),
       ],
     ),
   );
