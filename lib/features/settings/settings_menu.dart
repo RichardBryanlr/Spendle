@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,31 +23,11 @@ Future<void> showSettingsMenu(BuildContext context, WidgetRef ref) async {
     context,
     items: [
       (
-        'Editar Salário',
-        SpendleIcons.pencil,
-        () async {
-          final v = await showMoneyDialog(
-            context,
-            title: 'Salário Mensal:',
-            cents: settings.salaryCents,
-          );
-          if (v != null) await save(settings.copyWith(salaryCents: v));
-        },
-      ),
-      (
         'Alterar Tema',
         SpendleIcons.brush,
         () async {
           final id = await _showThemeDialog(context, settings.themeName);
           if (id != null) await save(settings.copyWith(themeName: id));
-        },
-      ),
-      (
-        'Definir fechamento da fatura',
-        null,
-        () async {
-          final day = await _showClosingDayDialog(context, settings.closingDay);
-          if (day != null) await save(settings.copyWith(closingDay: day));
         },
       ),
       (
@@ -141,46 +120,4 @@ Future<String?> _showThemeDialog(BuildContext context, String current) {
       ],
     ),
   );
-}
-
-Future<int?> _showClosingDayDialog(BuildContext context, int current) {
-  final controller = TextEditingController(text: '$current');
-  int? parse() {
-    final v = int.tryParse(controller.text.trim());
-    return v != null && v >= 1 && v <= 31 ? v : null;
-  }
-
-  return showSpendleDialog<int>(
-    context,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const DialogLabel('Dia de fechamento da fatura:'),
-          PillTextField(
-            controller: controller,
-            autofocus: true,
-            error: parse() == null,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Compras feitas a partir deste dia entram na fatura do mês seguinte.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: SpendleColors.of(ctx).muted, fontSize: 12),
-          ),
-          DialogActions(
-            okEnabled: parse() != null,
-            onOk: () {
-              final v = parse();
-              if (v != null) Navigator.of(ctx).pop(v);
-            },
-          ),
-        ],
-      ),
-    ),
-  ).whenComplete(controller.dispose);
 }

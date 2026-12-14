@@ -193,6 +193,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final c = SpendleColors.of(context);
     final compact = MediaQuery.sizeOf(context).height < 700;
     final gap = compact ? 10.0 : 14.0;
+    // Teclado aberto: esconde o topo para a lista continuar visível.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -236,32 +238,35 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                         ),
                     ],
                   ),
-                  if ((data?.households.isNotEmpty ?? false)) ...[
-                    SizedBox(height: gap),
-                    const SpaceSwitcher(),
-                  ],
-                  SizedBox(height: gap),
-                  if (house == null)
-                    _personalTop(s, settings, c)
-                  else
-                    _houseTop(house, s, myShare),
-                  SizedBox(height: gap),
-                  if (house == null) ...[
-                    CardCarousel(height: compact ? 100 : 112),
-                    SizedBox(height: gap - 4),
-                    InsightStrip(onTap: () => _open(const InsightsScreen())),
-                    SizedBox(height: gap),
-                  ],
-                  PillTabs(
-                    labels: [
-                      house == null ? 'Despesas mensais' : 'Despesas da casa',
-                      'Gastos Avulsos',
+                  if (!keyboard) ...[
+                    if ((data?.households.isNotEmpty ?? false)) ...[
+                      SizedBox(height: gap),
+                      const SpaceSwitcher(),
                     ],
-                    index: _tab,
-                    onChanged: (i) => setState(() => _tab = i),
-                  ),
-                  SizedBox(height: gap),
+                    SizedBox(height: gap),
+                    if (house == null)
+                      _personalTop(s, settings, c)
+                    else
+                      _houseTop(house, s, myShare),
+                    SizedBox(height: gap),
+                    if (house == null) ...[
+                      CardCarousel(height: compact ? 100 : 112),
+                      SizedBox(height: gap - 4),
+                      InsightStrip(onTap: () => _open(const InsightsScreen())),
+                      SizedBox(height: gap),
+                    ],
+                    PillTabs(
+                      labels: [
+                        house == null ? 'Despesas mensais' : 'Despesas da casa',
+                        'Gastos Avulsos',
+                      ],
+                      index: _tab,
+                      onChanged: (i) => setState(() => _tab = i),
+                    ),
+                    SizedBox(height: gap),
+                  ],
                   Expanded(
+                    key: const ValueKey('lista'),
                     child: SquareArea(
                       empty: _tab == 0
                           ? 'Nenhuma despesa neste mês'

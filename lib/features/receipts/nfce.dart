@@ -220,7 +220,9 @@ Receipt parseReceiptHtml(String page) {
       final name = cells.first
           .replaceFirst(RegExp(r'\(C[óo]digo.*?\)', caseSensitive: false), '')
           .trim();
-      if (name.isEmpty || total <= 0 || !RegExp(r'[A-Za-zÀ-ú]').hasMatch(name)) {
+      if (name.isEmpty ||
+          total <= 0 ||
+          !RegExp(r'[A-Za-zÀ-ú]').hasMatch(name)) {
         continue;
       }
       final qty = _parseQty(cells[1]);
