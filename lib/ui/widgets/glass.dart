@@ -34,10 +34,15 @@ class Glass extends StatelessWidget {
     this.blur = 24,
     this.noise = 0.045,
     this.border = true,
+    this.bottomRadius,
   });
 
   final Widget child;
   final double radius;
+
+  /// Raio dos cantos de baixo, se diferente de [radius] (painel que encosta
+  /// na borda de baixo da tela).
+  final double? bottomRadius;
 
   /// Cor do vidro; padrão: a cor da janela do tema.
   final Color? color;
@@ -50,7 +55,10 @@ class Glass extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final dark = c.brightness == Brightness.dark;
-    final shape = BorderRadius.circular(radius);
+    final shape = BorderRadius.vertical(
+      top: Radius.circular(radius),
+      bottom: Radius.circular(bottomRadius ?? radius),
+    );
     final surface = DecoratedBox(
       decoration: BoxDecoration(
         color: (color ?? c.window).withValues(alpha: opacity),

@@ -42,31 +42,51 @@ class VoucherExpensesScreen extends ConsumerWidget {
         CircleIconButton(
           icon: SpendleIcons.gear,
           tooltip: 'Gerenciar vales',
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const ManageVouchersScreen()),
-          ),
+          onPressed: () => pushScreen(context, const ManageVouchersScreen()),
         ),
       ],
       body: AsyncBody(
         value: summary,
-        builder: (s) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _NewVoucherExpenseForm(
-              key: ValueKey(s.month),
-              month: s.month,
+        builder: (s) {
+          final categories = {
+            ...defaultCategories,
+            ...s.voucherTotalsByCategory.keys,
+          }.toList();
+          // No app do celular a tela mostra só a lista e os totais; o + abre
+          // o formulário num painel de baixo.
+          if (isMobileApp(context)) {
+            return _GroupedList(
+              summary: s,
               vouchers: vouchers,
-              categories: {
-                ...defaultCategories,
-                ...s.voucherTotalsByCategory.keys,
-              }.toList(),
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: _GroupedList(summary: s, vouchers: vouchers),
-            ),
-          ],
-        ),
+              onAdd: ref.watch(isReadOnlyMonthProvider)
+                  ? null
+                  : () => showSpendleDialog<void>(
+                      context,
+                      builder: (_) => _NewVoucherExpenseForm(
+                        month: s.month,
+                        vouchers: vouchers,
+                        categories: categories,
+                        inSheet: true,
+                      ),
+                    ),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _NewVoucherExpenseForm(
+                key: ValueKey(s.month),
+                month: s.month,
+                vouchers: vouchers,
+                categories: categories,
+              ),
+              const SizedBox(height: 16),
+              Expanded(
+                child: _GroupedList(summary: s, vouchers: vouchers),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -78,11 +98,16 @@ class _NewVoucherExpenseForm extends ConsumerStatefulWidget {
     required this.month,
     required this.vouchers,
     required this.categories,
+    this.inSheet = false,
   });
 
   final YearMonth month;
   final List<Voucher> vouchers;
   final List<String> categories;
+
+  /// Dentro do painel do + (celular): campos um embaixo do outro, com
+  /// rótulos, e o painel fecha ao adicionar.
+  final bool inSheet;
 
   @override
   ConsumerState<_NewVoucherExpenseForm> createState() =>
@@ -137,6 +162,10 @@ class _NewVoucherExpenseFormState
       () => ref.read(repositoryProvider).voucherExpenses.upsert(expense),
     );
     if (!mounted) return;
+    if (widget.inSheet) {
+      Navigator.of(context).pop();
+      return;
+    }
     setState(() {
       _tried = false;
       _name.clear();
@@ -150,103 +179,160 @@ class _NewVoucherExpenseFormState
         .where((v) => v.id == _voucherId)
         .firstOrNull
         ?.name;
+    final sheet = widget.inSheet;
+    final name = PillTextField(
+      controller: _name,
+      hint: 'Nome',
+      autofocus: sheet,
+      height: sheet ? 44 : 36,
+      error: _tried && !_nameOk,
+      onChanged: (_) => setState(() {}),
+    );
+    final value = PillTextField(
+      controller: _value,
+      height: sheet ? 44 : 36,
+      keyboardType: TextInputType.number,
+      inputFormatters: [MoneyInputFormatter()],
+      error: _tried && !_valueOk,
+      onChanged: (_) => setState(() {}),
+    );
+    final date = PillTextField(
+      controller: _date,
+      height: sheet ? 44 : 36,
+      hint: 'dd/mm/aaaa',
+      keyboardType: TextInputType.datetime,
+      inputFormatters: [DateInputFormatter()],
+      error: _tried && !_dateOk,
+      onChanged: (_) => setState(() {}),
+    );
+    final category = Stack(
+      alignment: Alignment.centerRight,
+      children: [
+        PillTextField(
+          controller: _category,
+          hint: 'Tipo *',
+          height: sheet ? 44 : 36,
+          textAlign: TextAlign.start,
+          error: _tried && !_categoryOk,
+          onChanged: (_) => setState(() {}),
+        ),
+        PopupMenuButton<String>(
+          tooltip: 'Tipos',
+          onSelected: (v) => setState(() => _category.text = v),
+          itemBuilder: (_) => [
+            for (final c in widget.categories)
+              PopupMenuItem(value: c, child: Text(c)),
+          ],
+          icon: SpendleIcon(
+            SpendleIcons.downArrow,
+            color: SpendleColors.of(context).icons2,
+            size: 12,
+          ),
+        ),
+      ],
+    );
+    final voucher = PillDropdown<String?>(
+      label: voucherName ?? 'Vales',
+      height: sheet ? 44 : (isPhoneLayout(context) ? 40 : 36),
+      items: [
+        (null, 'Sem vale'),
+        for (final v in widget.vouchers) (v.id, v.name),
+      ],
+      onSelected: (v) => setState(() => _voucherId = v),
+    );
+    final add = CircleIconButton(
+      icon: SpendleIcons.plus,
+      size: 32,
+      tooltip: 'Adicionar gasto',
+      onPressed: _add,
+    );
+
+    if (sheet) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const DialogLabel('Novo gasto com vale', size: 18),
+          const SizedBox(height: 10),
+          const DialogLabel('Nome:', size: 14),
+          name,
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [const DialogLabel('Valor:', size: 14), value],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [const DialogLabel('Data:', size: 14), date],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const DialogLabel('Tipo:', size: 14),
+          category,
+          const SizedBox(height: 12),
+          const DialogLabel('Vale:', size: 14),
+          voucher,
+          DialogActions(onOk: _add, okLabel: 'Adicionar'),
+        ],
+      );
+    }
+
+    // Celular: nome numa linha só, valor e data lado a lado, e tipo, vale e
+    // o botão de adicionar embaixo. Assim nenhum campo fica estreito demais
+    // e a data aparece inteira.
+    if (isPhoneLayout(context)) {
+      return Column(
+        children: [
+          name,
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: value),
+              const SizedBox(width: 8),
+              Expanded(child: date),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(flex: 4, child: category),
+              const SizedBox(width: 8),
+              Expanded(flex: 3, child: voucher),
+              const SizedBox(width: 8),
+              add,
+            ],
+          ),
+        ],
+      );
+    }
     return Column(
       children: [
         Row(
           children: [
-            Expanded(
-              flex: isCompactWidth(context) ? 3 : 4,
-              child: PillTextField(
-                controller: _name,
-                hint: 'Nome',
-                height: 36,
-                error: _tried && !_nameOk,
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
+            Expanded(flex: isCompactWidth(context) ? 3 : 4, child: name),
             const SizedBox(width: 8),
-            Expanded(
-              flex: 3,
-              child: PillTextField(
-                controller: _value,
-                height: 36,
-                keyboardType: TextInputType.number,
-                inputFormatters: [MoneyInputFormatter()],
-                error: _tried && !_valueOk,
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
+            Expanded(flex: 3, child: value),
             const SizedBox(width: 8),
-            Expanded(
-              flex: 3,
-              child: PillTextField(
-                controller: _date,
-                height: 36,
-                hint: 'dd/mm/aaaa',
-                keyboardType: TextInputType.datetime,
-                inputFormatters: [DateInputFormatter()],
-                error: _tried && !_dateOk,
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
+            Expanded(flex: 3, child: date),
           ],
         ),
         const SizedBox(height: 8),
         Row(
           children: [
-            Expanded(
-              flex: 4,
-              child: Stack(
-                alignment: Alignment.centerRight,
-                children: [
-                  PillTextField(
-                    controller: _category,
-                    hint: 'Tipo *',
-                    height: 36,
-                    textAlign: TextAlign.start,
-                    error: _tried && !_categoryOk,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  PopupMenuButton<String>(
-                    tooltip: 'Tipos',
-                    onSelected: (v) => setState(() => _category.text = v),
-                    itemBuilder: (_) => [
-                      for (final c in widget.categories)
-                        PopupMenuItem(value: c, child: Text(c)),
-                    ],
-                    icon: SpendleIcon(
-                      SpendleIcons.downArrow,
-                      color: SpendleColors.of(context).icons2,
-                      size: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            Expanded(flex: 4, child: category),
             const SizedBox(width: 8),
-            Expanded(
-              flex: 3,
-              child: PillDropdown<String?>(
-                label: voucherName ?? 'Vales',
-                items: [
-                  (null, 'Sem vale'),
-                  for (final v in widget.vouchers) (v.id, v.name),
-                ],
-                onSelected: (v) => setState(() => _voucherId = v),
-              ),
-            ),
+            Expanded(flex: 3, child: voucher),
             const SizedBox(width: 8),
-            Expanded(
-              flex: 3,
-              child: Center(
-                child: CircleIconButton(
-                  icon: SpendleIcons.plus,
-                  size: 32,
-                  tooltip: 'Adicionar gasto',
-                  onPressed: _add,
-                ),
-              ),
-            ),
+            Expanded(flex: 3, child: Center(child: add)),
           ],
         ),
       ],
@@ -255,10 +341,17 @@ class _NewVoucherExpenseFormState
 }
 
 class _GroupedList extends ConsumerStatefulWidget {
-  const _GroupedList({required this.summary, required this.vouchers});
+  const _GroupedList({
+    required this.summary,
+    required this.vouchers,
+    this.onAdd,
+  });
 
   final MonthSummary summary;
   final List<Voucher> vouchers;
+
+  /// No app do celular: o + no rodapé, que abre o formulário.
+  final VoidCallback? onAdd;
 
   @override
   ConsumerState<_GroupedList> createState() => _GroupedListState();
@@ -350,6 +443,7 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
       empty: 'Nenhum gasto com vale neste mês',
       rows: children,
       footer: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
             child: Labeled(
@@ -368,6 +462,14 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
               ),
             ),
           ),
+          if (isMobileApp(context)) ...[
+            const SizedBox(width: 12),
+            CircleIconButton(
+              icon: SpendleIcons.plus,
+              tooltip: 'Adicionar gasto',
+              onPressed: widget.onAdd,
+            ),
+          ],
         ],
       ),
     );

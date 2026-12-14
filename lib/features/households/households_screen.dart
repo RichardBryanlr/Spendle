@@ -454,7 +454,11 @@ Future<bool> confirmLeave(BuildContext context, String name) async {
           textAlign: TextAlign.center,
           style: TextStyle(color: SpendleColors.of(ctx).muted, fontSize: 12),
         ),
-        DialogActions(okLabel: 'Sair', onOk: () => Navigator.of(ctx).pop(true)),
+        DialogActions(
+          okLabel: 'Sair',
+          danger: true,
+          onOk: () => Navigator.of(ctx).pop(true),
+        ),
       ],
     ),
   );

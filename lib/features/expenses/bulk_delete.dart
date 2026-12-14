@@ -143,6 +143,7 @@ class BulkDeleteBar extends StatelessWidget {
           label: count == 0 ? 'Excluir' : 'Excluir ($count)',
           primary: count > 0,
           background: count == 0 ? null : SpendleColors.danger,
+          foreground: count == 0 ? null : Colors.white,
           onPressed: count == 0 ? null : onDelete,
         ),
       ),
@@ -165,6 +166,7 @@ Future<bool> confirmBulkDelete(
         DialogLabel('Excluir $count $noun de uma vez?'),
         DialogActions(
           okLabel: 'Excluir',
+          danger: true,
           onOk: () => Navigator.of(ctx).pop(true),
         ),
       ],

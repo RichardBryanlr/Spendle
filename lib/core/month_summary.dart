@@ -9,6 +9,29 @@ library;
 import '../data/models/models.dart';
 import 'year_month.dart';
 
+/// Parcela de um financiamento num mês.
+class FinancingInstallment {
+  const FinancingInstallment({
+    required this.financing,
+    required this.number,
+    required this.total,
+    required this.amountCents,
+    required this.balanceCents,
+  });
+
+  final Financing financing;
+
+  /// Número da parcela (1 = primeira) e total de parcelas da tabela.
+  final int number;
+  final int total;
+  final int amountCents;
+
+  /// Saldo devedor depois desta parcela.
+  final int balanceCents;
+
+  String get label => '$number/$total';
+}
+
 enum BillStatus {
   /// Fatura abaixo de 95% do salário.
   ok,
@@ -38,6 +61,8 @@ class MonthSummary {
     required this.extraIncome,
     this.householdShare = 0,
     this.income = 0,
+    this.financings = const [],
+    this.financingTotal = 0,
   });
 
   factory MonthSummary.compute({
@@ -50,6 +75,7 @@ class MonthSummary {
     List<ExtraIncome> allExtraIncomes = const [],
     int householdShare = 0,
     int? incomeOverride,
+    List<Financing> allFinancings = const [],
   }) {
     final expenses = allExpenses.where((e) => e.appearsIn(month)).toList();
     final oneOffs = allOneOffs.where((e) => e.month == month).toList();
@@ -64,6 +90,23 @@ class MonthSummary {
     );
     final voucherBudget = _sum(vouchers.map((v) => v.amountCents));
 
+    final financings = <FinancingInstallment>[];
+    for (final f in allFinancings) {
+      final plan = f.plan;
+      final row = plan.rowFor(month);
+      if (row == null) continue;
+      financings.add(
+        FinancingInstallment(
+          financing: f,
+          number: row.number,
+          total: plan.installmentCount,
+          amountCents: row.paymentCents,
+          balanceCents: row.balanceCents,
+        ),
+      );
+    }
+    final financingTotal = _sum(financings.map((f) => f.amountCents));
+
     // O que passar do valor dos vales vai para a fatura (regra do backlog).
     final overflow = voucherExpensesTotal > voucherBudget
         ? voucherExpensesTotal - voucherBudget
@@ -73,7 +116,7 @@ class MonthSummary {
         .where((e) => e.month == month)
         .fold<int>(0, (a, e) => a + e.amountCents);
 
-    final billTotal = expensesTotal + oneOffTotal + overflow;
+    final billTotal = expensesTotal + oneOffTotal + overflow + financingTotal;
     final income = incomeOverride ?? settings.salaryCents + extra;
     final balance = income - billTotal - householdShare;
 
@@ -103,6 +146,8 @@ class MonthSummary {
       extraIncome: extra,
       householdShare: householdShare,
       income: income,
+      financings: financings,
+      financingTotal: financingTotal,
     );
   }
 
@@ -111,13 +156,19 @@ class MonthSummary {
   final List<OneOffExpense> oneOffs;
   final List<VoucherExpense> voucherExpenses;
 
+  /// Parcelas de financiamento que caem neste mês.
+  final List<FinancingInstallment> financings;
+
   final int expensesTotal;
   final int oneOffTotal;
   final int voucherExpensesTotal;
   final int voucherBudget;
   final int voucherOverflow;
 
-  /// Despesas mensais + avulsos + excedente dos vales.
+  /// Soma das parcelas de financiamento do mês.
+  final int financingTotal;
+
+  /// Despesas mensais + avulsos + excedente dos vales + financiamentos.
   final int billTotal;
 
   /// Salário + receita extra - fatura - parte nas casas.

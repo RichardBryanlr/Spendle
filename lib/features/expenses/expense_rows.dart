@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
+import '../../core/month_summary.dart';
 import '../../core/year_month.dart';
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import 'expense_sheet.dart';
 import 'installment_dialog.dart';
 
 /// Linha de "Despesas mensais":
@@ -57,7 +59,50 @@ class ExpenseRow extends ConsumerWidget {
     }
 
     final installment = expense.installmentLabel(month);
+    final paid = expense.isPaidIn(month);
+    // No app do celular a linha só mostra; tocar abre o painel da despesa,
+    // com todos os campos e o Excluir.
+    if (isMobileApp(context)) {
+      return ItemRow(
+        done: paid,
+        onTap: readOnly
+            ? null
+            : () => showExpenseSheet(
+                context,
+                ref,
+                expense: expense,
+                month: month,
+              ),
+        name: PlainName(expense.name, muted: readOnly),
+        details: (_) => [
+          PlainAmount(expense.amountCents, muted: readOnly),
+          if (installment != null)
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'parcela $installment',
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: readOnly ? c.muted : c.text.withValues(alpha: 0.7),
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ),
+        ],
+        actions: [
+          RoundCheck(
+            value: paid,
+            tooltip: 'Pago',
+            onChanged: readOnly ? null : (_) => save(expense.togglePaid(month)),
+          ),
+        ],
+      );
+    }
     return ItemRow(
+      done: paid,
       name: NameCell(
         value: expense.name,
         readOnly: readOnly,
@@ -70,7 +115,7 @@ class ExpenseRow extends ConsumerWidget {
       ),
       details: (phone) => [
         SizedBox(
-          width: phone ? 112 : (compact ? 80 : 92),
+          width: phone ? 104 : (compact ? 80 : 92),
           child: InlineField(
             value: formatCents(expense.amountCents),
             money: true,
@@ -80,15 +125,32 @@ class ExpenseRow extends ConsumerWidget {
             onCommit: (t) => save(expense.copyWith(amountCents: parseCents(t))),
           ),
         ),
-        if (!phone || installment != null)
+        if (phone && installment != null)
+          // No celular a parcela divide a segunda linha com o valor; se o
+          // espaço for curto, o texto diminui um pouco em vez de vazar.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'parcela $installment',
+                maxLines: 1,
+                style: TextStyle(
+                  color: readOnly ? c.muted : c.text.withValues(alpha: 0.7),
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          )
+        else if (!phone)
           SizedBox(
-            width: phone ? null : (compact ? 32 : 44),
+            width: compact ? 32 : 44,
             child: Tooltip(
               message: expense.isInstallment
                   ? 'Parcela atual / total'
                   : 'Sem parcelamento',
               child: Text(
-                phone ? 'parcela $installment' : (installment ?? '-'),
+                installment ?? '-',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: readOnly ? c.muted : c.text.withValues(alpha: 0.7),
@@ -101,7 +163,7 @@ class ExpenseRow extends ConsumerWidget {
       ],
       actions: [
         RoundCheck(
-          value: expense.isPaidIn(month),
+          value: paid,
           tooltip: 'Pago',
           onChanged: readOnly ? null : (_) => save(expense.togglePaid(month)),
         ),
@@ -140,7 +202,25 @@ class OneOffRow extends ConsumerWidget {
     Future<void> save(OneOffExpense e) =>
         runGuarded(context, () => repo.oneOffs.upsert(e));
 
+    if (isMobileApp(context)) {
+      return ItemRow(
+        done: item.paid,
+        onTap: readOnly
+            ? null
+            : () => showOneOffSheet(context, ref, item: item),
+        name: PlainName(item.name, muted: readOnly),
+        details: (_) => [PlainAmount(item.amountCents, muted: readOnly)],
+        actions: [
+          RoundCheck(
+            value: item.paid,
+            tooltip: 'Pago',
+            onChanged: readOnly ? null : (v) => save(item.copyWith(paid: v)),
+          ),
+        ],
+      );
+    }
     return ItemRow(
+      done: item.paid,
       name: NameCell(
         value: item.name,
         readOnly: readOnly,
@@ -186,6 +266,172 @@ class OneOffRow extends ConsumerWidget {
                 },
         ),
       ],
+    );
+  }
+}
+
+/// Parcela de um financiamento na lista de despesas do mês. O valor vem da
+/// tabela do financiamento; para mudar algo, a engrenagem abre a tela de
+/// financiamentos.
+class FinancingRow extends ConsumerWidget {
+  const FinancingRow({
+    super.key,
+    required this.installment,
+    required this.month,
+    required this.onOpen,
+  });
+
+  final FinancingInstallment installment;
+  final YearMonth month;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = SpendleColors.of(context);
+    final f = installment.financing;
+    final readOnly = ref.watch(isReadOnlyMonthProvider);
+    final compact = isCompactWidth(context);
+    final paid = f.isPaidIn(month);
+    final phone = isPhoneLayout(context);
+    final label = 'parcela ${installment.label}';
+    final style = TextStyle(
+      color: readOnly ? c.muted : c.text.withValues(alpha: 0.7),
+      fontSize: 13,
+    );
+    final mobile = isMobileApp(context);
+    return ItemRow(
+      done: paid,
+      onTap: mobile ? onOpen : null,
+      name: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onOpen,
+        child: Padding(
+          padding: phone
+              ? EdgeInsets.zero
+              : const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          child: Text(
+            f.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: readOnly ? c.muted : c.text,
+              fontSize: phone ? 15 : 14,
+              height: 1.25,
+              fontWeight: phone ? FontWeight.w600 : FontWeight.normal,
+            ),
+          ),
+        ),
+      ),
+      details: (phone) => [
+        SizedBox(
+          width: phone ? 104 : (compact ? 80 : 92),
+          child: Padding(
+            padding: phone ? phoneDetailPadding : InlineField.defaultPadding,
+            child: Text(
+              formatCents(installment.amountCents),
+              maxLines: 1,
+              textAlign: phone ? TextAlign.start : TextAlign.center,
+              style: TextStyle(
+                color: readOnly ? c.muted : c.text,
+                fontSize: 14,
+              ),
+            ),
+          ),
+        ),
+        if (phone)
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(label, maxLines: 1, style: style),
+            ),
+          )
+        else ...[
+          SizedBox(
+            width: compact ? 32 : 44,
+            child: Tooltip(
+              message: 'Financiamento: parcela atual / total',
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(installment.label, style: style),
+              ),
+            ),
+          ),
+          SizedBox(width: compact ? 4 : 6),
+        ],
+      ],
+      actions: [
+        RoundCheck(
+          value: paid,
+          tooltip: 'Pago',
+          onChanged: readOnly
+              ? null
+              : (_) => runGuarded(
+                  context,
+                  () => ref
+                      .read(repositoryProvider)
+                      .financings
+                      .upsert(f.togglePaid(month)),
+                ),
+        ),
+        if (!phone) SizedBox(width: compact ? 4 : 6),
+        if (!mobile)
+          GhostIconButton(
+            icon: SpendleIcons.gear,
+            tooltip: 'Financiamento',
+            size: compact ? 26 : 30,
+            onPressed: onOpen,
+          ),
+      ],
+    );
+  }
+}
+
+/// Nome de uma linha no app do celular: só texto (tocar na linha abre o
+/// painel do item).
+class PlainName extends StatelessWidget {
+  const PlainName(this.text, {super.key, this.muted = false});
+
+  final String text;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Text(
+      text,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: muted ? c.muted : c.text,
+        fontSize: 15,
+        height: 1.25,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+/// Valor de uma linha no app do celular: só texto.
+class PlainAmount extends StatelessWidget {
+  const PlainAmount(this.cents, {super.key, this.muted = false});
+
+  final int cents;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return SizedBox(
+      width: 112,
+      child: Padding(
+        padding: phoneDetailPadding,
+        child: Text(
+          formatCents(cents),
+          maxLines: 1,
+          style: TextStyle(color: muted ? c.muted : c.text, fontSize: 14),
+        ),
+      ),
     );
   }
 }
