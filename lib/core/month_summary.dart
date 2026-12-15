@@ -7,6 +7,7 @@
 library;
 
 import '../data/models/models.dart';
+import 'benefit_payments.dart';
 import 'voucher_cycle.dart';
 import 'year_month.dart';
 
@@ -74,6 +75,8 @@ class MonthSummary {
     this.income = 0,
     this.financings = const [],
     this.financingTotal = 0,
+    this.benefits = const [],
+    this.salaryCut = 0,
   });
 
   factory MonthSummary.compute({
@@ -87,6 +90,7 @@ class MonthSummary {
     int householdShare = 0,
     int? incomeOverride,
     List<Financing> allFinancings = const [],
+    List<BenefitPayment> benefitPayments = const [],
   }) {
     final expenses = allExpenses.where((e) => e.appearsIn(month)).toList();
     final oneOffs = allOneOffs.where((e) => e.month == month).toList();
@@ -157,8 +161,18 @@ class MonthSummary {
         .where((e) => e.month == month)
         .fold<int>(0, (a, e) => a + e.amountCents);
 
+    // Férias e 13º que caem neste mês entram na renda.
+    final benefits = benefitPayments.where((p) => p.month == month).toList();
+    final benefitTotal = _sum(benefits.map((p) => p.cents));
+    // Dias de descanso pagos nas férias saem do salário do mês (estimativa
+    // proporcional ao salário líquido informado).
+    final cutDays = salaryDaysCutIn(benefits, month);
+    final salaryCut = (settings.salaryCents * cutDays / 30).round();
+
     final billTotal = expensesTotal + oneOffTotal + overflow + financingTotal;
-    final income = incomeOverride ?? settings.salaryCents + extra;
+    final income =
+        incomeOverride ??
+        settings.salaryCents - salaryCut + extra + benefitTotal;
     final balance = income - billTotal - householdShare;
 
     final BillStatus status;
@@ -194,6 +208,8 @@ class MonthSummary {
       income: income,
       financings: financings,
       financingTotal: financingTotal,
+      benefits: benefits,
+      salaryCut: incomeOverride == null ? salaryCut : 0,
     );
   }
 
@@ -239,6 +255,16 @@ class MonthSummary {
 
   /// Receita extra do mês (somada ao salário no saldo).
   final int extraIncome;
+
+  /// Férias e parcelas do 13º que caem no mês (líquidas).
+  final List<BenefitPayment> benefits;
+
+  /// Soma de [benefits] (somada ao salário no saldo).
+  int get benefitIncome => _sum(benefits.map((p) => p.cents));
+
+  /// Quanto o salário do mês vem menor porque dias dele já vieram nas
+  /// férias (descontado da renda).
+  final int salaryCut;
 
   /// Saldo dos vales no mês (pode ser negativo).
   int get voucherRemaining => voucherBudget - voucherExpensesTotal;

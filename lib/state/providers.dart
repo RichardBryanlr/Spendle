@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import '../core/benefit_payments.dart';
 import '../core/household_split.dart';
 import '../core/insights.dart';
 import '../core/month_summary.dart';
@@ -191,6 +192,21 @@ StreamTransformer<List<T>, List<T>> _optionalTable<T>(
 /// true quando a tabela de financiamentos não pôde ser lida.
 final financingsUnavailableProvider = NotifierProvider<_Flag, bool>(_Flag.new);
 
+/// Férias e 13º. Sem a migração 0011 no servidor, a lista fica vazia e
+/// [salaryBenefitsUnavailableProvider] avisa a tela.
+final salaryBenefitsProvider = StreamProvider<List<SalaryBenefit>>((ref) {
+  return ref
+      .watch(repositoryProvider)
+      .salaryBenefits
+      .watchAll()
+      .transform(_optionalTable(ref, salaryBenefitsUnavailableProvider));
+});
+
+/// true quando a tabela de férias e 13º não pôde ser lida.
+final salaryBenefitsUnavailableProvider = NotifierProvider<_Flag, bool>(
+  _Flag.new,
+);
+
 /// Empresas do usuário. Se a tabela ainda não existe no banco (migração 0006
 /// não aplicada), a lista fica vazia e o resto do app continua igual.
 final companiesProvider = StreamProvider<List<Company>>((ref) {
@@ -337,6 +353,7 @@ class SpendleData {
     required this.products,
     this.financings = const [],
     this.companies = const [],
+    this.salaryBenefits = const [],
   });
 
   final String userId;
@@ -352,6 +369,9 @@ class SpendleData {
   final List<Product> products;
   final List<Financing> financings;
   final List<Company> companies;
+
+  /// Férias e 13º que o usuário lançou (só no pessoal).
+  final List<SalaryBenefit> salaryBenefits;
 
   /// Despesas mensais pessoais ([companyId] null) ou de uma empresa.
   List<Expense> expensesOf({String? companyId}) => expenses
@@ -449,6 +469,7 @@ class SpendleData {
     allExtraIncomes: extrasOf(),
     householdShare: myHouseholdShare(month),
     allFinancings: financings,
+    benefitPayments: benefitPayments(salaryBenefits),
   );
 
   /// Só as despesas de um cartão (para o carrossel), pessoal ou da
@@ -522,6 +543,7 @@ void reloadAllData(WidgetRef ref) {
   ref.invalidate(companiesProvider);
   ref.invalidate(shoppingItemsProvider);
   ref.invalidate(marketsProvider);
+  ref.invalidate(salaryBenefitsProvider);
 }
 
 final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
@@ -539,6 +561,7 @@ final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
     ref.watch(productsProvider),
     ref.watch(financingsProvider),
     ref.watch(companiesProvider),
+    ref.watch(salaryBenefitsProvider),
   ];
   // Um erro depois que os dados já chegaram (a internet caiu um instante)
   // não apaga a tela: ela continua com o que já tinha e se atualiza quando a
@@ -567,6 +590,7 @@ final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
       products: values[9].value as List<Product>,
       financings: values[10].value as List<Financing>,
       companies: values[11].value as List<Company>,
+      salaryBenefits: values[12].value as List<SalaryBenefit>,
     ),
   );
 });

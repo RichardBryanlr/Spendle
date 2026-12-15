@@ -5,6 +5,7 @@ import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../auth/auth.dart';
+import '../benefits/benefits_screen.dart';
 import '../bill_import/bill_import_screen.dart';
 import '../companies/companies_screen.dart';
 import '../financing/financing_screen.dart';
@@ -13,6 +14,7 @@ import '../households/households_screen.dart';
 import '../insights/insights_screen.dart';
 import '../notifications/notification_bridge.dart';
 import '../notifications/notifications_screen.dart';
+import '../offline/offline_status.dart';
 import '../vouchers/manage_vouchers_screen.dart';
 import '../../core/i18n.dart';
 import 'language.dart';
@@ -65,6 +67,11 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
       () => pushScreen(context, const GoalsScreen()),
     ),
     (
+      'Férias e 13º',
+      SpendleIcons.addMoney,
+      () => pushScreen(context, const BenefitsScreen()),
+    ),
+    (
       'Casas compartilhadas',
       SpendleIcons.people,
       () => pushScreen(context, const HouseholdsScreen()),
@@ -86,7 +93,16 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
       SpendleIcons.sparkle,
       () => pushScreen(context, const InsightsScreen()),
     ),
-    if (auth != null) ('Sair da conta', SpendleIcons.logout, auth.signOut),
+    if (auth != null)
+      (
+        'Sair da conta',
+        SpendleIcons.logout,
+        () async {
+          final sync = ref.read(offlineSyncProvider);
+          if (!await forgetOfflineDataBeforeSignOut(context, sync)) return;
+          await auth.signOut();
+        },
+      ),
   ];
 }
 

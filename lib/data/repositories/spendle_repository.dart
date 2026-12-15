@@ -1,6 +1,9 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/models.dart';
+import '../offline/offline_sync.dart';
+import '../offline/offline_table_repository.dart';
+import '../offline/supabase_remote_rows.dart';
 import 'goal_actions.dart';
 import 'household_actions.dart';
 import 'memory_table_repository.dart';
@@ -29,7 +32,10 @@ class SpendleRepository {
     TableRepository<GoalMember>? goalMembers,
     TableRepository<GoalContribution>? goalContributions,
     GoalActions? goalActions,
+    TableRepository<SalaryBenefit>? salaryBenefits,
+    this.offline,
   }) : financings = financings ?? MemoryTableRepository(),
+       salaryBenefits = salaryBenefits ?? MemoryTableRepository(),
        companies = companies ?? MemoryTableRepository(),
        markets = markets ?? MemoryTableRepository(),
        goals = goals ?? MemoryTableRepository(),
@@ -40,97 +46,61 @@ class SpendleRepository {
         MemoryGoalActions(goals: this.goals, members: this.goalMembers);
   }
 
-  factory SpendleRepository.supabase(SupabaseClient client) =>
-      SpendleRepository(
-        settings: SupabaseTableRepository(
-          client: client,
-          table: 'user_settings',
-          primaryKey: 'user_id',
-          fromMap: UserSettings.fromMap,
-        ),
-        expenses: SupabaseTableRepository(
-          client: client,
-          table: 'expenses',
-          fromMap: Expense.fromMap,
-        ),
-        oneOffs: SupabaseTableRepository(
-          client: client,
-          table: 'one_off_expenses',
-          fromMap: OneOffExpense.fromMap,
-        ),
-        vouchers: SupabaseTableRepository(
-          client: client,
-          table: 'vouchers',
-          fromMap: Voucher.fromMap,
-        ),
-        voucherExpenses: SupabaseTableRepository(
-          client: client,
-          table: 'voucher_expenses',
-          fromMap: VoucherExpense.fromMap,
-        ),
-        shoppingItems: SupabaseTableRepository(
-          client: client,
-          table: 'shopping_items',
-          fromMap: ShoppingItem.fromMap,
-        ),
-        extraIncomes: SupabaseTableRepository(
-          client: client,
-          table: 'extra_incomes',
-          fromMap: ExtraIncome.fromMap,
-        ),
-        cards: SupabaseTableRepository(
-          client: client,
-          table: 'cards',
-          fromMap: SpendleCard.fromMap,
-        ),
-        households: SupabaseTableRepository(
-          client: client,
-          table: 'households',
-          fromMap: Household.fromMap,
-        ),
-        members: SupabaseTableRepository(
-          client: client,
-          table: 'household_members',
-          fromMap: HouseholdMember.fromMap,
-        ),
-        products: SupabaseTableRepository(
-          client: client,
-          table: 'products',
-          fromMap: Product.fromMap,
-        ),
-        financings: SupabaseTableRepository(
-          client: client,
-          table: 'financings',
-          fromMap: Financing.fromMap,
-        ),
-        companies: SupabaseTableRepository(
-          client: client,
-          table: 'companies',
-          fromMap: Company.fromMap,
-        ),
-        markets: SupabaseTableRepository(
-          client: client,
-          table: 'markets',
-          fromMap: Market.fromMap,
-        ),
-        goals: SupabaseTableRepository(
-          client: client,
-          table: 'goals',
-          fromMap: Goal.fromMap,
-        ),
-        goalMembers: SupabaseTableRepository(
-          client: client,
-          table: 'goal_members',
-          fromMap: GoalMember.fromMap,
-        ),
-        goalContributions: SupabaseTableRepository(
-          client: client,
-          table: 'goal_contributions',
-          fromMap: GoalContribution.fromMap,
-        ),
-        goalActions: SupabaseGoalActions(client),
-        householdActions: SupabaseHouseholdActions(client),
-      );
+  /// Com [offline], cada tabela abre com a última cópia salva no aparelho e
+  /// aceita alterações sem internet (ver [OfflineSync]).
+  factory SpendleRepository.supabase(
+    SupabaseClient client, {
+    OfflineSync? offline,
+  }) {
+    TableRepository<T> table<T extends Entity>(
+      String name,
+      T Function(Map<String, dynamic>) fromMap, {
+      String primaryKey = 'id',
+    }) => offline == null
+        ? SupabaseTableRepository<T>(
+            client: client,
+            table: name,
+            primaryKey: primaryKey,
+            fromMap: fromMap,
+          )
+        : OfflineTableRepository<T>(
+            remote: SupabaseRemoteRows(
+              client: client,
+              table: name,
+              primaryKey: primaryKey,
+            ),
+            sync: offline,
+            fromMap: fromMap,
+          );
+
+    return SpendleRepository(
+      settings: table(
+        'user_settings',
+        UserSettings.fromMap,
+        primaryKey: 'user_id',
+      ),
+      expenses: table('expenses', Expense.fromMap),
+      oneOffs: table('one_off_expenses', OneOffExpense.fromMap),
+      vouchers: table('vouchers', Voucher.fromMap),
+      voucherExpenses: table('voucher_expenses', VoucherExpense.fromMap),
+      shoppingItems: table('shopping_items', ShoppingItem.fromMap),
+      extraIncomes: table('extra_incomes', ExtraIncome.fromMap),
+      cards: table('cards', SpendleCard.fromMap),
+      households: table('households', Household.fromMap),
+      members: table('household_members', HouseholdMember.fromMap),
+      products: table('products', Product.fromMap),
+      financings: table('financings', Financing.fromMap),
+      companies: table('companies', Company.fromMap),
+      markets: table('markets', Market.fromMap),
+      goals: table('goals', Goal.fromMap),
+      goalMembers: table('goal_members', GoalMember.fromMap),
+      goalContributions: table('goal_contributions', GoalContribution.fromMap),
+      salaryBenefits: table('salary_benefits', SalaryBenefit.fromMap),
+      goalActions: SupabaseGoalActions(client),
+      householdActions: SupabaseHouseholdActions(client),
+      offline: offline,
+    );
+  }
 
   factory SpendleRepository.memory() {
     final households = MemoryTableRepository<Household>();
@@ -170,6 +140,9 @@ class SpendleRepository {
   final TableRepository<Product> products;
   final TableRepository<Financing> financings;
 
+  /// Férias e 13º (tabela da migração 0011).
+  final TableRepository<SalaryBenefit> salaryBenefits;
+
   /// Empresas do usuário (tabela da migração 0006).
   final TableRepository<Company> companies;
   final TableRepository<Market> markets;
@@ -180,4 +153,7 @@ class SpendleRepository {
   final TableRepository<GoalMember> goalMembers;
   final TableRepository<GoalContribution> goalContributions;
   late final GoalActions goalActions;
+
+  /// Fila e cópia offline (null no modo demonstração e nos testes).
+  final OfflineSync? offline;
 }

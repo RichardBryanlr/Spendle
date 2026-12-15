@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/models.dart';
@@ -58,7 +57,6 @@ class SupabaseTableRepository<T extends Entity> implements TableRepository<T> {
   }
 
   /// Colunas opcionais de [row] que o erro [message] diz não existirem.
-  @visibleForTesting
   static Set<String> missingOptionalColumns(
     Map<String, dynamic> row,
     String message,
