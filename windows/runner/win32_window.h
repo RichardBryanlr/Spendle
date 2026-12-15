@@ -28,12 +28,12 @@ class Win32Window {
   Win32Window();
   virtual ~Win32Window();
 
-  // Creates a win32 window with |title| that is positioned and sized using
-  // |origin| and |size|. New windows are created on the default monitor. Window
-  // sizes are specified to the OS in physical pixels, hence to ensure a
-  // consistent size this function will scale the inputted width and height as
-  // as appropriate for the default monitor. The window is invisible until
-  // |Show| is called. Returns true if the window was created successfully.
+  // Creates a win32 window with |title|. |size| is the app area in logical
+  // pixels; the window opens centred on the monitor under the mouse, scaled
+  // to that monitor's DPI and shrunk to fit its work area. |origin| is only a
+  // fallback if the mouse position can't be read. The window is not shown
+  // until the first frame. Returns true if the window was created
+  // successfully.
   bool Create(const std::wstring& title, const Point& origin, const Size& size);
 
   // Show the current window. Returns true if the window was successfully shown.
