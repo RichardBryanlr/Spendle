@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../ui/platform/device_kind.dart';
+import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
 
@@ -85,16 +87,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isBarcode = widget.kind == ScanKind.barcode;
-    final size = MediaQuery.sizeOf(context);
-    final window = isBarcode
-        ? Size((size.width * 0.8).clamp(0, 360), 150)
-        : Size.square(
-            math.min((size.width * 0.7).clamp(0, 320), size.height * 0.4),
-          );
-
+    final c = SpendleColors.of(context);
     return Scaffold(
-      backgroundColor: Colors.black,
+      // Antes de a câmera abrir (e se ela não abrir), a janela de leitura
+      // mostra o fundo do tema, não um buraco preto.
+      backgroundColor: c.window,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -107,32 +104,91 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   .firstOrNull;
               if (value != null && value.isNotEmpty) _finish(value);
             },
-            errorBuilder: (context, error) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Text(
-                  error.errorCode == MobileScannerErrorCode.permissionDenied
-                      ? tr(
-                          'O Spendle precisa de permissão para usar a câmera.\nLibere nas configurações do aparelho ou digite o código.',
-                        )
-                      : tr(
-                          'Não foi possível abrir a câmera.\nVocê pode digitar o código.',
-                        ),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    height: 1.5,
+            errorBuilder: (context, error) => ColoredBox(
+              color: c.window,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Text(
+                    error.errorCode == MobileScannerErrorCode.permissionDenied
+                        ? tr(
+                            'O Spendle precisa de permissão para usar a câmera.\nLibere nas configurações do aparelho ou digite o código.',
+                          )
+                        : tr(
+                            'Não foi possível abrir a câmera.\nVocê pode digitar o código.',
+                          ),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: c.text, fontSize: 15, height: 1.5),
                   ),
                 ),
               ),
             ),
           ),
-          // Máscara escura com a janela de leitura.
-          IgnorePointer(child: CustomPaint(painter: _MaskPainter(window))),
+          ScannerOverlay(
+            kind: widget.kind,
+            onClose: () => Navigator.of(context).pop(),
+            onTorch: _controller.toggleTorch,
+            onTypeCode: _typeCode,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tudo o que fica por cima da câmera: o fundo do tema em volta da janela
+/// de leitura, a moldura, a dica, o botão de digitar o código e os botões
+/// de fechar e da lanterna. Segue a skin escolhida como o resto do app: o
+/// mesmo fundo com manchas de cor da tela inicial, os botões redondos e as
+/// pílulas do tema. Só a janela de leitura mostra a câmera.
+class ScannerOverlay extends StatelessWidget {
+  const ScannerOverlay({
+    super.key,
+    required this.kind,
+    required this.onClose,
+    required this.onTorch,
+    required this.onTypeCode,
+  });
+
+  final ScanKind kind;
+  final VoidCallback onClose;
+  final VoidCallback onTorch;
+  final VoidCallback onTypeCode;
+
+  /// Tamanho da janela de leitura numa tela de [screen].
+  static Size windowFor(ScanKind kind, Size screen) => kind == ScanKind.barcode
+      ? Size((screen.width * 0.8).clamp(0, 360), 150)
+      : Size.square(
+          math.min((screen.width * 0.7).clamp(0, 320), screen.height * 0.4),
+        );
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final dark = c.brightness == Brightness.dark;
+    final isBarcode = kind == ScanKind.barcode;
+    final window = windowFor(kind, MediaQuery.sizeOf(context));
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Ícones da barra de status escuros nos temas claros, claros nos
+      // escuros, como nas outras telas.
+      value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Fundo do tema com um recorte no meio: a janela de leitura.
+          IgnorePointer(
+            child: ClipPath(
+              clipper: _OutsideWindow(window),
+              child: const AmbientBackground(),
+            ),
+          ),
+          IgnorePointer(
+            child: CustomPaint(painter: _FramePainter(window, c.strong)),
+          ),
           // A dica e o botão de digitar ficam fora da janela de leitura: a
           // dica logo acima da moldura, o botão logo abaixo. As posições
-          // saem do mesmo centro que a máscara usa, então nada atravessa a
+          // saem do mesmo centro que o recorte usa, então nada atravessa a
           // borda, qualquer que seja o tamanho da tela.
           LayoutBuilder(
             builder: (context, box) {
@@ -146,45 +202,45 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     right: 24,
                     bottom: box.maxHeight - top + 20,
                     child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              isBarcode
-                                  ? Icons.qr_code_scanner
-                                  : Icons.receipt_long_outlined,
-                              color: const Color(0xFFC6F432),
-                              size: 20,
-                            ),
-                            const SizedBox(width: 10),
-                            Flexible(
-                              child: Text(
+                      child: Glass(
+                        radius: 18,
+                        blur: 0,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SpendleIcon(
                                 isBarcode
-                                    ? tr(
-                                        'Aponte para o código de barras do produto',
-                                      )
-                                    : tr(
-                                        'Aponte para o QR Code no rodapé da nota fiscal',
-                                      ),
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  height: 1.35,
-                                  fontWeight: FontWeight.w600,
+                                    ? SpendleIcons.barcode
+                                    : SpendleIcons.receipt,
+                                color: c.strong,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Text(
+                                  isBarcode
+                                      ? tr(
+                                          'Aponte para o código de barras do produto',
+                                        )
+                                      : tr(
+                                          'Aponte para o QR Code no rodapé da nota fiscal',
+                                        ),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: c.text,
+                                    fontSize: 14,
+                                    height: 1.35,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -194,26 +250,14 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     right: 24,
                     top: bottom + 24,
                     child: Center(
-                      child: TextButton.icon(
-                        onPressed: _typeCode,
-                        icon: Icon(
-                          isBarcode ? Icons.keyboard_alt_outlined : Icons.link,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                        label: Text(
-                          isBarcode
+                      child: IntrinsicWidth(
+                        child: PillButton(
+                          label: isBarcode
                               ? tr('Digitar o código')
                               : tr('Colar o link da nota'),
-                          style: const TextStyle(color: Colors.white),
-                        ),
-                        style: TextButton.styleFrom(
-                          backgroundColor: Colors.white.withValues(alpha: 0.16),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 18,
-                            vertical: 12,
-                          ),
-                          shape: const StadiumBorder(),
+                          icon: SpendleIcons.pencil,
+                          primary: false,
+                          onPressed: onTypeCode,
                         ),
                       ),
                     ),
@@ -229,15 +273,19 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _RoundButton(
-                    icon: Icons.close,
+                    icon: SpendleIcon(SpendleIcons.x, color: c.icons1, size: 18),
                     tooltip: tr('Fechar'),
-                    onTap: () => Navigator.of(context).pop(),
+                    onTap: onClose,
                   ),
                   const Spacer(),
                   _RoundButton(
-                    icon: Icons.flashlight_on_outlined,
+                    icon: Icon(
+                      Icons.flashlight_on_outlined,
+                      color: c.icons1,
+                      size: 22,
+                    ),
                     tooltip: tr('Lanterna'),
-                    onTap: _controller.toggleTorch,
+                    onTap: onTorch,
                   ),
                 ],
               ),
@@ -249,6 +297,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
   }
 }
 
+/// Botão redondo do tema (o mesmo de [CircleIconButton]), aqui com 44 px e
+/// aceitando um ícone do Material, porque a lanterna não tem SVG próprio.
 class _RoundButton extends StatelessWidget {
   const _RoundButton({
     required this.icon,
@@ -256,60 +306,74 @@ class _RoundButton extends StatelessWidget {
     required this.tooltip,
   });
 
-  final IconData icon;
+  final Widget icon;
   final VoidCallback onTap;
   final String tooltip;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tr(tooltip),
-    child: Material(
-      color: Colors.white.withValues(alpha: 0.18),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(icon, color: Colors.white),
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: c.mainButtons,
+        shape: CircleBorder(side: c.edgeSide(c.mainButtons)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          hoverColor: c.mainButtonsHover,
+          child: SizedBox(width: 44, height: 44, child: Center(child: icon)),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-class _MaskPainter extends CustomPainter {
-  _MaskPainter(this.window);
+/// A tela toda menos a janela de leitura no centro.
+class _OutsideWindow extends CustomClipper<Path> {
+  _OutsideWindow(this.window);
 
   final Size window;
 
   @override
+  Path getClip(Size size) => Path()
+    ..addRect(Offset.zero & size)
+    ..addRRect(_windowRRect(size, window))
+    ..fillType = PathFillType.evenOdd;
+
+  @override
+  bool shouldReclip(covariant _OutsideWindow oldClipper) =>
+      oldClipper.window != window;
+}
+
+RRect _windowRRect(Size screen, Size window) => RRect.fromRectAndRadius(
+  Rect.fromCenter(
+    center: screen.center(Offset.zero),
+    width: window.width,
+    height: window.height,
+  ),
+  const Radius.circular(22),
+);
+
+/// Moldura da janela de leitura, na cor forte do tema.
+class _FramePainter extends CustomPainter {
+  _FramePainter(this.window, this.color);
+
+  final Size window;
+  final Color color;
+
+  @override
   void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromCenter(
-      center: size.center(Offset.zero),
-      width: window.width,
-      height: window.height,
-    );
-    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(22));
-    final mask = Path()
-      ..addRect(Offset.zero & size)
-      ..addRRect(rrect)
-      ..fillType = PathFillType.evenOdd;
-    canvas.drawPath(
-      mask,
-      Paint()..color = Colors.black.withValues(alpha: 0.55),
-    );
     canvas.drawRRect(
-      rrect,
+      _windowRRect(size, window),
       Paint()
-        ..color = const Color(0xFFC6F432)
+        ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
     );
   }
 
   @override
-  bool shouldRepaint(covariant _MaskPainter oldDelegate) =>
-      oldDelegate.window != window;
+  bool shouldRepaint(covariant _FramePainter oldDelegate) =>
+      oldDelegate.window != window || oldDelegate.color != color;
 }
