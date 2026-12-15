@@ -25,6 +25,7 @@ enum SpendleArt {
   receipt,
   update,
   companies,
+  goals,
 }
 
 const _art = <SpendleArt, String>{
@@ -110,6 +111,17 @@ const _art = <SpendleArt, String>{
       '<rect x="84" y="62" width="56" height="40" rx="8" fill="#M"/>'
       '<path stroke="#W" stroke-width="4" stroke-linecap="round" d="M86 78h52"/>'
       '<rect x="106" y="73" width="12" height="10" rx="3" fill="#A" stroke="#W" stroke-width="2.5"/>',
+  // 14. Pote de economias enchendo, com uma moeda caindo (metas).
+  SpendleArt.goals:
+      '<rect x="56" y="18" width="48" height="12" rx="4" fill="#M"/>'
+      '<rect x="46" y="30" width="68" height="76" rx="16" fill="#W" stroke="#M" stroke-width="4"/>'
+      '<path fill="#A" d="M50 66h60v24a12 12 0 0 1-12 12H62a12 12 0 0 1-12-12z"/>'
+      '<path stroke="#M" stroke-width="3.5" stroke-linecap="round" d="M56 46h10M56 56h6"/>'
+      '<path fill="none" stroke="#M" stroke-width="4" stroke-linecap="round" d="M50 66h60"/>'
+      '<circle cx="132" cy="40" r="12" fill="#A" stroke="#M" stroke-width="4"/>'
+      '<path stroke="#M" stroke-width="3.5" stroke-linecap="round" d="M132 34v12"/>'
+      '<circle cx="30" cy="92" r="10" fill="#W" stroke="#M" stroke-width="4"/>'
+      '<path stroke="#M" stroke-width="3" stroke-linecap="round" d="M30 87v10"/>',
   // 12. Atualização.
   SpendleArt.update:
       '<rect x="56" y="14" width="48" height="92" rx="10" fill="#W" stroke="#M" stroke-width="4"/>'

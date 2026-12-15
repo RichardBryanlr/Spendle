@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/models.dart';
+import 'goal_actions.dart';
 import 'household_actions.dart';
 import 'memory_table_repository.dart';
 import 'supabase_table_repository.dart';
@@ -24,9 +25,20 @@ class SpendleRepository {
     TableRepository<Financing>? financings,
     TableRepository<Company>? companies,
     TableRepository<Market>? markets,
+    TableRepository<Goal>? goals,
+    TableRepository<GoalMember>? goalMembers,
+    TableRepository<GoalContribution>? goalContributions,
+    GoalActions? goalActions,
   }) : financings = financings ?? MemoryTableRepository(),
        companies = companies ?? MemoryTableRepository(),
-       markets = markets ?? MemoryTableRepository();
+       markets = markets ?? MemoryTableRepository(),
+       goals = goals ?? MemoryTableRepository(),
+       goalMembers = goalMembers ?? MemoryTableRepository(),
+       goalContributions = goalContributions ?? MemoryTableRepository() {
+    this.goalActions =
+        goalActions ??
+        MemoryGoalActions(goals: this.goals, members: this.goalMembers);
+  }
 
   factory SpendleRepository.supabase(SupabaseClient client) =>
       SpendleRepository(
@@ -101,6 +113,22 @@ class SpendleRepository {
           table: 'markets',
           fromMap: Market.fromMap,
         ),
+        goals: SupabaseTableRepository(
+          client: client,
+          table: 'goals',
+          fromMap: Goal.fromMap,
+        ),
+        goalMembers: SupabaseTableRepository(
+          client: client,
+          table: 'goal_members',
+          fromMap: GoalMember.fromMap,
+        ),
+        goalContributions: SupabaseTableRepository(
+          client: client,
+          table: 'goal_contributions',
+          fromMap: GoalContribution.fromMap,
+        ),
+        goalActions: SupabaseGoalActions(client),
         householdActions: SupabaseHouseholdActions(client),
       );
 
@@ -146,4 +174,10 @@ class SpendleRepository {
   final TableRepository<Company> companies;
   final TableRepository<Market> markets;
   final HouseholdActions householdActions;
+
+  /// Metas e quanto cada pessoa guardou nelas (tabelas da migração 0008).
+  final TableRepository<Goal> goals;
+  final TableRepository<GoalMember> goalMembers;
+  final TableRepository<GoalContribution> goalContributions;
+  late final GoalActions goalActions;
 }

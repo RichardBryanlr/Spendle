@@ -1055,3 +1055,169 @@ class Financing implements Entity {
     'extra_payments': [for (final e in extraPayments) e.toMap()],
   };
 }
+
+/// Meta de economia (apartamento, viagem, reserva...). Pode ser só de uma
+/// pessoa ou de várias: quem entra com o [inviteCode] vira participante e
+/// guarda junto. O progresso é a soma dos [GoalContribution].
+class Goal implements Entity {
+  const Goal({
+    required this.id,
+    required this.name,
+    required this.targetCents,
+    this.targetMonth,
+    this.inviteCode = '',
+    this.createdBy,
+    this.createdAt,
+  });
+
+  factory Goal.fromMap(Map<String, dynamic> map) {
+    final month = map['target_month'] as String?;
+    return Goal(
+      id: map['id'] as String,
+      name: (map['name'] as String?) ?? '',
+      targetCents: _int(map['target_cents']),
+      targetMonth: month == null || month.isEmpty
+          ? null
+          : YearMonth.parse(month),
+      inviteCode: (map['invite_code'] as String?) ?? '',
+      createdBy: map['created_by'] as String?,
+      createdAt: map['created_at'] == null
+          ? null
+          : DateTime.tryParse(map['created_at'] as String),
+    );
+  }
+
+  @override
+  final String id;
+  final String name;
+
+  /// Valor que se quer juntar.
+  final int targetCents;
+
+  /// Mês em que se quer chegar no valor (null = sem prazo).
+  final YearMonth? targetMonth;
+
+  /// Código para outra pessoa entrar na meta (gerado pelo servidor).
+  final String inviteCode;
+
+  /// Quem criou (só essa pessoa exclui a meta para todos).
+  final String? createdBy;
+  final DateTime? createdAt;
+
+  Goal copyWith({
+    String? name,
+    int? targetCents,
+    YearMonth? targetMonth,
+    bool clearTargetMonth = false,
+  }) => Goal(
+    id: id,
+    name: name ?? this.name,
+    targetCents: targetCents ?? this.targetCents,
+    targetMonth: clearTargetMonth ? null : (targetMonth ?? this.targetMonth),
+    inviteCode: inviteCode,
+    createdBy: createdBy,
+    createdAt: createdAt,
+  );
+
+  /// Só o que os participantes podem mudar: o código e o criador ficam com o
+  /// servidor.
+  @override
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'target_cents': targetCents,
+    'target_month': targetMonth?.toKey(),
+  };
+}
+
+/// Pessoa que participa de uma meta.
+class GoalMember implements Entity {
+  const GoalMember({
+    required this.id,
+    required this.goalId,
+    required this.userId,
+    this.displayName = '',
+  });
+
+  factory GoalMember.fromMap(Map<String, dynamic> map) => GoalMember(
+    id: map['id'] as String,
+    goalId: map['goal_id'] as String,
+    userId: map['user_id'] as String,
+    displayName: (map['display_name'] as String?) ?? '',
+  );
+
+  @override
+  final String id;
+  final String goalId;
+  final String userId;
+  final String displayName;
+
+  GoalMember copyWith({String? displayName}) => GoalMember(
+    id: id,
+    goalId: goalId,
+    userId: userId,
+    displayName: displayName ?? this.displayName,
+  );
+
+  @override
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'goal_id': goalId,
+    'user_id': userId,
+    'display_name': displayName,
+  };
+}
+
+/// Dinheiro guardado numa meta (valor positivo) ou tirado dela (negativo).
+class GoalContribution implements Entity {
+  const GoalContribution({
+    required this.id,
+    required this.goalId,
+    required this.userId,
+    required this.amountCents,
+    required this.date,
+    this.note = '',
+  });
+
+  factory GoalContribution.fromMap(Map<String, dynamic> map) =>
+      GoalContribution(
+        id: map['id'] as String,
+        goalId: map['goal_id'] as String,
+        userId: (map['user_id'] as String?) ?? '',
+        amountCents: _int(map['amount_cents']),
+        date: _parseDate(map['contributed_on']) ?? DateTime.now(),
+        note: (map['note'] as String?) ?? '',
+      );
+
+  @override
+  final String id;
+  final String goalId;
+
+  /// Quem guardou. Cada pessoa só edita e exclui os próprios.
+  final String userId;
+  final int amountCents;
+  final DateTime date;
+  final String note;
+
+  bool get isWithdrawal => amountCents < 0;
+
+  GoalContribution copyWith({int? amountCents, DateTime? date, String? note}) =>
+      GoalContribution(
+        id: id,
+        goalId: goalId,
+        userId: userId,
+        amountCents: amountCents ?? this.amountCents,
+        date: date ?? this.date,
+        note: note ?? this.note,
+      );
+
+  @override
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'goal_id': goalId,
+    'user_id': userId,
+    'amount_cents': amountCents,
+    'contributed_on': _formatDate(date),
+    'note': note,
+  };
+}
