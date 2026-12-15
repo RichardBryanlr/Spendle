@@ -10,6 +10,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import 'expense_sheet.dart';
 import 'installment_dialog.dart';
+import '../offline/offline_status.dart';
 import '../../core/i18n.dart';
 
 /// Linha de "Despesas mensais":
@@ -85,6 +86,7 @@ class ExpenseRow extends ConsumerWidget {
         name: PlainName(expense.name, muted: readOnly),
         details: (_) => [
           PlainAmount(expense.amountIn(month), muted: readOnly),
+          PendingMark(table: 'expenses', id: expense.id),
           if (installment != null)
             Flexible(
               child: FittedBox(
@@ -173,6 +175,7 @@ class ExpenseRow extends ConsumerWidget {
               ),
             ),
           ),
+        PendingMark(table: 'expenses', id: expense.id),
         if (!phone) SizedBox(width: compact ? 4 : 6),
       ],
       actions: [
@@ -223,7 +226,10 @@ class OneOffRow extends ConsumerWidget {
             ? null
             : () => showOneOffSheet(context, ref, item: item),
         name: PlainName(item.name, muted: readOnly),
-        details: (_) => [PlainAmount(item.amountCents, muted: readOnly)],
+        details: (_) => [
+          PlainAmount(item.amountCents, muted: readOnly),
+          PendingMark(table: 'one_off_expenses', id: item.id),
+        ],
         actions: [
           RoundCheck(
             value: item.paid,
@@ -254,6 +260,7 @@ class OneOffRow extends ConsumerWidget {
             onCommit: (t) => save(item.copyWith(amountCents: parseCents(t))),
           ),
         ),
+        PendingMark(table: 'one_off_expenses', id: item.id),
         if (!phone) SizedBox(width: compact ? 4 : 6),
       ],
       actions: [

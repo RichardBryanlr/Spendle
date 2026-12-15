@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/app_config.dart';
+import 'data/offline/offline_store.dart';
+import 'data/offline/offline_sync.dart';
 import 'data/repositories/spendle_repository.dart';
 import 'features/auth/auth.dart';
 import 'features/settings/language.dart';
@@ -44,24 +46,54 @@ Future<void> main() async {
     publishableKey: AppConfig.supabaseAnonKey,
   );
   final client = Supabase.instance.client;
-  runApp(
-    _AuthGate(
-      auth: AuthService(client.auth),
-      repository: SpendleRepository.supabase(client),
-    ),
-  );
+  runApp(_AuthGate(auth: AuthService(client.auth), client: client));
 }
 
 /// Mostra o login ou o app. A cada troca de usuário cria um ProviderScope
 /// novo, para que nenhum dado de uma conta fique na memória da outra.
-class _AuthGate extends StatelessWidget {
-  const _AuthGate({required this.auth, required this.repository});
+///
+/// Cada conta tem a própria cópia offline no aparelho ([HiveOfflineStore]):
+/// o app abre com os últimos dados mesmo sem internet. Sair da conta pelo
+/// menu apaga essa cópia.
+class _AuthGate extends StatefulWidget {
+  const _AuthGate({required this.auth, required this.client});
 
   final AuthService auth;
-  final SpendleRepository repository;
+  final SupabaseClient client;
+
+  @override
+  State<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<_AuthGate> {
+  String? _userId;
+  SpendleRepository? _repository;
+  OfflineSync? _offline;
+
+  SpendleRepository _repositoryFor(String userId) {
+    if (_userId != userId || _repository == null) {
+      // A conta anterior sai da tela neste mesmo quadro: só depois dele.
+      final old = _offline;
+      WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
+      _userId = userId;
+      _offline = OfflineSync(store: HiveOfflineStore(userId));
+      _repository = SpendleRepository.supabase(
+        widget.client,
+        offline: _offline,
+      );
+    }
+    return _repository!;
+  }
+
+  @override
+  void dispose() {
+    _offline?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final auth = widget.auth;
     return StreamBuilder<AuthState>(
       stream: auth.changes,
       builder: (context, _) {
@@ -70,7 +102,7 @@ class _AuthGate extends StatelessWidget {
         return ProviderScope(
           key: ValueKey(user.id),
           overrides: [
-            repositoryProvider.overrideWithValue(repository),
+            repositoryProvider.overrideWithValue(_repositoryFor(user.id)),
             userIdProvider.overrideWithValue(user.id),
             authServiceProvider.overrideWithValue(auth),
           ],
