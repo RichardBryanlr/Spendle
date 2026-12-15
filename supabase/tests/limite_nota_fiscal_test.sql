@@ -20,6 +20,23 @@ begin
   end;
 end $$;
 reset role;
+-- Limite geral do app: 3000 por hora.
+insert into public.nfce_requests (user_id) select gen_random_uuid() from generate_series(1, 2939);
+insert into auth.users values ('f0000000-0000-0000-0000-000000000006', 'fabi@x');
+select set_config('request.jwt.claim.sub', 'f0000000-0000-0000-0000-000000000006', false);
+set role authenticated;
+do $$
+begin
+  if not public.nfce_allow() then raise exception 'FALHOU: ainda havia espaço'; end if;
+end $$;
+reset role;
+-- Agora são 60 (Eva) + 2939 + 1 = 3000.
+set role authenticated;
+do $$
+begin
+  if public.nfce_allow() then raise exception 'FALHOU: limite geral de 3000 por hora'; end if;
+end $$;
+reset role;
 select set_config('request.jwt.claim.sub', '', false);
 set role anon;
 do $$

@@ -5,8 +5,11 @@
 // como um "proxy" aberto:
 // - só atende quem está logado no Spendle (confere o login aqui, não só a
 //   chave pública do app);
-// - só abre endereços .gov.br, inclusive quando a página redireciona;
-// - cada pessoa abre no máximo 60 notas por hora (migração 0014);
+// - só abre endereços .gov.br, inclusive quando a página redireciona, e só
+//   links com a chave de uma NFC-e de verdade (44 dígitos, modelo 65, dígito
+//   verificador certo);
+// - cada pessoa abre no máximo 60 notas por hora, e o app inteiro 3000
+//   (migração 0014, necessária: sem ela a função responde "indisponível");
 // - corta pedidos grandes, páginas grandes e sites que demoram;
 // - nunca devolve detalhes de erro internos.
 //
@@ -17,15 +20,24 @@
 
 const MAX_BODY_BYTES = 4 * 1024; // pedido: só um endereço
 const MAX_URL_LENGTH = 2048;
-const MAX_PAGE_BYTES = 2 * 1024 * 1024; // página da nota
+const MAX_PAGE_BYTES = 768 * 1024; // página da nota
 const MAX_REDIRECTS = 5;
-const TIMEOUT_MS = 15_000;
-const LOCAL_LIMIT_PER_HOUR = 60;
+const TIMEOUT_MS = 20_000; // como no app do celular
+const BODY_TIMEOUT_MS = 5_000;
 
+// Aceita "https://seunome.github.io", com ou sem caminho ou barra no fim.
 const allowedOrigins = (Deno.env.get("SPENDLE_ORIGINS") ?? "")
   .split(",")
   .map((s) => s.trim())
-  .filter((s) => s.length > 0);
+  .filter((s) => s.length > 0)
+  .flatMap((s) => {
+    try {
+      return [new URL(s).origin];
+    } catch {
+      console.error("nfce: SPENDLE_ORIGINS com endereço inválido:", s);
+      return [];
+    }
+  });
 
 function corsFor(req: Request): Record<string, string> {
   const origin = req.headers.get("Origin") ?? "";
@@ -53,66 +65,114 @@ export function isAllowedTarget(u: URL): boolean {
   return true;
 }
 
-// Limite de reserva, por instância da função, se a migração 0014 ainda não
-// foi rodada.
-const localHits = new Map<string, number[]>();
-function localAllow(userId: string): boolean {
-  const now = Date.now();
-  const recent = (localHits.get(userId) ?? []).filter((t) => now - t < 3_600_000);
-  if (recent.length >= LOCAL_LIMIT_PER_HOUR) {
-    localHits.set(userId, recent);
-    return false;
+/// Chave de acesso da NFC-e no link do QR Code (parâmetro p ou chNFe, ou
+/// outro que comece com ela): 44 dígitos, modelo 65 e dígito verificador
+/// certo. Sem ela, não é o link de uma nota.
+export function nfceKey(u: URL): string | null {
+  for (const value of u.searchParams.values()) {
+    const m = /^(\d{44})(?:\||$)/.exec(value);
+    if (!m) continue;
+    const key = m[1];
+    if (key.slice(20, 22) !== "65") continue;
+    let sum = 0;
+    let w = 2;
+    for (let i = 42; i >= 0; i--) {
+      sum += Number(key[i]) * w;
+      w = w === 9 ? 2 : w + 1;
+    }
+    const dv = sum % 11 < 2 ? 0 : 11 - (sum % 11);
+    if (dv === Number(key[43])) return key;
   }
-  recent.push(now);
-  localHits.set(userId, recent);
-  if (localHits.size > 10_000) localHits.clear();
-  return true;
+  return null;
 }
 
+class Unavailable extends Error {}
+
+function projectKey(req: Request): string | null {
+  return Deno.env.get("SUPABASE_ANON_KEY") ?? req.headers.get("apikey");
+}
+
+/// Quem está logado (nunca um login anônimo). Falha do servidor de login
+/// vira Unavailable (503), não "sessão expirou".
 async function signedInUser(req: Request): Promise<string | null> {
   const auth = req.headers.get("Authorization") ?? "";
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  if (!auth.startsWith("Bearer ") || !supabaseUrl || !anonKey) return null;
-  const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
-    headers: { Authorization: auth, apikey: anonKey },
-    signal: AbortSignal.timeout(5_000),
-  });
-  if (!res.ok) return null;
+  const key = projectKey(req);
+  if (!auth.startsWith("Bearer ") || !supabaseUrl || !key) return null;
+  let res: Response;
+  try {
+    res = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { Authorization: auth, apikey: key },
+      signal: AbortSignal.timeout(5_000),
+    });
+  } catch (e) {
+    console.error("nfce: login indisponível:", e);
+    throw new Unavailable();
+  }
+  if (res.status >= 500) {
+    await res.body?.cancel().catch(() => {});
+    throw new Unavailable();
+  }
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => {});
+    return null;
+  }
   const user = await res.json().catch(() => null);
+  if (user?.is_anonymous === true) return null;
   return typeof user?.id === "string" ? user.id : null;
 }
 
-async function withinLimit(req: Request, userId: string): Promise<boolean> {
+/// Limite por pessoa e geral (migração 0014). Qualquer falha fecha a porta.
+async function withinLimit(req: Request): Promise<boolean> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+  let res: Response;
   try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/nfce_allow`, {
+    res = await fetch(`${supabaseUrl}/rest/v1/rpc/nfce_allow`, {
       method: "POST",
       headers: {
         Authorization: req.headers.get("Authorization")!,
-        apikey: anonKey,
+        apikey: projectKey(req)!,
         "Content-Type": "application/json",
       },
       body: "{}",
       signal: AbortSignal.timeout(5_000),
     });
-    if (res.ok) return (await res.json()) === true;
-    // Migração 0014 ainda não rodada: usa o limite desta instância.
-    if (res.status === 404) return localAllow(userId);
-    return false;
-  } catch {
-    return localAllow(userId);
+  } catch (e) {
+    console.error("nfce: limite indisponível:", e);
+    throw new Unavailable();
   }
+  if (!res.ok) {
+    console.error("nfce: limite respondeu", res.status, "(a migração 0014 foi rodada?)");
+    await res.body?.cancel().catch(() => {});
+    throw new Unavailable();
+  }
+  return (await res.json().catch(() => null)) === true;
 }
 
-async function readLimited(body: ReadableStream<Uint8Array> | null, max: number): Promise<Uint8Array | null> {
+async function readLimited(
+  body: ReadableStream<Uint8Array> | null,
+  max: number,
+  deadlineMs?: number,
+): Promise<Uint8Array | null> {
   if (!body) return new Uint8Array();
   const reader = body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
+  const deadline = deadlineMs === undefined ? undefined : Date.now() + deadlineMs;
   for (;;) {
-    const { done, value } = await reader.read();
+    let next = reader.read();
+    if (deadline !== undefined) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new DOMException("pedido lento", "TimeoutError")),
+          Math.max(0, deadline - Date.now()),
+        );
+      });
+      next = Promise.race([next, late]).finally(() => clearTimeout(timer));
+      next.catch(() => reader.cancel().catch(() => {}));
+    }
+    const { done, value } = await next;
     if (done) break;
     total += value.length;
     if (total > max) {
@@ -147,8 +207,17 @@ async function fetchReceipt(start: URL, signal: AbortSignal): Promise<Response |
     const location = res.headers.get("Location");
     await res.body?.cancel().catch(() => {});
     if (!location) return null;
-    const next = new URL(location, target);
-    if (!isAllowedTarget(next)) return null;
+    let next: URL;
+    try {
+      next = new URL(location, target);
+    } catch {
+      return null;
+    }
+    if (!isAllowedTarget(next)) {
+      // Só o endereço do site, para saber se alguma Sefaz mudou de lugar.
+      console.error("nfce: redirecionamento recusado para", next.hostname);
+      return null;
+    }
     target = next;
   }
   return null;
@@ -170,7 +239,12 @@ export async function handle(req: Request): Promise<Response> {
 
     const length = Number(req.headers.get("Content-Length") ?? "0");
     if (length > MAX_BODY_BYTES) return json({ error: "Pedido grande demais." }, 413);
-    const raw = await readLimited(req.body, MAX_BODY_BYTES);
+    let raw: Uint8Array | null;
+    try {
+      raw = await readLimited(req.body, MAX_BODY_BYTES, BODY_TIMEOUT_MS);
+    } catch {
+      return json({ error: "Pedido lento demais." }, 408);
+    }
     if (raw === null) return json({ error: "Pedido grande demais." }, 413);
 
     let url: unknown;
@@ -188,17 +262,23 @@ export async function handle(req: Request): Promise<Response> {
     } catch {
       return json({ error: "Endereço não é de uma nota fiscal." }, 400);
     }
-    if (!isAllowedTarget(target)) {
+    if (!isAllowedTarget(target) || nfceKey(target) === null) {
       return json({ error: "Endereço não é de uma nota fiscal." }, 400);
     }
 
-    if (!(await withinLimit(req, userId))) {
+    if (!(await withinLimit(req))) {
       return json({ error: "Muitas notas em pouco tempo. Tente de novo mais tarde." }, 429);
     }
 
     const signal = AbortSignal.timeout(TIMEOUT_MS);
     const res = await fetchReceipt(target, signal);
     if (!res) return json({ error: "A Sefaz mandou para um endereço que não é de nota fiscal." }, 502);
+    const type = (res.headers.get("Content-Type") ?? "").toLowerCase();
+    if (type !== "" && !/html|xml|text/.test(type)) {
+      await res.body?.cancel().catch(() => {});
+      console.error("nfce: resposta não é uma página:", type);
+      return json({ error: "A Sefaz não mandou a página da nota." }, 502);
+    }
     const bytes = await readLimited(res.body, MAX_PAGE_BYTES);
     if (bytes === null) return json({ error: "A página da nota é grande demais." }, 502);
     let html: string;
@@ -209,6 +289,9 @@ export async function handle(req: Request): Promise<Response> {
     }
     return json({ status: res.status, html });
   } catch (e) {
+    if (e instanceof Unavailable) {
+      return json({ error: "A leitura de nota pela web está indisponível agora." }, 503);
+    }
     // O detalhe fica só no log do Supabase.
     console.error("nfce:", e);
     const timedOut = e instanceof DOMException && (e.name === "TimeoutError" || e.name === "AbortError");

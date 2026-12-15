@@ -112,9 +112,10 @@ A leitura de nota fiscal **na versão web** usa a função `supabase/functions/n
 colando o conteúdo de `index.ts`. Ela não usa nenhum segredo. No celular a
 nota funciona sem ela.
 
-A função só atende quem está logado, só abre sites `.gov.br` (inclusive nos
-redirecionamentos) e aceita até 60 notas por pessoa por hora. Para o limite
-valer entre todas as cópias da função, rode `0014_limite_nota_fiscal.sql`.
+A função só atende quem está logado, só abre links de NFC-e em sites `.gov.br`
+(inclusive nos redirecionamentos) e aceita até 60 notas por pessoa e 3000 no
+total por hora. Ela precisa da `0014_limite_nota_fiscal.sql`: sem essa
+migração, a leitura de nota pela web responde que está indisponível.
 Opcional: em **Edge Functions › Secrets**, crie `SPENDLE_ORIGINS` com o
 endereço do app web (ex.: `https://seunome.github.io`) para só ele poder chamar
 a função pelo navegador. Testes: `NFCE_TEST=1 deno test --allow-env supabase/functions/nfce`.

@@ -156,6 +156,28 @@ Future<String> _fetchViaFunction(Uri uri) async {
         tr('Muitas notas em pouco tempo. Tente de novo mais tarde.'),
       );
     }
+    if (e.status == 400) {
+      throw ReceiptException(
+        tr('Esse QR Code não é de uma nota fiscal (NFC-e).'),
+      );
+    }
+    if (e.status == 408 || e.status == 504) {
+      throw ReceiptException(
+        tr('A Sefaz demorou para responder. Tente de novo.'),
+      );
+    }
+    if (e.status == 502) {
+      throw ReceiptException(
+        tr('A Sefaz não mandou a página da nota. Tente de novo mais tarde.'),
+      );
+    }
+    if (e.status == 503) {
+      throw ReceiptException(
+        tr(
+          'A leitura de nota pela web está indisponível agora. Use o app no celular.',
+        ),
+      );
+    }
     if (e.status == 404) {
       throw ReceiptException(
         tr(
