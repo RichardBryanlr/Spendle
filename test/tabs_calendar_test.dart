@@ -113,35 +113,29 @@ void main() {
       }
     });
 
-    test('a área das despesas mensais é clara e lê bem em todos os temas', () {
+    test('despesas mensais: um tom mais clara que avulsos e lê bem', () {
       for (final t in SpendleColors.all) {
         final c = t.monthlyColors;
         String why(String what) => '${t.id}: $what';
-        expect(c.brightness, Brightness.light, reason: why('claro'));
         // Os temas claros ficam como já eram.
         if (t.brightness == Brightness.light) {
           expect(c, same(t));
           continue;
         }
+        final mensal = c.area.computeLuminance();
+        final avulso = t.oneOffColors.area.computeLuminance();
+        expect(mensal, greaterThan(avulso), reason: why('mais clara'));
+        expect(mensal, lessThan(0.3), reason: why('sem virar tema claro'));
+        expect(c.brightness, Brightness.dark, reason: why('ainda escuro'));
         expect(
           SpendleColors.contrastOf(c.text, c.area),
           greaterThanOrEqualTo(4.5),
           reason: why('texto na área'),
         );
         expect(
-          SpendleColors.contrastOf(c.text, c.window),
+          SpendleColors.contrastOf(c.text2, c.area),
           greaterThanOrEqualTo(4.5),
-          reason: why('texto na janela'),
-        );
-        expect(
-          SpendleColors.contrastOf(c.icons1, c.mainButtons),
-          greaterThanOrEqualTo(4.5),
-          reason: why('ícone no botão principal'),
-        );
-        expect(
-          SpendleColors.contrastOf(c.onAccent, c.accent),
-          greaterThanOrEqualTo(4.5),
-          reason: why('texto no destaque'),
+          reason: why('texto secundário na área'),
         );
         expect(
           SpendleColors.contrastOf(c.icons2, c.area),
@@ -151,7 +145,7 @@ void main() {
       }
     });
 
-    testWidgets('num tema escuro, a aba Despesas mensais fica clara', (
+    testWidgets('num tema escuro, Despesas mensais é mais clara que avulsos', (
       tester,
     ) async {
       final repo = await openPhone(tester);
@@ -159,18 +153,15 @@ void main() {
         const UserSettings(id: 'local', themeName: 'musgo_noturno'),
       );
       await tester.pumpAndSettle();
-      expect(
-        SpendleColors.of(tester.element(find.text('Internet'))).brightness,
-        Brightness.light,
-      );
+      final mensal = SpendleColors.of(tester.element(find.text('Internet')))
+          .area
+          .computeLuminance();
       await tester.tap(find.text('Gastos Avulsos'));
       await tester.pumpAndSettle();
-      expect(
-        SpendleColors.of(
-          tester.element(find.text('Nenhum gasto avulso neste mês')),
-        ).brightness,
-        Brightness.dark,
-      );
+      final avulso = SpendleColors.of(
+        tester.element(find.text('Nenhum gasto avulso neste mês')),
+      ).area.computeLuminance();
+      expect(mensal, greaterThan(avulso));
     });
   });
 

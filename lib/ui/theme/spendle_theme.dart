@@ -550,34 +550,49 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
     }
     final twin = _darkTwin[id];
     if (twin != null) return byId(twin);
-    return _derived(dark: true);
+    return _darkFromHue();
   }
 
-  /// Cores da aba Despesas mensais: área clara, no tom claro do tema. Os
-  /// temas claros ficam como são; os escuros usam o irmão claro (Musgo
-  /// noturno vira Musgo e lima) ou, sem irmão, um claro feito com o tom do
-  /// tema.
+  /// Cores da aba Despesas mensais: um tom mais claro que o de Gastos
+  /// Avulsos. Os temas claros ficam como são; nos escuros a área clareia um
+  /// passo a partir do próprio tom escuro do tema, sem virar um tema claro.
   SpendleColors get monthlyColors {
     if (brightness == Brightness.light) return this;
-    for (final MapEntry(:key, :value) in _darkTwin.entries) {
-      if (value == id) return byId(key);
-    }
-    return _derived(dark: false);
+    final lighter = Color.lerp(area, const Color(0xFFFFFFFF), 0.14)!;
+    return _with(
+      mainButtons: mainButtons,
+      mainButtonsHover: mainButtonsHover,
+      window: window,
+      monthArrowHover: monthArrowHover,
+      text: readableOn(text, lighter),
+      icons1: icons1,
+      icons2: readableOn(icons2, lighter, min: 3),
+      salaryBg: salaryBg,
+      salaryText: salaryText,
+      area: lighter,
+      reserveText: reserveText,
+      text2: readableOn(text2, lighter),
+      secondaryButtonBg: secondaryButtonBg,
+      secondaryButtonText: secondaryButtonText,
+      brightness: brightness,
+      accentColor: accentColor,
+      onAccentColor: onAccentColor,
+    );
   }
 
-  /// Paleta escura ([dark]) ou clara com o tom do tema: janela, área um
-  /// pouco diferente e texto no extremo oposto. O botão principal e o
-  /// destaque ficam se ainda lerem bem; senão, mudam de claridade até ler.
-  SpendleColors _derived({required bool dark}) {
+  /// Paleta escura com o tom do tema: janela quase preta, área um pouco
+  /// mais clara, texto quase branco. O botão principal e o destaque ficam se
+  /// ainda lerem bem; senão, clareiam até ler.
+  SpendleColors _darkFromHue() {
     final hsl = HSLColor.fromColor(mainButtons);
     Color tone(double sat, double light) => hsl
         .withSaturation((hsl.saturation * sat).clamp(0.0, 1.0))
         .withLightness(light)
         .toColor();
-    final win = dark ? tone(0.35, 0.11) : tone(0.35, 0.96);
-    final ar = dark ? tone(0.3, 0.19) : tone(0.3, 0.88);
-    final txt = dark ? tone(0.25, 0.93) : tone(0.5, 0.16);
-    // Contra a área, a mais próxima do texto: lê também na janela.
+    final win = tone(0.35, 0.11);
+    final ar = tone(0.3, 0.19);
+    final txt = tone(0.25, 0.93);
+    // Contra a área, a mais clara das duas: lê também na janela.
     Color bright(Color c) => readableOn(c, ar, min: 3);
     // Texto sobre um botão de cor média: se clarear ou escurecer a cor do
     // tema não bastar, fica branco ou quase preto, o que ler melhor.
@@ -589,7 +604,7 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
     }
 
     // Um botão de claridade média não deixa nem branco nem preto ler bem:
-    // afasta mais um pouco do meio até o texto dele ler.
+    // clareia mais um pouco até o texto dele ler.
     var main = bright(mainButtons);
     for (
       var i = 0;
@@ -597,8 +612,7 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
       i++
     ) {
       final h = HSLColor.fromColor(main);
-      final step = dark ? 0.03 : -0.03;
-      main = h.withLightness((h.lightness + step).clamp(0.0, 1.0)).toColor();
+      main = h.withLightness((h.lightness + 0.03).clamp(0.0, 1.0)).toColor();
     }
     final onMain = onFill(icons1, main);
     final acc = bright(accent);
@@ -606,7 +620,7 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
       mainButtons: main,
       mainButtonsHover: Color.lerp(main, txt, 0.15)!,
       window: win,
-      monthArrowHover: dark ? tone(0.3, 0.24) : tone(0.3, 0.82),
+      monthArrowHover: tone(0.3, 0.24),
       text: txt,
       icons1: onMain,
       icons2: readableOn(icons2 == text ? txt : icons2, ar),
@@ -617,7 +631,7 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
       text2: txt,
       secondaryButtonBg: ar,
       secondaryButtonText: txt,
-      brightness: dark ? Brightness.dark : Brightness.light,
+      brightness: Brightness.dark,
       accentColor: acc,
       onAccentColor: onFill(onAccent, acc),
     );
