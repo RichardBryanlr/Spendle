@@ -245,6 +245,16 @@ class Expense implements Entity {
     return copyWith(paidMonths: next);
   }
 
+  /// Marca ([paid] true) ou desmarca a despesa como paga em [month], sem
+  /// mexer nos outros meses.
+  Expense setPaidIn(YearMonth month, bool paid) {
+    if (isPaidIn(month) == paid) return this;
+    final key = month.toKey();
+    final next = {...paidMonths};
+    paid ? next.add(key) : next.remove(key);
+    return copyWith(paidMonths: next);
+  }
+
   @override
   Map<String, dynamic> toMap() => {
     'id': id,

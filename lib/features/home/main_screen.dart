@@ -65,7 +65,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   /// sai e entra pelos lados), então a lista troca sem animação própria.
   bool _monthSwitch = false;
 
-  /// Entrar ou sair do modo de exclusão não desliza para o lado: a lista
+  /// Entrar ou sair do modo de edição não desliza para o lado: a lista
   /// troca no lugar (direção 0), e as bolinhas de marcar entram uma a uma.
   int _directionFor(YearMonth month, bool selecting) {
     final prev = _shownMonth;
@@ -110,7 +110,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   /// Calendário do topo: escolher ano, mês e dia para ver os gastos.
   Future<void> _openCalendar() => showSpendleCalendar(context, ref);
 
-  /// Ids marcados para excluir; null = fora do modo de seleção.
+  /// Ids marcados no modo de edição; null = fora dele.
   Set<String>? _selected;
 
   void _toggle(String id) => setState(() {
@@ -118,22 +118,80 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     sel.contains(id) ? sel.remove(id) : sel.add(id);
   });
 
-  /// Celular: segurar uma linha entra no modo de seleção já com ela marcada.
-  /// No computador continua o botão de lixeira do rodapé.
+  /// Celular: segurar uma linha entra no modo de edição já com ela marcada.
+  /// No computador é o botão de lápis do rodapé.
   VoidCallback? _selectOnLongPress(String id, bool readOnly) =>
       !isMobileDevice || readOnly
       ? null
       : () => setState(() => _selected = {id});
 
-  Future<void> _deleteSelected(MonthSummary s) async {
+  /// Despesas e gastos avulsos marcados, só os da aba aberta.
+  (List<Expense>, List<OneOffExpense>) _marked(MonthSummary s) {
     final ids = _selected ?? const <String>{};
-    final expenses = s.expenses.where((e) => ids.contains(e.id)).toList();
-    final oneOffs = s.oneOffs.where((o) => ids.contains(o.id)).toList();
+    return (
+      _tab == 0
+          ? s.expenses.where((e) => ids.contains(e.id)).toList()
+          : const <Expense>[],
+      _tab == 1
+          ? s.oneOffs.where((o) => ids.contains(o.id)).toList()
+          : const <OneOffExpense>[],
+    );
+  }
+
+  String _noun(int count) => _tab == 0
+      ? (count == 1 ? tr('despesa') : tr('despesas'))
+      : (count == 1 ? tr('gasto avulso') : tr('gastos avulsos'));
+
+  /// Todas as marcadas já estão pagas neste mês.
+  bool _markedAllPaid(MonthSummary s) {
+    final (expenses, oneOffs) = _marked(s);
+    if (expenses.isEmpty && oneOffs.isEmpty) return false;
+    return expenses.every((e) => e.isPaidIn(s.month)) &&
+        oneOffs.every((o) => o.paid);
+  }
+
+  /// Mesmo nome para todas as marcadas.
+  Future<void> _renameSelected(MonthSummary s) async {
+    final (expenses, oneOffs) = _marked(s);
+    final names = [
+      for (final e in expenses) e.name,
+      for (final o in oneOffs) o.name,
+    ];
+    if (names.isEmpty) return;
+    final name = await askBulkRename(context, names, _noun(names.length));
+    if (name == null || name.isEmpty || !mounted) return;
+    final repo = ref.read(repositoryProvider);
+    await runGuarded(
+      context,
+      () => renameAll(repo, expenses: expenses, oneOffs: oneOffs, name: name),
+    );
+    if (mounted) setState(() => _selected = null);
+  }
+
+  /// Marca todas como pagas neste mês; se já estavam todas pagas, desmarca.
+  Future<void> _togglePaidSelected(MonthSummary s) async {
+    final (expenses, oneOffs) = _marked(s);
+    if (expenses.isEmpty && oneOffs.isEmpty) return;
+    final paid = !_markedAllPaid(s);
+    final repo = ref.read(repositoryProvider);
+    await runGuarded(
+      context,
+      () => setPaidAll(
+        repo,
+        expenses: expenses,
+        oneOffs: oneOffs,
+        month: s.month,
+        paid: paid,
+      ),
+    );
+    if (mounted) setState(() => _selected = null);
+  }
+
+  Future<void> _deleteSelected(MonthSummary s) async {
+    final (expenses, oneOffs) = _marked(s);
     final count = _tab == 0 ? expenses.length : oneOffs.length;
     if (count == 0) return;
-    final noun = _tab == 0
-        ? (count == 1 ? tr('despesa') : tr('despesas'))
-        : (count == 1 ? tr('gasto avulso') : tr('gastos avulsos'));
+    final noun = _noun(count);
     if (!await confirmBulkDelete(context, count, noun) || !mounted) return;
     final repo = ref.read(repositoryProvider);
     await runGuarded(context, () async {
@@ -644,9 +702,19 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                                           ids.isNotEmpty &&
                                                           sel.length ==
                                                               ids.length;
-                                                      return BulkDeleteBar(
+                                                      return EditModeBar(
                                                         count: sel.length,
                                                         allSelected: all,
+                                                        allPaid: _markedAllPaid(
+                                                          s,
+                                                        ),
+                                                        feminine: _tab == 0,
+                                                        onRename: () =>
+                                                            _renameSelected(s),
+                                                        onTogglePaid: () =>
+                                                            _togglePaidSelected(
+                                                              s,
+                                                            ),
                                                         onCancel: () =>
                                                             setState(
                                                               () => _selected =
@@ -727,7 +795,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                                                         _add(s),
                                                             ),
                                                             // A câmera da nota fiscal só no
-                                                            // celular; a lixeira de excluir várias
+                                                            // celular; o lápis do modo de edição
                                                             // só no computador (no celular é
                                                             // segurar a linha).
                                                             if (isMobileDevice) ...[
@@ -756,11 +824,11 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                                               CircleIconButton(
                                                                 icon:
                                                                     SpendleIcons
-                                                                        .trash,
+                                                                        .pencil,
                                                                 size: 32,
                                                                 iconSize: 15,
                                                                 tooltip: tr(
-                                                                  'Excluir várias',
+                                                                  'Editar várias',
                                                                 ),
                                                                 onPressed:
                                                                     readOnly ||
