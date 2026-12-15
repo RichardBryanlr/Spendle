@@ -497,6 +497,27 @@ const esStrings = <String, String>{
   'Sair da casa': 'Salir de la casa',
   'Sair da casa "{0}"?': '¿Salir de la casa "{0}"?',
   'Sair da conta': 'Cerrar sesión',
+  // Privacidade: baixar os dados e excluir a conta.
+  'Privacidade': 'Privacidad',
+  'Baixar meus dados': 'Descargar mis datos',
+  'Um arquivo com tudo o que você lançou':
+      'Un archivo con todo lo que registraste',
+  'Política de privacidade': 'Política de privacidad',
+  'O que o Spendle guarda e por quê': 'Qué guarda Spendle y por qué',
+  'Termos de uso': 'Términos de uso',
+  'As regras para usar o app': 'Las reglas para usar la app',
+  'Excluir a conta': 'Eliminar la cuenta',
+  'Apaga a conta e os seus dados': 'Borra la cuenta y tus datos',
+  'Excluir a conta?': '¿Eliminar la cuenta?',
+  'Salvar os seus dados': 'Guardar tus datos',
+  'Seus dados foram salvos.': 'Tus datos se guardaron.',
+  'Não foi possível baixar os dados: {0}':
+      'No se pudieron descargar los datos: {0}',
+  'Não foi possível excluir a conta: {0}': 'No se pudo eliminar la cuenta: {0}',
+  'Sua conta e seus dados foram excluídos.':
+      'Tu cuenta y tus datos se eliminaron.',
+  'Isso apaga a sua conta e tudo o que você lançou, e não dá para desfazer. O que você lançou numa casa compartilhada fica com quem cuida dela. As suas contribuições em metas saem das metas. Se quiser uma cópia, baixe os seus dados antes.': 'Esto borra tu cuenta y todo lo que registraste, y no se puede deshacer. Lo que registraste en una casa compartida queda con quien la cuida. Tus aportes a las metas salen de las metas. Si quieres una copia, descarga tus datos antes.',
+  'Para confirmar, digite {0}.': 'Para confirmar, escribe {0}.',
   'Sakura': 'Sakura',
   'Saldo': 'Saldo',
   'Saldo devedor': 'Saldo deudor',

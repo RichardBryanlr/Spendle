@@ -343,6 +343,29 @@ class NotificationPurchases extends Notifier<NotificationPurchasesState> {
     }
   }
 
+  /// Apaga deste aparelho as compras lidas das notificações e desliga a
+  /// leitura. Usado ao sair da conta e ao excluí-la, para a próxima pessoa
+  /// que entrar no aparelho não ver as compras da anterior.
+  Future<void> clearDevice() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final k in [_kEnabled, _kAutoAdd, _kItems, _kSeen]) {
+      await prefs.remove(k);
+    }
+    _seen = {};
+    state = const NotificationPurchasesState(loaded: true);
+    if (_bridge.supported) {
+      await _bridge.configure(enabled: false, packages: const []);
+      // Joga fora o que o Android guardou e ainda não foi lido.
+      await _bridge.drain();
+    }
+  }
+
+  /// As compras guardadas neste aparelho, para o arquivo de dados.
+  Future<List<Map<String, dynamic>>> exportDevice() async {
+    await load();
+    return [for (final p in state.items) p.toJson()];
+  }
+
   Future<void> setAutoAdd(bool on) async {
     await load();
     final prefs = await SharedPreferences.getInstance();
