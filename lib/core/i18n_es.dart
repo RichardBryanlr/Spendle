@@ -913,4 +913,6 @@ const esStrings = <String, String>{
   'Marcar como não pagas': 'Marcar como no pagadas',
   'Marcar como não pago': 'Marcar como no pagado',
   'Marcar como não pagos': 'Marcar como no pagados',
+  'Muitas notas em pouco tempo. Tente de novo mais tarde.':
+      'Demasiados recibos en poco tiempo. Vuelve a intentarlo más tarde.',
 };

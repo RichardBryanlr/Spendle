@@ -146,6 +146,16 @@ Future<String> _fetchViaFunction(Uri uri) async {
     if (data is Map && data['html'] is String) return data['html'] as String;
     throw ReceiptException(tr('Resposta inesperada do servidor.'));
   } on FunctionException catch (e) {
+    if (e.status == 401) {
+      throw ReceiptException(
+        tr('Sua sessão expirou. Entre de novo para continuar.'),
+      );
+    }
+    if (e.status == 429) {
+      throw ReceiptException(
+        tr('Muitas notas em pouco tempo. Tente de novo mais tarde.'),
+      );
+    }
     if (e.status == 404) {
       throw ReceiptException(
         tr(

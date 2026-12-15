@@ -921,4 +921,6 @@ const enStrings = <String, String>{
   'Marcar como não pagas': 'Mark as unpaid',
   'Marcar como não pago': 'Mark as unpaid',
   'Marcar como não pagos': 'Mark as unpaid',
+  'Muitas notas em pouco tempo. Tente de novo mais tarde.':
+      'Too many receipts in a short time. Try again later.',
 };
