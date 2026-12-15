@@ -201,11 +201,11 @@ void main() {
       expect(goal.id, id);
       expect(goal.name, 'Apartamento');
       expect(goal.createdBy, 'richard');
-      expect(goal.inviteCode, matches(RegExp(r'^[A-F0-9]{6}$')));
+      expect(goal.inviteCode, matches(RegExp(r'^[A-HJ-NP-Z2-9]{10}$')));
 
       actions.userId = 'ana';
       await expectLater(
-        actions.join('ZZZZZZ', 'Ana'),
+        actions.join('ZZZZZZZZZZ', 'Ana'),
         throwsA(isA<Exception>()),
       );
       expect(await actions.join(goal.inviteCode.toLowerCase(), 'Ana'), id);

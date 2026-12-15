@@ -76,7 +76,7 @@ Sem as chaves do Supabase o app abre com dados só em memória — bom para test
 
 ### 3. Sincronização em tempo real (Supabase)
 1. Crie um projeto gratuito em <https://supabase.com>.
-2. Em **SQL Editor**, rode os arquivos de `supabase/migrations` em ordem (`0001_init.sql`, `0002_extra_incomes.sql` e assim por diante, até `0007_mercados.sql`).
+2. Em **SQL Editor**, rode os arquivos de `supabase/migrations` em ordem (`0001_init.sql`, `0002_extra_incomes.sql` e assim por diante, até o de número mais alto). Cada arquivo pode ser rodado de novo, mas a partir da `0013_seguranca_casas.sql` rode só os arquivos novos: se rodar um antigo de novo, rode depois todos os que vêm depois dele, porque os antigos trazem de volta regras de antes. Os testes de segurança do banco ficam em `supabase/tests` e rodam num Postgres descartável (`supabase/tests/run_tests.sh`), nunca no seu projeto.
 3. Em **Project Settings > API**, copie a *Project URL* e a *anon/publishable key*.
 4. Copie `env.example.json` para `env.json` e preencha. O `env.json` está no `.gitignore`.
 5. Rode:

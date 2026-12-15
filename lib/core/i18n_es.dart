@@ -181,7 +181,6 @@ const esStrings = <String, String>{
       'Este mes: {0}. Promedio reciente: {1}.',
   'Eu': 'Yo',
   'Euro': 'Euro',
-  'Ex.: 7F3A9C': 'Ej.: 7F3A9C',
   'Ex.: Apê, Casa da praia': 'Ej.: Depto, Casa de playa',
   'Ex.: Arroz': 'Ej.: Arroz',
   'Ex.: Café Pilão 500g': 'Ej.: Café 500 g',
@@ -913,6 +912,37 @@ const esStrings = <String, String>{
   'Marcar como não pagas': 'Marcar como no pagadas',
   'Marcar como não pago': 'Marcar como no pagado',
   'Marcar como não pagos': 'Marcar como no pagados',
+  'Ex.: K7MQ2XRP4D': 'Ej.: K7MQ2XRP4D',
+  'Faça login primeiro': 'Inicia sesión primero',
+  'Muitos códigos errados. Tente de novo daqui a uma hora.':
+      'Demasiados códigos incorrectos. Vuelve a intentarlo dentro de una hora.',
+  'Só quem criou a casa pode trocar o código.':
+      'Solo quien creó la casa puede cambiar el código.',
+  'Só quem criou a casa pode remover alguém.':
+      'Solo quien creó la casa puede quitar a alguien.',
+  'Para sair da casa, use "Sair da casa".':
+      'Para salir de la casa, usa "Salir de la casa".',
+  'Só quem criou a meta pode trocar o código.':
+      'Solo quien creó la meta puede cambiar el código.',
+  'Só quem criou a meta pode remover alguém.':
+      'Solo quien creó la meta puede quitar a alguien.',
+  'Para sair da meta, use "Sair da meta".':
+      'Para salir de la meta, usa "Salir de la meta".',
+  'Trocar código de convite': 'Cambiar código de invitación',
+  'Trocar o código de "{0}"?': '¿Cambiar el código de "{0}"?',
+  'O código atual deixa de valer. Quem já está na casa continua; para entrar alguém novo, mande o código novo.': 'El código actual deja de valer. Quien ya está en la casa sigue; para que entre alguien nuevo, envíale el código nuevo.',
+  'Trocar código': 'Cambiar código',
+  'Código novo: {0}': 'Código nuevo: {0}',
+  'Tirar da casa': 'Quitar de la casa',
+  'Tirar {0} da casa?': '¿Quitar a {0} de la casa?',
+  'A pessoa deixa de ver as despesas da casa. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.': 'La persona deja de ver los gastos de la casa. Si tiene el código, puede volver a entrar; cambia el código si no quieres eso.',
+  'Tirar': 'Quitar',
+  'O código atual deixa de valer. Quem já participa continua; para entrar alguém novo, mande o código novo.': 'El código actual deja de valer. Quien ya participa sigue; para que entre alguien nuevo, envíale el código nuevo.',
+  'Tirar alguém da meta': 'Quitar a alguien de la meta',
+  'Tirar {0} da meta?': '¿Quitar a {0} de la meta?',
+  'O que a pessoa guardou continua na meta. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.': 'Lo que la persona ahorró sigue en la meta. Si tiene el código, puede volver a entrar; cambia el código si no quieres eso.',
+  'Esse texto ficou grande demais. Encurte e tente de novo.':
+      'Ese texto es demasiado largo. Acórtalo e inténtalo de nuevo.',
   'Ajude a manter o app grátis': 'Ayuda a mantener la app gratis',
   'Apoiar com Pix': 'Apoyar con Pix',
   'Apoiar com cartão': 'Apoyar con tarjeta',
