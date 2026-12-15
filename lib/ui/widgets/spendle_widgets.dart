@@ -394,23 +394,19 @@ class ValuePill extends StatelessWidget {
               children: [
                 if (dotColor != null)
                   Positioned(
-                    left: 9,
+                    left: 8,
                     child: Container(
-                      width: 10,
-                      height: 10,
+                      width: 12,
+                      height: 12,
                       decoration: BoxDecoration(
                         color: dotColor,
                         shape: BoxShape.circle,
-                        // Um aro separa a bolinha do fundo em qualquer tema
-                        // (no lima, no rosa do Sakura e no cinza do Escuro
-                        // ela quase sumia): escuro em pílula clara, branco em
-                        // pílula escura. Nunca na cor do texto: o lima em
-                        // volta do vermelho parecia o amarelo de "Atenção".
+                        // Um aro num tom da própria pílula (mais escuro em
+                        // pílula clara, mais claro em escura) separa a
+                        // bolinha do fundo sem trazer outra cor.
                         border: Border.all(
-                          color: bg.computeLuminance() > 0.4
-                              ? Colors.black.withValues(alpha: 0.7)
-                              : Colors.white.withValues(alpha: 0.9),
-                          width: 1.6,
+                          color: SpendleColors.ringTone(bg),
+                          width: 2,
                         ),
                       ),
                     ),
