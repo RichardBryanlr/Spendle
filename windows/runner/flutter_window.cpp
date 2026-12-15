@@ -1,5 +1,7 @@
 #include "flutter_window.h"
 
+#include <flutter/standard_method_codec.h>
+
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -25,6 +27,7 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  SetUpWindowChannel();
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -39,7 +42,39 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::SetUpWindowChannel() {
+  window_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "spendle/window",
+          &flutter::StandardMethodCodec::GetInstance());
+  window_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+                 result) {
+        HWND window = GetHandle();
+        const std::string& method = call.method_name();
+        if (window == nullptr) {
+          result->Error("no_window", "A janela já foi fechada.");
+        } else if (method == "startDrag") {
+          // Responde antes: o Windows só devolve o controle quando o botão
+          // do mouse é solto.
+          result->Success();
+          ReleaseCapture();
+          SendMessage(window, WM_SYSCOMMAND, SC_MOVE | HTCAPTION, 0);
+        } else if (method == "minimize") {
+          result->Success();
+          ShowWindow(window, SW_MINIMIZE);
+        } else if (method == "close") {
+          result->Success();
+          PostMessage(window, WM_CLOSE, 0, 0);
+        } else {
+          result->NotImplemented();
+        }
+      });
+}
+
 void FlutterWindow::OnDestroy() {
+  window_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }

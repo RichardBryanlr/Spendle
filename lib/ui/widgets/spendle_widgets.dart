@@ -18,6 +18,7 @@ import '../../core/money.dart';
 import '../../core/month_summary.dart';
 import '../../core/year_month.dart';
 import '../../state/providers.dart';
+import '../platform/desktop_window.dart';
 import '../platform/device_kind.dart';
 import '../theme/spendle_theme.dart';
 import 'glass.dart';
@@ -50,6 +51,7 @@ enum SpendleIcons {
   key('key'),
   leftArrow('left_arrow'),
   logout('logout'),
+  minimize('minimize'),
   openDownArrow('open_down_arrow'),
   openRightArrow('open_right_arrow'),
   pencil('pencil'),
@@ -1249,13 +1251,18 @@ class _PillTabsState extends State<PillTabs>
     final h = isPhoneLayout(context) ? 48.0 : 40.0;
     final fontSize = MediaQuery.sizeOf(context).width < 400 ? 13.0 : 14.0;
     const pad = 4.0;
+    const borderWidth = 1.2;
+    // A borda também ocupa espaço dentro do trilho; sem descontá-la, as
+    // opções ficavam mais largas que o trilho e a última era cortada.
+    const inset = pad + borderWidth;
     return LayoutBuilder(
       builder: (context, box) {
         final count = widget.labels.length;
-        final slot = (box.maxWidth - pad * 2) / count;
+        final slot = (box.maxWidth - inset * 2) / count;
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapUp: (d) => _select(((d.localPosition.dx - pad) / slot).floor()),
+          onTapUp: (d) =>
+              _select(((d.localPosition.dx - inset) / slot).floor()),
           onHorizontalDragStart: (_) {
             _dragging = true;
             _pos.stop();
@@ -1279,28 +1286,38 @@ class _PillTabsState extends State<PillTabs>
               decoration: BoxDecoration(
                 color: c.fieldFill,
                 borderRadius: BorderRadius.circular(h / 2),
-                border: Border.all(color: c.fieldBorder, width: 1.2),
+                border: Border.all(color: c.fieldBorder, width: borderWidth),
               ),
               child: AnimatedBuilder(
                 animation: _pos,
                 builder: (context, _) {
                   final p = _pos.value;
+                  // Quando a animação passa um pouco do fim (o "quique") ou
+                  // o dedo puxa além da ponta, o marcador não sai do trilho:
+                  // ele encosta na ponta e se achata um pouco, em vez de ser
+                  // cortado reto pela borda.
+                  final last = _last.toDouble();
+                  final over = p < 0 ? -p : (p > last ? p - last : 0.0);
+                  final squash = (over * slot).clamp(0.0, slot * 0.12);
+                  final base = p.clamp(0.0, last) * slot;
                   return Stack(
+                    // A sombra do marcador passa um pouco da área interna.
+                    clipBehavior: Clip.none,
                     children: [
                       Positioned(
-                        left: p.clamp(-0.08, _last + 0.08) * slot,
+                        left: p > last ? base + squash : base,
                         top: 0,
                         bottom: 0,
-                        width: slot,
+                        width: slot - squash,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             color: c.mainButtons,
                             borderRadius: BorderRadius.circular(h / 2),
                             boxShadow: [
                               BoxShadow(
-                                color: c.mainButtons.withValues(alpha: 0.35),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
+                                color: c.mainButtons.withValues(alpha: 0.3),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
                               ),
                             ],
                           ),
@@ -1538,13 +1555,16 @@ class SpendleFrame extends StatelessWidget {
     // ambiente, que já é feito de manchas desfocadas, então desfocar de novo
     // não mudava nada na tela e custava caro a cada quadro.
     if (!framed) {
+      // No Windows a própria janela tem os cantos arredondados; o vidro
+      // acompanha esse recorte com uma borda fina, para a beira ficar lisa.
+      final windowRadius = desktopWindowRadius;
       return Stack(
         fit: StackFit.expand,
         children: [
           const AmbientBackground(),
           Glass(
-            radius: 0,
-            border: false,
+            radius: windowRadius,
+            border: windowRadius > 0,
             opacity: dark ? 0.62 : 0.42,
             blur: 0,
             child: SafeArea(child: child),

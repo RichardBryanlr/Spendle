@@ -44,6 +44,37 @@ constexpr int kMinClientHeight = 520;
 // Espaço livre deixado entre a janela e as bordas da área de trabalho.
 constexpr int kScreenMargin = 16;
 
+// Raio dos cantos da janela, em pixels lógicos. Precisa ser o mesmo de
+// `desktopWindowRadius` em lib/ui/platform/desktop_window_io.dart, que
+// desenha a borda do app acompanhando esse recorte.
+constexpr int kWindowRadius = 24;
+
+// Escala do Windows (1.0 = 100%) do monitor onde a janela está.
+double WindowScale(HWND window) {
+  return FlutterDesktopGetDpiForMonitor(
+             MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST)) /
+         96.0;
+}
+
+// Recorta a janela num retângulo de cantos arredondados, para o próprio app
+// ser a janela flutuante (como no protótipo), sem moldura nem barra de
+// título do Windows em volta.
+void ApplyRoundedRegion(HWND window) {
+  RECT rect;
+  if (!GetWindowRect(window, &rect)) {
+    return;
+  }
+  const int width = rect.right - rect.left;
+  const int height = rect.bottom - rect.top;
+  const int diameter = 2 * Scale(kWindowRadius, WindowScale(window));
+  HRGN region =
+      CreateRoundRectRgn(0, 0, width + 1, height + 1, diameter, diameter);
+  // Depois de SetWindowRgn a região pertence ao Windows; não apagar.
+  if (region != nullptr && !SetWindowRgn(window, region, TRUE)) {
+    DeleteObject(region);
+  }
+}
+
 // Espessura da borda e da barra de título da janela (já na escala do
 // monitor, porque a escala da borda é ligada em WM_NCCREATE).
 SIZE NonClientSize(HWND window) {
@@ -141,7 +172,8 @@ const wchar_t* WindowClassRegistrar::GetWindowClass() {
     WNDCLASS window_class{};
     window_class.hCursor = LoadCursor(nullptr, IDC_ARROW);
     window_class.lpszClassName = kWindowClassName;
-    window_class.style = CS_HREDRAW | CS_VREDRAW;
+    // CS_DROPSHADOW: sombra leve em volta da janela sem moldura.
+    window_class.style = CS_HREDRAW | CS_VREDRAW | CS_DROPSHADOW;
     window_class.cbClsExtra = 0;
     window_class.cbWndExtra = 0;
     window_class.hInstance = GetModuleHandle(nullptr);
@@ -188,22 +220,25 @@ bool Win32Window::Create(const std::wstring& title,
   UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
   double scale_factor = dpi / 96.0;
 
-  // Sem o botão de maximizar: o Spendle é uma janela flutuante do tamanho
-  // do app, como no protótipo. Ela ainda pode ser redimensionada.
-  const DWORD style = WS_OVERLAPPEDWINDOW & ~WS_MAXIMIZEBOX;
+  // Janela flutuante como no protótipo: sem barra de título nem borda do
+  // Windows (WS_POPUP). O app desenha o próprio cabeçalho, que arrasta a
+  // janela, e os botões de minimizar e fechar. WS_MINIMIZEBOX e
+  // WS_SYSMENU mantêm o botão da barra de tarefas minimizando e
+  // restaurando a janela, e o menu de Alt+Espaço.
+  const DWORD style = WS_POPUP | WS_MINIMIZEBOX | WS_SYSMENU;
   const int client_width = Scale(size.width, scale_factor);
   const int client_height = Scale(size.height, scale_factor);
 
-  HWND window = CreateWindow(
-      window_class, title.c_str(), style, CW_USEDEFAULT, CW_USEDEFAULT,
-      client_width, client_height, nullptr, nullptr,
-      GetModuleHandle(nullptr), this);
+  HWND window = CreateWindow(window_class, title.c_str(), style, 0, 0,
+                             client_width, client_height, nullptr, nullptr,
+                             GetModuleHandle(nullptr), this);
 
   if (!window) {
     return false;
   }
 
   PlaceWindow(window, monitor, client_width, client_height);
+  ApplyRoundedRegion(window);
 
   UpdateTheme(window);
 
@@ -261,16 +296,17 @@ Win32Window::MessageHandler(HWND hwnd,
     case WM_GETMINMAXINFO: {
       // Não deixa a janela ficar menor que o app consegue mostrar.
       auto info = reinterpret_cast<MINMAXINFO*>(lparam);
-      const double scale_factor =
-          FlutterDesktopGetDpiForMonitor(
-              MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)) /
-          96.0;
+      const double scale_factor = WindowScale(hwnd);
       const SIZE frame = NonClientSize(hwnd);
       info->ptMinTrackSize.x = Scale(kMinClientWidth, scale_factor) + frame.cx;
       info->ptMinTrackSize.y = Scale(kMinClientHeight, scale_factor) + frame.cy;
       return 0;
     }
     case WM_SIZE: {
+      // O tamanho mudou (troca de escala ou de monitor): refaz os cantos.
+      if (wparam != SIZE_MINIMIZED) {
+        ApplyRoundedRegion(hwnd);
+      }
       RECT rect = GetClientArea();
       if (child_content_ != nullptr) {
         // Size and position the child window.

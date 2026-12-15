@@ -206,6 +206,45 @@ void main() {
       expect(index, 1);
     });
 
+    testWidgets('o marcador não sai do trilho enquanto corre', (tester) async {
+      var index = 0;
+      await tester.pumpWidget(
+        themed(
+          StatefulBuilder(
+            builder: (context, setState) => SizedBox(
+              width: 340,
+              child: PillTabs(
+                labels: const ['Despesas mensais', 'Gastos Avulsos'],
+                index: index,
+                onChanged: (i) => setState(() => index = i),
+              ),
+            ),
+          ),
+        ),
+      );
+      final marker = find.descendant(
+        of: find.byType(PillTabs),
+        matching: find.byType(Positioned),
+      );
+      final track = find.ancestor(of: marker, matching: find.byType(Stack));
+      Future<void> run() async {
+        // Quadro a quadro, inclusive no "quique" do fim da animação.
+        for (var t = 0; t < 400; t += 16) {
+          await tester.pump(const Duration(milliseconds: 16));
+          final inner = tester.getRect(track.first);
+          final rect = tester.getRect(marker);
+          expect(rect.left, greaterThanOrEqualTo(inner.left - 0.01));
+          expect(rect.right, lessThanOrEqualTo(inner.right + 0.01));
+        }
+      }
+
+      await tester.tap(find.text('Gastos Avulsos'));
+      await run();
+      await tester.tap(find.text('Despesas mensais'));
+      await run();
+      expect(index, 0);
+    });
+
     testWidgets('arrastar o marcador troca', (tester) async {
       var index = 0;
       await tester.pumpWidget(
