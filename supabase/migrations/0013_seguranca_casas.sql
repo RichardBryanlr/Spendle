@@ -25,6 +25,9 @@
 -- 9. Quando alguém exclui a conta, o que essa pessoa lançou numa casa
 --    (despesas, avulsos, vales, lista, mercados) fica para a casa, em nome de
 --    quem passa a cuidar dela, em vez de sumir para todos.
+-- 10. Ninguém lança numa casa em nome de outra pessoa nem troca o autor de
+--    uma linha: quem cria fica como autor, e o autor só muda na exclusão de
+--    conta do item 9.
 --
 -- Importante: esta deve ser a última migração rodada. Se você rodar de novo
 -- um arquivo mais antigo (0004, 0007, 0008...), rode esta de novo depois,
@@ -604,6 +607,8 @@ as $$
 declare
   t text;
 begin
+  -- Libera a troca de autor (keep_row_author) só durante esta função.
+  perform set_config('spendle.reassigning', 'on', true);
   foreach t in array array['expenses','one_off_expenses','shopping_items','markets',
                            'vouchers','voucher_expenses']
   loop
@@ -620,6 +625,7 @@ begin
           and h.heir is not null', t, t)
       using old.id;
   end loop;
+  perform set_config('spendle.reassigning', '', true);
   return old;
 end $$;
 
@@ -629,6 +635,43 @@ revoke all on function public.user_deleting_keep_household_rows() from public, a
 drop trigger if exists spendle_keep_household_rows on auth.users;
 create trigger spendle_keep_household_rows before delete on auth.users
   for each row execute function public.user_deleting_keep_household_rows();
+
+-- Autor de cada linha: quem cria é o autor (mesmo que o app mande outro
+-- user_id), e numa alteração o autor fica o mesmo. Sem isso, alguém da casa
+-- poderia lançar algo em nome de outra pessoa.
+create or replace function public.keep_row_author()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    if auth.uid() is not null then
+      new.user_id := auth.uid();
+    end if;
+  elsif new.user_id is distinct from old.user_id
+        and coalesce(current_setting('spendle.reassigning', true), '') <> 'on' then
+    new.user_id := old.user_id;
+  end if;
+  return new;
+end $$;
+
+revoke all on function public.keep_row_author() from public, anon, authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['expenses','one_off_expenses','shopping_items','markets',
+                           'vouchers','voucher_expenses']
+  loop
+    if to_regclass('public.' || t) is null then
+      continue;
+    end if;
+    execute format('drop trigger if exists keep_row_author on public.%I', t);
+    execute format('create trigger keep_row_author before insert or update on public.%I
+                    for each row execute function public.keep_row_author()', t);
+  end loop;
+end $$;
 
 -- 5. Linhas de casa: só para quem está na casa -------------------------------
 do $$
