@@ -16,7 +16,7 @@ import 'bill_import.dart';
 import 'bill_parser.dart';
 import 'shared_file.dart';
 
-/// Importar a fatura que o banco exporta (CSV ou OFX).
+/// Importar a fatura que o banco exporta (CSV, OFX, Excel ou PDF).
 ///
 /// O arquivo chega pelo botão "Escolher arquivo" ou pelo "Compartilhar" do
 /// app do banco (Android). A tela mostra cada compra da fatura, já marcada
@@ -115,7 +115,14 @@ class _BillImportScreenState extends ConsumerState<BillImportScreen> {
     final data = _data;
     if (bill == null) return;
     if (!_monthChosen) {
-      _month = guessBillMonth(bill.lines, _closingDay) ?? YearMonth.now();
+      _month =
+          guessBillMonth(
+            bill.lines,
+            _closingDay,
+            closingDate: bill.closingDate,
+            dueDate: bill.dueDate,
+          ) ??
+          YearMonth.now();
     }
     final company = _card?.companyId;
     final fresh = buildImportItems(
@@ -313,13 +320,15 @@ class _BillImportScreenState extends ConsumerState<BillImportScreen> {
             art: SpendleArt.receipt,
             title: _error ?? tr('Traga a fatura do banco'),
             hint: _error != null
-                ? tr('Use o arquivo CSV ou OFX que o banco gera da fatura.')
+                ? tr(
+                    'Use o arquivo que o banco gera da fatura: CSV, OFX, Excel ou PDF.',
+                  )
                 : android
                 ? tr(
-                    'No app do banco, abra a fatura, toque em compartilhar e escolha CSV ou OFX. Mande para o Spendle ou salve e escolha o arquivo aqui.',
+                    'No app do banco, abra a fatura e compartilhe em CSV, OFX, Excel ou PDF. Mande para o Spendle ou salve e escolha o arquivo aqui.',
                   )
                 : tr(
-                    'Baixe a fatura em CSV ou OFX no app ou no site do banco e escolha o arquivo aqui.',
+                    'Baixe a fatura em CSV, OFX, Excel ou PDF no app ou no site do banco e escolha o arquivo aqui.',
                   ),
           ),
         ),
@@ -352,7 +361,12 @@ class _BillImportScreenState extends ConsumerState<BillImportScreen> {
     final cards = _data?.cards ?? const <SpendleCard>[];
     final source = [
       ?bill.bank,
-      bill.format == BillFormat.csv ? 'CSV' : 'OFX',
+      switch (bill.format) {
+        BillFormat.csv => 'CSV',
+        BillFormat.ofx => 'OFX',
+        BillFormat.xlsx => 'Excel',
+        BillFormat.pdf => 'PDF',
+      },
       ?_file?.name,
     ].join(' · ');
 

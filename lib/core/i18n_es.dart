@@ -702,7 +702,7 @@ const esStrings = <String, String>{
       'La cuota tiene que estar entre 1 y el total.',
   'Adicionar 1 compra ({0})': 'Agregar 1 compra ({0})',
   'Adicionar {0} compras ({1})': 'Agregar {0} compras ({1})',
-  'Baixe a fatura em CSV ou OFX no app ou no site do banco e escolha o arquivo aqui.': 'Descarga el resumen en CSV u OFX desde la app o el sitio del banco y elige el archivo aquí.',
+  'Baixe a fatura em CSV, OFX, Excel ou PDF no app ou no site do banco e escolha o arquivo aqui.': 'Descarga el resumen en CSV, OFX, Excel o PDF desde la app o el sitio del banco y elige el archivo aquí.',
   'Cada parcela: {0}. Total: {1}.': 'Cada cuota: {0}. Total: {1}.',
   'Cartão: {0}': 'Tarjeta: {0}',
   'Compras da fatura': 'Compras del resumen',
@@ -718,7 +718,7 @@ const esStrings = <String, String>{
   'Importar fatura': 'Importar resumen',
   'Importar fatura do banco': 'Importar resumen del banco',
   'Marque o que vai entrar': 'Marca lo que va a entrar',
-  'No app do banco, abra a fatura, toque em compartilhar e escolha CSV ou OFX. Mande para o Spendle ou salve e escolha o arquivo aqui.': 'En la app del banco, abre el resumen, toca compartir y elige CSV u OFX. Envíalo a Spendle o guárdalo y elige el archivo aquí.',
+  'No app do banco, abra a fatura e compartilhe em CSV, OFX, Excel ou PDF. Mande para o Spendle ou salve e escolha o arquivo aqui.': 'En la app del banco, abre el resumen y compártelo en CSV, OFX, Excel o PDF. Envíalo a Spendle o guárdalo y elige el archivo aquí.',
   'Não deu para ler este arquivo como uma fatura.':
       'No se pudo leer este archivo como un resumen.',
   'O arquivo é grande demais para uma fatura.':
@@ -727,8 +727,8 @@ const esStrings = <String, String>{
   'Qual parcela é esta?': '¿Qué cuota es esta?',
   'Traga a fatura do banco': 'Trae el resumen del banco',
   'Trocar arquivo': 'Cambiar archivo',
-  'Use o arquivo CSV ou OFX que o banco gera da fatura.':
-      'Usa el archivo CSV u OFX que el banco genera del resumen.',
+  'Use o arquivo que o banco gera da fatura: CSV, OFX, Excel ou PDF.':
+      'Usa el archivo que el banco genera del resumen: CSV, OFX, Excel o PDF.',
   'de': 'de',
   '{0} compras da fatura entraram no Spendle.':
       '{0} compras del resumen entraron en Spendle.',
@@ -739,6 +739,12 @@ const esStrings = <String, String>{
   '{0} · última parcela': '{0} · última cuota',
   'Nenhuma compra achada no arquivo.':
       'No se encontraron compras en el archivo.',
+  'Este é o formato antigo do Excel (.xls). Abra no Excel ou no Google Planilhas e salve como .xlsx, ou baixe a fatura em CSV.': 'Este es el formato antiguo de Excel (.xls). Ábrelo en Excel o Google Sheets y guárdalo como .xlsx, o descarga el resumen en CSV.',
+  'Não consegui abrir esta planilha. Tente baixar a fatura de novo, ou em CSV.': 'No pude abrir esta planilla. Intenta descargar el resumen de nuevo, o en CSV.',
+  'A planilha está vazia.': 'La planilla está vacía.',
+  'Este PDF está protegido por senha. Tente o Excel, o CSV ou o OFX do banco.': 'Este PDF está protegido con contraseña. Prueba el Excel, el CSV o el OFX del banco.',
+  'Este PDF não tem texto para ler (parece uma imagem). Tente o Excel, o CSV ou o OFX do banco.': 'Este PDF no tiene texto para leer (parece una imagen). Prueba el Excel, el CSV o el OFX del banco.',
+  'Não consegui abrir este PDF.': 'No pude abrir este PDF.',
   'O arquivo está vazio.': 'El archivo está vacío.',
   'Não achei as colunas de data e valor neste arquivo.':
       'No encontré las columnas de fecha y monto en este archivo.',
