@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../support/support.dart';
 import '../update/update_checker.dart';
 import '../tutorial/tutorial.dart';
 import 'settings_menu.dart';
@@ -36,7 +37,37 @@ const _settingsHints = <String, String>{
   'Compras pelas notificações':
       'Despesas montadas a partir dos avisos do banco',
   'Resumo do mês': 'Para onde foi o dinheiro este mês',
+  'Metas': 'Guarde dinheiro para um objetivo',
+  'Férias e 13º': 'Quanto cai nas férias e no 13º',
+  'Importar fatura do banco': 'Traga os gastos do arquivo do banco',
+  'Apoiar o Spendle': 'Ajude a manter o app grátis',
+  'Dados do apoio': 'Chave Pix e link de cartão',
 };
+
+/// Grupos da aba Ajustes, na ordem da tela. Um item que não esteja em
+/// nenhum grupo vai para "Mais", para nada sumir da tela.
+const settingsSections = <(String, List<String>)>[
+  ('Apoio', ['Apoiar o Spendle']),
+  ('Preferências', ['Alterar Tema', 'Idioma', 'Moeda']),
+  (
+    'Suas contas',
+    [
+      'Financiamentos',
+      'Gerenciar Vales',
+      'Empresas',
+      'Metas',
+      'Férias e 13º',
+      'Casas compartilhadas',
+    ],
+  ),
+  (
+    'Ferramentas',
+    ['Compras pelas notificações', 'Importar fatura do banco', 'Resumo do mês'],
+  ),
+];
+
+/// Itens que ficam no fim, fora dos grupos: só o dono do app vê.
+const _ownerOnly = {'Dados do apoio'};
 
 /// Explicação curta de cada item; idioma e moeda mostram a escolha atual.
 String? _hintFor(String label) => switch (label) {
@@ -54,27 +85,52 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = SpendleColors.of(context);
+    // Assistir os dois faz a tela mostrar o apoio assim que eles chegam.
+    ref.watch(isAppAdminProvider);
+    ref.watch(supportInfoProvider);
     final items = settingsItems(context, ref, withVouchers: true);
     final version = ref.watch(appVersionProvider).value;
-    final main = items.where((i) => i.$1 != 'Sair da conta').toList();
     final signOut = items.where((i) => i.$1 == 'Sair da conta').firstOrNull;
+    final owner = items.where((i) => _ownerOnly.contains(i.$1)).toList();
+    final grouped = {for (final (_, labels) in settingsSections) ...labels};
+    final rest = items
+        .where(
+          (i) =>
+              i.$1 != 'Sair da conta' &&
+              !_ownerOnly.contains(i.$1) &&
+              !grouped.contains(i.$1),
+        )
+        .toList();
+    final groups = [
+      for (final (title, labels) in settingsSections)
+        (title, [for (final l in labels) ...items.where((i) => i.$1 == l)]),
+      ('Mais', rest),
+    ].where((g) => g.$2.isNotEmpty);
+
+    Widget group(List<(String, SpendleIcons?, VoidCallback)> rows) =>
+        SettingsGroup(
+          children: [
+            for (final (label, icon, action) in rows)
+              SettingsRow(
+                label: label,
+                hint: _hintFor(label),
+                icon: icon,
+                onTap: action,
+              ),
+          ],
+        );
+
     return SecondaryScreen(
       title: 'Ajustes',
       center: Text('Spendle', style: TextStyle(color: c.text, fontSize: 14)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          SettingsGroup(
-            children: [
-              for (final (label, icon, action) in main)
-                SettingsRow(
-                  label: label,
-                  hint: _hintFor(label),
-                  icon: icon,
-                  onTap: action,
-                ),
-            ],
-          ),
+          for (final (i, (title, rows)) in groups.indexed) ...[
+            if (i > 0) const SizedBox(height: 14),
+            SettingsSection(title),
+            group(rows),
+          ],
           const SizedBox(height: 14),
           const SettingsSection('Ajuda'),
           SettingsGroup(
@@ -103,6 +159,11 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ],
           ),
+          if (owner.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            const SettingsSection('Só para você'),
+            group(owner),
+          ],
           const SizedBox(height: 14),
           UpdateSettingsCard(version: version),
           if (signOut != null) ...[

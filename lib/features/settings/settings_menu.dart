@@ -15,6 +15,7 @@ import '../insights/insights_screen.dart';
 import '../notifications/notification_bridge.dart';
 import '../notifications/notifications_screen.dart';
 import '../offline/offline_status.dart';
+import '../support/support.dart';
 import '../vouchers/manage_vouchers_screen.dart';
 import '../../core/i18n.dart';
 import 'language.dart';
@@ -28,6 +29,11 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
 }) {
   final repo = ref.read(repositoryProvider);
   final auth = ref.read(authServiceProvider);
+  // O apoio só aparece quando o dono do app preencheu os dados (ou para o
+  // próprio dono, que precisa ver como fica).
+  final admin = ref.read(isAppAdminProvider).value ?? false;
+  final support = ref.read(supportInfoProvider).value;
+  final showSupport = admin || (support != null && !support.isEmpty);
 
   Future<void> changeTheme() async {
     final settings = ref.read(settingsProvider).value;
@@ -42,6 +48,8 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
   }
 
   return [
+    if (showSupport)
+      ('Apoiar o Spendle', SpendleIcons.heart, () => showSupportSheet(context)),
     ('Alterar Tema', SpendleIcons.brush, changeTheme),
     ('Idioma', SpendleIcons.globe, () => showLanguagePicker(context)),
     ('Moeda', SpendleIcons.addMoney, () => showCurrencyPicker(context)),
@@ -93,6 +101,12 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
       SpendleIcons.sparkle,
       () => pushScreen(context, const InsightsScreen()),
     ),
+    if (admin)
+      (
+        'Dados do apoio',
+        SpendleIcons.pix,
+        () => pushScreen(context, const SupportAdminScreen()),
+      ),
     if (auth != null)
       (
         'Sair da conta',
@@ -109,6 +123,13 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
 /// Menu da engrenagem (ConfigMenu do protótipo).
 Future<void> showSettingsMenu(BuildContext context, WidgetRef ref) async {
   if (ref.read(settingsProvider).value == null) return;
+  // Espera saber se há apoio e se a conta é a do dono (respostas rápidas;
+  // sem internet, os dois voltam vazios).
+  await Future.wait([
+    ref.read(isAppAdminProvider.future),
+    ref.read(supportInfoProvider.future),
+  ]);
+  if (!context.mounted) return;
   await showPillMenu(context, items: settingsItems(context, ref));
 }
 
