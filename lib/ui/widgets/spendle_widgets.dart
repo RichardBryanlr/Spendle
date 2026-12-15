@@ -23,6 +23,7 @@ import '../platform/device_kind.dart';
 import '../theme/spendle_theme.dart';
 import 'glass.dart';
 import 'illustrations.dart';
+import 'month_swipe.dart';
 import 'motion.dart';
 import 'rename_focus.dart';
 import 'sheet.dart';
@@ -31,6 +32,7 @@ import '../../data/friendly_error.dart';
 
 export 'rename_focus.dart';
 export 'motion.dart';
+export 'month_swipe.dart';
 export 'sheet.dart' show SheetHost;
 
 // ---------------------------------------------------------------------------
@@ -1121,6 +1123,8 @@ class SquareArea extends StatelessWidget {
     this.emptyHint,
     this.switchKey,
     this.direction = 0,
+    this.instantSwitch = false,
+    this.followMonthSwipe = false,
   });
 
   final List<Widget> rows;
@@ -1136,9 +1140,40 @@ class SquareArea extends StatelessWidget {
   final Object? switchKey;
   final int direction;
 
+  /// Troca sem animar (a troca de mês já anima pelo [MonthSlide]).
+  final bool instantSwitch;
+
+  /// As linhas andam junto com o dedo ao arrastar para trocar o mês, com o
+  /// nome do mês de destino na beirada (ver [MonthSwipe]).
+  final bool followMonthSwipe;
+
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
+    Widget list = SlideSwitcher(
+      direction: direction,
+      instant: instantSwitch,
+      child: KeyedSubtree(
+        key: ValueKey((switchKey, rows.isEmpty && empty != null)),
+        child: rows.isEmpty && empty != null
+            ? (emptyArt != null
+                  ? EmptyState(art: emptyArt!, title: empty!, hint: emptyHint)
+                  : Center(
+                      child: Text(
+                        empty!,
+                        style: TextStyle(color: c.text.withValues(alpha: 0.75)),
+                      ),
+                    ))
+            : AnimatedRowList(
+                padding: const EdgeInsets.only(top: 12, bottom: 40),
+                children: rows,
+              ),
+      ),
+    );
+    if (followMonthSwipe) {
+      // Recorta na borda da lista: o mês que sai não passa por cima do vidro.
+      list = ClipRect(child: MonthSlide(peek: true, child: list));
+    }
     return Glass(
       radius: 22,
       color: c.area,
@@ -1159,31 +1194,7 @@ class SquareArea extends StatelessWidget {
                   stops: [0, 0.9, 1],
                 ).createShader(rect),
                 blendMode: BlendMode.dstIn,
-                child: SlideSwitcher(
-                  direction: direction,
-                  child: KeyedSubtree(
-                    key: ValueKey((switchKey, rows.isEmpty && empty != null)),
-                    child: rows.isEmpty && empty != null
-                        ? (emptyArt != null
-                              ? EmptyState(
-                                  art: emptyArt!,
-                                  title: empty!,
-                                  hint: emptyHint,
-                                )
-                              : Center(
-                                  child: Text(
-                                    empty!,
-                                    style: TextStyle(
-                                      color: c.text.withValues(alpha: 0.75),
-                                    ),
-                                  ),
-                                ))
-                        : AnimatedRowList(
-                            padding: const EdgeInsets.only(top: 12, bottom: 40),
-                            children: rows,
-                          ),
-                  ),
-                ),
+                child: list,
               ),
             ),
             const SizedBox(height: 8),
@@ -1503,34 +1514,6 @@ class _MonthNavigatorState extends ConsumerState<MonthNavigator> {
         SizedBox(width: phone ? 0 : 8),
         arrow(SpendleIcons.rightArrow, notifier.next, tr('Próximo mês')),
       ],
-    );
-  }
-}
-
-/// Arrastar para os lados troca o mês: para a esquerda vai para o próximo,
-/// para a direita volta (como virar uma página).
-class MonthSwipe extends ConsumerWidget {
-  const MonthSwipe({super.key, required this.child});
-
-  final Widget child;
-
-  /// Velocidade mínima (px/s) para contar como arrasto de troca de mês.
-  static const minVelocity = 250.0;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Só no celular e no tablet: no computador, arrastar com o mouse é para
-    // selecionar texto e mover a janela.
-    if (!isMobileDevice) return child;
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onHorizontalDragEnd: (d) {
-        final v = d.primaryVelocity ?? 0;
-        if (v.abs() < minVelocity) return;
-        final notifier = ref.read(selectedMonthProvider.notifier);
-        v < 0 ? notifier.next() : notifier.previous();
-      },
-      child: child,
     );
   }
 }

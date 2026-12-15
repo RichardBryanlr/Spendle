@@ -51,6 +51,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   bool _shownSelecting = false;
   int _direction = 0;
 
+  /// A última troca da lista foi de mês: quem anima é o [MonthSwipe] (o mês
+  /// sai e entra pelos lados), então a lista troca sem animação própria.
+  bool _monthSwitch = false;
+
   /// Entrar ou sair do modo de exclusão não desliza para o lado: a lista
   /// troca no lugar (direção 0), e as bolinhas de marcar entram uma a uma.
   int _directionFor(YearMonth month, bool selecting) {
@@ -58,10 +62,13 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     if (selecting != _shownSelecting) {
       _direction = 0;
       _shownSelecting = selecting;
+      _monthSwitch = false;
     } else if (prev != null && prev != month) {
       _direction = month.isAfter(prev) ? 1 : -1;
+      _monthSwitch = true;
     } else if (_shownTab != _tab) {
       _direction = _tab > _shownTab ? 1 : -1;
+      _monthSwitch = false;
     }
     _shownMonth = month;
     _shownTab = _tab;
@@ -383,23 +390,30 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                     ),
                     if (!keyboard) ...[
                       SizedBox(height: gap),
-                      if (house == null)
-                        _personalTop(s, settings, c, company)
-                      else
-                        _houseTop(house, s, myShare),
+                      // O saldo, os cartões e as dicas do mês andam junto com a lista ao
+                      // arrastar para trocar o mês.
+                      MonthSlide(
+                        child: house == null
+                            ? _personalTop(s, settings, c, company)
+                            : _houseTop(house, s, myShare),
+                      ),
                       SizedBox(height: gap),
                       if (house == null) ...[
                         // Uma chave por espaço: ao trocar de empresa o
                         // carrossel volta para "Todos".
-                        CardCarousel(
-                          key: ValueKey('cartoes-${company?.id}'),
-                          height: compact ? 100 : 112,
+                        MonthSlide(
+                          child: CardCarousel(
+                            key: ValueKey('cartoes-${company?.id}'),
+                            height: compact ? 100 : 112,
+                          ),
                         ),
                         // As dicas olham só as finanças pessoais.
                         if (company == null) ...[
                           SizedBox(height: gap - 4),
-                          InsightStrip(
-                            onTap: () => _open(const InsightsScreen()),
+                          MonthSlide(
+                            child: InsightStrip(
+                              onTap: () => _open(const InsightsScreen()),
+                            ),
                           ),
                           SizedBox(height: gap),
                         ] else
@@ -433,6 +447,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                 s.month,
                                 _selected != null,
                               ),
+                              instantSwitch: _monthSwitch,
+                              followMonthSwipe: true,
                               empty: _tab == 0
                                   ? tr('Nenhuma despesa neste mês')
                                   : tr('Nenhum gasto avulso neste mês'),
