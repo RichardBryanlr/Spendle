@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/household_split.dart';
@@ -500,13 +501,108 @@ final insightsProvider = Provider<AsyncValue<List<Insight>>>((ref) {
       );
 });
 
-/// Itens da lista de compras do mês selecionado, no espaço aberto.
+// ---------------------------------------------------------------------------
+// Mercados da lista de compras
+// ---------------------------------------------------------------------------
+
+/// Todos os mercados que o usuário enxerga (pessoais e das casas). Se a
+/// tabela não puder ser lida (migração 0006 ainda não aplicada), a lista fica
+/// vazia e a lista de compras funciona como antes, sem mercados.
+final marketsProvider = StreamProvider<List<Market>>((ref) {
+  return ref
+      .watch(repositoryProvider)
+      .markets
+      .watchAll()
+      .transform(
+        StreamTransformer<List<Market>, List<Market>>.fromHandlers(
+          handleError: (error, stack, sink) {
+            ref.read(marketsUnavailableProvider.notifier).set(true);
+            sink.add(const []);
+          },
+        ),
+      );
+});
+
+/// true quando a tabela de mercados não pôde ser lida.
+final marketsUnavailableProvider = NotifierProvider<_Flag, bool>(_Flag.new);
+
+/// Mercados do espaço aberto (pessoal ou casa), na ordem da barra.
+List<Market> marketsOfSpace(List<Market> all, String? householdId) =>
+    all.where((m) => m.householdId == householdId).toList()..sort(
+      (a, b) => a.position != b.position
+          ? a.position.compareTo(b.position)
+          : a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
+
+final spaceMarketsProvider = Provider<List<Market>>((ref) {
+  final space = ref.watch(activeHouseholdProvider)?.id;
+  return marketsOfSpace(ref.watch(marketsProvider).value ?? const [], space);
+});
+
+/// Em qual mercado o item aparece. Item sem mercado (de antes dos mercados,
+/// ou cujo mercado sumiu) aparece no primeiro mercado do espaço.
+String? effectiveMarketId(ShoppingItem item, List<Market> spaceMarkets) {
+  if (spaceMarkets.any((m) => m.id == item.marketId)) return item.marketId;
+  return spaceMarkets.firstOrNull?.id;
+}
+
+/// Mercado escolhido em cada espaço (chave '' = pessoal). Fica guardado
+/// neste aparelho, para a lista abrir no último mercado usado.
+class SelectedMarkets extends Notifier<Map<String, String>> {
+  static const _prefix = 'shopping.market.';
+
+  @override
+  Map<String, String> build() {
+    _load();
+    return const {};
+  }
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = {
+        for (final k in prefs.getKeys())
+          if (k.startsWith(_prefix))
+            k.substring(_prefix.length): ?prefs.getString(k),
+      };
+      // O que a pessoa escolheu enquanto carregava vale mais.
+      if (saved.isNotEmpty) state = {...saved, ...state};
+    } catch (_) {
+      // Sem armazenamento: a escolha vale até fechar o app.
+    }
+  }
+
+  void select(String? householdId, String marketId) {
+    final key = householdId ?? '';
+    state = {...state, key: marketId};
+    SharedPreferences.getInstance()
+        .then((p) => p.setString('$_prefix$key', marketId))
+        .catchError((_) => true);
+  }
+}
+
+final selectedMarketsProvider =
+    NotifierProvider<SelectedMarkets, Map<String, String>>(SelectedMarkets.new);
+
+/// Mercado aberto na lista de compras (null = espaço ainda sem mercados).
+final activeMarketProvider = Provider<Market?>((ref) {
+  final space = ref.watch(activeHouseholdProvider)?.id;
+  final markets = ref.watch(spaceMarketsProvider);
+  final chosen = ref.watch(selectedMarketsProvider)[space ?? ''];
+  return markets.where((m) => m.id == chosen).firstOrNull ??
+      markets.firstOrNull;
+});
+
+/// Itens da lista de compras do mês selecionado, no espaço e no mercado
+/// abertos.
 final monthShoppingItemsProvider = Provider<AsyncValue<List<ShoppingItem>>>((
   ref,
 ) {
   final month = ref.watch(selectedMonthProvider);
   final space = ref.watch(activeHouseholdProvider)?.id;
   final company = ref.watch(activeCompanyProvider)?.id;
+  final markets = ref.watch(spaceMarketsProvider);
+  final market = ref.watch(activeMarketProvider)?.id;
   return ref
       .watch(shoppingItemsProvider)
       .whenData(
@@ -515,7 +611,8 @@ final monthShoppingItemsProvider = Provider<AsyncValue<List<ShoppingItem>>>((
               (i) =>
                   i.month == month &&
                   i.householdId == space &&
-                  i.companyId == company,
+                  i.companyId == company &&
+                  effectiveMarketId(i, markets) == market,
             )
             .toList(),
       );

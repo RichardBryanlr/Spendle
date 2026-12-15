@@ -58,8 +58,9 @@ enum SpendleTip {
   shoppingList(
     SpendleArt.emptyCart,
     'Lista de compras',
-    'Anote o que precisa e marque o que já pegou. Leia o código de barras ou '
-        'a nota fiscal para preencher mais rápido.',
+    'Cadastre cada mercado onde você compra: cada um tem a sua lista, com '
+        'preços e quantidades próprios. Leia o código de barras ou a nota '
+        'fiscal para preencher mais rápido.',
   );
 
   const SpendleTip(this.art, this.title, this.text);

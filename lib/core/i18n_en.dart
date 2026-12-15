@@ -47,7 +47,6 @@ const enStrings = <String, String>{
   'Amortizar': 'Pay down',
   'Amortizar {0}': 'Pay down {0}',
   'Amortização em {0}: {1} ({2})': 'Extra payment in {0}: {1} ({2})',
-  'Anote o que precisa e marque o que já pegou. Leia o código de barras ou a nota fiscal para preencher mais rápido.': 'Write down what you need and check what you already picked up. Scan the barcode or the receipt to fill it in faster.',
   'Apartamento': 'Apartment',
   'Apelido': 'Nickname',
   'Aplique a migração 0005 no Supabase': 'Apply migration 0005 in Supabase',
@@ -551,4 +550,13 @@ const enStrings = <String, String>{
   'Perfil: {0}': 'Profile: {0}',
   'Perfis': 'Profiles',
   'Trocar de perfil': 'Switch profile',
+  'Cadastrar mercado': 'Add a store',
+  'Novo mercado': 'New store',
+  'Renomear mercado': 'Rename store',
+  'Excluir mercado': 'Delete store',
+  'Ex.: Atacadão': 'E.g.: Costco',
+  'Excluir o mercado "{0}" e a lista dele em todos os meses?':
+      'Delete the store "{0}" and its list in every month?',
+  'Nada anotado para {0}': 'Nothing on the list for {0}',
+  'Cadastre cada mercado onde você compra: cada um tem a sua lista, com preços e quantidades próprios. Leia o código de barras ou a nota fiscal para preencher mais rápido.': 'Add each store where you shop: each one has its own list, with its own prices and quantities. Scan the barcode or the receipt to fill it in faster.',
 };
