@@ -837,23 +837,28 @@ class RoundCheck extends StatelessWidget {
   }
 
   Widget _checkCircle(bool value, Color color, SpendleColors c, double dot) =>
-      Container(
+      AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
         width: dot,
         height: dot,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: value ? color : Colors.transparent,
+          color: value ? color : color.withValues(alpha: 0),
           border: Border.all(color: color, width: 1.6),
         ),
-        child: value
-            ? Center(
-                child: SpendleIcon(
-                  SpendleIcons.check,
-                  color: c.window,
-                  size: dot * 0.6,
-                ),
-              )
-            : null,
+        child: Center(
+          child: AnimatedScale(
+            scale: value ? 1 : 0,
+            duration: const Duration(milliseconds: 220),
+            curve: value ? Curves.easeOutBack : Curves.easeIn,
+            child: SpendleIcon(
+              SpendleIcons.check,
+              color: c.window,
+              size: dot * 0.6,
+            ),
+          ),
+        ),
       );
 }
 
@@ -1529,13 +1534,12 @@ class SpendleFrame extends StatelessWidget {
     final dark = c.brightness == Brightness.dark;
     // O vidro da moldura não desfoca (blur: 0): atrás dele só há o fundo
     // ambiente, que já é feito de manchas desfocadas, então desfocar de novo
-    // não mudava nada na tela e custava caro a cada quadro. O granulado do
-    // fundo, que antes sumia sob o desfoque, fica só fora da moldura.
+    // não mudava nada na tela e custava caro a cada quadro.
     if (!framed) {
       return Stack(
         fit: StackFit.expand,
         children: [
-          const AmbientBackground(noise: false),
+          const AmbientBackground(),
           Glass(
             radius: 0,
             border: false,
@@ -1550,13 +1554,7 @@ class SpendleFrame extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const AmbientBackground(noise: false),
-        ClipPath(
-          clipper: _OutsideFrame(Size(width, frameHeight), radius: 40),
-          child: DecoratedBox(
-            decoration: BoxDecoration(image: noiseImage(opacity: 0.06)),
-          ),
-        ),
+        const AmbientBackground(),
         Center(
           child: Container(
             width: width,
@@ -1582,31 +1580,6 @@ class SpendleFrame extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Recorta tudo menos a moldura centralizada (um furo arredondado no meio).
-class _OutsideFrame extends CustomClipper<Path> {
-  const _OutsideFrame(this.frame, {required this.radius});
-
-  final Size frame;
-  final double radius;
-
-  @override
-  Path getClip(Size size) {
-    final hole = Rect.fromCenter(
-      center: size.center(Offset.zero),
-      width: frame.width,
-      height: frame.height,
-    );
-    return Path()
-      ..fillType = PathFillType.evenOdd
-      ..addRect(Offset.zero & size)
-      ..addRRect(RRect.fromRectAndRadius(hole, Radius.circular(radius)));
-  }
-
-  @override
-  bool shouldReclip(_OutsideFrame oldClipper) =>
-      oldClipper.frame != frame || oldClipper.radius != radius;
 }
 
 /// Abre um diálogo branco com o fundo escurecido e desfocado

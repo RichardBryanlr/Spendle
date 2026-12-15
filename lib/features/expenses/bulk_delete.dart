@@ -13,13 +13,17 @@ import '../../core/i18n.dart';
 
 /// Linha no modo de seleção: toque marca ou desmarca.
 /// (o) Nome ............ R$ 0,00
-class SelectableRow extends StatelessWidget {
+///
+/// Ao entrar no modo de exclusão, a bolinha de marcar aparece crescendo e o
+/// resto da linha abre espaço para ela, uma linha logo depois da outra.
+class SelectableRow extends StatefulWidget {
   const SelectableRow({
     super.key,
     required this.name,
     required this.amountCents,
     required this.selected,
     required this.onToggle,
+    this.index = 0,
   });
 
   final String name;
@@ -27,30 +31,80 @@ class SelectableRow extends StatelessWidget {
   final bool selected;
   final VoidCallback onToggle;
 
+  /// Posição na lista, para as linhas entrarem uma depois da outra.
+  final int index;
+
+  @override
+  State<SelectableRow> createState() => _SelectableRowState();
+}
+
+class _SelectableRowState extends State<SelectableRow>
+    with SingleTickerProviderStateMixin {
+  static const _step = 0.07;
+  static const _maxDelayed = 6;
+
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 380),
+  )..forward();
+
+  late final Animation<double> _in = CurvedAnimation(
+    parent: _c,
+    curve: Interval(
+      (widget.index.clamp(0, _maxDelayed) * _step).toDouble(),
+      1,
+      curve: Curves.easeOutBack,
+    ),
+  );
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: onToggle,
+      onTap: widget.onToggle,
       child: RowCard(
         children: [
-          RoundCheck(
-            value: selected,
-            tooltip: selected ? tr('Desmarcar') : tr('Marcar'),
-            onChanged: (_) => onToggle(),
+          AnimatedBuilder(
+            animation: _in,
+            builder: (context, child) {
+              final t = _in.value.clamp(0.0, 1.0);
+              return ClipRect(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: t,
+                  child: Transform.scale(
+                    scale: _in.value.clamp(0.0, 1.2),
+                    child: child,
+                  ),
+                ),
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: RoundCheck(
+                value: widget.selected,
+                tooltip: widget.selected ? tr('Desmarcar') : tr('Marcar'),
+                onChanged: (_) => widget.onToggle(),
+              ),
+            ),
           ),
-          const SizedBox(width: 10),
           Expanded(
             child: Text(
-              name.isEmpty ? tr('Sem nome') : name,
+              widget.name.isEmpty ? tr('Sem nome') : widget.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: c.text, fontSize: 14),
             ),
           ),
           Text(
-            formatCents(amountCents),
+            formatCents(widget.amountCents),
             style: TextStyle(color: c.text, fontSize: 14),
           ),
           const SizedBox(width: 6),

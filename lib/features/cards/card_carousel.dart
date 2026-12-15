@@ -225,11 +225,6 @@ class CardFace extends StatelessWidget {
             ),
             Positioned.fill(
               child: DecoratedBox(
-                decoration: BoxDecoration(image: noiseImage(opacity: 0.08)),
-              ),
-            ),
-            Positioned.fill(
-              child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(

@@ -63,7 +63,8 @@ class _FadeIndexedStackState extends State<FadeIndexedStack>
 }
 
 /// Troca o conteúdo deslizando para o lado de [direction] (+1: o novo vem
-/// da direita, -1: da esquerda, 0: só esmaece). Usado na troca de mês e de
+/// da direita, -1: da esquerda, 0: troca no lugar, esmaecendo e crescendo
+/// de leve). Usado na troca de mês e de
 /// aba das listas.
 class SlideSwitcher extends StatelessWidget {
   const SlideSwitcher({super.key, required this.child, this.direction = 0});
@@ -83,6 +84,19 @@ class SlideSwitcher extends StatelessWidget {
           Stack(fit: StackFit.expand, children: [...previous, ?current]),
       transitionBuilder: (child, anim) {
         final incoming = child.key == this.child.key;
+        if (direction == 0) {
+          // Troca no lugar: o novo cresce de leve enquanto aparece.
+          return FadeTransition(
+            opacity: anim,
+            child: ScaleTransition(
+              scale: Tween(
+                begin: incoming ? 0.97 : 1.0,
+                end: 1.0,
+              ).animate(anim),
+              child: child,
+            ),
+          );
+        }
         final dx = 0.18 * direction * (incoming ? 1 : -1);
         return FadeTransition(
           opacity: anim,
@@ -97,6 +111,35 @@ class SlideSwitcher extends StatelessWidget {
       },
       child: child,
     ),
+  );
+}
+
+/// Troca um rodapé por outro (o de sempre e o do modo de exclusão): o novo
+/// sobe um pouco enquanto aparece, e o antigo esmaece.
+class SwapIn extends StatelessWidget {
+  const SwapIn({super.key, required this.swapKey, required this.child});
+
+  /// Quando muda, o [child] novo entra animado.
+  final Object swapKey;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: Motion.medium,
+    reverseDuration: Motion.fast,
+    switchInCurve: Motion.curve,
+    switchOutCurve: Curves.easeIn,
+    transitionBuilder: (child, anim) => FadeTransition(
+      opacity: anim,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 0.35),
+          end: Offset.zero,
+        ).animate(anim),
+        child: child,
+      ),
+    ),
+    child: KeyedSubtree(key: ValueKey(swapKey), child: child),
   );
 }
 

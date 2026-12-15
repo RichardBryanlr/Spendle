@@ -5,19 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/spendle_theme.dart';
 
-/// Textura de granulado (noise) aplicada por cima do vidro e do fundo.
-const _noise = AssetImage('assets/textures/noise.png');
-
-DecorationImage noiseImage({double opacity = 0.05}) => DecorationImage(
-  image: _noise,
-  repeat: ImageRepeat.repeat,
-  opacity: opacity,
-  scale: 2,
-  filterQuality: FilterQuality.none,
-);
-
 /// Vidro fosco: desfoca o que está atrás, pinta uma camada translúcida da
-/// cor do tema, um granulado sutil e uma borda fina de luz.
+/// cor do tema e uma borda fina de luz (sem granulado, que pesava o visual).
 ///
 /// Desempenho: desfocar o fundo (BackdropFilter) é a operação mais cara que
 /// o Flutter faz, e ela é refeita a cada quadro (rolagem, animação e
@@ -32,7 +21,6 @@ class Glass extends StatelessWidget {
     this.color,
     this.opacity = 0.62,
     this.blur = 24,
-    this.noise = 0.045,
     this.border = true,
     this.bottomRadius,
   });
@@ -48,7 +36,6 @@ class Glass extends StatelessWidget {
   final Color? color;
   final double opacity;
   final double blur;
-  final double noise;
   final bool border;
 
   @override
@@ -62,7 +49,6 @@ class Glass extends StatelessWidget {
     final surface = DecoratedBox(
       decoration: BoxDecoration(
         color: (color ?? c.window).withValues(alpha: opacity),
-        image: noise > 0 ? noiseImage(opacity: noise) : null,
         borderRadius: shape,
         border: border
             ? Border.all(
@@ -108,11 +94,7 @@ class _InsideGlass extends InheritedWidget {
 /// formato exato de um círculo desfocado (ver [_blurredDiskStops]), então a
 /// aparência é a mesma e o custo é quase zero.
 class AmbientBackground extends StatelessWidget {
-  const AmbientBackground({super.key, this.noise = true});
-
-  /// Granulado por cima do fundo. Fica desligado quando um vidro cobre a
-  /// tela toda, porque ali o granulado do próprio vidro já basta.
-  final bool noise;
+  const AmbientBackground({super.key});
 
   /// Quanto as manchas são desfocadas (o mesmo valor de antes).
   static const _blur = 90.0;
@@ -178,10 +160,6 @@ class AmbientBackground extends StatelessWidget {
                   c.mainButtons,
                   dark ? 0.35 : 0.3,
                 ),
-                if (noise)
-                  DecoratedBox(
-                    decoration: BoxDecoration(image: noiseImage(opacity: 0.06)),
-                  ),
               ],
             ),
           );
