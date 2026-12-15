@@ -7,6 +7,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import '../auth/auth.dart';
 import '../companies/companies_screen.dart';
 import '../financing/financing_screen.dart';
+import '../goals/goals_screen.dart';
 import '../households/households_screen.dart';
 import '../insights/insights_screen.dart';
 import '../notifications/notification_bridge.dart';
@@ -56,6 +57,11 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
       'Empresas',
       SpendleIcons.briefcase,
       () => pushScreen(context, const CompaniesScreen()),
+    ),
+    (
+      'Metas',
+      SpendleIcons.addMoney,
+      () => pushScreen(context, const GoalsScreen()),
     ),
     (
       'Casas compartilhadas',

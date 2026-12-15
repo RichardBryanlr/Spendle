@@ -1,0 +1,154 @@
+/// Estado das metas (Riverpod). Fica num arquivo próprio para não misturar
+/// com o resto do estado do app.
+library;
+
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/goals.dart';
+import '../core/year_month.dart';
+import '../data/models/models.dart';
+import 'providers.dart';
+
+class _GoalsFlag extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) => state = value;
+}
+
+/// true quando as tabelas de metas não puderam ser lidas (migração 0008
+/// ainda não aplicada). As telas mostram um aviso em vez de travar.
+final goalsUnavailableProvider = NotifierProvider<_GoalsFlag, bool>(
+  _GoalsFlag.new,
+);
+
+StreamTransformer<List<T>, List<T>> _emptyOnError<T>(Ref ref) =>
+    StreamTransformer<List<T>, List<T>>.fromHandlers(
+      handleError: (error, stack, sink) {
+        ref.read(goalsUnavailableProvider.notifier).set(true);
+        sink.add(const []);
+      },
+    );
+
+/// Metas que o usuário participa, da mais antiga para a mais nova.
+final goalsProvider = StreamProvider<List<Goal>>((ref) {
+  return ref
+      .watch(repositoryProvider)
+      .goals
+      .watchAll()
+      .map(
+        (list) => [...list]
+          ..sort((a, b) {
+            final ac = a.createdAt, bc = b.createdAt;
+            if (ac != null && bc != null) {
+              final c = ac.compareTo(bc);
+              if (c != 0) return c;
+            }
+            return a.name.compareTo(b.name);
+          }),
+      )
+      .transform(_emptyOnError<Goal>(ref));
+});
+
+final goalMembersProvider = StreamProvider<List<GoalMember>>((ref) {
+  return ref
+      .watch(repositoryProvider)
+      .goalMembers
+      .watchAll()
+      .transform(_emptyOnError<GoalMember>(ref));
+});
+
+/// Valores guardados, do mais recente para o mais antigo.
+final goalContributionsProvider = StreamProvider<List<GoalContribution>>((ref) {
+  return ref
+      .watch(repositoryProvider)
+      .goalContributions
+      .watchAll()
+      .map(
+        (list) => [...list]
+          ..sort((a, b) {
+            final d = b.date.compareTo(a.date);
+            return d != 0 ? d : b.id.compareTo(a.id);
+          }),
+      )
+      .transform(_emptyOnError<GoalContribution>(ref));
+});
+
+/// Recarrega as metas. Depois de criar ou entrar numa meta o Realtime nem
+/// sempre manda as linhas novas (ele só acompanha o que já estava na lista).
+void refreshGoals(WidgetRef ref) {
+  ref.invalidate(goalsProvider);
+  ref.invalidate(goalMembersProvider);
+  ref.invalidate(goalContributionsProvider);
+}
+
+/// Tudo o que a tela precisa saber de uma meta.
+class GoalView {
+  const GoalView({
+    required this.goal,
+    required this.members,
+    required this.contributions,
+    required this.progress,
+  });
+
+  final Goal goal;
+  final List<GoalMember> members;
+
+  /// Do mais recente para o mais antigo.
+  final List<GoalContribution> contributions;
+  final GoalProgress progress;
+
+  bool get isJoint => members.length > 1;
+
+  /// Nome de quem guardou ("Alguém que saiu" se a pessoa já deixou a meta).
+  String nameOf(String userId) =>
+      members.where((m) => m.userId == userId).firstOrNull?.displayName ?? '';
+
+  bool hasMember(String userId) => members.any((m) => m.userId == userId);
+}
+
+GoalView buildGoalView(
+  Goal goal,
+  List<GoalMember> allMembers,
+  List<GoalContribution> allContributions, {
+  YearMonth? today,
+}) {
+  final members = allMembers.where((m) => m.goalId == goal.id).toList()
+    ..sort((a, b) => a.displayName.compareTo(b.displayName));
+  final contributions = allContributions
+      .where((c) => c.goalId == goal.id)
+      .toList();
+  return GoalView(
+    goal: goal,
+    members: members,
+    contributions: contributions,
+    progress: GoalProgress.compute(
+      targetCents: goal.targetCents,
+      movements: contributions.map(
+        (c) => (userId: c.userId, amountCents: c.amountCents),
+      ),
+      members: members.map((m) => m.userId).toList(),
+      targetMonth: goal.targetMonth,
+      today: today ?? YearMonth.now(),
+    ),
+  );
+}
+
+/// Todas as metas com participantes e valores já juntados.
+final goalViewsProvider = Provider<AsyncValue<List<GoalView>>>((ref) {
+  final goals = ref.watch(goalsProvider);
+  final members = ref.watch(goalMembersProvider);
+  final contributions = ref.watch(goalContributionsProvider);
+  for (final v in [goals, members, contributions]) {
+    if (v.hasError) return AsyncValue.error(v.error!, v.stackTrace!);
+  }
+  if (!goals.hasValue || !members.hasValue || !contributions.hasValue) {
+    return const AsyncValue.loading();
+  }
+  return AsyncValue.data([
+    for (final g in goals.value!)
+      buildGoalView(g, members.value!, contributions.value!),
+  ]);
+});
