@@ -26,7 +26,8 @@ enum SpendleTip {
   longPress(
     SpendleArt.longPress,
     'Segure para selecionar',
-    'Segure uma linha para marcar várias de uma vez e excluir juntas.',
+    'Segure uma linha para marcar várias de uma vez e renomear, marcar como '
+        'pagas ou excluir todas juntas.',
   ),
   expenses(
     SpendleArt.emptyExpenses,
@@ -300,7 +301,8 @@ const welcomePages = <(SpendleArt, String, String)>[
     SpendleArt.swipe,
     'Troque de mês e selecione',
     'Deslize o mês no topo para ver outros meses, ou toque nele para abrir o '
-        'calendário. Segure uma linha para marcar várias e excluir de uma vez.',
+        'calendário. Segure uma linha para marcar várias e editar ou excluir de '
+        'uma vez.',
   ),
   (
     SpendleArt.emptyCart,
