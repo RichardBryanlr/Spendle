@@ -22,7 +22,9 @@ class SpendleRepository {
     required this.products,
     required this.householdActions,
     TableRepository<Financing>? financings,
-  }) : financings = financings ?? MemoryTableRepository();
+    TableRepository<Company>? companies,
+  }) : financings = financings ?? MemoryTableRepository(),
+       companies = companies ?? MemoryTableRepository();
 
   factory SpendleRepository.supabase(SupabaseClient client) =>
       SpendleRepository(
@@ -87,6 +89,11 @@ class SpendleRepository {
           table: 'financings',
           fromMap: Financing.fromMap,
         ),
+        companies: SupabaseTableRepository(
+          client: client,
+          table: 'companies',
+          fromMap: Company.fromMap,
+        ),
         householdActions: SupabaseHouseholdActions(client),
       );
 
@@ -106,6 +113,7 @@ class SpendleRepository {
       members: members,
       products: MemoryTableRepository(),
       financings: MemoryTableRepository(),
+      companies: MemoryTableRepository(),
       householdActions: MemoryHouseholdActions(
         households: households,
         members: members,
@@ -125,5 +133,8 @@ class SpendleRepository {
   final TableRepository<HouseholdMember> members;
   final TableRepository<Product> products;
   final TableRepository<Financing> financings;
+
+  /// Empresas do usuário (tabela da migração 0006).
+  final TableRepository<Company> companies;
   final HouseholdActions householdActions;
 }

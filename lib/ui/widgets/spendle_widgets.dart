@@ -39,6 +39,7 @@ enum SpendleIcons {
   addMoney('add_money'),
   barcode('barcode'),
   book('book'),
+  briefcase('briefcase'),
   brush('brush'),
   card('card'),
   check('check'),
@@ -60,6 +61,7 @@ enum SpendleIcons {
   shoppingBasket('shopping_basket'),
   sparkle('sparkle'),
   trash('trash'),
+  user('user'),
   wishList('wish_list'),
   x('x');
 

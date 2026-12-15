@@ -25,6 +25,7 @@ Future<void> showNewExpenseSheet(
   required bool oneOff,
 }) async {
   final house = ref.read(activeHouseholdProvider);
+  final company = house == null ? ref.read(activeCompanyProvider) : null;
   final data = ref.read(spendleDataProvider).value;
   final result = await showSpendleDialog<_FormResult>(
     context,
@@ -32,9 +33,12 @@ Future<void> showNewExpenseSheet(
       title: oneOff ? tr('Novo gasto avulso') : tr('Nova despesa mensal'),
       oneOff: oneOff,
       month: month,
-      cards: house == null ? (data?.cards ?? const []) : const [],
+      cards: house == null
+          ? (data?.cardsFor(company?.id) ?? const [])
+          : const [],
       cardId: house == null ? ref.read(selectedCardProvider) : null,
-      closingDayFor: (id) => data?.closingDayFor(id) ?? 1,
+      closingDayFor: (id) =>
+          data?.closingDayFor(id, companyId: company?.id) ?? 1,
     ),
   );
   if (result == null || !context.mounted) return;
@@ -50,6 +54,7 @@ Future<void> showNewExpenseSheet(
           amountCents: result.amountCents,
           cardId: result.cardId,
           householdId: house?.id,
+          companyId: company?.id,
         ),
       ),
     );
@@ -68,6 +73,7 @@ Future<void> showNewExpenseSheet(
         purchaseDate: n > 1 ? result.purchaseDate : null,
         cardId: result.cardId,
         householdId: house?.id,
+        companyId: company?.id,
       ),
     ),
   );
@@ -93,9 +99,12 @@ Future<void> showExpenseSheet(
       amountCents: expense.amountCents,
       paid: expense.isPaidIn(month),
       expense: expense,
-      cards: expense.householdId == null ? (data?.cards ?? const []) : const [],
+      cards: expense.householdId == null
+          ? (data?.cardsFor(expense.companyId) ?? const [])
+          : const [],
       cardId: expense.cardId,
-      closingDayFor: (id) => data?.closingDayFor(id) ?? 1,
+      closingDayFor: (id) =>
+          data?.closingDayFor(id, companyId: expense.companyId) ?? 1,
     ),
   );
   if (result == null || !context.mounted) return;
@@ -134,9 +143,12 @@ Future<void> showOneOffSheet(
       amountCents: item.amountCents,
       paid: item.paid,
       editing: true,
-      cards: item.householdId == null ? (data?.cards ?? const []) : const [],
+      cards: item.householdId == null
+          ? (data?.cardsFor(item.companyId) ?? const [])
+          : const [],
       cardId: item.cardId,
-      closingDayFor: (id) => data?.closingDayFor(id) ?? 1,
+      closingDayFor: (id) =>
+          data?.closingDayFor(id, companyId: item.companyId) ?? 1,
     ),
   );
   if (result == null || !context.mounted) return;

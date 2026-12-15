@@ -102,6 +102,7 @@ class Expense implements Entity {
     this.paidMonths = const {},
     this.cardId,
     this.householdId,
+    this.companyId,
     this.createdBy,
   });
 
@@ -122,6 +123,7 @@ class Expense implements Entity {
     },
     cardId: map['card_id'] as String?,
     householdId: map['household_id'] as String?,
+    companyId: map['company_id'] as String?,
     createdBy: map['user_id'] as String?,
   );
 
@@ -142,6 +144,9 @@ class Expense implements Entity {
 
   /// Casa compartilhada dona da despesa (null = despesa pessoal).
   final String? householdId;
+
+  /// Empresa dona do registro (null = pessoal ou casa).
+  final String? companyId;
 
   /// Quem lançou (preenchido pelo banco; não é gravado pelo app).
   final String? createdBy;
@@ -199,6 +204,7 @@ class Expense implements Entity {
     paidMonths: paidMonths ?? this.paidMonths,
     cardId: clearCard ? null : (cardId ?? this.cardId),
     householdId: householdId,
+    companyId: companyId,
     createdBy: createdBy,
   );
 
@@ -221,6 +227,7 @@ class Expense implements Entity {
     'paid_months': paidMonths.toList()..sort(),
     'card_id': cardId,
     'household_id': householdId,
+    if (companyId != null) 'company_id': companyId,
   };
 }
 
@@ -234,6 +241,7 @@ class OneOffExpense implements Entity {
     this.paid = false,
     this.cardId,
     this.householdId,
+    this.companyId,
     this.createdBy,
   });
 
@@ -245,6 +253,7 @@ class OneOffExpense implements Entity {
     paid: (map['paid'] as bool?) ?? false,
     cardId: map['card_id'] as String?,
     householdId: map['household_id'] as String?,
+    companyId: map['company_id'] as String?,
     createdBy: map['user_id'] as String?,
   );
 
@@ -256,6 +265,9 @@ class OneOffExpense implements Entity {
   final bool paid;
   final String? cardId;
   final String? householdId;
+
+  /// Empresa dona do registro (null = pessoal ou casa).
+  final String? companyId;
   final String? createdBy;
 
   OneOffExpense copyWith({
@@ -272,6 +284,7 @@ class OneOffExpense implements Entity {
     paid: paid ?? this.paid,
     cardId: clearCard ? null : (cardId ?? this.cardId),
     householdId: householdId,
+    companyId: companyId,
     createdBy: createdBy,
   );
 
@@ -284,6 +297,7 @@ class OneOffExpense implements Entity {
     'paid': paid,
     'card_id': cardId,
     'household_id': householdId,
+    if (companyId != null) 'company_id': companyId,
   };
 }
 
@@ -406,6 +420,7 @@ class ShoppingItem implements Entity {
     this.checked = false,
     this.barcode,
     this.householdId,
+    this.companyId,
   });
 
   factory ShoppingItem.fromMap(Map<String, dynamic> map) => ShoppingItem(
@@ -417,6 +432,7 @@ class ShoppingItem implements Entity {
     checked: (map['checked'] as bool?) ?? false,
     barcode: map['barcode'] as String?,
     householdId: map['household_id'] as String?,
+    companyId: map['company_id'] as String?,
   );
 
   @override
@@ -435,6 +451,9 @@ class ShoppingItem implements Entity {
   /// Lista compartilhada de uma casa (null = lista pessoal).
   final String? householdId;
 
+  /// Empresa dona do registro (null = pessoal ou casa).
+  final String? companyId;
+
   int get totalCents => priceCents * quantity;
 
   ShoppingItem copyWith({
@@ -451,6 +470,7 @@ class ShoppingItem implements Entity {
     checked: checked ?? this.checked,
     barcode: barcode,
     householdId: householdId,
+    companyId: companyId,
   );
 
   @override
@@ -463,6 +483,7 @@ class ShoppingItem implements Entity {
     'checked': checked,
     'barcode': barcode,
     'household_id': householdId,
+    if (companyId != null) 'company_id': companyId,
   };
 }
 
@@ -476,12 +497,14 @@ class ExtraIncome implements Entity {
     required this.id,
     required this.month,
     required this.amountCents,
+    this.companyId,
   });
 
   factory ExtraIncome.fromMap(Map<String, dynamic> map) => ExtraIncome(
     id: map['id'] as String,
     month: YearMonth.parse(map['month'] as String),
     amountCents: _int(map['amount_cents']),
+    companyId: map['company_id'] as String?,
   );
 
   @override
@@ -489,11 +512,15 @@ class ExtraIncome implements Entity {
   final YearMonth month;
   final int amountCents;
 
+  /// Empresa dona do registro (null = pessoal ou casa).
+  final String? companyId;
+
   @override
   Map<String, dynamic> toMap() => {
     'id': id,
     'month': month.toKey(),
     'amount_cents': amountCents,
+    if (companyId != null) 'company_id': companyId,
   };
 }
 
@@ -505,6 +532,7 @@ class SpendleCard implements Entity {
     this.color = 0xFF4A6B32,
     this.closingDay = 1,
     this.position = 0,
+    this.companyId,
   });
 
   factory SpendleCard.fromMap(Map<String, dynamic> map) => SpendleCard(
@@ -513,6 +541,7 @@ class SpendleCard implements Entity {
     color: _parseHex(map['color'] as String?),
     closingDay: _int(map['closing_day'], 1),
     position: _int(map['position']),
+    companyId: map['company_id'] as String?,
   );
 
   static int _parseHex(String? hex) {
@@ -529,6 +558,9 @@ class SpendleCard implements Entity {
   final int closingDay;
   final int position;
 
+  /// Empresa dona do registro (null = pessoal ou casa).
+  final String? companyId;
+
   SpendleCard copyWith({
     String? name,
     int? color,
@@ -540,6 +572,7 @@ class SpendleCard implements Entity {
     color: color ?? this.color,
     closingDay: closingDay ?? this.closingDay,
     position: position ?? this.position,
+    companyId: companyId,
   );
 
   @override
@@ -547,6 +580,78 @@ class SpendleCard implements Entity {
     'id': id,
     'name': name,
     'color': (color & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase(),
+    'closing_day': closingDay,
+    'position': position,
+    if (companyId != null) 'company_id': companyId,
+  };
+}
+
+/// Empresa que o usuário tem ou administra. Cada uma tem as próprias
+/// despesas, gastos avulsos, cartões, receitas e lista de compras, separados
+/// das finanças pessoais (registros com `company_id` vazio).
+class Company implements Entity {
+  const Company({
+    required this.id,
+    required this.name,
+    this.revenueCents = 0,
+    this.reserveCents = 0,
+    this.closingDay = 1,
+    this.position = 0,
+  });
+
+  factory Company.fromMap(Map<String, dynamic> map) => Company(
+    id: map['id'] as String,
+    name: (map['name'] as String?) ?? '',
+    revenueCents: _int(map['revenue_cents']),
+    reserveCents: _int(map['reserve_cents']),
+    closingDay: _int(map['closing_day'], 1),
+    position: _int(map['position']),
+  );
+
+  @override
+  final String id;
+  final String name;
+
+  /// Receita que a empresa espera todo mês (faz o papel do salário).
+  final int revenueCents;
+
+  /// Reserva para gastos avulsos da empresa.
+  final int reserveCents;
+
+  /// Dia de fechamento usado nas despesas sem cartão.
+  final int closingDay;
+  final int position;
+
+  /// As contas da empresa usam as mesmas regras das pessoais, com a receita
+  /// no lugar do salário.
+  UserSettings asSettings() => UserSettings(
+    id: id,
+    salaryCents: revenueCents,
+    reserveCents: reserveCents,
+    closingDay: closingDay,
+  );
+
+  Company copyWith({
+    String? name,
+    int? revenueCents,
+    int? reserveCents,
+    int? closingDay,
+    int? position,
+  }) => Company(
+    id: id,
+    name: name ?? this.name,
+    revenueCents: revenueCents ?? this.revenueCents,
+    reserveCents: reserveCents ?? this.reserveCents,
+    closingDay: closingDay ?? this.closingDay,
+    position: position ?? this.position,
+  );
+
+  @override
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'revenue_cents': revenueCents,
+    'reserve_cents': reserveCents,
     'closing_day': closingDay,
     'position': position,
   };

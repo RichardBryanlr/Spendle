@@ -82,6 +82,7 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
   final data = ref.read(spendleDataProvider).value;
   final repo = ref.read(repositoryProvider);
   final house = ref.read(activeHouseholdProvider);
+  final company = house == null ? ref.read(activeCompanyProvider) : null;
   final date = receipt.date ?? DateTime.now();
 
   await runGuarded(context, () async {
@@ -94,10 +95,12 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
           amountCents: receipt.totalCents,
           cardId: house == null ? choice.cardId : null,
           householdId: house?.id,
+          companyId: company?.id,
         ),
       );
     } else {
-      final closing = data?.closingDayFor(choice.cardId) ?? 1;
+      final closing =
+          data?.closingDayFor(choice.cardId, companyId: company?.id) ?? 1;
       final first = billMonthFor(date, closing);
       final n = choice.installments;
       await repo.expenses.upsert(
@@ -112,6 +115,7 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
           purchaseDate: date,
           cardId: house == null ? choice.cardId : null,
           householdId: house?.id,
+          companyId: company?.id,
         ),
       );
     }
@@ -136,6 +140,7 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
                 (i) =>
                     i.month == month &&
                     i.householdId == house?.id &&
+                    i.companyId == company?.id &&
                     !i.checked,
               );
       for (final item in list) {
@@ -213,7 +218,10 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final r = widget.receipt;
-    final cards = ref.watch(cardsProvider).value ?? const <SpendleCard>[];
+    final company = ref.watch(activeCompanyProvider)?.id;
+    final cards = (ref.watch(cardsProvider).value ?? const <SpendleCard>[])
+        .where((x) => x.companyId == company)
+        .toList();
     final house = ref.watch(activeHouseholdProvider);
     final small = TextStyle(color: c.text.withValues(alpha: 0.7), fontSize: 12);
     final cardLabel =

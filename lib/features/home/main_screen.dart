@@ -24,6 +24,7 @@ import '../shopping/shopping_list_screen.dart';
 import '../vouchers/manage_vouchers_screen.dart';
 import '../vouchers/voucher_expenses_screen.dart';
 import '../tutorial/tutorial.dart';
+import 'profile_button.dart';
 import '../../core/i18n.dart';
 
 /// Janela principal, no mesmo layout do protótipo:
@@ -141,18 +142,42 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     );
     if (v == null || !mounted) return;
     final repo = ref.read(repositoryProvider);
-    final id = extraIncomeId(userId, s.month);
+    final company = ref.read(activeCompanyProvider)?.id;
+    final id = extraIncomeId(userId, s.month, companyId: company);
     await runGuarded(
       context,
       () => v == 0
           ? repo.extraIncomes.delete(id)
           : repo.extraIncomes.upsert(
-              ExtraIncome(id: id, month: s.month, amountCents: v),
+              ExtraIncome(
+                id: id,
+                month: s.month,
+                amountCents: v,
+                companyId: company,
+              ),
             ),
     );
   }
 
   Future<void> _editSalary() async {
+    final company = ref.read(activeCompanyProvider);
+    if (company != null) {
+      final v = await showMoneyDialog(
+        context,
+        title: tr('Receita mensal da empresa:'),
+        cents: company.revenueCents,
+      );
+      if (v != null && mounted) {
+        await runGuarded(
+          context,
+          () => ref
+              .read(repositoryProvider)
+              .companies
+              .upsert(company.copyWith(revenueCents: v)),
+        );
+      }
+      return;
+    }
     final s = ref.read(settingsProvider).value;
     if (s == null) return;
     final v = await showMoneyDialog(
@@ -172,6 +197,24 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   }
 
   Future<void> _editReserve() async {
+    final company = ref.read(activeCompanyProvider);
+    if (company != null) {
+      final v = await showMoneyDialog(
+        context,
+        title: tr('Reserva Livre da empresa:'),
+        cents: company.reserveCents,
+      );
+      if (v != null && mounted) {
+        await runGuarded(
+          context,
+          () => ref
+              .read(repositoryProvider)
+              .companies
+              .upsert(company.copyWith(reserveCents: v)),
+        );
+      }
+      return;
+    }
     final s = ref.read(settingsProvider).value;
     if (s == null) return;
     final v = await showMoneyDialog(
@@ -203,6 +246,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     }
     final repo = ref.read(repositoryProvider);
     final house = ref.read(activeHouseholdProvider);
+    final company = house == null ? ref.read(activeCompanyProvider) : null;
     final card = house == null ? ref.read(selectedCardProvider) : null;
     if (_tab == 0) {
       await runGuarded(
@@ -215,6 +259,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
             startMonth: s.month,
             cardId: card,
             householdId: house?.id,
+            companyId: company?.id,
           ),
         ),
       );
@@ -229,6 +274,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
             amountCents: 0,
             cardId: card,
             householdId: house?.id,
+            companyId: company?.id,
           ),
         ),
       );
@@ -270,10 +316,11 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
   Widget _screen(BuildContext context) {
     final visible = ref.watch(visibleSummaryProvider);
-    final overall = ref.watch(monthSummaryProvider).value;
+    final overall = ref.watch(spaceSummaryProvider).value;
     final data = ref.watch(spendleDataProvider).value;
     final settings = data?.settings;
     final house = ref.watch(activeHouseholdProvider);
+    final company = house == null ? ref.watch(activeCompanyProvider) : null;
     final readOnly = ref.watch(isReadOnlyMonthProvider);
     final c = SpendleColors.of(context);
     final compact = MediaQuery.sizeOf(context).height < 700;
@@ -303,6 +350,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                       // No celular, configurações, compras e vales ficam na
                       // barra de baixo.
                       leading: [
+                        // Perfil (Pessoal, empresas e casas) no canto
+                        // superior esquerdo.
+                        const ProfileButton(),
                         if (!mobile) ...[
                           CircleIconButton(
                             icon: SpendleIcons.gear,
@@ -332,29 +382,36 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                       ],
                     ),
                     if (!keyboard) ...[
-                      if ((data?.households.isNotEmpty ?? false)) ...[
-                        SizedBox(height: gap),
-                        const SpaceSwitcher(),
-                      ],
                       SizedBox(height: gap),
                       if (house == null)
-                        _personalTop(s, settings, c)
+                        _personalTop(s, settings, c, company)
                       else
                         _houseTop(house, s, myShare),
                       SizedBox(height: gap),
                       if (house == null) ...[
-                        CardCarousel(height: compact ? 100 : 112),
-                        SizedBox(height: gap - 4),
-                        InsightStrip(
-                          onTap: () => _open(const InsightsScreen()),
+                        // Uma chave por espaço: ao trocar de empresa o
+                        // carrossel volta para "Todos".
+                        CardCarousel(
+                          key: ValueKey('cartoes-${company?.id}'),
+                          height: compact ? 100 : 112,
                         ),
-                        SizedBox(height: gap),
+                        // As dicas olham só as finanças pessoais.
+                        if (company == null) ...[
+                          SizedBox(height: gap - 4),
+                          InsightStrip(
+                            onTap: () => _open(const InsightsScreen()),
+                          ),
+                          SizedBox(height: gap),
+                        ] else
+                          SizedBox(height: gap),
                       ],
                       PillTabs(
                         labels: [
-                          house == null
-                              ? tr('Despesas mensais')
-                              : tr('Despesas da casa'),
+                          house != null
+                              ? tr('Despesas da casa')
+                              : company != null
+                              ? tr('Despesas da empresa')
+                              : tr('Despesas mensais'),
                           tr('Gastos Avulsos'),
                         ],
                         index: _tab,
@@ -637,26 +694,38 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     );
   }
 
+  /// Topo do pessoal (Salário e Reserva Livre) ou de uma empresa (Receita e
+  /// Reserva Livre da empresa).
   Widget _personalTop(
     MonthSummary s,
     UserSettings? settings,
     SpendleColors c,
+    Company? company,
   ) => Row(
     children: [
       Expanded(
         child: Align(
           alignment: Alignment.centerLeft,
           child: Tooltip(
-            message: s.extraIncome > 0
+            message: company != null
+                ? (s.extraIncome > 0
+                      ? tr('Receita {0} + extra {1}', [
+                          formatCents(company.revenueCents),
+                          formatCents(s.extraIncome),
+                        ])
+                      : tr('Editar receita'))
+                : s.extraIncome > 0
                 ? tr('Salário {0} + extra {1}', [
                     formatCents(settings?.salaryCents ?? 0),
                     formatCents(s.extraIncome),
                   ])
                 : tr('Editar salário'),
             child: Labeled(
-              label: tr('Salário'),
+              label: company != null ? tr('Receita') : tr('Salário'),
               child: ValuePill(
-                cents: (settings?.salaryCents ?? 0) + s.extraIncome,
+                cents:
+                    (company?.revenueCents ?? settings?.salaryCents ?? 0) +
+                    s.extraIncome,
                 onTap: _editSalary,
               ),
             ),
@@ -670,7 +739,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
             label: tr('Reserva Livre'),
             child: ValuePill(
               cents:
-                  ref.watch(monthSummaryProvider).value?.reserveRemaining ??
+                  ref.watch(spaceSummaryProvider).value?.reserveRemaining ??
                   s.reserveRemaining,
               primary: false,
               width: 136,
@@ -734,79 +803,4 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       ),
     ],
   );
-}
-
-/// "Pessoal | Apê | Praia": troca entre as finanças pessoais e as casas.
-class SpaceSwitcher extends ConsumerWidget {
-  const SpaceSwitcher({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = SpendleColors.of(context);
-    final phone = isPhoneLayout(context);
-    final data = ref.watch(spendleDataProvider).value;
-    final active = ref.watch(activeHouseholdProvider)?.id;
-    final houses = data == null
-        ? const <Household>[]
-        : data.households
-              .where(
-                (h) => data.membersOf(h.id).any((m) => m.userId == data.userId),
-              )
-              .toList();
-    Widget chip(String label, String? id, {SpendleIcons? icon}) {
-      final selected = active == id;
-      return Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: Material(
-          color: selected ? c.mainButtons : c.window.withValues(alpha: 0.55),
-          borderRadius: BorderRadius.circular(phone ? 19 : 15),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(phone ? 19 : 15),
-            onTap: () {
-              ref.read(selectedSpaceProvider.notifier).select(id);
-              ref.read(selectedCardProvider.notifier).select(null);
-            },
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: phone ? 14 : 12,
-                vertical: phone ? 10 : 6,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icon != null) ...[
-                    SpendleIcon(
-                      icon,
-                      color: selected ? c.icons1 : c.text,
-                      size: 13,
-                    ),
-                    const SizedBox(width: 5),
-                  ],
-                  Text(
-                    tr(label),
-                    style: TextStyle(
-                      color: selected ? c.icons1 : c.text,
-                      fontSize: 13,
-                      fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return SizedBox(
-      height: phone ? 38 : 30,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          chip(tr('Pessoal'), null),
-          for (final h in houses) chip(h.name, h.id, icon: SpendleIcons.house),
-        ],
-      ),
-    );
-  }
 }

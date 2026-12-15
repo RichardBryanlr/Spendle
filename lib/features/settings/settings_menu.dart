@@ -5,6 +5,7 @@ import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../auth/auth.dart';
+import '../companies/companies_screen.dart';
 import '../financing/financing_screen.dart';
 import '../households/households_screen.dart';
 import '../insights/insights_screen.dart';
@@ -49,6 +50,11 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
         SpendleIcons.card,
         () => pushScreen(context, const ManageVouchersScreen()),
       ),
+    (
+      'Empresas',
+      SpendleIcons.briefcase,
+      () => pushScreen(context, const CompaniesScreen()),
+    ),
     (
       'Casas compartilhadas',
       SpendleIcons.people,
