@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/i18n.dart';
 import '../../core/money.dart';
 import '../../core/month_summary.dart';
+import '../../core/voucher_cycle.dart';
 import '../../core/year_month.dart';
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
@@ -30,15 +31,22 @@ const defaultCategories = [
 ///    ▼ 18 de agosto de 2025
 ///       [Nome  R$ 0,00  Sem vale ▼  lixeira]
 /// Total                        A completar
+///
+/// Com uma casa aberta na tela inicial, mostra os vales e os gastos da casa:
+/// o que alguém da casa lança aparece na hora para os outros.
 class VoucherExpensesScreen extends ConsumerWidget {
   const VoucherExpensesScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final summary = ref.watch(monthSummaryProvider);
-    final vouchers = ref.watch(vouchersProvider).value ?? const <Voucher>[];
+    final summary = ref.watch(voucherSummaryProvider);
+    final vouchers =
+        ref.watch(spaceVouchersProvider).value ?? const <Voucher>[];
+    final house = ref.watch(activeHouseholdProvider);
     return SecondaryScreen(
-      title: tr('Gastos Gerais Relacionados a Vales'),
+      title: house == null
+          ? tr('Gastos Gerais Relacionados a Vales')
+          : tr('Gastos com vales · {0}', [house.name]),
       trailing: [
         CircleIconButton(
           icon: SpendleIcons.gear,
@@ -59,7 +67,7 @@ class VoucherExpensesScreen extends ConsumerWidget {
             return _GroupedList(
               summary: s,
               vouchers: vouchers,
-              onAdd: ref.watch(isReadOnlyMonthProvider)
+              onAdd: ref.watch(voucherReadOnlyMonthProvider)
                   ? null
                   : () => showSpendleDialog<void>(
                       context,
@@ -157,12 +165,33 @@ class _NewVoucherExpenseFormState
       name: _name.text.trim(),
       amountCents: parseCents(_value.text),
       voucherId: _voucherId,
+      householdId: ref.read(voucherHouseholdIdProvider),
     );
     await runGuarded(
       context,
       () => ref.read(repositoryProvider).voucherExpenses.upsert(expense),
     );
     if (!mounted) return;
+    // Um vale que cai no dia 5 e um gasto do dia 3: o gasto sai do saldo do
+    // mês anterior do vale, e a pessoa precisa saber onde ele foi parar.
+    final voucher = widget.vouchers
+        .where((v) => v.id == _voucherId)
+        .firstOrNull;
+    final cycle = voucherCycleMonth(date, voucher?.reloadDay ?? 1);
+    if (voucher != null && cycle != widget.month) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            tr('{0} entrou em {1}: o {2} renova no dia {3}.', [
+              expense.name,
+              cycle.longLabel(),
+              voucher.name,
+              voucher.reloadDay,
+            ]),
+          ),
+        ),
+      );
+    }
     if (widget.inSheet) {
       Navigator.of(context).pop();
       return;
@@ -371,6 +400,17 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
     final dayFormat = DateFormat.yMMMMd(currentIntlLocale);
 
     final children = <Widget>[];
+    if (widget.vouchers.isNotEmpty) {
+      children.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            voucherCycleNote(widget.vouchers, s.month),
+            style: TextStyle(color: c.muted, fontSize: 12),
+          ),
+        ),
+      );
+    }
     for (final category in categories) {
       final open = !_collapsed.contains(category);
       children.add(
@@ -497,22 +537,47 @@ class _VoucherExpenseRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final repo = ref.read(repositoryProvider);
-    final readOnly = ref.watch(isReadOnlyMonthProvider);
+    final readOnly = ref.watch(voucherReadOnlyMonthProvider);
     final c = SpendleColors.of(context);
     Future<void> save(VoucherExpense e) =>
         runGuarded(context, () => repo.voucherExpenses.upsert(e));
     final voucherName =
         vouchers.where((v) => v.id == expense.voucherId).firstOrNull?.name ??
         tr('Sem vale');
+    // Gasto da casa: mostra quem lançou (pelo nome que a pessoa usa na casa).
+    final house = expense.householdId;
+    final who = house == null
+        ? null
+        : ref
+              .watch(spendleDataProvider)
+              .value
+              ?.memberName(house, expense.userId);
 
     final compact = isCompactWidth(context);
     return ItemRow(
       nameFlex: 3,
+      leading: who == null
+          ? null
+          : Tooltip(
+              message: tr('Lançado por {0}', [who]),
+              child: CircleAvatar(
+                radius: 11,
+                backgroundColor: c.mainButtons,
+                child: Text(
+                  who.characters.first.toUpperCase(),
+                  style: TextStyle(color: c.icons1, fontSize: 11),
+                ),
+              ),
+            ),
       name: NameCell(
         value: expense.name,
         readOnly: readOnly,
         focusTitle: tr('Renomear compra'),
-        details: '${formatCents(expense.amountCents)}  ·  $voucherName',
+        details: [
+          formatCents(expense.amountCents),
+          voucherName,
+          ?who,
+        ].join('  ·  '),
         onRename: (t) => save(expense.copyWith(name: t)),
       ),
       details: (phone) {
@@ -573,4 +638,20 @@ class _VoucherExpenseRow extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Frase do topo da lista: o vale renova sozinho, e de quando a quando vai o
+/// mês de cada vale que não cai no dia 1.
+String voucherCycleNote(List<Voucher> vouchers, YearMonth month) {
+  final day = DateFormat.Md(currentIntlLocale);
+  final ranges = [
+    for (final v in vouchers)
+      if (v.reloadDay != 1)
+        tr('{0} vai de {1} a {2}', [
+          v.name,
+          day.format(voucherCycleStart(month, v.reloadDay)),
+          day.format(voucherCycleEnd(month, v.reloadDay)),
+        ]),
+  ];
+  return [tr('Cada vale renova sozinho todo mês.'), ...ranges].join('  ·  ');
 }

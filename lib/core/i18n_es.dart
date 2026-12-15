@@ -205,6 +205,19 @@ const esStrings = <String, String>{
   'Gastou {0} a mais': 'Gastaste {0} de más',
   'Gastou {0} menos que em {1} ({2} contra {3}).':
       'Gastaste {0} menos que en {1} ({2} contra {3}).',
+  'Gerenciar Vales · {0}': 'Administrar Vales · {0}',
+  'Gastos com vales · {0}': 'Gastos con vales · {0}',
+  'Os vales que você cadastrar aqui aparecem para todos da casa, com o saldo e os gastos atualizando na hora.': 'Los vales que registres aquí aparecen para todos en la casa, con el saldo y los gastos actualizándose al instante.',
+  'Lançado por {0}': 'Registrado por {0}',
+  '{0} entrou em {1}: o {2} renova no dia {3}.':
+      '{0} entró en {1}: {2} se renueva el día {3}.',
+  '{0} vai de {1} a {2}': '{0} va del {1} al {2}',
+  'Cada vale renova sozinho todo mês.':
+      'Cada vale se renueva solo todos los meses.',
+  'Cada vale renova sozinho todo mês, no dia em que cai. O que passar do valor dele entra no seu Saldo.': 'Cada vale se renueva solo todos los meses, el día en que se carga. Lo que pase de su valor entra en tu Saldo.',
+  'Cada vale renova sozinho todo mês, no dia em que cai. O que passar do valor dele aparece em A completar.': 'Cada vale se renueva solo todos los meses, el día en que se carga. Lo que pase de su valor aparece en Por completar.',
+  'Cai dia {0}': 'Se carga el día {0}',
+  'Dia em que o vale cai (1 a 31):': 'Día en que se carga el vale (1 a 31):',
   'Gerenciar Vales': 'Administrar Vales',
   'Gerenciar casa': 'Administrar casa',
   'Gerenciar vales': 'Administrar vales',

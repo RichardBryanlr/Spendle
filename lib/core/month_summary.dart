@@ -7,6 +7,7 @@
 library;
 
 import '../data/models/models.dart';
+import 'voucher_cycle.dart';
 import 'year_month.dart';
 
 /// Parcela de um financiamento num mês.
@@ -79,8 +80,14 @@ class MonthSummary {
   }) {
     final expenses = allExpenses.where((e) => e.appearsIn(month)).toList();
     final oneOffs = allOneOffs.where((e) => e.month == month).toList();
+    // Cada gasto entra no mês do vale usado: um vale que cai no dia 5 tem
+    // o mês de 5 até a véspera do dia 5 seguinte. Sem vale: mês do calendário.
+    final reloadDays = {for (final v in vouchers) v.id: v.reloadDay};
     final voucherExpenses = allVoucherExpenses
-        .where((e) => e.month == month)
+        .where(
+          (e) =>
+              voucherCycleMonth(e.date, reloadDays[e.voucherId] ?? 1) == month,
+        )
         .toList();
 
     final expensesTotal = _sum(expenses.map((e) => e.amountCents));

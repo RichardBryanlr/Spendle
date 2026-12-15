@@ -1,0 +1,305 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:spendle/core/month_summary.dart';
+import 'package:spendle/core/voucher_cycle.dart';
+import 'package:spendle/core/year_month.dart';
+import 'package:spendle/data/models/models.dart';
+import 'package:spendle/data/repositories/spendle_repository.dart';
+import 'package:spendle/state/providers.dart';
+
+import 'companies_test.dart' show pickProfile;
+import 'usability_test.dart' show openPhone;
+
+final now = YearMonth.now();
+
+const casa = Household(id: 'h1', name: 'Casa Silva', inviteCode: 'ABC123');
+const vrPessoal = Voucher(id: 'v1', name: 'VR pessoal', amountCents: 50000);
+const vaCasa = Voucher(
+  id: 'v2',
+  name: 'VA da casa',
+  amountCents: 60000,
+  householdId: 'h1',
+);
+
+VoucherExpense gasto(
+  String id,
+  String name,
+  int cents, {
+  String? voucherId,
+  String? householdId,
+  String? userId,
+}) => VoucherExpense(
+  id: id,
+  month: now,
+  date: now.dateAt(1),
+  category: 'Mercado',
+  name: name,
+  amountCents: cents,
+  voucherId: voucherId,
+  householdId: householdId,
+  userId: userId,
+);
+
+SpendleData sample() => SpendleData(
+  userId: 'mae',
+  settings: const UserSettings(id: 'mae'),
+  expenses: const [],
+  oneOffs: const [],
+  vouchers: const [vrPessoal, vaCasa],
+  voucherExpenses: [
+    gasto('e1', 'Padaria', 20000, voucherId: 'v1'),
+    gasto(
+      'e2',
+      'Feira',
+      70000,
+      voucherId: 'v2',
+      householdId: 'h1',
+      userId: 'filho',
+    ),
+  ],
+  extras: const [],
+  cards: const [],
+  households: const [casa],
+  members: const [
+    HouseholdMember(
+      id: 'm1',
+      householdId: 'h1',
+      userId: 'mae',
+      displayName: 'Mãe',
+    ),
+    HouseholdMember(
+      id: 'm2',
+      householdId: 'h1',
+      userId: 'filho',
+      displayName: 'Ana',
+    ),
+  ],
+  products: const [],
+);
+
+/// Telefone com uma casa e um vale pessoal e um da casa.
+Future<SpendleRepository> openWithHouse(WidgetTester tester) async {
+  final repo = await openPhone(tester);
+  await repo.households.upsert(casa);
+  await repo.members.upsert(
+    const HouseholdMember(
+      id: 'm1',
+      householdId: 'h1',
+      userId: 'local',
+      displayName: 'Mãe',
+    ),
+  );
+  await repo.members.upsert(
+    const HouseholdMember(
+      id: 'm2',
+      householdId: 'h1',
+      userId: 'filho',
+      displayName: 'Ana',
+    ),
+  );
+  await repo.vouchers.upsert(vrPessoal);
+  await repo.vouchers.upsert(vaCasa);
+  await repo.voucherExpenses.upsert(
+    gasto('e1', 'Padaria', 20000, voucherId: 'v1'),
+  );
+  await tester.pumpAndSettle();
+  return repo;
+}
+
+void main() {
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await initializeDateFormatting('pt_BR');
+  });
+  setUp(
+    () =>
+        SharedPreferences.setMockInitialValues({'tutorial.welcome_seen': true}),
+  );
+
+  group('regras dos vales da casa', () {
+    test('o saldo pessoal não conta os vales nem os gastos da casa', () {
+      final p = sample().personalSummary(now);
+      expect(p.voucherBudget, 50000);
+      expect(p.voucherExpenses.map((e) => e.name), ['Padaria']);
+      expect(p.voucherOverflow, 0);
+    });
+
+    test('a casa vê só os vales e os gastos dela', () {
+      final s = sample().voucherSummary(now, householdId: 'h1');
+      expect(s.voucherBudget, 60000);
+      expect(s.voucherExpenses.map((e) => e.name), ['Feira']);
+      expect(s.voucherRemaining, -10000);
+      expect(s.voucherOverflow, 10000);
+      // Os gastos da casa não viram despesa de ninguém.
+      expect(s.expensesTotal, 0);
+      expect(sample().voucherSummary(now).voucherBudget, 50000);
+    });
+
+    test('mostra quem lançou pelo nome usado na casa', () {
+      final d = sample();
+      expect(d.memberName('h1', 'filho'), 'Ana');
+      // Sem dono conhecido (modo demonstração): quem está usando o app.
+      expect(d.memberName('h1', null), 'Mãe');
+      expect(d.memberName('h1', 'outra'), isNull);
+    });
+
+    test('household_id só vai para o banco quando o vale é de uma casa', () {
+      expect(vrPessoal.toMap().containsKey('household_id'), isFalse);
+      expect(vaCasa.toMap()['household_id'], 'h1');
+      expect(Voucher.fromMap(vaCasa.toMap()).householdId, 'h1');
+      final pessoal = gasto('x', 'Pão', 100);
+      expect(pessoal.toMap().containsKey('household_id'), isFalse);
+      final daCasa = gasto('y', 'Pão', 100, householdId: 'h1');
+      // Editar o gasto não tira ele da casa.
+      final editado = daCasa.copyWith(name: 'Pães', amountCents: 300);
+      expect(editado.householdId, 'h1');
+      expect(editado.toMap()['household_id'], 'h1');
+      expect(vaCasa.copyWith(name: 'VA').householdId, 'h1');
+    });
+  });
+
+  group('dia em que o vale cai', () {
+    const dez = YearMonth(2026, 12);
+    test('o mês do vale vai do dia em que cai até a véspera', () {
+      expect(
+        voucherCycleMonth(DateTime(2026, 12, 3), 5),
+        const YearMonth(2026, 11),
+      );
+      expect(voucherCycleMonth(DateTime(2026, 12, 5), 5), dez);
+      expect(voucherCycleMonth(DateTime(2027, 1, 4, 23, 30), 5), dez);
+      expect(voucherCycleMonth(DateTime(2026, 12, 3), 1), dez);
+      expect(voucherCycleStart(dez, 5), DateTime(2026, 12, 5));
+      expect(voucherCycleEnd(dez, 5), DateTime(2027, 1, 4));
+      // Dia 31 em fevereiro vira o último dia do mês.
+      expect(
+        voucherCycleStart(const YearMonth(2027, 2), 31),
+        DateTime(2027, 2, 28),
+      );
+      expect(
+        voucherCycleMonth(DateTime(2027, 2, 28), 31),
+        const YearMonth(2027, 2),
+      );
+      expect(
+        voucherCycleMonth(DateTime(2027, 3, 30), 31),
+        const YearMonth(2027, 2),
+      );
+    });
+
+    test('cada gasto entra no mês do vale usado', () {
+      const va = Voucher(
+        id: 'va',
+        name: 'VA',
+        amountCents: 10000,
+        reloadDay: 5,
+      );
+      VoucherExpense on(String id, DateTime d, {String? v}) => VoucherExpense(
+        id: id,
+        month: YearMonth.fromDate(d),
+        date: d,
+        category: 'Mercado',
+        name: id,
+        amountCents: 3000,
+        voucherId: v,
+      );
+      MonthSummary of(YearMonth m) => MonthSummary.compute(
+        month: m,
+        settings: const UserSettings(id: 'u'),
+        allExpenses: const [],
+        allOneOffs: const [],
+        vouchers: const [va],
+        allVoucherExpenses: [
+          on('antes', DateTime(2026, 12, 3), v: 'va'),
+          on('depois', DateTime(2026, 12, 20), v: 'va'),
+          on('janeiro', DateTime(2027, 1, 2), v: 'va'),
+          on('sem vale', DateTime(2026, 12, 3)),
+        ],
+      );
+      expect(of(dez).voucherExpenses.map((e) => e.name), [
+        'depois',
+        'janeiro',
+        'sem vale',
+      ]);
+      expect(
+        of(const YearMonth(2026, 11)).voucherExpenses.single.name,
+        'antes',
+      );
+    });
+
+    test('o dia só vai para o banco depois da migração ou se mudou', () {
+      const padrao = Voucher(id: 'a', name: 'VR', amountCents: 0);
+      expect(padrao.toMap().containsKey('reload_day'), isFalse);
+      expect(padrao.copyWith(reloadDay: 5).toMap()['reload_day'], 5);
+      final doBanco = Voucher.fromMap({...padrao.toMap(), 'reload_day': 5});
+      expect(doBanco.reloadDay, 5);
+      // Voltar para o dia 1 também precisa chegar ao banco.
+      expect(doBanco.copyWith(reloadDay: 1).toMap()['reload_day'], 1);
+    });
+  });
+
+  group('tela dos vales', () {
+    testWidgets('na casa aparecem os vales dela, e no pessoal os pessoais', (
+      tester,
+    ) async {
+      await openWithHouse(tester);
+      await pickProfile(tester, 'Casa Silva');
+      await tester.tap(find.text('Vales'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gastos com vales · Casa Silva'), findsOneWidget);
+      expect(find.text('Padaria'), findsNothing);
+
+      // O perfil é escolhido no Início.
+      await tester.tap(find.text('Início'));
+      await tester.pumpAndSettle();
+      await pickProfile(tester, 'Pessoal');
+      await tester.tap(find.text('Vales'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gastos Gerais Relacionados a Vales'), findsOneWidget);
+      expect(find.text('Padaria'), findsOneWidget);
+    });
+
+    testWidgets('o gasto que outra pessoa da casa lança aparece na hora', (
+      tester,
+    ) async {
+      final repo = await openWithHouse(tester);
+      await pickProfile(tester, 'Casa Silva');
+      await tester.tap(find.text('Vales'));
+      await tester.pumpAndSettle();
+      expect(find.text('Feira'), findsNothing);
+
+      // Ana, no celular dela, lança um gasto no vale da casa.
+      await repo.voucherExpenses.upsert(
+        gasto(
+          'e2',
+          'Feira',
+          70000,
+          voucherId: 'v2',
+          householdId: 'h1',
+          userId: 'filho',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Feira'), findsOneWidget);
+      expect(find.byTooltip('Lançado por Ana'), findsOneWidget);
+    });
+
+    testWidgets('vale criado com a casa aberta fica na casa', (tester) async {
+      final repo = await openWithHouse(tester);
+      await pickProfile(tester, 'Casa Silva');
+      await tester.tap(find.text('Vales'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Gerenciar vales'));
+      await tester.pumpAndSettle();
+      expect(find.text('Gerenciar Vales · Casa Silva'), findsOneWidget);
+      expect(find.text('VA da casa'), findsOneWidget);
+      expect(find.text('VR pessoal'), findsNothing);
+
+      await tester.tap(find.byTooltip('Adicionar vale'));
+      await tester.pumpAndSettle();
+      final all = await repo.vouchers.watchAll().first;
+      final novo = all.where((v) => v.id != 'v1' && v.id != 'v2').single;
+      expect(novo.householdId, 'h1');
+    });
+  });
+}
