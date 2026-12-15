@@ -31,78 +31,98 @@ const _sparkles =
     '<path fill="#A" d="M136 20l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM22 86l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>';
 
 const _art = <SpendleArt, String>{
+  // 7. Carrinho vazio.
   SpendleArt.emptyCart:
       '$_blob$_sparkles'
+      '<path fill="#W" d="M51 46h69l-10 34H60z"/>'
       '<path fill="none" stroke="#M" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M34 34h14l12 46h50l10-34H54"/>'
-      '<rect x="62" y="22" width="16" height="22" rx="4" fill="#A"/>'
-      '<rect x="82" y="28" width="16" height="16" rx="8" fill="#W" stroke="#M" stroke-width="3"/>'
       '<circle cx="66" cy="96" r="7" fill="#M"/><circle cx="104" cy="96" r="7" fill="#M"/>',
+  // 2. Recibo com moeda.
   SpendleArt.emptyExpenses:
       '$_blob$_sparkles'
       '<path fill="#W" stroke="#M" stroke-width="4" stroke-linejoin="round" d="M50 18h60v84l-8-6-8 6-8-6-8 6-8-6-8 6-8-6-6 6z"/>'
       '<path stroke="#M" stroke-width="4" stroke-linecap="round" d="M62 38h36M62 52h36M62 66h22"/>'
       '<circle cx="112" cy="84" r="18" fill="#A" stroke="#M" stroke-width="4"/>'
-      '<path stroke="#M" stroke-width="4" stroke-linecap="round" d="M112 76v16M106 80h9a4 4 0 010 8h-6"/>',
+      '<path fill="none" stroke="#M" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M117.5 75.5h-8a4.25 4.25 0 0 0 0 8.5h5a4.25 4.25 0 0 1 0 8.5h-8.5M112 71v4.5M112 92.5v4.5"/>',
+  // 3. Sacola.
   SpendleArt.emptyOneOffs:
       '$_blob$_sparkles'
       '<path fill="#W" stroke="#M" stroke-width="4" stroke-linejoin="round" d="M46 44h68l-6 56H52z"/>'
       '<path fill="none" stroke="#M" stroke-width="4" stroke-linecap="round" d="M64 50V38a16 16 0 0132 0v12"/>'
       '<path fill="#A" d="M66 68h28v10H66z"/>',
+  // 8. Ticket (vale).
   SpendleArt.emptyVouchers:
       '$_blob$_sparkles'
       '<path fill="#W" stroke="#M" stroke-width="4" stroke-linejoin="round" d="M32 36h96v14a10 10 0 000 20v14H32V70a10 10 0 000-20z"/>'
-      '<path stroke="#M" stroke-width="3" stroke-dasharray="5 5" d="M94 40v40"/>'
-      '<circle cx="62" cy="60" r="12" fill="#A"/>'
-      '<path stroke="#M" stroke-width="3" stroke-linecap="round" d="M106 52h12M106 62h8"/>',
+      '<path stroke="#M" stroke-width="3" stroke-linecap="round" d="M94 41v5M94 49.25v5M94 57.5v5M94 65.75v5M94 74v5"/>'
+      '<circle cx="62" cy="60" r="12" fill="#A"/>',
+  // 9. Casa com chave.
   SpendleArt.emptyFinancing:
       '$_blob$_sparkles'
-      '<path fill="#W" stroke="#M" stroke-width="4" stroke-linejoin="round" d="M40 60l40-34 40 34v42H40z"/>'
-      '<rect x="70" y="72" width="20" height="30" rx="3" fill="#A" stroke="#M" stroke-width="3"/>'
-      '<circle cx="118" cy="90" r="10" fill="none" stroke="#M" stroke-width="4"/>'
-      '<path stroke="#M" stroke-width="4" stroke-linecap="round" d="M128 90h14M136 90v6M142 90v6"/>',
+      '<path fill="#W" stroke="#M" stroke-width="4" stroke-linejoin="round" d="M30 62l38-32 38 32v40H30z"/>'
+      '<rect x="58" y="76" width="20" height="26" rx="3" fill="#A" stroke="#M" stroke-width="3"/>'
+      '<path fill="none" stroke="#M" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M131 88h17M142 88v8M135 88v6"/>'
+      '<circle cx="120" cy="88" r="11" fill="#A" stroke="#M" stroke-width="4"/>'
+      '<circle cx="120" cy="88" r="4" fill="#W" stroke="#M" stroke-width="2"/>',
+  // 10. Duas casas do mesmo tamanho.
   SpendleArt.houses:
       '$_blob$_sparkles'
-      '<path fill="#W" stroke="#M" stroke-width="4" stroke-linejoin="round" d="M28 66l26-22 26 22v34H28z"/>'
-      '<path fill="#A" stroke="#M" stroke-width="4" stroke-linejoin="round" d="M80 62l26-22 26 22v38H80z"/>'
-      '<path fill="#M" d="M106 66c-6-6-14 0-8 8l8 8 8-8c6-8-2-14-8-8z"/>',
+      '<path fill="#W" stroke="#M" stroke-width="4" stroke-linejoin="round" d="M22 66l28-24 28 24v36H22z"/>'
+      '<rect x="42" y="80" width="16" height="22" rx="3" fill="#A" stroke="#M" stroke-width="3"/>'
+      '<path fill="#M" stroke="#M" stroke-width="4" stroke-linejoin="round" d="M82 66l28-24 28 24v36H82z"/>'
+      '<path fill="#W" d="M110 74c-6-6-14 0-8 8l8 8 8-8c6-8-2-14-8-8z"/>',
+  // 1. Carteira com cartões.
   SpendleArt.welcome:
       '$_blob$_sparkles'
-      '<rect x="40" y="30" width="72" height="46" rx="8" fill="#A" stroke="#M" stroke-width="4" transform="rotate(-10 76 53)"/>'
-      '<path fill="#W" stroke="#M" stroke-width="4" stroke-linejoin="round" d="M30 56h92a8 8 0 018 8v34a8 8 0 01-8 8H30a8 8 0 01-8-8V64a8 8 0 018-8z"/>'
-      '<rect x="98" y="72" width="32" height="18" rx="9" fill="#M"/>'
-      '<circle cx="107" cy="81" r="4" fill="#W"/>',
+      '<rect x="40" y="22" width="64" height="40" rx="6" fill="#A" stroke="#M" stroke-width="4" transform="rotate(-8 72 42)"/>'
+      '<rect x="58" y="28" width="60" height="38" rx="6" fill="#M" transform="rotate(6 88 47)"/>'
+      '<rect x="26" y="48" width="108" height="58" rx="12" fill="#W" stroke="#M" stroke-width="4"/>'
+      '<path fill="#A" stroke="#M" stroke-width="4" stroke-linejoin="round" d="M134 64h-26a10 10 0 0 0 0 20h26z"/>'
+      '<circle cx="110" cy="74" r="4" fill="#M"/>',
+  // 4. Cartões.
   SpendleArt.cards:
       '$_blob$_sparkles'
-      '<rect x="30" y="30" width="84" height="52" rx="9" fill="#A" stroke="#M" stroke-width="4" transform="rotate(-8 72 56)"/>'
+      '<g transform="rotate(-8 72 56)">'
+      '<rect x="30" y="30" width="84" height="52" rx="9" fill="#W"/>'
+      '<rect x="32" y="40" width="80" height="10" fill="#A"/>'
+      '<rect x="30" y="30" width="84" height="52" rx="9" fill="none" stroke="#M" stroke-width="4"/>'
+      '</g>'
       '<rect x="46" y="48" width="84" height="52" rx="9" fill="#M"/>'
-      '<rect x="58" y="62" width="16" height="12" rx="3" fill="#A"/>'
-      '<path stroke="#W" stroke-width="4" stroke-linecap="round" d="M58 88h34"/>',
+      '<rect x="58" y="61" width="18" height="13" rx="3" fill="#W"/>'
+      '<path stroke="#W" stroke-width="4" stroke-linecap="round" d="M58 88h34M100 88h16"/>',
+  // 5. Trocar de mês.
   SpendleArt.swipe:
       '$_blob'
       '<rect x="56" y="14" width="48" height="92" rx="10" fill="#W" stroke="#M" stroke-width="4"/>'
       '<path fill="none" stroke="#M" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M34 60h-14l8-8M20 60l8 8M126 60h14l-8-8M140 60l-8 8"/>'
       '<rect x="64" y="30" width="32" height="10" rx="5" fill="#A"/>'
       '<path stroke="#M" stroke-width="3" stroke-linecap="round" d="M66 56h28M66 68h28M66 80h18"/>',
+  // 6. Segurar uma linha para selecionar: o toque fica em cima da linha.
   SpendleArt.longPress:
       '$_blob'
-      '<rect x="34" y="26" width="92" height="22" rx="11" fill="#W" stroke="#M" stroke-width="3"/>'
-      '<rect x="34" y="56" width="92" height="22" rx="11" fill="#A" stroke="#M" stroke-width="3"/>'
-      '<circle cx="112" cy="67" r="6" fill="#M"/>'
-      '<circle cx="80" cy="90" r="14" fill="none" stroke="#M" stroke-width="3" opacity=".4"/>'
-      '<circle cx="80" cy="90" r="22" fill="none" stroke="#M" stroke-width="3" opacity=".2"/>'
-      '<circle cx="80" cy="90" r="7" fill="#M"/>',
+      '<rect x="30" y="18" width="100" height="22" rx="11" fill="#W" stroke="#M" stroke-width="3"/>'
+      '<rect x="30" y="48" width="100" height="22" rx="11" fill="#A" stroke="#M" stroke-width="3"/>'
+      '<rect x="30" y="78" width="100" height="22" rx="11" fill="#W" stroke="#M" stroke-width="3"/>'
+      '<circle cx="116" cy="59" r="7" fill="#M"/>'
+      '<path fill="none" stroke="#W" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M112.5 59l2.5 2.5 4.5-5"/>'
+      '<circle cx="58" cy="59" r="21" fill="none" stroke="#M" stroke-width="3" opacity=".22"/>'
+      '<circle cx="58" cy="59" r="13" fill="none" stroke="#M" stroke-width="3" opacity=".45"/>'
+      '<circle cx="58" cy="59" r="7" fill="#M" stroke="#W" stroke-width="2"/>',
+  // 11. Nota fiscal com QR Code.
   SpendleArt.receipt:
       '$_blob$_sparkles'
       '<rect x="46" y="16" width="68" height="88" rx="6" fill="#W" stroke="#M" stroke-width="4"/>'
-      '<rect x="60" y="64" width="26" height="26" rx="3" fill="none" stroke="#M" stroke-width="4"/>'
-      '<rect x="68" y="72" width="10" height="10" fill="#M"/>'
-      '<path stroke="#M" stroke-width="4" stroke-linecap="round" d="M58 32h44M58 44h30"/>'
-      '<path fill="#A" d="M96 66h8v8h-8zM96 80h8v8h-8z"/>',
+      '<path stroke="#M" stroke-width="4" stroke-linecap="round" d="M58 30h44M58 42h30"/>'
+      '<rect x="61.5" y="57.5" width="9" height="9" rx="1.5" fill="none" stroke="#M" stroke-width="3"/><rect x="64" y="60" width="4" height="4" fill="#M"/><rect x="89.5" y="57.5" width="9" height="9" rx="1.5" fill="none" stroke="#M" stroke-width="3"/><rect x="92" y="60" width="4" height="4" fill="#M"/><rect x="61.5" y="85.5" width="9" height="9" rx="1.5" fill="none" stroke="#M" stroke-width="3"/><rect x="64" y="88" width="4" height="4" fill="#M"/>'
+      '<path fill="#M" d="M76 56h4v4h-4zM80 56h4v4h-4zM76 60h4v4h-4zM84 60h4v4h-4zM80 64h4v4h-4zM60 72h4v4h-4zM68 72h4v4h-4zM76 72h4v4h-4zM80 72h4v4h-4zM88 72h4v4h-4zM96 72h4v4h-4zM64 76h4v4h-4zM72 76h4v4h-4zM84 76h4v4h-4zM92 76h4v4h-4zM76 80h4v4h-4zM80 80h4v4h-4zM88 80h4v4h-4zM96 80h4v4h-4zM76 84h4v4h-4zM84 84h4v4h-4zM92 84h4v4h-4zM80 88h4v4h-4zM88 88h4v4h-4zM96 88h4v4h-4zM76 92h4v4h-4zM84 92h4v4h-4zM92 92h4v4h-4zM96 92h4v4h-4z"/>',
+  // 12. Atualização.
   SpendleArt.update:
       '$_blob$_sparkles'
       '<rect x="56" y="14" width="48" height="92" rx="10" fill="#W" stroke="#M" stroke-width="4"/>'
-      '<circle cx="80" cy="60" r="18" fill="#A"/>'
-      '<path fill="none" stroke="#M" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M80 50v18M72 62l8 8 8-8"/>',
+      '<circle cx="80" cy="52" r="17" fill="#M"/>'
+      '<path fill="none" stroke="#W" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" d="M80 43v16M73 53l7 7 7-7"/>'
+      '<rect x="66" y="84" width="28" height="6" rx="3" fill="#A"/>'
+      '<rect x="66" y="84" width="17" height="6" rx="3" fill="#M"/>',
 };
 
 String _svg(SpendleArt art, SpendleColors c) {

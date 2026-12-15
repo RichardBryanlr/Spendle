@@ -47,11 +47,17 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   /// Para a lista deslizar para o lado certo ao trocar de mês ou de aba.
   YearMonth? _shownMonth;
   int _shownTab = 0;
+  bool _shownSelecting = false;
   int _direction = 0;
 
-  int _directionFor(YearMonth month) {
+  /// Entrar ou sair do modo de exclusão não desliza para o lado: a lista
+  /// troca no lugar (direção 0), e as bolinhas de marcar entram uma a uma.
+  int _directionFor(YearMonth month, bool selecting) {
     final prev = _shownMonth;
-    if (prev != null && prev != month) {
+    if (selecting != _shownSelecting) {
+      _direction = 0;
+      _shownSelecting = selecting;
+    } else if (prev != null && prev != month) {
       _direction = month.isAfter(prev) ? 1 : -1;
     } else if (_shownTab != _tab) {
       _direction = _tab > _shownTab ? 1 : -1;
@@ -366,7 +372,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                           Positioned.fill(
                             child: SquareArea(
                               switchKey: (s.month, _tab, _selected != null),
-                              direction: _directionFor(s.month),
+                              direction: _directionFor(
+                                s.month,
+                                _selected != null,
+                              ),
                               empty: _tab == 0
                                   ? tr('Nenhuma despesa neste mês')
                                   : tr('Nenhum gasto avulso neste mês'),
@@ -383,18 +392,20 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                               rows: _selected != null
                                   ? [
                                       if (_tab == 0)
-                                        for (final e in s.expenses)
+                                        for (final (i, e) in s.expenses.indexed)
                                           SelectableRow(
                                             key: ValueKey('sel-${e.id}'),
+                                            index: i,
                                             name: e.name,
                                             amountCents: e.amountCents,
                                             selected: _selected!.contains(e.id),
                                             onToggle: () => _toggle(e.id),
                                           )
                                       else
-                                        for (final o in s.oneOffs)
+                                        for (final (i, o) in s.oneOffs.indexed)
                                           SelectableRow(
                                             key: ValueKey('sel-${o.id}'),
+                                            index: i,
                                             name: o.name,
                                             amountCents: o.amountCents,
                                             selected: _selected!.contains(o.id),
@@ -437,156 +448,164 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                           child: OneOffRow(item: o),
                                         ),
                                     ],
-                              footer: _selected != null
-                                  ? Builder(
-                                      builder: (_) {
-                                        final ids = _tab == 0
-                                            ? s.expenses
-                                                  .map((e) => e.id)
-                                                  .toSet()
-                                            : s.oneOffs
-                                                  .map((o) => o.id)
-                                                  .toSet();
-                                        final sel = _selected!.intersection(
-                                          ids,
-                                        );
-                                        final all =
-                                            ids.isNotEmpty &&
-                                            sel.length == ids.length;
-                                        return BulkDeleteBar(
-                                          count: sel.length,
-                                          allSelected: all,
-                                          onCancel: () =>
-                                              setState(() => _selected = null),
-                                          onToggleAll: () => setState(
-                                            () =>
-                                                _selected = all ? {} : {...ids},
-                                          ),
-                                          onDelete: () => _deleteSelected(s),
-                                        );
-                                      },
-                                    )
-                                  : Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        Expanded(
-                                          child: Labeled(
-                                            label: house == null
-                                                ? tr('Fatura')
-                                                : tr('Total da casa'),
-                                            child: ValuePill(
-                                              cents: s.billTotal,
-                                              dotColor: house == null
-                                                  ? statusColor(
-                                                      overall?.status ??
-                                                          s.status,
-                                                    )
-                                                  : null,
-                                              width: 150,
+                              footer: SwapIn(
+                                swapKey: _selected != null,
+                                child: _selected != null
+                                    ? Builder(
+                                        builder: (_) {
+                                          final ids = _tab == 0
+                                              ? s.expenses
+                                                    .map((e) => e.id)
+                                                    .toSet()
+                                              : s.oneOffs
+                                                    .map((o) => o.id)
+                                                    .toSet();
+                                          final sel = _selected!.intersection(
+                                            ids,
+                                          );
+                                          final all =
+                                              ids.isNotEmpty &&
+                                              sel.length == ids.length;
+                                          return BulkDeleteBar(
+                                            count: sel.length,
+                                            allSelected: all,
+                                            onCancel: () => setState(
+                                              () => _selected = null,
                                             ),
-                                          ),
-                                        ),
-                                        Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              CircleIconButton(
-                                                icon: SpendleIcons.plus,
-                                                size: 32,
-                                                tooltip: _tab == 0
-                                                    ? tr('Adicionar despesa')
-                                                    : tr(
-                                                        'Adicionar gasto avulso',
-                                                      ),
-                                                onPressed: readOnly
-                                                    ? null
-                                                    : () => _add(s),
-                                              ),
-                                              // A câmera da nota fiscal só no
-                                              // celular; a lixeira de excluir várias
-                                              // só no computador (no celular é
-                                              // segurar a linha).
-                                              if (isMobileDevice) ...[
-                                                const SizedBox(width: 6),
-                                                CircleIconButton(
-                                                  icon: SpendleIcons.receipt,
-                                                  size: 32,
-                                                  iconSize: 15,
-                                                  tooltip: tr(
-                                                    'Ler nota fiscal (QR Code)',
-                                                  ),
-                                                  onPressed: () =>
-                                                      importReceipt(
-                                                        context,
-                                                        ref,
-                                                      ),
-                                                ),
-                                              ] else ...[
-                                                const SizedBox(width: 6),
-                                                CircleIconButton(
-                                                  icon: SpendleIcons.trash,
-                                                  size: 32,
-                                                  iconSize: 15,
-                                                  tooltip: tr('Excluir várias'),
-                                                  onPressed:
-                                                      readOnly ||
-                                                          (_tab == 0
-                                                              ? s
-                                                                    .expenses
-                                                                    .isEmpty
-                                                              : s
-                                                                    .oneOffs
-                                                                    .isEmpty)
-                                                      ? null
-                                                      : () => setState(
-                                                          () => _selected = {},
-                                                        ),
-                                                ),
-                                              ],
-                                            ],
-                                          ),
-                                        ),
-                                        Expanded(
-                                          child: Labeled(
-                                            label: house == null
-                                                ? tr('Saldo')
-                                                : (split?.leisurePerPersonCents !=
-                                                          null
-                                                      ? tr('Lazer p/ cada')
-                                                      : tr('Sobra')),
-                                            child: Tooltip(
-                                              message:
-                                                  house == null &&
-                                                      (overall?.householdShare ??
-                                                              0) >
-                                                          0
-                                                  ? tr(
-                                                      'Já descontada sua parte nas casas: {0}',
-                                                      [
-                                                        formatCents(
-                                                          overall!
-                                                              .householdShare,
-                                                        ),
-                                                      ],
-                                                    )
-                                                  : '',
+                                            onToggleAll: () => setState(
+                                              () => _selected = all
+                                                  ? {}
+                                                  : {...ids},
+                                            ),
+                                            onDelete: () => _deleteSelected(s),
+                                          );
+                                        },
+                                      )
+                                    : Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          Expanded(
+                                            child: Labeled(
+                                              label: house == null
+                                                  ? tr('Fatura')
+                                                  : tr('Total da casa'),
                                               child: ValuePill(
-                                                cents: house == null
-                                                    ? (overall?.balance ??
-                                                          s.balance)
-                                                    : (split?.leisurePerPersonCents ??
-                                                          s.balance),
+                                                cents: s.billTotal,
+                                                dotColor: house == null
+                                                    ? statusColor(
+                                                        overall?.status ??
+                                                            s.status,
+                                                      )
+                                                    : null,
                                                 width: 150,
-                                                accent: true,
                                               ),
                                             ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                CircleIconButton(
+                                                  icon: SpendleIcons.plus,
+                                                  size: 32,
+                                                  tooltip: _tab == 0
+                                                      ? tr('Adicionar despesa')
+                                                      : tr(
+                                                          'Adicionar gasto avulso',
+                                                        ),
+                                                  onPressed: readOnly
+                                                      ? null
+                                                      : () => _add(s),
+                                                ),
+                                                // A câmera da nota fiscal só no
+                                                // celular; a lixeira de excluir várias
+                                                // só no computador (no celular é
+                                                // segurar a linha).
+                                                if (isMobileDevice) ...[
+                                                  const SizedBox(width: 6),
+                                                  CircleIconButton(
+                                                    icon: SpendleIcons.receipt,
+                                                    size: 32,
+                                                    iconSize: 15,
+                                                    tooltip: tr(
+                                                      'Ler nota fiscal (QR Code)',
+                                                    ),
+                                                    onPressed: () =>
+                                                        importReceipt(
+                                                          context,
+                                                          ref,
+                                                        ),
+                                                  ),
+                                                ] else ...[
+                                                  const SizedBox(width: 6),
+                                                  CircleIconButton(
+                                                    icon: SpendleIcons.trash,
+                                                    size: 32,
+                                                    iconSize: 15,
+                                                    tooltip: tr(
+                                                      'Excluir várias',
+                                                    ),
+                                                    onPressed:
+                                                        readOnly ||
+                                                            (_tab == 0
+                                                                ? s
+                                                                      .expenses
+                                                                      .isEmpty
+                                                                : s
+                                                                      .oneOffs
+                                                                      .isEmpty)
+                                                        ? null
+                                                        : () => setState(
+                                                            () =>
+                                                                _selected = {},
+                                                          ),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: Labeled(
+                                              label: house == null
+                                                  ? tr('Saldo')
+                                                  : (split?.leisurePerPersonCents !=
+                                                            null
+                                                        ? tr('Lazer p/ cada')
+                                                        : tr('Sobra')),
+                                              child: Tooltip(
+                                                message:
+                                                    house == null &&
+                                                        (overall?.householdShare ??
+                                                                0) >
+                                                            0
+                                                    ? tr(
+                                                        'Já descontada sua parte nas casas: {0}',
+                                                        [
+                                                          formatCents(
+                                                            overall!
+                                                                .householdShare,
+                                                          ),
+                                                        ],
+                                                      )
+                                                    : '',
+                                                child: ValuePill(
+                                                  cents: house == null
+                                                      ? (overall?.balance ??
+                                                            s.balance)
+                                                      : (split?.leisurePerPersonCents ??
+                                                            s.balance),
+                                                  width: 150,
+                                                  accent: true,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                              ),
                             ),
                           ),
                           // Dicas da tela inicial, uma de cada vez, por cima

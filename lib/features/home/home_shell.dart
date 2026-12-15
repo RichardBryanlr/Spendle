@@ -52,7 +52,7 @@ class HomeShell extends ConsumerWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const AmbientBackground(noise: false),
+            const AmbientBackground(),
             Column(
               children: [
                 Expanded(
