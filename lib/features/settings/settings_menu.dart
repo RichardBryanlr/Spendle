@@ -9,6 +9,8 @@ import '../companies/companies_screen.dart';
 import '../financing/financing_screen.dart';
 import '../households/households_screen.dart';
 import '../insights/insights_screen.dart';
+import '../notifications/notification_bridge.dart';
+import '../notifications/notifications_screen.dart';
 import '../vouchers/manage_vouchers_screen.dart';
 import '../../core/i18n.dart';
 import 'language.dart';
@@ -60,6 +62,13 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
       SpendleIcons.people,
       () => pushScreen(context, const HouseholdsScreen()),
     ),
+    // Só o app de Android consegue ler as notificações dos bancos.
+    if (ref.read(notificationBridgeProvider).supported)
+      (
+        'Compras pelas notificações',
+        SpendleIcons.receipt,
+        () => pushScreen(context, const NotificationsScreen()),
+      ),
     (
       'Resumo do mês',
       SpendleIcons.sparkle,

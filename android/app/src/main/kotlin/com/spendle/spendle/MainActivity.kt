@@ -37,6 +37,32 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        // Compras pelas notificações dos bancos (PurchaseNotificationListener).
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            PurchaseNotificationListener.CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "hasAccess" -> result.success(PurchaseNotificationListener.hasAccess(this))
+                    "openAccessSettings" -> {
+                        PurchaseNotificationListener.openAccessSettings(this)
+                        result.success(null)
+                    }
+                    "configure" -> {
+                        val enabled = call.argument<Boolean>("enabled") ?: false
+                        val packages = call.argument<List<String>>("packages") ?: emptyList()
+                        PurchaseNotificationListener.configure(this, enabled, packages)
+                        result.success(null)
+                    }
+                    "drain" -> result.success(PurchaseNotificationListener.drain(this))
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                result.error("notifications", e.message, null)
+            }
+        }
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {

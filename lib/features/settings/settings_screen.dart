@@ -33,6 +33,8 @@ const _settingsHints = <String, String>{
   'Gerenciar Vales': 'Vale-refeição, alimentação e saldos',
   'Empresas': 'Contas de cada empresa, longe das suas',
   'Casas compartilhadas': 'Divida as contas com quem mora com você',
+  'Compras pelas notificações':
+      'Despesas montadas a partir dos avisos do banco',
   'Resumo do mês': 'Para onde foi o dinheiro este mês',
 };
 

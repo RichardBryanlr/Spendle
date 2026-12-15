@@ -587,4 +587,71 @@ const enStrings = <String, String>{
   'O que entra no mês é o seu salário mais as receitas extras do mês.':
       'What comes in is your salary plus the month\'s extra income.',
   'agora': 'now',
+  // Compras pelas notificações.
+  'Ler as notificações de compra?': 'Read purchase notifications?',
+  'O Android vai pedir para você dar ao Spendle o acesso às notificações. Com ele, o Spendle lê só as notificações de compra dos apps de banco da lista, guarda a loja, o valor, a data e o final do cartão, e apaga o texto da notificação. Nada sai deste celular até você adicionar a compra.': 'Android will ask you to give Spendle notification access. With it, Spendle reads only purchase notifications from the bank apps on the list, keeps the store, amount, date and card ending, and deletes the notification text. Nothing leaves this phone until you add the purchase.',
+  'Ligar': 'Turn on',
+  'Compras pelas notificações': 'Purchases from notifications',
+  'Despesas montadas a partir dos avisos do banco':
+      'Expenses built from your bank\'s alerts',
+  'Quando um banco avisa "compra aprovada", o Spendle pode montar a despesa sozinho. Se a notificação não disser se foi à vista ou parcelado, a compra espera você marcar.': 'When a bank says "purchase approved", Spendle can build the expense by itself. If the notification doesn\'t say whether it was paid in full or in installments, the purchase waits for you to mark it.',
+  'Lê só as notificações destes apps: {0}.':
+      'Reads only notifications from these apps: {0}.',
+  'Guarda só a loja, o valor, a data, o banco e o final do cartão. O texto da notificação é apagado assim que é lido.': 'Keeps only the store, amount, date, bank and card ending. The notification text is deleted as soon as it\'s read.',
+  'As compras ficam só neste celular até entrarem no Spendle. Nada é mandado para outro lugar.': 'Purchases stay only on this phone until they go into Spendle. Nothing is sent anywhere else.',
+  'Dá para desligar quando quiser, aqui ou nas configurações do Android.':
+      'You can turn it off anytime, here or in Android settings.',
+  'Só funciona no app de Android. O iPhone, o Windows e o navegador não deixam um app ler as notificações de outros.': 'Only works in the Android app. iPhone, Windows and the browser don\'t let an app read other apps\' notifications.',
+  'Ler notificações de compra': 'Read purchase notifications',
+  'Começa desligado': 'Starts off',
+  'Adicionar sozinho quando souber o tipo':
+      'Add by itself when the type is known',
+  'Débito, à vista ou "em 3x" entram direto. As outras esperam você marcar.': 'Debit, paid in full or "in 3x" go straight in. The rest wait for you to mark them.',
+  'Ver compras achadas': 'See found purchases',
+  'Ver compras achadas ({0})': 'See found purchases ({0})',
+  'Falta liberar o acesso no Android':
+      'Access still needs to be allowed in Android',
+  'Na tela do Android, ligue o Spendle em "Acesso a notificações". Se a chave estiver bloqueada, abra Configurações > Apps > Spendle, toque nos três pontos e em "Permitir configurações restritas", e tente de novo.': 'On the Android screen, turn Spendle on under "Notification access". If the switch is locked, open Settings > Apps > Spendle, tap the three dots and "Allow restricted settings", then try again.',
+  'Abrir o Android': 'Open Android',
+  '1 compra do celular para marcar': '1 phone purchase to mark',
+  '{0} compras do celular para marcar': '{0} phone purchases to mark',
+  'Excluir "{0}"?': 'Delete "{0}"?',
+  'Excluir {0} compras?': 'Delete {0} purchases?',
+  'Elas saem desta lista e não entram no Spendle.':
+      'They leave this list and don\'t go into Spendle.',
+  '{0} já estava no Spendle e sai de lá também.':
+      '{0} was already in Spendle and is removed from there too.',
+  '1 compra entrou no Spendle.': '1 purchase went into Spendle.',
+  '{0} compras entraram no Spendle.': '{0} purchases went into Spendle.',
+  'Parcelado': 'Installments',
+  'Trocar cartão': 'Change card',
+  'Renomear': 'Rename',
+  'Sem cartão': 'No card',
+  'Nome da compra:': 'Purchase name:',
+  'Compras das notificações': 'Purchases from notifications',
+  'Sair da seleção': 'Leave selection',
+  'Selecionar': 'Select',
+  'Nenhuma compra achada ainda': 'No purchases found yet',
+  'Quando um banco avisar uma compra aprovada, ela aparece aqui.':
+      'When a bank reports an approved purchase, it shows up here.',
+  'Desmarcar todas': 'Uncheck all',
+  'Marcar todas': 'Check all',
+  'Para adicionar ({0})': 'To add ({0})',
+  'Já no Spendle (últimos 30 dias)': 'Already in Spendle (last 30 days)',
+  'Toque nas compras para marcar': 'Tap the purchases to check them',
+  '1 compra marcada': '1 purchase checked',
+  '{0} compras marcadas': '{0} purchases checked',
+  'Avulso': 'One-off',
+  'Adicionar 1 compra ao Spendle': 'Add 1 purchase to Spendle',
+  'Adicionar {0} compras ao Spendle': 'Add {0} purchases to Spendle',
+  'Marque se cada compra foi avulsa ou parcelada.':
+      'Mark whether each purchase was one-off or in installments.',
+  'Em quantas parcelas?': 'How many installments?',
+  'O valor da notificação é dividido pelas parcelas.':
+      'The notification\'s amount is split across the installments.',
+  '{0} · débito': '{0} · debit',
+  '{0} · sem cartão': '{0} · no card',
+  '{0} final {1} · sem cartão': '{0} ending {1} · no card',
+  ' · {0}x de {1}': ' · {0}x of {1}',
+  'No Spendle': 'In Spendle',
 };
