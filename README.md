@@ -1,8 +1,11 @@
 # Spendle
 
-Controle financeiro pessoal que roda em **Android, iOS, Windows, macOS, Linux e Web**
-com os dados **sincronizados em tempo real**: o que você muda no celular aparece no
-computador e na web na hora, e vice-versa.
+Controle financeiro pessoal com os dados **sincronizados em tempo real**: o que
+você muda no celular aparece no computador e na web na hora, e vice-versa.
+
+Publicado hoje para **Android** (APK), **Windows** (zip) e **Web** (GitHub Pages).
+O código também compila para iOS, macOS e Linux, mas essas versões não são
+publicadas.
 
 - **Flutter** (um único código para todas as plataformas)
 - **Supabase** (Postgres + login + Realtime)
@@ -10,21 +13,26 @@ computador e na web na hora, e vice-versa.
 
 ## Design
 
-O visual segue o protótipo original em PySide6: janela branca arredondada de ~480 px,
-fonte **Comfortaa**, botões redondos roxos com os **ícones SVG originais**
-(`assets/icons`), pílulas de valor, área cinza com linhas brancas editáveis direto na
-linha, diálogos brancos com fundo desfocado e os 4 temas (Spendle, Dark mode,
-Dark Spendle, Sakura). No celular a janela ocupa a tela inteira; no desktop e na web
-ela aparece centralizada como no protótipo.
+Fonte **Comfortaa**, cartões de vidro fosco e **12 temas** (claros e escuros;
+o padrão é *Musgo e lima*). No celular o app ocupa a tela inteira, com abas
+embaixo e painéis que sobem do rodapé; no Windows abre numa janela estreita,
+sem moldura, e na web aparece centralizado.
 
 ## Funcionalidades
 
 | Onde | O que faz |
 |------|-----------|
-| **Janela principal** | Salário, Reserva Livre (com lápis), abas *Despesas mensais* / *Gastos Avulsos*, Fatura com bolinha de status (verde, amarela ≥ 95% do salário, vermelha com saldo negativo), botão (+) e Saldo. Linhas: nome, valor, parcela (`2/10` ou `-`), círculo de pago, engrenagem (parcelas) e lixeira. Meses passados ficam cinza e só leitura. |
-| **Engrenagem** | Editar Salário, Alterar Tema, Definir fechamento da fatura (antes fixo no dia 21), Sair da conta. |
-| **Carrinho** | Compras Relacionadas a Vales (gastos por tipo e data, Total e *A completar* — o que passa dos vales entra na fatura), Lista de compras, Gerenciar Vales. |
-| **Receita extra** (botão de dinheiro) | Valor extra do mês somado ao salário. |
+| **Tela inicial** | Salário, receita extra do mês, Reserva Livre, abas *Despesas mensais* / *Gastos avulsos*, Fatura com bolinha de status (toque nela para ver o que cada cor quer dizer) e Saldo. Arraste para os lados para trocar de mês. |
+| **Despesas** | Parcelas (`2/10`), marcar como pago, renomear tocando no nome, excluir várias segurando a linha (celular) ou pela lixeira (computador). |
+| **Cartões** | Carrossel de cartões com banco, cor e dia de fechamento; a fatura e a lista filtram pelo cartão escolhido. |
+| **Perfis** | Botão redondo no canto superior esquerdo: *Pessoal*, cada **empresa** e cada **casa compartilhada**. |
+| **Empresas** | Receita, despesas, avulsos, cartões e lista de compras separados das finanças pessoais (Ajustes › Empresas). |
+| **Casas compartilhadas** | Despesas da casa vistas por todos os membros, com código de convite e divisão igual, proporcional à renda ou por sobra. |
+| **Vales** | Vale-refeição e vale-alimentação, gastos por data e o que passa do vale entra na fatura. |
+| **Lista de compras** | Um ou mais **mercados** por perfil, preço sugerido por mercado, leitor de código de barras (nome do produto pela Open Food Facts) e leitura da **nota fiscal (NFC-e)** para marcar o que foi comprado. |
+| **Financiamentos** | Casa, carro etc., em SAC ou Price, com amortização; a parcela entra na fatura do mês. |
+| **Resumo do mês** | Para onde foi o dinheiro. |
+| **Ajustes** | Tema, idioma (português, inglês, espanhol), moeda, tutorial, dicas e versão instalada. No Android, procura e instala atualizações sozinho. |
 
 ## Estrutura do projeto
 
@@ -77,10 +85,32 @@ Sem as chaves do Supabase o app abre com dados só em memória — bom para test
    flutter run -d windows --dart-define-from-file=env.json
    flutter run -d <seu-celular> --dart-define-from-file=env.json
    ```
-6. Crie a conta na tela de login e entre com a mesma conta em todos os aparelhos.
+6. Crie a conta em *Authentication › Users › Add user* (o app não tem cadastro, veja "Acesso restrito" abaixo) e entre com a mesma conta em todos os aparelhos.
 
 > Se quiser entrar sem confirmar e-mail durante os testes: *Authentication > Providers > Email*,
 > desative "Confirm email".
+
+### Ativar as partes novas no Supabase
+
+Algumas partes do app precisam de tabelas que vêm em arquivos `.sql` novos.
+Enquanto o arquivo não roda, a parte aparece como "ainda não ativada" e o
+resto do app funciona normalmente.
+
+| Arquivo | Libera |
+|---|---|
+| `0005_financiamentos.sql` | Financiamentos |
+| `0006_empresas.sql` | Empresas |
+| `0007_mercados.sql` | Mercados na lista de compras (rode depois da 0006) |
+
+No painel do Supabase: **SQL Editor › New query**, cole o arquivo inteiro e
+clique em **Run**. Todos podem rodar de novo sem estragar nada. Depois, feche e
+abra o app.
+
+A leitura de nota fiscal **na versão web** usa a função `supabase/functions/nfce`
+(o navegador não pode abrir o site da Sefaz direto). Publique em
+**Edge Functions › Deploy a new function › Via Editor**, com o nome `nfce`,
+colando o conteúdo de `index.ts`. Ela não usa nenhum segredo. No celular a
+nota funciona sem ela.
 
 ### Builds
 ```powershell
@@ -164,12 +194,14 @@ O protótipo era um único arquivo `Spendle.py` com ~5.500 linhas. Bugs corrigid
 - **Excluir** agora pede confirmação. Excluir uma despesa recorrente encerra a partir do mês
   exibido, sem apagar o histórico dos meses anteriores.
 
-## Próximos passos (backlog do protótipo)
+## Próximos passos
+
 - Usar automaticamente a sobra do mês anterior no saldo atual
 - Metas e porcentagem atingida
 - Saldo por conta bancária
 - Histórico de preços de produtos com gráfico
-- Seleção múltipla para excluir
+- Esqueci minha senha, cadastro e excluir conta
+- Atualização automática no Windows
 
 ## Licença
 

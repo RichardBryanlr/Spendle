@@ -6,6 +6,19 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/i18n.dart';
 
+/// true quando o erro diz que a tabela não existe no servidor (falta rodar
+/// um arquivo .sql de supabase/migrations). Qualquer outro erro, como uma
+/// queda de internet, não conta: a tabela pode estar lá.
+bool isMissingTableError(Object error) {
+  if (error is PostgrestException &&
+      (error.code == 'PGRST205' || error.code == '42P01')) {
+    return true;
+  }
+  final text = error.toString().toLowerCase();
+  return text.contains('could not find the table') ||
+      (text.contains('relation') && text.contains('does not exist'));
+}
+
 /// Troca um erro técnico (do Supabase, da rede...) por uma frase que a
 /// pessoa entende. O texto original vai só para o log.
 String friendlyError(Object error) {

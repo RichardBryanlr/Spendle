@@ -1932,26 +1932,59 @@ Future<void> runGuarded(
 }
 
 /// Exibe um AsyncValue com carregando/erro padrão.
-class AsyncBody<T> extends StatelessWidget {
+class AsyncBody<T> extends ConsumerWidget {
   const AsyncBody({super.key, required this.value, required this.builder});
 
   final AsyncValue<T> value;
   final Widget Function(T data) builder;
 
   @override
-  Widget build(BuildContext context) => value.when(
-    data: builder,
-    loading: () => const Center(child: CircularProgressIndicator()),
-    error: (e, _) => Center(
-      child: Padding(
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Com dados já carregados, um erro passageiro (a internet caiu um
+    // instante) não troca a tela pela mensagem de erro.
+    if (value.hasValue) return builder(value.value as T);
+    if (!value.hasError) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return LoadErrorView(
+      error: value.error!,
+      onRetry: () => reloadAllData(ref),
+    );
+  }
+}
+
+/// Mensagem de "não deu para carregar" com o botão para tentar de novo.
+class LoadErrorView extends StatelessWidget {
+  const LoadErrorView({super.key, required this.error, required this.onRetry});
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Center(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
-        child: Text(
-          tr('Erro ao carregar dados:\n{0}', [friendlyError(e)]),
-          textAlign: TextAlign.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              tr('Erro ao carregar dados:\n{0}', [friendlyError(error)]),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.text),
+            ),
+            const SizedBox(height: 16),
+            PillButton(
+              label: tr('Tentar de novo'),
+              icon: SpendleIcons.rightArrow,
+              onPressed: onRetry,
+            ),
+          ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Cor da bolinha de status da fatura.
