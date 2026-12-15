@@ -154,6 +154,7 @@ const enStrings = <String, String>{
   'Entendi': 'Got it',
   'Entrar': 'Sign in',
   'Entrar com código': 'Join with a code',
+  'Tentar de novo': 'Try again',
   'Erro ao carregar dados:\n{0}': 'Error loading data:\n{0}',
   'Escolha o banco para usar a cor dele. O dia de fechamento decide em qual fatura cada compra entra.': 'Pick the bank to use its colour. The closing day decides which bill each purchase goes into.',
   'Escolha o cartão e o número de parcelas. O Spendle lança cada parcela no mês certo da fatura.': 'Pick the card and the number of installments. Spendle adds each installment to the right month\'s bill.',

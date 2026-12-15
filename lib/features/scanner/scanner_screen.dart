@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../ui/platform/device_kind.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
 
@@ -15,14 +16,30 @@ enum ScanKind {
   receipt,
 }
 
-/// Abre a câmera e devolve o código lido (ou null se cancelar).
-Future<String?> scanCode(BuildContext context, ScanKind kind) =>
-    Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => ScannerScreen(kind: kind),
-      ),
-    );
+/// Abre a câmera e devolve o código lido (ou null se cancelar). Onde não há
+/// câmera para ler códigos (app de Windows e de Linux), pede para digitar o
+/// código ou colar o link da nota direto.
+Future<String?> scanCode(BuildContext context, ScanKind kind) async {
+  if (!hasCameraScanner) {
+    final code = await typeCode(context, kind);
+    return code == null || code.isEmpty ? null : code;
+  }
+  return Navigator.of(context).push<String>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => ScannerScreen(kind: kind),
+    ),
+  );
+}
+
+/// Campo para digitar o código de barras ou colar o link da nota fiscal.
+Future<String?> typeCode(BuildContext context, ScanKind kind) => showTextDialog(
+  context,
+  title: kind == ScanKind.barcode
+      ? tr('Número do código de barras:')
+      : tr('Link da nota fiscal:'),
+  okLabel: tr('Usar'),
+);
 
 class ScannerScreen extends StatefulWidget {
   const ScannerScreen({super.key, required this.kind});
@@ -62,13 +79,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   }
 
   Future<void> _typeCode() async {
-    final code = await showTextDialog(
-      context,
-      title: widget.kind == ScanKind.barcode
-          ? tr('Número do código de barras:')
-          : tr('Link da nota fiscal:'),
-      okLabel: tr('Usar'),
-    );
+    final code = await typeCode(context, widget.kind);
     if (code != null && code.isNotEmpty && mounted) _finish(code);
   }
 
