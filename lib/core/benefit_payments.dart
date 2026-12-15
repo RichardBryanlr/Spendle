@@ -149,9 +149,8 @@ List<BenefitPayment> benefitPayments(List<SalaryBenefit> all) {
 }
 
 /// Soma do que cai em [month].
-int benefitIncomeIn(List<BenefitPayment> payments, YearMonth month) => payments
-    .where((p) => p.month == month)
-    .fold(0, (s, p) => s + p.cents);
+int benefitIncomeIn(List<BenefitPayment> payments, YearMonth month) =>
+    payments.where((p) => p.month == month).fold(0, (s, p) => s + p.cents);
 
 /// Dias de salário que vêm a menos em [month] porque já vieram nas férias
 /// (no máximo 30).

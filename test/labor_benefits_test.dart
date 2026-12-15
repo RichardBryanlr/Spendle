@@ -263,10 +263,7 @@ void main() {
     });
 
     test('salva e lê de volta', () {
-      final back = SalaryBenefit.fromMap({
-        ...withDate.toMap(),
-        'user_id': 'u',
-      });
+      final back = SalaryBenefit.fromMap({...withDate.toMap(), 'user_id': 'u'});
       expect(back.startDate, DateTime(2026, 7, 1));
       expect(back.advance13th, isTrue);
       expect(back.kind, SalaryBenefitKind.vacation);

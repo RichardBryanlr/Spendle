@@ -18,7 +18,11 @@ import 'year_month.dart';
 
 /// Uma faixa de tabela progressiva. [upToCents] null = sem limite.
 class TaxBracket {
-  const TaxBracket(this.upToCents, this.ratePermille, [this.deductionCents = 0]);
+  const TaxBracket(
+    this.upToCents,
+    this.ratePermille, [
+    this.deductionCents = 0,
+  ]);
 
   final int? upToCents;
 
@@ -144,7 +148,9 @@ class PayrollTables {
     final base = taxableCents - deductions;
     var table = 0;
     if (base > 0) {
-      final b = irrf.firstWhere((b) => b.upToCents == null || base <= b.upToCents!);
+      final b = irrf.firstWhere(
+        (b) => b.upToCents == null || base <= b.upToCents!,
+      );
       table = ((base * b.ratePermille) / 1000).round() - b.deductionCents;
       if (table < 0) table = 0;
     }
@@ -153,8 +159,8 @@ class PayrollTables {
       // "redução de até R$ 312,89, de modo que o imposto devido seja zero"
       reduction = table < reductionMaxCents ? table : reductionMaxCents;
     } else if (taxableCents <= reductionEndCents) {
-      reduction = reductionConstantCents -
-          (taxableCents * reductionFactor).round();
+      reduction =
+          reductionConstantCents - (taxableCents * reductionFactor).round();
       if (reduction < 0) reduction = 0;
     } else {
       reduction = 0;
@@ -205,9 +211,12 @@ int monthsFor13th(DateTime admission, int year, {DateTime? leaving}) {
     final from = admission.isAfter(first) ? admission : first;
     final to = leaving != null && leaving.isBefore(last) ? leaving : last;
     if (to.isBefore(from)) continue;
-    final days = DateTime(to.year, to.month, to.day)
-            .difference(DateTime(from.year, from.month, from.day))
-            .inDays +
+    final days =
+        DateTime(
+          to.year,
+          to.month,
+          to.day,
+        ).difference(DateTime(from.year, from.month, from.day)).inDays +
         1;
     if (days >= 15) count++;
   }
@@ -319,8 +328,7 @@ class VacationCalc {
   /// Dias de salário de cada mês que já vieram nas férias.
   Map<YearMonth, int> get daysByMonth => vacationDaysByMonth(start, days);
 
-  int get grossCents =>
-      vacationCents + thirdCents + soldCents + soldThirdCents;
+  int get grossCents => vacationCents + thirdCents + soldCents + soldThirdCents;
 
   int get irrfCents => tax.dueCents;
 

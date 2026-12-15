@@ -70,7 +70,8 @@ void main() {
       field(formatCents(0)).first,
       '${formatCents(0)}300000',
     );
-    final d = '${start.day.toString().padLeft(2, '0')}'
+    final d =
+        '${start.day.toString().padLeft(2, '0')}'
         '${start.month.toString().padLeft(2, '0')}${start.year}';
     await tester.enterText(field('dd/mm/aaaa'), d);
     await tester.pumpAndSettle();
@@ -99,7 +100,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Início'));
     await tester.pumpAndSettle();
-    expect(find.text(formatCents(200000 - cut + 363142)), findsOneWidget);
+    // Sem despesas, o saldo do mês mostra o mesmo valor.
+    expect(find.text(formatCents(200000 - cut + 363142)), findsWidgets);
   });
 
   testWidgets('13º sugere os meses pela data de admissão', (tester) async {

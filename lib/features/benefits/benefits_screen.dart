@@ -148,25 +148,40 @@ class BenefitCard extends ConsumerWidget {
     TextStyle muted([double size = 13]) =>
         TextStyle(color: c.text.withValues(alpha: 0.7), fontSize: size);
 
-    Widget fact(String label, int cents, {bool minus = false, bool bold = false}) =>
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: bold ? TextStyle(color: c.text, fontSize: 14, fontWeight: FontWeight.bold) : muted())),
-              const SizedBox(width: 12),
-              Text(
-                '${minus && cents > 0 ? '- ' : ''}${formatCents(cents)}',
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  color: c.text,
-                  fontSize: bold ? 16 : 14,
-                  fontWeight: bold ? FontWeight.bold : FontWeight.w600,
-                ),
-              ),
-            ],
+    Widget fact(
+      String label,
+      int cents, {
+      bool minus = false,
+      bool bold = false,
+    }) => Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: bold
+                  ? TextStyle(
+                      color: c.text,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    )
+                  : muted(),
+            ),
           ),
-        );
+          const SizedBox(width: 12),
+          Text(
+            '${minus && cents > 0 ? '- ' : ''}${formatCents(cents)}',
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              color: c.text,
+              fontSize: bold ? 16 : 14,
+              fontWeight: bold ? FontWeight.bold : FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
 
     final String title;
     final String subtitle;
@@ -189,8 +204,10 @@ class BenefitCard extends ConsumerWidget {
               fact(tr('Férias ({0} dias)', [b.days]), v.vacationCents),
               fact(tr('1/3 das férias'), v.thirdCents),
               if (v.soldCents > 0)
-                fact(tr('Abono ({0} dias vendidos) + 1/3', [b.soldDays]),
-                    v.soldCents + v.soldThirdCents),
+                fact(
+                  tr('Abono ({0} dias vendidos) + 1/3', [b.soldDays]),
+                  v.soldCents + v.soldThirdCents,
+                ),
               if (v.advance13thCents > 0)
                 fact(tr('Adiantamento do 13º'), v.advance13thCents),
               fact(tr('INSS'), v.inssCents, minus: true),
@@ -212,7 +229,8 @@ class BenefitCard extends ConsumerWidget {
               ],
             );
       if (v != null && !v.tables.isExactFor(v.year)) {
-        note = '$note ${tr('Conta feita com as tabelas de {0}.', [v.tables.year])}';
+        note =
+            '$note ${tr('Conta feita com as tabelas de {0}.', [v.tables.year])}';
       }
     } else {
       final t = thirteenthCalcOf(b, all);
@@ -399,10 +417,8 @@ class _BenefitFormState extends State<BenefitForm> {
         : formatCents(_b!.firstInstallmentCents!),
   );
 
-  DateTime? get _lastAdmission => widget.all
-      .map((b) => b.admissionDate)
-      .whereType<DateTime>()
-      .lastOrNull;
+  DateTime? get _lastAdmission =>
+      widget.all.map((b) => b.admissionDate).whereType<DateTime>().lastOrNull;
 
   int get _salaryCents => parseCents(_salary.text);
   int get _variableCents => parseCents(_variable.text);
@@ -549,8 +565,7 @@ class _BenefitFormState extends State<BenefitForm> {
         hint: hint,
         error: error,
         keyboardType: TextInputType.number,
-        inputFormatters:
-            formatters ?? [FilteringTextInputFormatter.digitsOnly],
+        inputFormatters: formatters ?? [FilteringTextInputFormatter.digitsOnly],
         onChanged: onChanged ?? (_) => setState(() {}),
       ),
     ],
