@@ -12,6 +12,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import 'apk_installer.dart';
 import 'update_info.dart';
+import '../../core/i18n.dart';
 
 /// Navegador do app, para o atualizador abrir os diálogos dele a partir da
 /// faixa de aviso (que fica fora das telas).
@@ -132,7 +133,7 @@ class UpdateController extends ChangeNotifier {
           )
           .timeout(const Duration(seconds: 10));
       if (res.statusCode != 200) {
-        throw Exception('o site respondeu ${res.statusCode}');
+        throw Exception(tr('o site respondeu {0}', [res.statusCode]));
       }
       found = parseUpdateInfo(
         res.body,
@@ -141,7 +142,7 @@ class UpdateController extends ChangeNotifier {
       );
       lastCheck = DateTime.now();
     } catch (e) {
-      _fail('Não deu para procurar a versão nova ($e).', retry: true);
+      _fail(tr('Não deu para procurar a versão nova ({0}).', [e]), retry: true);
       return;
     }
 
@@ -187,8 +188,10 @@ class UpdateController extends ChangeNotifier {
           );
     } catch (e) {
       _fail(
-        'O download da versão ${found.build} parou ($e). '
-        'Continua de onde parou na próxima tentativa.',
+        tr(
+          'O download da versão {0} parou ({1}). Continua de onde parou na próxima tentativa.',
+          [found.build, e],
+        ),
         retry: true,
       );
       return;
@@ -240,18 +243,17 @@ class UpdateController extends ChangeNotifier {
         if (!context.mounted) return;
         final allow = await _ask(
           context,
-          title: 'Liberar atualizações',
-          text:
-              'Para o Spendle se atualizar sozinho, o Android pede uma '
-              'permissão uma vez só. Na tela que abrir, ative "Permitir desta '
-              'fonte" e volte para o app.',
-          okLabel: 'Abrir ajustes',
-          cancelLabel: 'Agora não',
+          title: tr('Liberar atualizações'),
+          text: tr(
+            'Para o Spendle se atualizar sozinho, o Android pede uma permissão uma vez só. Na tela que abrir, ative "Permitir desta fonte" e volte para o app.',
+          ),
+          okLabel: tr('Abrir ajustes'),
+          cancelLabel: tr('Agora não'),
         );
         if (allow != true) return;
         await _openPermissionAndWait();
         if (!await canInstallUpdates()) {
-          _fail('A permissão para instalar atualizações não foi liberada.');
+          _fail(tr('A permissão para instalar atualizações não foi liberada.'));
           return;
         }
       }
@@ -268,10 +270,10 @@ class UpdateController extends ChangeNotifier {
         apkPath = null;
         phase = UpdatePhase.failed;
       });
-      _fail('O Android recusou a instalação: $error');
+      _fail(tr('O Android recusou a instalação: {0}', [error]));
     } catch (e) {
       _set(() => phase = UpdatePhase.ready);
-      _fail('Não deu para instalar ($e).');
+      _fail(tr('Não deu para instalar ({0}).', [e]));
     }
   }
 
@@ -335,7 +337,7 @@ Future<bool?> _ask(
     children: [
       DialogLabel(title),
       const SizedBox(height: 8),
-      Text(text, textAlign: TextAlign.center),
+      Text(tr(text), textAlign: TextAlign.center),
       const SizedBox(height: 20),
       DialogActions(
         cancelLabel: cancelLabel,
@@ -430,10 +432,10 @@ class _BannerBody extends StatelessWidget {
               Expanded(
                 child: Text(
                   installing
-                      ? 'Atualizando o Spendle…'
+                      ? tr('Atualizando o Spendle…')
                       : ready
-                      ? 'Versão nova pronta'
-                      : 'Baixando a versão nova$percent',
+                      ? tr('Versão nova pronta')
+                      : tr('Baixando a versão nova{0}', [percent]),
                   maxLines: 2,
                   style: TextStyle(
                     color: c.icons1,
@@ -452,13 +454,13 @@ class _BannerBody extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     minimumSize: const Size(0, 36),
                   ),
-                  child: const Text(
-                    'Atualizar',
+                  child: Text(
+                    tr('Atualizar'),
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
               IconButton(
-                tooltip: 'Esconder',
+                tooltip: tr('Esconder'),
                 onPressed: u.hideBanner,
                 icon: Icon(Icons.close, color: c.icons1, size: 18),
               ),
@@ -485,16 +487,18 @@ class UpdateSettingsCard extends StatelessWidget {
       listenable: u,
       builder: (context, _) {
         final status = switch (u.phase) {
-          UpdatePhase.idle => 'O Spendle procura versões novas sozinho.',
-          UpdatePhase.checking => 'Procurando versão nova…',
-          UpdatePhase.upToDate => 'Você está na versão mais nova.',
-          UpdatePhase.downloading =>
-            'Baixando ${updateVersionLabel(u.update!)}'
-                '${u.progress == null ? '' : ' (${(u.progress! * 100).round()}%)'}',
-          UpdatePhase.ready =>
-            'Versão ${updateVersionLabel(u.update!)} pronta para instalar.',
-          UpdatePhase.installing => 'Instalando…',
-          UpdatePhase.failed => 'Não deu certo da última vez.',
+          UpdatePhase.idle => tr('O Spendle procura versões novas sozinho.'),
+          UpdatePhase.checking => tr('Procurando versão nova…'),
+          UpdatePhase.upToDate => tr('Você está na versão mais nova.'),
+          UpdatePhase.downloading => tr('Baixando {0}{1}', [
+            updateVersionLabel(u.update!),
+            u.progress == null ? '' : ' (${(u.progress! * 100).round()}%)',
+          ]),
+          UpdatePhase.ready => tr('Versão {0} pronta para instalar.', [
+            updateVersionLabel(u.update!),
+          ]),
+          UpdatePhase.installing => tr('Instalando…'),
+          UpdatePhase.failed => tr('Não deu certo da última vez.'),
         };
         return Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -511,7 +515,7 @@ class UpdateSettingsCard extends StatelessWidget {
                   Icon(Icons.system_update_alt, color: c.strong, size: 20),
                   const SizedBox(width: 8),
                   Text(
-                    'Atualizações',
+                    tr('Atualizações'),
                     style: TextStyle(
                       color: c.strong,
                       fontWeight: FontWeight.w700,
@@ -527,7 +531,10 @@ class UpdateSettingsCard extends StatelessWidget {
                   style: TextStyle(color: c.onField, fontSize: 13),
                 ),
               const SizedBox(height: 4),
-              Text(status, style: TextStyle(color: c.onField, fontSize: 13)),
+              Text(
+                tr(status),
+                style: TextStyle(color: c.onField, fontSize: 13),
+              ),
               if (u.lastError != null && u.phase != UpdatePhase.upToDate) ...[
                 const SizedBox(height: 6),
                 Text(
@@ -545,8 +552,8 @@ class UpdateSettingsCard extends StatelessWidget {
                     Expanded(
                       child: PillButton(
                         label: u.phase == UpdatePhase.ready
-                            ? 'Atualizar agora'
-                            : 'Procurar atualização',
+                            ? tr('Atualizar agora')
+                            : tr('Procurar atualização'),
                         icon: SpendleIcons.rightArrow,
                         onPressed: u.phase == UpdatePhase.ready
                             ? u.install
@@ -557,7 +564,7 @@ class UpdateSettingsCard extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: PillButton(
-                          label: 'Baixar no navegador',
+                          label: tr('Baixar no navegador'),
                           primary: false,
                           onPressed: u.openInBrowser,
                         ),

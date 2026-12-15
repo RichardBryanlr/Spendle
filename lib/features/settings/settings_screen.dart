@@ -8,6 +8,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import '../update/update_checker.dart';
 import '../tutorial/tutorial.dart';
 import 'settings_menu.dart';
+import '../../core/i18n.dart';
 
 /// Versão instalada, como "Versão 1.0.0 · build 19". O número do build é o
 /// mesmo da publicação (o número da execução do "Publicar"), então dá para
@@ -21,8 +22,9 @@ final appVersionProvider = FutureProvider<String?>((ref) async {
   }
 });
 
-String formatAppVersion(String version, String build) =>
-    build.isEmpty ? 'Versão $version' : 'Versão $version · build $build';
+String formatAppVersion(String version, String build) => build.isEmpty
+    ? tr('Versão {0}', [version])
+    : tr('Versão {0} · build {1}', [version, build]);
 
 /// Uma linha curta embaixo de cada item de Ajustes, para dizer o que tem lá.
 const _settingsHints = <String, String>{
@@ -31,6 +33,14 @@ const _settingsHints = <String, String>{
   'Gerenciar Vales': 'Vale-refeição, alimentação e saldos',
   'Casas compartilhadas': 'Divida as contas com quem mora com você',
   'Resumo do mês': 'Para onde foi o dinheiro este mês',
+};
+
+/// Explicação curta de cada item; idioma e moeda mostram a escolha atual.
+String? _hintFor(String label) => switch (label) {
+  'Idioma' => I18n.instance.language.nativeName,
+  'Moeda' =>
+    '${I18n.instance.currency.symbol} · ${tr(I18n.instance.currency.name)}',
+  _ => _settingsHints[label],
 };
 
 /// Aba "Ajustes" do celular: os itens do menu da engrenagem numa tela, em
@@ -56,7 +66,7 @@ class SettingsScreen extends ConsumerWidget {
               for (final (label, icon, action) in main)
                 SettingsRow(
                   label: label,
-                  hint: _settingsHints[label],
+                  hint: _hintFor(label),
                   icon: icon,
                   onTap: action,
                 ),
@@ -81,8 +91,8 @@ class SettingsScreen extends ConsumerWidget {
                   await Tutorial.instance.resetTips();
                   if (context.mounted) {
                     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                      const SnackBar(
-                        content: Text('As dicas vão aparecer de novo.'),
+                      SnackBar(
+                        content: Text(tr('As dicas vão aparecer de novo.')),
                       ),
                     );
                   }
@@ -116,7 +126,7 @@ class SettingsSection extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(left: 6, bottom: 6),
     child: Text(
-      title,
+      tr(title),
       style: TextStyle(
         color: SpendleColors.of(context).text,
         fontWeight: FontWeight.w700,
@@ -201,7 +211,7 @@ class SettingsRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    label,
+                    tr(label),
                     style: TextStyle(
                       color: c.onField,
                       fontWeight: FontWeight.w700,
@@ -210,7 +220,7 @@ class SettingsRow extends StatelessWidget {
                   ),
                   if (hint != null)
                     Text(
-                      hint!,
+                      tr(hint!),
                       style: TextStyle(
                         color: c.onField.withValues(alpha: 0.85),
                         fontSize: 12,

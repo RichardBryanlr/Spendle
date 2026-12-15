@@ -19,6 +19,7 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/app_config.dart';
+import '../../core/i18n.dart';
 
 class ReceiptItem {
   const ReceiptItem({
@@ -83,8 +84,8 @@ Uri receiptUri(String raw) {
   if (uri == null ||
       !(uri.isScheme('http') || uri.isScheme('https')) ||
       !uri.host.endsWith('.gov.br')) {
-    throw const ReceiptException(
-      'Esse QR Code não é de uma nota fiscal (NFC-e).',
+    throw ReceiptException(
+      tr('Esse QR Code não é de uma nota fiscal (NFC-e).'),
     );
   }
   return uri;
@@ -99,8 +100,10 @@ Future<Receipt> fetchReceipt(String raw) async {
   } on ReceiptException {
     rethrow;
   } catch (_) {
-    throw const ReceiptException(
-      'Não consegui abrir a nota no site da Sefaz. Confira a internet e tente de novo.',
+    throw ReceiptException(
+      tr(
+        'Não consegui abrir a nota no site da Sefaz. Confira a internet e tente de novo.',
+      ),
     );
   }
   return parseReceiptHtml(page);
@@ -117,7 +120,9 @@ Future<String> _fetchDirect(Uri uri) async {
       )
       .timeout(const Duration(seconds: 20));
   if (r.statusCode >= 400) {
-    throw ReceiptException('A Sefaz respondeu com erro ${r.statusCode}.');
+    throw ReceiptException(
+      tr('A Sefaz respondeu com erro {0}.', [r.statusCode]),
+    );
   }
   try {
     return utf8.decode(r.bodyBytes);
@@ -128,8 +133,8 @@ Future<String> _fetchDirect(Uri uri) async {
 
 Future<String> _fetchViaFunction(Uri uri) async {
   if (!AppConfig.hasBackend) {
-    throw const ReceiptException(
-      'Ler nota fiscal pela web precisa do servidor (Supabase).',
+    throw ReceiptException(
+      tr('Ler nota fiscal pela web precisa do servidor (Supabase).'),
     );
   }
   try {
@@ -139,15 +144,17 @@ Future<String> _fetchViaFunction(Uri uri) async {
     );
     final data = res.data;
     if (data is Map && data['html'] is String) return data['html'] as String;
-    throw const ReceiptException('Resposta inesperada do servidor.');
+    throw ReceiptException(tr('Resposta inesperada do servidor.'));
   } on FunctionException catch (e) {
     if (e.status == 404) {
-      throw const ReceiptException(
-        'A leitura de nota pela web ainda não foi ativada no servidor. Use o app no celular.',
+      throw ReceiptException(
+        tr(
+          'A leitura de nota pela web ainda não foi ativada no servidor. Use o app no celular.',
+        ),
       );
     }
     throw ReceiptException(
-      'O servidor não conseguiu abrir a nota (erro ${e.status}).',
+      tr('O servidor não conseguiu abrir a nota (erro {0}).', [e.status]),
     );
   }
 }
@@ -240,13 +247,14 @@ Receipt parseReceiptHtml(String page) {
   if (items.isEmpty) {
     final lower = page.toLowerCase();
     if (lower.contains('captcha')) {
-      throw const ReceiptException(
-        'O site da Sefaz do seu estado pediu a verificação "não sou robô". '
-        'Lance esse gasto manualmente.',
+      throw ReceiptException(
+        tr(
+          'O site da Sefaz do seu estado pediu a verificação "não sou robô". Lance esse gasto manualmente.',
+        ),
       );
     }
-    throw const ReceiptException(
-      'Não reconheci os itens desta nota. Lance esse gasto manualmente.',
+    throw ReceiptException(
+      tr('Não reconheci os itens desta nota. Lance esse gasto manualmente.'),
     );
   }
 

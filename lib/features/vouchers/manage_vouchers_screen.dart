@@ -8,6 +8,7 @@ import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../../core/i18n.dart';
 
 /// "Gerenciar Vales": [n] [Nome] [R$ 0,00] [lixeira], total e (+).
 class ManageVouchersScreen extends ConsumerWidget {
@@ -20,8 +21,8 @@ class ManageVouchersScreen extends ConsumerWidget {
     final repo = ref.read(repositoryProvider);
 
     return SecondaryScreen(
-      title: 'Gerenciar Vales',
-      center: Text('Vales', style: TextStyle(color: c.text, fontSize: 14)),
+      title: tr('Gerenciar Vales'),
+      center: Text(tr('Vales'), style: TextStyle(color: c.text, fontSize: 14)),
       body: WithTip(
         tip: SpendleTip.vouchers,
         child: AsyncBody(
@@ -31,11 +32,11 @@ class ManageVouchersScreen extends ConsumerWidget {
             Future<void> save(Voucher v) =>
                 runGuarded(context, () => repo.vouchers.upsert(v));
             return SquareArea(
-              empty: 'Nenhum vale cadastrado',
+              empty: tr('Nenhum vale cadastrado'),
               emptyArt: SpendleArt.emptyVouchers,
-              emptyHint:
-                  'Cadastre seu vale-refeição ou vale-alimentação com o + e o '
-                  'saldo dele aparece aqui todo mês.',
+              emptyHint: tr(
+                'Cadastre seu vale-refeição ou vale-alimentação com o + e o saldo dele aparece aqui todo mês.',
+              ),
               rows: [
                 for (final (i, v) in list.indexed)
                   ItemRow(
@@ -50,7 +51,7 @@ class ManageVouchersScreen extends ConsumerWidget {
                     ),
                     name: NameCell(
                       value: v.name,
-                      focusTitle: 'Renomear vale',
+                      focusTitle: tr('Renomear vale'),
                       details: formatCents(v.amountCents),
                       onRename: (t) => save(v.copyWith(name: t)),
                     ),
@@ -72,7 +73,7 @@ class ManageVouchersScreen extends ConsumerWidget {
                     actions: [
                       GhostIconButton(
                         icon: SpendleIcons.trash,
-                        tooltip: 'Excluir',
+                        tooltip: tr('Excluir'),
                         onPressed: () async {
                           if (await confirmDelete(context, v.name) &&
                               context.mounted) {
@@ -91,7 +92,7 @@ class ManageVouchersScreen extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Labeled(
-                      label: 'Total em vales',
+                      label: tr('Total em vales'),
                       child: ValuePill(cents: total),
                     ),
                   ),
@@ -99,11 +100,11 @@ class ManageVouchersScreen extends ConsumerWidget {
                   CircleIconButton(
                     icon: SpendleIcons.plus,
                     size: 32,
-                    tooltip: 'Adicionar vale',
+                    tooltip: tr('Adicionar vale'),
                     onPressed: () => save(
                       Voucher(
                         id: newId(),
-                        name: 'Vale',
+                        name: tr('Vale'),
                         amountCents: 0,
                         position: list.isEmpty ? 0 : list.last.position + 1,
                       ),

@@ -9,6 +9,7 @@ import '../settings/settings_screen.dart';
 import '../shopping/shopping_list_screen.dart';
 import '../vouchers/voucher_expenses_screen.dart';
 import 'main_screen.dart';
+import '../../core/i18n.dart';
 
 /// Aba aberta na barra de baixo do celular.
 class HomeTab extends Notifier<int> {
@@ -179,7 +180,7 @@ class _NavItem extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                label,
+                tr(label),
                 maxLines: 1,
                 style: TextStyle(
                   color: selected ? c.text : c.text.withValues(alpha: 0.7),

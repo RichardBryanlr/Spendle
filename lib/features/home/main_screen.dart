@@ -24,6 +24,7 @@ import '../shopping/shopping_list_screen.dart';
 import '../vouchers/manage_vouchers_screen.dart';
 import '../vouchers/voucher_expenses_screen.dart';
 import '../tutorial/tutorial.dart';
+import '../../core/i18n.dart';
 
 /// Janela principal, no mesmo layout do protótipo:
 ///
@@ -82,8 +83,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final count = _tab == 0 ? expenses.length : oneOffs.length;
     if (count == 0) return;
     final noun = _tab == 0
-        ? (count == 1 ? 'despesa' : 'despesas')
-        : (count == 1 ? 'gasto avulso' : 'gastos avulsos');
+        ? (count == 1 ? tr('despesa') : tr('despesas'))
+        : (count == 1 ? tr('gasto avulso') : tr('gastos avulsos'));
     if (!await confirmBulkDelete(context, count, noun) || !mounted) return;
     final repo = ref.read(repositoryProvider);
     await runGuarded(context, () async {
@@ -116,12 +117,12 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     context,
     items: [
       (
-        'Compras Relacionadas a Vales',
+        tr('Compras Relacionadas a Vales'),
         null,
         () => _open(const VoucherExpensesScreen()),
       ),
-      ('Lista de compras', null, () => _open(const ShoppingListScreen())),
-      ('Gerenciar Vales', null, () => _open(const ManageVouchersScreen())),
+      (tr('Lista de compras'), null, () => _open(const ShoppingListScreen())),
+      (tr('Gerenciar Vales'), null, () => _open(const ManageVouchersScreen())),
     ],
   );
 
@@ -129,7 +130,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final userId = ref.read(userIdProvider);
     final v = await showMoneyDialog(
       context,
-      title: 'Receita extra de ${s.month.longLabel()}:',
+      title: tr('Receita extra de {0}:', [s.month.longLabel()]),
       cents: s.extraIncome,
     );
     if (v == null || !mounted) return;
@@ -150,7 +151,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     if (s == null) return;
     final v = await showMoneyDialog(
       context,
-      title: 'Salário Mensal:',
+      title: tr('Salário Mensal:'),
       cents: s.salaryCents,
     );
     if (v != null && mounted) {
@@ -169,7 +170,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     if (s == null) return;
     final v = await showMoneyDialog(
       context,
-      title: 'Reserva Livre:',
+      title: tr('Reserva Livre:'),
       cents: s.reserveCents,
     );
     if (v != null && mounted) {
@@ -203,7 +204,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         () => repo.expenses.upsert(
           Expense(
             id: newId(),
-            name: 'Despesa',
+            name: tr('Despesa'),
             amountCents: 0,
             startMonth: s.month,
             cardId: card,
@@ -218,7 +219,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           OneOffExpense(
             id: newId(),
             month: s.month,
-            name: 'Gasto avulso',
+            name: tr('Gasto avulso'),
             amountCents: 0,
             cardId: card,
             householdId: house?.id,
@@ -237,7 +238,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     if (me == null) return;
     final v = await showMoneyDialog(
       context,
-      title: 'Sua renda para a divisão:',
+      title: tr('Sua renda para a divisão:'),
       cents: me.incomeCents,
     );
     if (v != null && mounted) {
@@ -299,12 +300,12 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                         if (!mobile) ...[
                           CircleIconButton(
                             icon: SpendleIcons.gear,
-                            tooltip: 'Configurações',
+                            tooltip: tr('Configurações'),
                             onPressed: () => showSettingsMenu(context, ref),
                           ),
                           CircleIconButton(
                             icon: SpendleIcons.shopcart,
-                            tooltip: 'Compras e vales',
+                            tooltip: tr('Compras e vales'),
                             onPressed: _shopcartMenu,
                           ),
                         ],
@@ -313,13 +314,13 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                         if (house == null)
                           CircleIconButton(
                             icon: SpendleIcons.addMoney,
-                            tooltip: 'Receita extra do mês',
+                            tooltip: tr('Receita extra do mês'),
                             onPressed: () => _extraIncome(s),
                           )
                         else
                           CircleIconButton(
                             icon: SpendleIcons.house,
-                            tooltip: 'Gerenciar casa',
+                            tooltip: tr('Gerenciar casa'),
                             onPressed: () => _open(const HouseholdsScreen()),
                           ),
                       ],
@@ -346,9 +347,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                       PillTabs(
                         labels: [
                           house == null
-                              ? 'Despesas mensais'
-                              : 'Despesas da casa',
-                          'Gastos Avulsos',
+                              ? tr('Despesas mensais')
+                              : tr('Despesas da casa'),
+                          tr('Gastos Avulsos'),
                         ],
                         index: _tab,
                         onChanged: (i) => setState(() {
@@ -367,16 +368,18 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                               switchKey: (s.month, _tab, _selected != null),
                               direction: _directionFor(s.month),
                               empty: _tab == 0
-                                  ? 'Nenhuma despesa neste mês'
-                                  : 'Nenhum gasto avulso neste mês',
+                                  ? tr('Nenhuma despesa neste mês')
+                                  : tr('Nenhum gasto avulso neste mês'),
                               emptyArt: _tab == 0
                                   ? SpendleArt.emptyExpenses
                                   : SpendleArt.emptyOneOffs,
                               emptyHint: _tab == 0
-                                  ? 'Contas que se repetem, como aluguel, luz e '
-                                        'internet. Toque no + para adicionar.'
-                                  : 'Compras de uma vez só, como um lanche ou um '
-                                        'presente. Toque no + ou leia uma nota fiscal.',
+                                  ? tr(
+                                      'Contas que se repetem, como aluguel, luz e internet. Toque no + para adicionar.',
+                                    )
+                                  : tr(
+                                      'Compras de uma vez só, como um lanche ou um presente. Toque no + ou leia uma nota fiscal.',
+                                    ),
                               rows: _selected != null
                                   ? [
                                       if (_tab == 0)
@@ -470,8 +473,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                         Expanded(
                                           child: Labeled(
                                             label: house == null
-                                                ? 'Fatura'
-                                                : 'Total da casa',
+                                                ? tr('Fatura')
+                                                : tr('Total da casa'),
                                             child: ValuePill(
                                               cents: s.billTotal,
                                               dotColor: house == null
@@ -494,8 +497,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                                 icon: SpendleIcons.plus,
                                                 size: 32,
                                                 tooltip: _tab == 0
-                                                    ? 'Adicionar despesa'
-                                                    : 'Adicionar gasto avulso',
+                                                    ? tr('Adicionar despesa')
+                                                    : tr(
+                                                        'Adicionar gasto avulso',
+                                                      ),
                                                 onPressed: readOnly
                                                     ? null
                                                     : () => _add(s),
@@ -510,7 +515,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                                   icon: SpendleIcons.receipt,
                                                   size: 32,
                                                   iconSize: 15,
-                                                  tooltip: 'Ler nota fiscal (QR Code)',
+                                                  tooltip: tr(
+                                                    'Ler nota fiscal (QR Code)',
+                                                  ),
                                                   onPressed: () =>
                                                       importReceipt(
                                                         context,
@@ -523,7 +530,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                                   icon: SpendleIcons.trash,
                                                   size: 32,
                                                   iconSize: 15,
-                                                  tooltip: 'Excluir várias',
+                                                  tooltip: tr('Excluir várias'),
                                                   onPressed:
                                                       readOnly ||
                                                           (_tab == 0
@@ -545,18 +552,26 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                         Expanded(
                                           child: Labeled(
                                             label: house == null
-                                                ? 'Saldo'
+                                                ? tr('Saldo')
                                                 : (split?.leisurePerPersonCents !=
                                                           null
-                                                      ? 'Lazer p/ cada'
-                                                      : 'Sobra'),
+                                                      ? tr('Lazer p/ cada')
+                                                      : tr('Sobra')),
                                             child: Tooltip(
                                               message:
                                                   house == null &&
                                                       (overall?.householdShare ??
                                                               0) >
                                                           0
-                                                  ? 'Já descontada sua parte nas casas: ${formatCents(overall!.householdShare)}'
+                                                  ? tr(
+                                                      'Já descontada sua parte nas casas: {0}',
+                                                      [
+                                                        formatCents(
+                                                          overall!
+                                                              .householdShare,
+                                                        ),
+                                                      ],
+                                                    )
                                                   : '',
                                               child: ValuePill(
                                                 cents: house == null
@@ -614,10 +629,13 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           alignment: Alignment.centerLeft,
           child: Tooltip(
             message: s.extraIncome > 0
-                ? 'Salário ${formatCents(settings?.salaryCents ?? 0)} + extra ${formatCents(s.extraIncome)}'
-                : 'Editar salário',
+                ? tr('Salário {0} + extra {1}', [
+                    formatCents(settings?.salaryCents ?? 0),
+                    formatCents(s.extraIncome),
+                  ])
+                : tr('Editar salário'),
             child: Labeled(
-              label: 'Salário',
+              label: tr('Salário'),
               child: ValuePill(
                 cents: (settings?.salaryCents ?? 0) + s.extraIncome,
                 onTap: _editSalary,
@@ -630,7 +648,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         child: Align(
           alignment: Alignment.centerRight,
           child: Labeled(
-            label: 'Reserva Livre',
+            label: tr('Reserva Livre'),
             child: ValuePill(
               cents:
                   ref.watch(monthSummaryProvider).value?.reserveRemaining ??
@@ -638,7 +656,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
               primary: false,
               width: 136,
               trailing: Tooltip(
-                message: 'Editar reserva',
+                message: tr('Editar reserva'),
                 child: Material(
                   color: c.window,
                   shape: const CircleBorder(),
@@ -672,9 +690,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         child: Align(
           alignment: Alignment.centerLeft,
           child: Tooltip(
-            message: 'Toque para informar sua renda',
+            message: tr('Toque para informar sua renda'),
             child: Labeled(
-              label: 'Renda da casa',
+              label: tr('Renda da casa'),
               child: ValuePill(
                 cents: s.income,
                 onTap: () => _editMyIncome(house),
@@ -687,9 +705,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         child: Align(
           alignment: Alignment.centerRight,
           child: Tooltip(
-            message: house.splitMode.label,
+            message: tr(house.splitMode.label),
             child: Labeled(
-              label: 'Sua parte',
+              label: tr('Sua parte'),
               child: ValuePill(cents: myShare, primary: false, width: 136),
             ),
           ),
@@ -746,7 +764,7 @@ class SpaceSwitcher extends ConsumerWidget {
                     const SizedBox(width: 5),
                   ],
                   Text(
-                    label,
+                    tr(label),
                     style: TextStyle(
                       color: selected ? c.icons1 : c.text,
                       fontSize: 13,
@@ -766,7 +784,7 @@ class SpaceSwitcher extends ConsumerWidget {
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
-          chip('Pessoal', null),
+          chip(tr('Pessoal'), null),
           for (final h in houses) chip(h.name, h.id, icon: SpendleIcons.house),
         ],
       ),

@@ -7,6 +7,7 @@ import '../data/models/models.dart';
 import 'money.dart';
 import 'month_summary.dart';
 import 'year_month.dart';
+import '../core/i18n.dart';
 
 enum InsightTone { good, bad, neutral }
 
@@ -66,13 +67,15 @@ List<Insight> buildInsights(InsightInput input) {
       final rate = now.balance * 100 / now.income;
       out.add(
         Insight(
-          'Vai sobrar ${formatCents(now.balance)}',
-          'Isso é ${_pct(rate)} da sua renda do mês.'
-              '${rate >= 20
-                  ? ' Ótimo ritmo de economia!'
-                  : rate < 10
-                  ? ' Margem apertada: cuidado com gastos extras.'
-                  : ''}',
+          tr('Vai sobrar {0}', [formatCents(now.balance)]),
+          tr('Isso é {0} da sua renda do mês.{1}', [
+            _pct(rate),
+            rate >= 20
+                ? tr(' Ótimo ritmo de economia!')
+                : rate < 10
+                ? tr(' Margem apertada: cuidado com gastos extras.')
+                : '',
+          ]),
           tone: rate >= 10 ? InsightTone.good : InsightTone.neutral,
           priority: 60,
         ),
@@ -80,8 +83,8 @@ List<Insight> buildInsights(InsightInput input) {
     } else {
       out.add(
         Insight(
-          'Faltam ${formatCents(-now.balance)} para fechar o mês',
-          'Os gastos passaram da renda. Veja abaixo o que mais pesou.',
+          tr('Faltam {0} para fechar o mês', [formatCents(-now.balance)]),
+          tr('Os gastos passaram da renda. Veja abaixo o que mais pesou.'),
           tone: InsightTone.bad,
           priority: 100,
         ),
@@ -96,9 +99,13 @@ List<Insight> buildInsights(InsightInput input) {
     if (diff < 0) {
       out.add(
         Insight(
-          'Você economizou ${formatCents(-diff)}',
-          'Gastou ${_pct(pct)} menos que em $prevName '
-              '(${formatCents(now.spentTotal)} contra ${formatCents(prev.spentTotal)}).',
+          tr('Você economizou {0}', [formatCents(-diff)]),
+          tr('Gastou {0} menos que em {1} ({2} contra {3}).', [
+            _pct(pct),
+            prevName,
+            formatCents(now.spentTotal),
+            formatCents(prev.spentTotal),
+          ]),
           tone: InsightTone.good,
           priority: 90,
         ),
@@ -106,9 +113,13 @@ List<Insight> buildInsights(InsightInput input) {
     } else if (diff > 0) {
       out.add(
         Insight(
-          'Gastou ${formatCents(diff)} a mais',
-          'São ${_pct(pct)} acima de $prevName '
-              '(${formatCents(now.spentTotal)} contra ${formatCents(prev.spentTotal)}).',
+          tr('Gastou {0} a mais', [formatCents(diff)]),
+          tr('São {0} acima de {1} ({2} contra {3}).', [
+            _pct(pct),
+            prevName,
+            formatCents(now.spentTotal),
+            formatCents(prev.spentTotal),
+          ]),
           tone: pct >= 10 ? InsightTone.bad : InsightTone.neutral,
           priority: pct >= 10 ? 85 : 40,
         ),
@@ -128,8 +139,11 @@ List<Insight> buildInsights(InsightInput input) {
       if (pct >= 15) {
         out.add(
           Insight(
-            'Avulsos ${_pct(pct)} acima do normal',
-            'Este mês: ${formatCents(now.oneOffTotal)}. Média recente: ${formatCents(avg)}.',
+            tr('Avulsos {0} acima do normal', [_pct(pct)]),
+            tr('Este mês: {0}. Média recente: {1}.', [
+              formatCents(now.oneOffTotal),
+              formatCents(avg),
+            ]),
             tone: InsightTone.bad,
             priority: 70,
           ),
@@ -137,8 +151,11 @@ List<Insight> buildInsights(InsightInput input) {
       } else if (pct <= -15) {
         out.add(
           Insight(
-            'Avulsos ${_pct(-pct)} abaixo do normal',
-            'Este mês: ${formatCents(now.oneOffTotal)}. Média recente: ${formatCents(avg)}.',
+            tr('Avulsos {0} abaixo do normal', [_pct(-pct)]),
+            tr('Este mês: {0}. Média recente: {1}.', [
+              formatCents(now.oneOffTotal),
+              formatCents(avg),
+            ]),
             tone: InsightTone.good,
             priority: 50,
           ),
@@ -153,17 +170,22 @@ List<Insight> buildInsights(InsightInput input) {
     if (now.reserveRemaining > 0) {
       out.add(
         Insight(
-          '${formatCents(now.reserveRemaining ~/ daysLeft)} por dia de reserva',
-          'Restam ${formatCents(now.reserveRemaining)} da reserva livre para '
-              '$daysLeft ${daysLeft == 1 ? 'dia' : 'dias'}.',
+          tr('{0} por dia de reserva', [
+            formatCents(now.reserveRemaining ~/ daysLeft),
+          ]),
+          tr('Restam {0} da reserva livre para {1} {2}.', [
+            formatCents(now.reserveRemaining),
+            daysLeft,
+            daysLeft == 1 ? tr('dia') : tr('dias'),
+          ]),
           priority: 45,
         ),
       );
     } else {
       out.add(
         Insight(
-          'Reserva estourada em ${formatCents(-now.reserveRemaining)}',
-          'Os gastos avulsos passaram da reserva livre do mês.',
+          tr('Reserva estourada em {0}', [formatCents(-now.reserveRemaining)]),
+          tr('Os gastos avulsos passaram da reserva livre do mês.'),
           tone: InsightTone.bad,
           priority: 80,
         ),
@@ -179,9 +201,16 @@ List<Insight> buildInsights(InsightInput input) {
     final relief = ending.fold<int>(0, (s, e) => s + e.amountCents);
     out.add(
       Insight(
-        '${ending.length == 1 ? '1 parcela termina' : '${ending.length} parcelas terminam'} este mês',
-        'A partir de ${month.next.longLabel()} sua fatura fica ${formatCents(relief)} mais leve '
-            '(${ending.map((e) => e.name).take(3).join(', ')}).',
+        tr('{0} este mês', [
+          ending.length == 1
+              ? tr('1 parcela termina')
+              : tr('{0} parcelas terminam', [ending.length]),
+        ]),
+        tr('A partir de {0} sua fatura fica {1} mais leve ({2}).', [
+          month.next.longLabel(),
+          formatCents(relief),
+          ending.map((e) => e.name).take(3).join(', '),
+        ]),
         tone: InsightTone.good,
         priority: 55,
       ),
@@ -203,8 +232,10 @@ List<Insight> buildInsights(InsightInput input) {
   if (future > 0) {
     out.add(
       Insight(
-        '${formatCents(future)} em parcelas pela frente',
-        'Compromisso já assumido nos próximos meses, até ${lastEnd!.longLabel()}.',
+        tr('{0} em parcelas pela frente', [formatCents(future)]),
+        tr('Compromisso já assumido nos próximos meses, até {0}.', [
+          lastEnd!.longLabel(),
+        ]),
         priority: 30,
       ),
     );
@@ -219,8 +250,11 @@ List<Insight> buildInsights(InsightInput input) {
     final (name, value) = items.first;
     out.add(
       Insight(
-        'Maior gasto: ${name.isEmpty ? 'sem nome' : name}',
-        '${formatCents(value)}, ${_pct(value * 100 / now.billTotal)} da fatura do mês.',
+        tr('Maior gasto: {0}', [name.isEmpty ? tr('sem nome') : name]),
+        tr('{0}, {1} da fatura do mês.', [
+          formatCents(value),
+          _pct(value * 100 / now.billTotal),
+        ]),
         priority: 35,
       ),
     );
@@ -249,8 +283,11 @@ List<Insight> buildInsights(InsightInput input) {
       if (card != null) {
         out.add(
           Insight(
-            '${card.name.isEmpty ? 'Um cartão' : card.name} concentra ${_pct(top.value * 100 / now.billTotal)} da fatura',
-            '${formatCents(top.value)} neste mês.',
+            tr('{0} concentra {1} da fatura', [
+              card.name.isEmpty ? tr('Um cartão') : card.name,
+              _pct(top.value * 100 / now.billTotal),
+            ]),
+            tr('{0} neste mês.', [formatCents(top.value)]),
             priority: 25,
           ),
         );
@@ -273,7 +310,11 @@ List<Insight> buildInsights(InsightInput input) {
   if (up.isNotEmpty) {
     out.add(
       Insight(
-        '${up.length == 1 ? '1 produto subiu' : '${up.length} produtos subiram'} de preço',
+        tr('{0} de preço', [
+          up.length == 1
+              ? tr('1 produto subiu')
+              : tr('{0} produtos subiram', [up.length]),
+        ]),
         up
             .take(3)
             .map((p) => '${p.name} (+${formatCents(p.priceChangeCents)})')
@@ -286,7 +327,11 @@ List<Insight> buildInsights(InsightInput input) {
   if (down.isNotEmpty) {
     out.add(
       Insight(
-        '${down.length == 1 ? '1 produto ficou' : '${down.length} produtos ficaram'} mais barato',
+        tr('{0} mais barato', [
+          down.length == 1
+              ? tr('1 produto ficou')
+              : tr('{0} produtos ficaram', [down.length]),
+        ]),
         down
             .take(3)
             .map((p) => '${p.name} (${formatCents(p.priceChangeCents)})')
@@ -302,8 +347,8 @@ List<Insight> buildInsights(InsightInput input) {
     if (now.voucherOverflow > 0) {
       out.add(
         Insight(
-          'Vales estouraram em ${formatCents(now.voucherOverflow)}',
-          'O excedente foi somado à fatura.',
+          tr('Vales estouraram em {0}', [formatCents(now.voucherOverflow)]),
+          tr('O excedente foi somado à fatura.'),
           tone: InsightTone.bad,
           priority: 75,
         ),
@@ -311,8 +356,11 @@ List<Insight> buildInsights(InsightInput input) {
     } else if (isCurrent) {
       out.add(
         Insight(
-          'Sobram ${formatCents(now.voucherRemaining)} nos vales',
-          'Já usou ${formatCents(now.voucherExpensesTotal)} de ${formatCents(now.voucherBudget)}.',
+          tr('Sobram {0} nos vales', [formatCents(now.voucherRemaining)]),
+          tr('Já usou {0} de {1}.', [
+            formatCents(now.voucherExpensesTotal),
+            formatCents(now.voucherBudget),
+          ]),
           priority: 28,
         ),
       );
@@ -328,8 +376,14 @@ List<Insight> buildInsights(InsightInput input) {
       final total = unpaid.fold<int>(0, (s, e) => s + e.amountCents);
       out.add(
         Insight(
-          '${unpaid.length == 1 ? '1 despesa' : '${unpaid.length} despesas'} ainda sem pagar',
-          'Somam ${formatCents(total)}. Marque o círculo da linha quando pagar.',
+          tr('{0} ainda sem pagar', [
+            unpaid.length == 1
+                ? tr('1 despesa')
+                : tr('{0} despesas', [unpaid.length]),
+          ]),
+          tr('Somam {0}. Marque o círculo da linha quando pagar.', [
+            formatCents(total),
+          ]),
           priority: 20,
         ),
       );
@@ -341,8 +395,10 @@ List<Insight> buildInsights(InsightInput input) {
     if (share == 0) continue;
     out.add(
       Insight(
-        'Sua parte em $name: ${formatCents(share)}',
-        'Divisão: ${mode.label.toLowerCase()}. Já está descontada do seu saldo.',
+        tr('Sua parte em {0}: {1}', [name, formatCents(share)]),
+        tr('Divisão: {0}. Já está descontada do seu saldo.', [
+          mode.label.toLowerCase(),
+        ]),
         priority: 33,
       ),
     );

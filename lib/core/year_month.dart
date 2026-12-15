@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import 'i18n.dart';
+
 /// Um mês de referência (ano + mês), sem dia.
 ///
 /// É a "chave" que o protótipo representava com nomes de arquivo como
@@ -49,16 +51,20 @@ class YearMonth implements Comparable<YearMonth> {
       '${year.toString().padLeft(4, '0')}-${month.toString().padLeft(2, '0')}';
 
   /// "dezembro | 2025"
-  String label([String locale = 'pt_BR']) =>
-      '${DateFormat.MMMM(locale).format(DateTime(year, month))} | $year';
+  String label([String? locale]) =>
+      '${DateFormat.MMMM(locale ?? currentIntlLocale).format(DateTime(year, month))} | $year';
 
   /// "dez. | 2025" (celular estreito).
-  String shortLabel([String locale = 'pt_BR']) =>
-      '${DateFormat.MMM(locale).format(DateTime(year, month))} | $year';
+  String shortLabel([String? locale]) =>
+      '${DateFormat.MMM(locale ?? currentIntlLocale).format(DateTime(year, month))} | $year';
 
   /// "dezembro de 2025"
-  String longLabel([String locale = 'pt_BR']) =>
-      DateFormat("MMMM 'de' yyyy", locale).format(DateTime(year, month));
+  /// "dezembro de 2025", "December 2025", "diciembre de 2025".
+  String longLabel([String? locale]) {
+    final l = locale ?? currentIntlLocale;
+    final pattern = l.startsWith('en') ? 'MMMM yyyy' : "MMMM 'de' yyyy";
+    return DateFormat(pattern, l).format(DateTime(year, month));
+  }
 
   @override
   int compareTo(YearMonth other) => index.compareTo(other.index);

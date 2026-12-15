@@ -10,6 +10,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import 'expense_sheet.dart';
 import 'installment_dialog.dart';
+import '../../core/i18n.dart';
 
 /// Linha de "Despesas mensais":
 /// [Nome] [R$ 0,00] [1/3 ou -] (o) [engrenagem] [lixeira]
@@ -82,7 +83,7 @@ class ExpenseRow extends ConsumerWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'parcela $installment',
+                  tr('parcela {0}', [installment]),
                   maxLines: 1,
                   style: TextStyle(
                     color: readOnly ? c.muted : c.text.withValues(alpha: 0.7),
@@ -95,7 +96,7 @@ class ExpenseRow extends ConsumerWidget {
         actions: [
           RoundCheck(
             value: paid,
-            tooltip: 'Pago',
+            tooltip: tr('Pago'),
             onChanged: readOnly ? null : (_) => save(expense.togglePaid(month)),
           ),
         ],
@@ -106,10 +107,10 @@ class ExpenseRow extends ConsumerWidget {
       name: NameCell(
         value: expense.name,
         readOnly: readOnly,
-        focusTitle: 'Renomear despesa',
+        focusTitle: tr('Renomear despesa'),
         details: [
           formatCents(expense.amountCents),
-          if (installment != null) 'parcela $installment',
+          if (installment != null) tr('parcela {0}', [installment]),
         ].join('  ·  '),
         onRename: (t) => save(expense.copyWith(name: t)),
       ),
@@ -133,7 +134,7 @@ class ExpenseRow extends ConsumerWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
-                'parcela $installment',
+                tr('parcela {0}', [installment]),
                 maxLines: 1,
                 style: TextStyle(
                   color: readOnly ? c.muted : c.text.withValues(alpha: 0.7),
@@ -147,8 +148,8 @@ class ExpenseRow extends ConsumerWidget {
             width: compact ? 32 : 44,
             child: Tooltip(
               message: expense.isInstallment
-                  ? 'Parcela atual / total'
-                  : 'Sem parcelamento',
+                  ? tr('Parcela atual / total')
+                  : tr('Sem parcelamento'),
               child: Text(
                 installment ?? '-',
                 textAlign: TextAlign.center,
@@ -164,20 +165,20 @@ class ExpenseRow extends ConsumerWidget {
       actions: [
         RoundCheck(
           value: paid,
-          tooltip: 'Pago',
+          tooltip: tr('Pago'),
           onChanged: readOnly ? null : (_) => save(expense.togglePaid(month)),
         ),
         if (!isPhoneLayout(context)) SizedBox(width: compact ? 4 : 6),
         GhostIconButton(
           icon: SpendleIcons.gear,
-          tooltip: 'Cartão e parcelas',
+          tooltip: tr('Cartão e parcelas'),
           size: compact ? 26 : 30,
           color: readOnly ? c.muted : null,
           onPressed: readOnly ? null : settings,
         ),
         GhostIconButton(
           icon: SpendleIcons.trash,
-          tooltip: 'Excluir',
+          tooltip: tr('Excluir'),
           size: compact ? 26 : 30,
           color: readOnly ? c.muted : null,
           onPressed: readOnly ? null : remove,
@@ -213,7 +214,7 @@ class OneOffRow extends ConsumerWidget {
         actions: [
           RoundCheck(
             value: item.paid,
-            tooltip: 'Pago',
+            tooltip: tr('Pago'),
             onChanged: readOnly ? null : (v) => save(item.copyWith(paid: v)),
           ),
         ],
@@ -224,7 +225,7 @@ class OneOffRow extends ConsumerWidget {
       name: NameCell(
         value: item.name,
         readOnly: readOnly,
-        focusTitle: 'Renomear gasto avulso',
+        focusTitle: tr('Renomear gasto avulso'),
         details: formatCents(item.amountCents),
         onRename: (t) => save(item.copyWith(name: t)),
       ),
@@ -245,13 +246,13 @@ class OneOffRow extends ConsumerWidget {
       actions: [
         RoundCheck(
           value: item.paid,
-          tooltip: 'Pago',
+          tooltip: tr('Pago'),
           onChanged: readOnly ? null : (v) => save(item.copyWith(paid: v)),
         ),
         if (!isPhoneLayout(context)) SizedBox(width: compact ? 4 : 6),
         GhostIconButton(
           icon: SpendleIcons.trash,
-          tooltip: 'Excluir',
+          tooltip: tr('Excluir'),
           color: readOnly ? c.muted : null,
           onPressed: readOnly
               ? null
@@ -293,7 +294,7 @@ class FinancingRow extends ConsumerWidget {
     final compact = isCompactWidth(context);
     final paid = f.isPaidIn(month);
     final phone = isPhoneLayout(context);
-    final label = 'parcela ${installment.label}';
+    final label = tr('parcela {0}', [installment.label]);
     final style = TextStyle(
       color: readOnly ? c.muted : c.text.withValues(alpha: 0.7),
       fontSize: 13,
@@ -343,14 +344,14 @@ class FinancingRow extends ConsumerWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(label, maxLines: 1, style: style),
+              child: Text(tr(label), maxLines: 1, style: style),
             ),
           )
         else ...[
           SizedBox(
             width: compact ? 32 : 44,
             child: Tooltip(
-              message: 'Financiamento: parcela atual / total',
+              message: tr('Financiamento: parcela atual / total'),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(installment.label, style: style),
@@ -363,7 +364,7 @@ class FinancingRow extends ConsumerWidget {
       actions: [
         RoundCheck(
           value: paid,
-          tooltip: 'Pago',
+          tooltip: tr('Pago'),
           onChanged: readOnly
               ? null
               : (_) => runGuarded(
@@ -378,7 +379,7 @@ class FinancingRow extends ConsumerWidget {
         if (!mobile)
           GhostIconButton(
             icon: SpendleIcons.gear,
-            tooltip: 'Financiamento',
+            tooltip: tr('Financiamento'),
             size: compact ? 26 : 30,
             onPressed: onOpen,
           ),
@@ -399,7 +400,7 @@ class PlainName extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     return Text(
-      text,
+      tr(text),
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(

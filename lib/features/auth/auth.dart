@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/app_config.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../../core/i18n.dart';
 
 /// Login com e-mail e senha no Supabase.
 ///
@@ -96,14 +97,14 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 40),
-                const DialogLabel('E-mail:'),
+                DialogLabel(tr('E-mail:')),
                 PillTextField(
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: 16),
-                const DialogLabel('Senha:'),
+                DialogLabel(tr('Senha:')),
                 PillTextField(
                   controller: _password,
                   obscureText: true,
@@ -115,7 +116,7 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 28),
                 PillButton(
-                  label: 'Entrar',
+                  label: tr('Entrar'),
                   bold: true,
                   onPressed: _busy || email.isEmpty || password.isEmpty
                       ? null
@@ -124,7 +125,7 @@ class _LoginPageState extends State<LoginPage> {
                 if (kIsWeb && AppConfig.siteUrl.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   PillButton(
-                    label: 'Baixar app Android',
+                    label: tr('Baixar app Android'),
                     primary: false,
                     onPressed: () => launchUrl(Uri.parse(AppConfig.apkUrl)),
                   ),

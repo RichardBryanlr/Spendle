@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n.dart';
 import '../../core/money.dart';
 import '../../core/month_summary.dart';
 import '../../core/year_month.dart';
@@ -37,11 +38,11 @@ class VoucherExpensesScreen extends ConsumerWidget {
     final summary = ref.watch(monthSummaryProvider);
     final vouchers = ref.watch(vouchersProvider).value ?? const <Voucher>[];
     return SecondaryScreen(
-      title: 'Gastos Gerais Relacionados a Vales',
+      title: tr('Gastos Gerais Relacionados a Vales'),
       trailing: [
         CircleIconButton(
           icon: SpendleIcons.gear,
-          tooltip: 'Gerenciar vales',
+          tooltip: tr('Gerenciar vales'),
           onPressed: () => pushScreen(context, const ManageVouchersScreen()),
         ),
       ],
@@ -182,7 +183,7 @@ class _NewVoucherExpenseFormState
     final sheet = widget.inSheet;
     final name = PillTextField(
       controller: _name,
-      hint: 'Nome',
+      hint: tr('Nome'),
       autofocus: sheet,
       height: sheet ? 44 : 36,
       error: _tried && !_nameOk,
@@ -210,18 +211,18 @@ class _NewVoucherExpenseFormState
       children: [
         PillTextField(
           controller: _category,
-          hint: 'Tipo *',
+          hint: tr('Tipo *'),
           height: sheet ? 44 : 36,
           textAlign: TextAlign.start,
           error: _tried && !_categoryOk,
           onChanged: (_) => setState(() {}),
         ),
         PopupMenuButton<String>(
-          tooltip: 'Tipos',
+          tooltip: tr('Tipos'),
           onSelected: (v) => setState(() => _category.text = v),
           itemBuilder: (_) => [
             for (final c in widget.categories)
-              PopupMenuItem(value: c, child: Text(c)),
+              PopupMenuItem(value: c, child: Text(tr(c))),
           ],
           icon: SpendleIcon(
             SpendleIcons.downArrow,
@@ -232,10 +233,10 @@ class _NewVoucherExpenseFormState
       ],
     );
     final voucher = PillDropdown<String?>(
-      label: voucherName ?? 'Vales',
+      label: voucherName ?? tr('Vales'),
       height: sheet ? 44 : (isPhoneLayout(context) ? 40 : 36),
       items: [
-        (null, 'Sem vale'),
+        (null, tr('Sem vale')),
         for (final v in widget.vouchers) (v.id, v.name),
       ],
       onSelected: (v) => setState(() => _voucherId = v),
@@ -243,7 +244,7 @@ class _NewVoucherExpenseFormState
     final add = CircleIconButton(
       icon: SpendleIcons.plus,
       size: 32,
-      tooltip: 'Adicionar gasto',
+      tooltip: tr('Adicionar gasto'),
       onPressed: _add,
     );
 
@@ -252,9 +253,9 @@ class _NewVoucherExpenseFormState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const DialogLabel('Novo gasto com vale', size: 18),
+          DialogLabel(tr('Novo gasto com vale'), size: 18),
           const SizedBox(height: 10),
-          const DialogLabel('Nome:', size: 14),
+          DialogLabel(tr('Nome:'), size: 14),
           name,
           const SizedBox(height: 12),
           Row(
@@ -263,25 +264,25 @@ class _NewVoucherExpenseFormState
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [const DialogLabel('Valor:', size: 14), value],
+                  children: [DialogLabel(tr('Valor:'), size: 14), value],
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [const DialogLabel('Data:', size: 14), date],
+                  children: [DialogLabel(tr('Data:'), size: 14), date],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          const DialogLabel('Tipo:', size: 14),
+          DialogLabel(tr('Tipo:'), size: 14),
           category,
           const SizedBox(height: 12),
-          const DialogLabel('Vale:', size: 14),
+          DialogLabel(tr('Vale:'), size: 14),
           voucher,
-          DialogActions(onOk: _add, okLabel: 'Adicionar'),
+          DialogActions(onOk: _add, okLabel: tr('Adicionar')),
         ],
       );
     }
@@ -366,7 +367,7 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
     final s = widget.summary;
     final totals = s.voucherTotalsByCategory;
     final categories = totals.keys.toList()..sort();
-    final dayFormat = DateFormat("d 'de' MMMM 'de' y", 'pt_BR');
+    final dayFormat = DateFormat.yMMMMd(currentIntlLocale);
 
     final children = <Widget>[];
     for (final category in categories) {
@@ -391,7 +392,7 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    category,
+                    tr(category),
                     style: TextStyle(
                       color: c.text,
                       fontWeight: FontWeight.bold,
@@ -440,26 +441,30 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
     }
 
     return SquareArea(
-      empty: 'Nenhum gasto com vale neste mês',
+      empty: tr('Nenhum gasto com vale neste mês'),
       emptyArt: SpendleArt.emptyVouchers,
-      emptyHint: 'O que você pagar com o vale entra aqui e sai do saldo dele.',
+      emptyHint: tr(
+        'O que você pagar com o vale entra aqui e sai do saldo dele.',
+      ),
       rows: children,
       footer: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
             child: Labeled(
-              label: 'Total',
+              label: tr('Total'),
               child: ValuePill(cents: s.voucherExpensesTotal),
             ),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Tooltip(
-              message:
-                  'O que passa do valor dos vales (${formatCents(s.voucherBudget)}) e entra na fatura',
+              message: tr(
+                'O que passa do valor dos vales ({0}) e entra na fatura',
+                [formatCents(s.voucherBudget)],
+              ),
               child: Labeled(
-                label: 'A completar',
+                label: tr('A completar'),
                 child: ValuePill(cents: s.voucherOverflow),
               ),
             ),
@@ -468,7 +473,7 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
             const SizedBox(width: 12),
             CircleIconButton(
               icon: SpendleIcons.plus,
-              tooltip: 'Adicionar gasto',
+              tooltip: tr('Adicionar gasto'),
               onPressed: widget.onAdd,
             ),
           ],
@@ -497,7 +502,7 @@ class _VoucherExpenseRow extends ConsumerWidget {
         runGuarded(context, () => repo.voucherExpenses.upsert(e));
     final voucherName =
         vouchers.where((v) => v.id == expense.voucherId).firstOrNull?.name ??
-        'Sem vale';
+        tr('Sem vale');
 
     final compact = isCompactWidth(context);
     return ItemRow(
@@ -505,7 +510,7 @@ class _VoucherExpenseRow extends ConsumerWidget {
       name: NameCell(
         value: expense.name,
         readOnly: readOnly,
-        focusTitle: 'Renomear compra',
+        focusTitle: tr('Renomear compra'),
         details: '${formatCents(expense.amountCents)}  ·  $voucherName',
         onRename: (t) => save(expense.copyWith(name: t)),
       ),
@@ -521,7 +526,7 @@ class _VoucherExpenseRow extends ConsumerWidget {
                 label: voucherName,
                 height: phone ? 32 : 28,
                 items: [
-                  (null, 'Sem vale'),
+                  (null, tr('Sem vale')),
                   for (final v in vouchers) (v.id, v.name),
                 ],
                 onSelected: (v) => save(
@@ -548,7 +553,7 @@ class _VoucherExpenseRow extends ConsumerWidget {
       actions: [
         GhostIconButton(
           icon: SpendleIcons.trash,
-          tooltip: 'Excluir',
+          tooltip: tr('Excluir'),
           size: compact ? 26 : 30,
           color: readOnly ? c.muted : null,
           onPressed: readOnly

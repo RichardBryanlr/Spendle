@@ -9,6 +9,8 @@ import '../financing/financing_screen.dart';
 import '../households/households_screen.dart';
 import '../insights/insights_screen.dart';
 import '../vouchers/manage_vouchers_screen.dart';
+import '../../core/i18n.dart';
+import 'language.dart';
 
 /// Itens das configurações: os mesmos no menu da engrenagem (computador)
 /// e na aba Ajustes (celular).
@@ -34,6 +36,8 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
 
   return [
     ('Alterar Tema', SpendleIcons.brush, changeTheme),
+    ('Idioma', SpendleIcons.globe, () => showLanguagePicker(context)),
+    ('Moeda', SpendleIcons.addMoney, () => showCurrencyPicker(context)),
     (
       'Financiamentos',
       SpendleIcons.key,
@@ -73,7 +77,7 @@ Future<String?> _showThemeDialog(BuildContext context, String current) {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const DialogLabel('Temas'),
+        DialogLabel(tr('Temas')),
         ConstrainedBox(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.sizeOf(ctx).height * 0.6,
@@ -111,7 +115,7 @@ Future<String?> _showThemeDialog(BuildContext context, String current) {
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              t.label,
+                              tr(t.label),
                               maxLines: 1,
                               style: TextStyle(
                                 color: t.text,

@@ -7,6 +7,7 @@ import '../../data/models/models.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../../core/i18n.dart';
 
 /// "Janela de parcelas" (engrenagem da linha da despesa).
 ///
@@ -73,16 +74,20 @@ class _InstallmentDialogState extends State<_InstallmentDialog> {
   }
 
   String _info() {
-    if (!_countValid) return 'Informe um número de parcelas válido';
-    if (!_wantsInstallments) return 'Sem parcelamento';
-    if (!_amountValid) return 'Informe um valor na despesa antes de parcelar';
+    if (!_countValid) return tr('Informe um número de parcelas válido');
+    if (!_wantsInstallments) return tr('Sem parcelamento');
+    if (!_amountValid) {
+      return tr('Informe um valor na despesa antes de parcelar');
+    }
     final date = _purchase;
-    if (date == null) return 'Informe a data da compra (dd/mm/aaaa)';
+    if (date == null) return tr('Informe a data da compra (dd/mm/aaaa)');
     final first = billMonthFor(date, _closingDay);
     final last = lastBill(first, _n!);
-    return '1ª parcela: ${first.longLabel()}\n'
-        'Última: ${last.longLabel()}\n'
-        'Total: ${formatCents(widget.expense.amountCents * _n!)}';
+    return tr('1ª parcela: {0}\nÚltima: {1}\nTotal: {2}', [
+      first.longLabel(),
+      last.longLabel(),
+      formatCents(widget.expense.amountCents * _n!),
+    ]);
   }
 
   void _ok() {
@@ -117,13 +122,13 @@ class _InstallmentDialogState extends State<_InstallmentDialog> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.cards.isNotEmpty) ...[
-          const DialogLabel('Cartão:'),
+          DialogLabel(tr('Cartão:')),
           PillDropdown<String?>(
             label:
                 widget.cards.where((x) => x.id == _cardId).firstOrNull?.name ??
-                'Sem cartão definido',
+                tr('Sem cartão definido'),
             items: [
-              (null, 'Sem cartão definido'),
+              (null, tr('Sem cartão definido')),
               for (final x in widget.cards) (x.id, x.name),
             ],
             onSelected: (id) => setState(() => _cardId = id),
@@ -131,7 +136,7 @@ class _InstallmentDialogState extends State<_InstallmentDialog> {
           ),
           const SizedBox(height: 20),
         ],
-        const DialogLabel('Número de parcelas:'),
+        DialogLabel(tr('Número de parcelas:')),
         PillTextField(
           controller: _count,
           autofocus: true,
@@ -141,7 +146,7 @@ class _InstallmentDialogState extends State<_InstallmentDialog> {
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 20),
-        const DialogLabel('Data da compra:'),
+        DialogLabel(tr('Data da compra:')),
         PillTextField(
           controller: _date,
           error: !_dateValid,
@@ -161,7 +166,7 @@ class _InstallmentDialogState extends State<_InstallmentDialog> {
           ),
         ),
         Text(
-          'Fechamento da fatura: dia $_closingDay',
+          tr('Fechamento da fatura: dia {0}', [_closingDay]),
           textAlign: TextAlign.center,
           style: TextStyle(color: c.muted, fontSize: 11),
         ),

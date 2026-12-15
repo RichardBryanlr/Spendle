@@ -11,6 +11,7 @@ import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../../core/i18n.dart';
 
 /// "Financiamentos": apartamento, carro... Mostra, para o mês escolhido, a
 /// parcela, o saldo devedor, quanto falta e os juros economizados com as
@@ -26,21 +27,23 @@ class FinancingScreen extends ConsumerWidget {
     final unavailable = ref.watch(financingsUnavailableProvider);
 
     return SecondaryScreen(
-      title: 'Financiamentos',
+      title: tr('Financiamentos'),
       body: WithTip(
         tip: SpendleTip.financing,
         child: AsyncBody(
           value: list,
           builder: (items) => SquareArea(
             empty: unavailable
-                ? 'Financiamentos ainda não ativados'
-                : 'Nenhum financiamento',
+                ? tr('Financiamentos ainda não ativados')
+                : tr('Nenhum financiamento'),
             emptyArt: SpendleArt.emptyFinancing,
             emptyHint: unavailable
-                ? 'Aplique a migração 0005_financiamentos.sql no Supabase '
-                      'para usar esta tela.'
-                : 'Use o + para cadastrar um apartamento, carro ou outro bem '
-                      'financiado e acompanhar as parcelas.',
+                ? tr(
+                    'Aplique a migração 0005_financiamentos.sql no Supabase para usar esta tela.',
+                  )
+                : tr(
+                    'Use o + para cadastrar um apartamento, carro ou outro bem financiado e acompanhar as parcelas.',
+                  ),
             rows: [
               for (final f in items)
                 FinancingCard(key: ValueKey(f.id), financing: f, month: month),
@@ -49,7 +52,7 @@ class FinancingScreen extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Labeled(
-                    label: 'Parcelas deste mês',
+                    label: tr('Parcelas deste mês'),
                     child: ValuePill(
                       cents: items.fold<int>(
                         0,
@@ -64,7 +67,7 @@ class FinancingScreen extends ConsumerWidget {
                   child: CircleIconButton(
                     icon: SpendleIcons.plus,
                     size: 32,
-                    tooltip: 'Novo financiamento',
+                    tooltip: tr('Novo financiamento'),
                     onPressed: () => editFinancing(context, ref, month: month),
                   ),
                 ),
@@ -76,7 +79,7 @@ class FinancingScreen extends ConsumerWidget {
       trailing: [
         if (unavailable)
           Tooltip(
-            message: 'Aplique a migração 0005 no Supabase',
+            message: tr('Aplique a migração 0005 no Supabase'),
             child: Icon(Icons.info_outline, color: c.text, size: 20),
           ),
       ],
@@ -110,11 +113,11 @@ class FinancingCard extends ConsumerWidget {
 
     final String status;
     if (row != null) {
-      status = 'Parcela ${row.number}/${plan.installmentCount}';
+      status = tr('Parcela {0}/{1}', [row.number, plan.installmentCount]);
     } else if (month.isBefore(f.firstMonth)) {
-      status = 'Começa em ${f.firstMonth.longLabel()}';
+      status = tr('Começa em {0}', [f.firstMonth.longLabel()]);
     } else {
-      status = 'Quitado';
+      status = tr('Quitado');
     }
 
     TextStyle muted([double size = 13]) =>
@@ -124,7 +127,7 @@ class FinancingCard extends ConsumerWidget {
       padding: const EdgeInsets.only(top: 4),
       child: Row(
         children: [
-          Text(label, style: muted()),
+          Text(tr(label), style: muted()),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -160,7 +163,7 @@ class FinancingCard extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          f.name.isEmpty ? 'Financiamento' : f.name,
+                          f.name.isEmpty ? tr('Financiamento') : f.name,
                           style: TextStyle(
                             color: c.text,
                             fontSize: 16,
@@ -179,18 +182,18 @@ class FinancingCard extends ConsumerWidget {
                   if (row != null)
                     RoundCheck(
                       value: f.isPaidIn(month),
-                      tooltip: 'Parcela paga',
+                      tooltip: tr('Parcela paga'),
                       onChanged: (_) => save(f.togglePaid(month)),
                     ),
                   GhostIconButton(
                     icon: SpendleIcons.gear,
-                    tooltip: 'Editar financiamento',
+                    tooltip: tr('Editar financiamento'),
                     onPressed: () =>
                         editFinancing(context, ref, month: month, current: f),
                   ),
                   GhostIconButton(
                     icon: SpendleIcons.trash,
-                    tooltip: 'Excluir',
+                    tooltip: tr('Excluir'),
                     onPressed: () async {
                       if (await confirmDelete(context, f.name) &&
                           context.mounted) {
@@ -210,26 +213,33 @@ class FinancingCard extends ConsumerWidget {
                   children: [
                     const SizedBox(height: 6),
                     if (row != null)
-                      fact('Parcela deste mês', formatCents(row.paymentCents)),
+                      fact(
+                        tr('Parcela deste mês'),
+                        formatCents(row.paymentCents),
+                      ),
                     fact(
-                      'Saldo devedor',
+                      tr('Saldo devedor'),
                       formatCents(plan.balanceAfter(month)),
                     ),
                     if (last != null && plan.remainingAfter(month) > 0)
                       fact(
-                        'Faltam',
-                        '${plan.remainingAfter(month)} parcelas, até '
-                            '${last.shortLabel().replaceAll(' | ', ' ')}',
+                        tr('Faltam'),
+                        tr('{0} parcelas, até {1}', [
+                          plan.remainingAfter(month),
+                          last.shortLabel().replaceAll(' | ', ' '),
+                        ]),
                       ),
                     if (saved > 0)
-                      fact('Juros economizados', formatCents(saved)),
+                      fact(tr('Juros economizados'), formatCents(saved)),
                     for (final (i, e) in f.extraPayments.indexed)
                       _ExtraLine(
                         extra: e,
                         onRemove: () async {
                           if (await confirmDelete(
                                 context,
-                                'amortização de ${formatCents(e.amountCents)}',
+                                tr('amortização de {0}', [
+                                  formatCents(e.amountCents),
+                                ]),
                               ) &&
                               context.mounted) {
                             await save(f.removeExtraAt(i));
@@ -239,7 +249,7 @@ class FinancingCard extends ConsumerWidget {
                     const SizedBox(height: 10),
                     if (plan.balanceAfter(month) > 0)
                       PillButton(
-                        label: 'Amortizar',
+                        label: tr('Amortizar'),
                         onPressed: () async {
                           final updated = await showAmortizeDialog(
                             context,
@@ -275,9 +285,11 @@ class _ExtraLine extends StatelessWidget {
       children: [
         Expanded(
           child: Text(
-            'Amortização em ${extra.month.shortLabel().replaceAll(' | ', ' ')}:'
-            ' ${formatCents(extra.amountCents)}'
-            ' (${extra.mode == ExtraPaymentMode.term ? 'prazo' : 'parcela'})',
+            tr('Amortização em {0}: {1} ({2})', [
+              extra.month.shortLabel().replaceAll(' | ', ' '),
+              formatCents(extra.amountCents),
+              extra.mode == ExtraPaymentMode.term ? tr('prazo') : tr('parcela'),
+            ]),
             style: TextStyle(
               color: c.text.withValues(alpha: 0.7),
               fontSize: 12,
@@ -286,7 +298,7 @@ class _ExtraLine extends StatelessWidget {
         ),
         GhostIconButton(
           icon: SpendleIcons.x,
-          tooltip: 'Remover amortização',
+          tooltip: tr('Remover amortização'),
           size: 26,
           onPressed: onRemove,
         ),
@@ -416,7 +428,7 @@ class _FinancingFormState extends State<_FinancingForm> {
           termMonths: 1,
         );
     return base.copyWith(
-      name: _name.text.trim().isEmpty ? 'Financiamento' : _name.text.trim(),
+      name: _name.text.trim().isEmpty ? tr('Financiamento') : _name.text.trim(),
       principalCents: _principal,
       ratePercent: _ratePct,
       ratePeriod: _period,
@@ -427,21 +439,26 @@ class _FinancingFormState extends State<_FinancingForm> {
   }
 
   String _info() {
-    if (_principal <= 0) return 'Informe o valor financiado';
-    if (_ratePct == null) return 'Informe a taxa de juros (ex.: 9,5)';
-    if (_months == null) return 'Informe o prazo em meses (1 a 600)';
-    if (_firstMonth == null) return 'Informe o mês da 1ª parcela (mm/aaaa)';
+    if (_principal <= 0) return tr('Informe o valor financiado');
+    if (_ratePct == null) return tr('Informe a taxa de juros (ex.: 9,5)');
+    if (_months == null) return tr('Informe o prazo em meses (1 a 600)');
+    if (_firstMonth == null) return tr('Informe o mês da 1ª parcela (mm/aaaa)');
     final plan = _build()!.plan;
     if (plan.rows.isEmpty) return '';
     final first = plan.rows.first.paymentCents;
     final last = plan.rows.last;
     final parcela = _system == AmortizationSystem.price
-        ? '1ª parcela: ${formatCents(first)}'
-        : '1ª parcela: ${formatCents(first)}, '
-              'caindo até ${formatCents(last.paymentCents)}';
-    return '$parcela\n'
-        'Última: ${last.month.longLabel()}\n'
-        'Juros no total${_f?.extraPayments.isNotEmpty ?? false ? ' (com as amortizações)' : ''}: ${formatCents(plan.totalInterestCents)}';
+        ? tr('1ª parcela: {0}', [formatCents(first)])
+        : tr('1ª parcela: {0}, caindo até {1}', [
+            formatCents(first),
+            formatCents(last.paymentCents),
+          ]);
+    return tr('{0}\nÚltima: {1}\nJuros no total{2}: {3}', [
+      parcela,
+      last.month.longLabel(),
+      _f?.extraPayments.isNotEmpty ?? false ? tr(' (com as amortizações)') : '',
+      formatCents(plan.totalInterestCents),
+    ]);
   }
 
   @override
@@ -471,19 +488,19 @@ class _FinancingFormState extends State<_FinancingForm> {
       children: [
         DialogLabel(
           widget.current == null
-              ? 'Novo financiamento'
-              : 'Editar financiamento',
+              ? tr('Novo financiamento')
+              : tr('Editar financiamento'),
         ),
         const SizedBox(height: 8),
-        const DialogLabel('Nome (ex.: Apartamento, Carro):', size: 14),
+        DialogLabel(tr('Nome (ex.: Apartamento, Carro):'), size: 14),
         PillTextField(
           controller: _name,
           autofocus: widget.current == null,
-          hint: 'Apartamento',
+          hint: tr('Apartamento'),
           onChanged: changed,
         ),
         const SizedBox(height: 14),
-        const DialogLabel('Valor financiado (sem a entrada):', size: 14),
+        DialogLabel(tr('Valor financiado (sem a entrada):'), size: 14),
         PillTextField(
           controller: _value,
           error: _principal <= 0,
@@ -492,7 +509,7 @@ class _FinancingFormState extends State<_FinancingForm> {
           onChanged: changed,
         ),
         const SizedBox(height: 14),
-        const DialogLabel('Taxa de juros (%):', size: 14),
+        DialogLabel(tr('Taxa de juros (%):'), size: 14),
         Row(
           children: [
             Expanded(
@@ -527,7 +544,7 @@ class _FinancingFormState extends State<_FinancingForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const DialogLabel('Prazo (meses):', size: 14),
+                  DialogLabel(tr('Prazo (meses):'), size: 14),
                   PillTextField(
                     controller: _term,
                     hint: '360',
@@ -544,7 +561,7 @@ class _FinancingFormState extends State<_FinancingForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const DialogLabel('1ª parcela:', size: 14),
+                  DialogLabel(tr('1ª parcela:'), size: 14),
                   PillTextField(
                     controller: _first,
                     hint: 'mm/aaaa',
@@ -559,7 +576,7 @@ class _FinancingFormState extends State<_FinancingForm> {
           ],
         ),
         const SizedBox(height: 14),
-        const DialogLabel('Sistema de amortização:', size: 14),
+        DialogLabel(tr('Sistema de amortização:'), size: 14),
         PillDropdown<AmortizationSystem>(
           label: _system.label,
           items: [for (final s in AmortizationSystem.values) (s, s.label)],
@@ -632,10 +649,12 @@ class _AmortizeFormState extends State<_AmortizeForm> {
       : null;
 
   String _info() {
-    if (_cents <= 0) return 'Informe o valor da amortização';
+    if (_cents <= 0) return tr('Informe o valor da amortização');
     if (_monthValue == null) {
-      return 'Informe um mês entre ${formatMonthField(_f.firstMonth)} e '
-          '${formatMonthField(_f.plan.lastMonth ?? _f.firstMonth)}';
+      return tr('Informe um mês entre {0} e {1}', [
+        formatMonthField(_f.firstMonth),
+        formatMonthField(_f.plan.lastMonth ?? _f.firstMonth),
+      ]);
     }
     final before = _f.plan;
     final after = _result!.plan;
@@ -643,16 +662,20 @@ class _AmortizeFormState extends State<_AmortizeForm> {
     final m = _monthValue!;
     final next = after.rowFor(m.next);
     final lines = <String>[
-      'Saldo devedor depois: ${formatCents(after.balanceAfter(m))}',
+      tr('Saldo devedor depois: {0}', [formatCents(after.balanceAfter(m))]),
       if (next == null)
-        'O financiamento fica quitado'
+        tr('O financiamento fica quitado')
       else if (_mode == ExtraPaymentMode.term)
-        'Termina em ${after.lastMonth!.longLabel()} '
-            '(${before.installmentCount - after.installmentCount} parcelas a menos)'
+        tr('Termina em {0} ({1} parcelas a menos)', [
+          after.lastMonth!.longLabel(),
+          before.installmentCount - after.installmentCount,
+        ])
       else
-        'Próxima parcela: ${formatCents(next.paymentCents)} '
-            '(era ${formatCents(before.rowFor(m.next)?.paymentCents ?? 0)})',
-      'Juros economizados: ${formatCents(savedNow)}',
+        tr('Próxima parcela: {0} (era {1})', [
+          formatCents(next.paymentCents),
+          formatCents(before.rowFor(m.next)?.paymentCents ?? 0),
+        ]),
+      tr('Juros economizados: {0}', [formatCents(savedNow)]),
     ];
     return lines.join('\n');
   }
@@ -681,7 +704,7 @@ class _AmortizeFormState extends State<_AmortizeForm> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DialogLabel('Amortizar ${_f.name}'),
+        DialogLabel(tr('Amortizar {0}', [_f.name])),
         const SizedBox(height: 8),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -691,7 +714,7 @@ class _AmortizeFormState extends State<_AmortizeForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const DialogLabel('Valor:', size: 14),
+                  DialogLabel(tr('Valor:'), size: 14),
                   PillTextField(
                     controller: _value,
                     autofocus: true,
@@ -709,7 +732,7 @@ class _AmortizeFormState extends State<_AmortizeForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const DialogLabel('Mês:', size: 14),
+                  DialogLabel(tr('Mês:'), size: 14),
                   PillTextField(
                     controller: _when,
                     hint: 'mm/aaaa',
@@ -724,14 +747,16 @@ class _AmortizeFormState extends State<_AmortizeForm> {
           ],
         ),
         const SizedBox(height: 14),
-        const DialogLabel('O que reduzir:', size: 14),
+        DialogLabel(tr('O que reduzir:'), size: 14),
         Row(
           children: [
             for (final (i, m) in ExtraPaymentMode.values.indexed) ...[
               if (i > 0) const SizedBox(width: 10),
               Expanded(
                 child: PillButton(
-                  label: m == ExtraPaymentMode.term ? 'O prazo' : 'A parcela',
+                  label: m == ExtraPaymentMode.term
+                      ? tr('O prazo')
+                      : tr('A parcela'),
                   primary: _mode == m,
                   onPressed: () => setState(() => _mode = m),
                 ),
@@ -749,7 +774,7 @@ class _AmortizeFormState extends State<_AmortizeForm> {
             height: 1.5,
           ),
         ),
-        DialogActions(onOk: _ok, okEnabled: _valid, okLabel: 'Amortizar'),
+        DialogActions(onOk: _ok, okEnabled: _valid, okLabel: tr('Amortizar')),
       ],
     );
   }

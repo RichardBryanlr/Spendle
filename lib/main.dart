@@ -7,12 +7,17 @@ import 'app.dart';
 import 'core/app_config.dart';
 import 'data/repositories/spendle_repository.dart';
 import 'features/auth/auth.dart';
+import 'features/settings/language.dart';
 import 'state/providers.dart';
 import 'ui/platform/desktop_window.dart';
+import 'core/i18n.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('pt_BR');
+  await initializeDateFormatting('en_US');
+  await initializeDateFormatting('es_ES');
+  await loadLanguageChoice();
   await setupDesktopWindow();
 
   if (!AppConfig.hasBackend) {
@@ -80,7 +85,7 @@ class _NotConfiguredPage extends StatelessWidget {
   const _NotConfiguredPage();
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
-    body: Center(child: Text('Spendle indisponível no momento.')),
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(child: Text(tr('Spendle indisponível no momento.'))),
   );
 }

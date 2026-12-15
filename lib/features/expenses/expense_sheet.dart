@@ -13,6 +13,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import 'bulk_delete.dart';
 import 'installment_dialog.dart';
 import '../tutorial/tutorial.dart';
+import '../../core/i18n.dart';
 
 /// Painel do celular para adicionar uma despesa mensal ou um gasto avulso
 /// (o + da tela inicial): nome, valor, cartão e, nas mensais, parcelas.
@@ -28,7 +29,7 @@ Future<void> showNewExpenseSheet(
   final result = await showSpendleDialog<_FormResult>(
     context,
     builder: (_) => _ExpenseForm(
-      title: oneOff ? 'Novo gasto avulso' : 'Nova despesa mensal',
+      title: oneOff ? tr('Novo gasto avulso') : tr('Nova despesa mensal'),
       oneOff: oneOff,
       month: month,
       cards: house == null ? (data?.cards ?? const []) : const [],
@@ -85,7 +86,7 @@ Future<void> showExpenseSheet(
   final result = await showSpendleDialog<_FormResult>(
     context,
     builder: (_) => _ExpenseForm(
-      title: 'Despesa',
+      title: tr('Despesa'),
       oneOff: false,
       month: month,
       name: expense.name,
@@ -126,7 +127,7 @@ Future<void> showOneOffSheet(
   final result = await showSpendleDialog<_FormResult>(
     context,
     builder: (_) => _ExpenseForm(
-      title: 'Gasto avulso',
+      title: tr('Gasto avulso'),
       oneOff: true,
       month: item.month,
       name: item.name,
@@ -306,7 +307,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
     final installment = current?.installmentLabel(widget.month);
     final cardName =
         widget.cards.where((x) => x.id == _cardId).firstOrNull?.name ??
-        'Sem cartão definido';
+        tr('Sem cartão definido');
     final cents = parseCents(_value.text);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -314,16 +315,16 @@ class _ExpenseFormState extends State<_ExpenseForm> {
       children: [
         _Header(
           title: widget.title,
-          kind: widget.oneOff ? 'Gasto avulso' : 'Despesa mensal',
+          kind: widget.oneOff ? tr('Gasto avulso') : tr('Despesa mensal'),
           month: widget.month.longLabel(),
           installment: installment,
         ),
         const SizedBox(height: 16),
-        FieldLabel('Nome', icon: SpendleIcons.pencil),
+        FieldLabel(tr('Nome'), icon: SpendleIcons.pencil),
         PillTextField(
           controller: _name,
           autofocus: !_editing,
-          hint: widget.oneOff ? 'Ex.: Cinema' : 'Ex.: Internet',
+          hint: widget.oneOff ? tr('Ex.: Cinema') : tr('Ex.: Internet'),
           error: _tried && !_nameOk,
           textAlign: TextAlign.start,
           onChanged: (_) => setState(() {}),
@@ -331,8 +332,8 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         const SizedBox(height: 14),
         FieldLabel(
           installment != null || (n != null && n > 1)
-              ? 'Valor da parcela'
-              : 'Valor',
+              ? tr('Valor da parcela')
+              : tr('Valor'),
           icon: SpendleIcons.addMoney,
         ),
         PillTextField(
@@ -346,10 +347,10 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         if (!_editing && !widget.oneOff) ...[
           const SizedBox(height: 14),
           TipBubble.single(SpendleTip.installments),
-          const FieldLabel(
-            'Parcelas',
+          FieldLabel(
+            tr('Parcelas'),
             icon: SpendleIcons.receipt,
-            trailing: '1 = todo mês',
+            trailing: tr('1 = todo mês'),
           ),
           PillTextField(
             controller: _count,
@@ -363,11 +364,11 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         if (widget.cards.isNotEmpty &&
             (widget.oneOff || widget.expense == null)) ...[
           const SizedBox(height: 14),
-          const FieldLabel('Cartão', icon: SpendleIcons.card),
+          FieldLabel(tr('Cartão'), icon: SpendleIcons.card),
           PillDropdown<String?>(
             label: cardName,
             items: [
-              (null, 'Sem cartão definido'),
+              (null, tr('Sem cartão definido')),
               for (final x in widget.cards) (x.id, x.name),
             ],
             onSelected: (id) => setState(() => _cardId = id),
@@ -378,9 +379,11 @@ class _ExpenseFormState extends State<_ExpenseForm> {
           const SizedBox(height: 10),
           Text(
             cents <= 0
-                ? 'Informe o valor de cada parcela'
-                : '1ª parcela: ${_firstBill.longLabel()}\n'
-                      'Total: ${formatCents(cents * n)}',
+                ? tr('Informe o valor de cada parcela')
+                : tr('1ª parcela: {0}\nTotal: {1}', [
+                    _firstBill.longLabel(),
+                    formatCents(cents * n),
+                  ]),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: cents <= 0 ? SpendleColors.danger : c.text,
@@ -400,23 +403,23 @@ class _ExpenseFormState extends State<_ExpenseForm> {
           const SizedBox(height: 10),
           _OptionTile(
             icon: SpendleIcons.card,
-            label: 'Cartão e parcelas',
+            label: tr('Cartão e parcelas'),
             value: installment == null
                 ? cardName
-                : '$cardName · parcela $installment',
+                : tr('{0} · parcela {1}', [cardName, installment]),
             onTap: _installments,
           ),
         ],
         const SizedBox(height: 4),
         DialogActions(
           onOk: _ok,
-          okLabel: _editing ? 'Salvar' : 'Adicionar',
+          okLabel: _editing ? tr('Salvar') : tr('Adicionar'),
           okEnabled: _valid,
         ),
         if (_editing) ...[
           const SizedBox(height: 12),
           PillButton(
-            label: widget.oneOff ? 'Excluir gasto' : 'Excluir despesa',
+            label: widget.oneOff ? tr('Excluir gasto') : tr('Excluir despesa'),
             icon: SpendleIcons.trash,
             height: 40,
             background: SpendleColors.danger,
@@ -458,7 +461,7 @@ class _Header extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  tr(title),
                   style: TextStyle(
                     color: c.text,
                     fontSize: 21,
@@ -484,7 +487,7 @@ class _Header extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
-                'parcela $installment',
+                tr('parcela {0}', [installment]),
                 style: TextStyle(
                   color: c.icons1,
                   fontSize: 12,
@@ -514,7 +517,7 @@ class _PaidToggle extends StatelessWidget {
     return Semantics(
       button: true,
       toggled: value,
-      label: 'Pago neste mês',
+      label: tr('Pago neste mês'),
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -561,7 +564,7 @@ class _PaidToggle extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Pago neste mês',
+                  tr('Pago neste mês'),
                   style: TextStyle(
                     color: fg,
                     fontSize: 15,
@@ -576,7 +579,7 @@ class _PaidToggle extends StatelessWidget {
                   fontSize: 13,
                   fontFamily: DefaultTextStyle.of(context).style.fontFamily,
                 ),
-                child: Text(value ? 'Pago' : 'Em aberto'),
+                child: Text(value ? tr('Pago') : tr('Em aberto')),
               ),
             ],
           ),
@@ -633,7 +636,7 @@ class _OptionTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      label,
+                      tr(label),
                       style: TextStyle(
                         color: c.labelColor,
                         fontSize: 12,

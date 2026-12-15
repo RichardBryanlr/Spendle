@@ -25,6 +25,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/spendle_theme.dart';
 import 'glass.dart';
+import '../../core/i18n.dart';
 
 /// Fica em volta do app inteiro (no `builder` do MaterialApp). Guarda a
 /// moldura da tela para a foto do fundo e congela o teclado para as telas
@@ -167,7 +168,7 @@ class _SheetRoute<T> extends PopupRoute<T> {
   bool get barrierDismissible => true;
 
   @override
-  String? get barrierLabel => 'Fechar';
+  String? get barrierLabel => tr('Fechar');
 
   @override
   Duration get transitionDuration => const Duration(milliseconds: 320);

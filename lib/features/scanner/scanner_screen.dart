@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../ui/widgets/spendle_widgets.dart';
+import '../../core/i18n.dart';
 
 enum ScanKind {
   /// Código de barras de produto (EAN).
@@ -64,9 +65,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
     final code = await showTextDialog(
       context,
       title: widget.kind == ScanKind.barcode
-          ? 'Número do código de barras:'
-          : 'Link da nota fiscal:',
-      okLabel: 'Usar',
+          ? tr('Número do código de barras:')
+          : tr('Link da nota fiscal:'),
+      okLabel: tr('Usar'),
     );
     if (code != null && code.isNotEmpty && mounted) _finish(code);
   }
@@ -100,9 +101,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 padding: const EdgeInsets.all(32),
                 child: Text(
                   error.errorCode == MobileScannerErrorCode.permissionDenied
-                      ? 'O Spendle precisa de permissão para usar a câmera.\n'
-                            'Libere nas configurações do aparelho ou digite o código.'
-                      : 'Não foi possível abrir a câmera.\nVocê pode digitar o código.',
+                      ? tr(
+                          'O Spendle precisa de permissão para usar a câmera.\nLibere nas configurações do aparelho ou digite o código.',
+                        )
+                      : tr(
+                          'Não foi possível abrir a câmera.\nVocê pode digitar o código.',
+                        ),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: Colors.white,
@@ -154,8 +158,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
                             Flexible(
                               child: Text(
                                 isBarcode
-                                    ? 'Aponte para o código de barras do produto'
-                                    : 'Aponte para o QR Code no rodapé da nota fiscal',
+                                    ? tr(
+                                        'Aponte para o código de barras do produto',
+                                      )
+                                    : tr(
+                                        'Aponte para o QR Code no rodapé da nota fiscal',
+                                      ),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   color: Colors.white,
@@ -184,8 +192,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
                         ),
                         label: Text(
                           isBarcode
-                              ? 'Digitar o código'
-                              : 'Colar o link da nota',
+                              ? tr('Digitar o código')
+                              : tr('Colar o link da nota'),
                           style: const TextStyle(color: Colors.white),
                         ),
                         style: TextButton.styleFrom(
@@ -211,13 +219,13 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 children: [
                   _RoundButton(
                     icon: Icons.close,
-                    tooltip: 'Fechar',
+                    tooltip: tr('Fechar'),
                     onTap: () => Navigator.of(context).pop(),
                   ),
                   const Spacer(),
                   _RoundButton(
                     icon: Icons.flashlight_on_outlined,
-                    tooltip: 'Lanterna',
+                    tooltip: tr('Lanterna'),
                     onTap: _controller.toggleTorch,
                   ),
                 ],
@@ -243,7 +251,7 @@ class _RoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: tooltip,
+    message: tr(tooltip),
     child: Material(
       color: Colors.white.withValues(alpha: 0.18),
       shape: const CircleBorder(),

@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../../core/i18n.dart';
 
 /// Dicas que aparecem uma vez, na tela a que se referem.
 enum SpendleTip {
@@ -210,7 +211,7 @@ class _TipCard extends StatelessWidget {
     final c = SpendleColors.of(context);
     return Semantics(
       container: true,
-      label: 'Dica: ${tip.title}',
+      label: tr('Dica: {0}', [tr(tip.title)]),
       child: Container(
         padding: const EdgeInsets.fromLTRB(10, 10, 8, 4),
         decoration: BoxDecoration(
@@ -229,7 +230,7 @@ class _TipCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    tip.title,
+                    tr(tip.title),
                     style: TextStyle(
                       color: c.onField,
                       fontWeight: FontWeight.w700,
@@ -238,7 +239,7 @@ class _TipCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    tip.text,
+                    tr(tip.text),
                     style: TextStyle(
                       color: c.onField.withValues(alpha: 0.88),
                       fontSize: 11.5,
@@ -255,8 +256,8 @@ class _TipCard extends StatelessWidget {
                         minimumSize: const Size(48, 36),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      child: const Text(
-                        'Entendi',
+                      child: Text(
+                        tr('Entendi'),
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -377,7 +378,7 @@ class _WelcomeTourState extends State<WelcomeTour> {
                     child: TextButton(
                       onPressed: () => Navigator.of(context).pop(),
                       style: TextButton.styleFrom(foregroundColor: c.text),
-                      child: const Text('Pular'),
+                      child: Text(tr('Pular')),
                     ),
                   ),
                   Expanded(
@@ -411,7 +412,7 @@ class _WelcomeTourState extends State<WelcomeTour> {
                   SizedBox(
                     width: double.infinity,
                     child: PillButton(
-                      label: last ? 'Começar' : 'Próximo',
+                      label: last ? tr('Começar') : tr('Próximo'),
                       onPressed: _next,
                     ),
                   ),
@@ -452,7 +453,7 @@ class _WelcomePage extends StatelessWidget {
               ),
               const SizedBox(height: 28),
               Text(
-                title,
+                tr(title),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: c.text,
@@ -462,7 +463,7 @@ class _WelcomePage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                text,
+                tr(text),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: c.text.withValues(alpha: 0.8),

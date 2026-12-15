@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/spendle_theme.dart';
+import '../../core/i18n.dart';
 
 /// Ilustrações do Spendle, desenhadas nas cores do tema escolhido.
 ///
@@ -172,7 +173,7 @@ class EmptyState extends StatelessWidget {
                       const SizedBox(height: 12),
                     ],
                     Text(
-                      title,
+                      tr(title),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: c.onField,

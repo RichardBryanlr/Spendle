@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/spendle_theme.dart';
 import 'spendle_widgets.dart';
+import '../../core/i18n.dart';
 
 /// Renomear em foco: o item sai do lugar onde está ([from]), vai para o meio
 /// da tela e cresce, e o resto do app fica desfocado e escurecido atrás dele.
@@ -26,7 +27,7 @@ Future<String?> showRenameFocus(
   return showGeneralDialog<String>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Cancelar',
+    barrierLabel: tr('Cancelar'),
     barrierColor: Colors.transparent,
     transitionDuration: const Duration(milliseconds: 300),
     pageBuilder: (ctx, animation, _) => _RenameFocus(
@@ -135,7 +136,7 @@ class _RenameFocusState extends State<_RenameFocus> {
         children: [
           Expanded(
             child: PillButton(
-              label: 'Cancelar',
+              label: tr('Cancelar'),
               primary: false,
               onPressed: _cancel,
             ),
@@ -143,7 +144,7 @@ class _RenameFocusState extends State<_RenameFocus> {
           const SizedBox(width: 16),
           Expanded(
             child: PillButton(
-              label: 'Salvar',
+              label: tr('Salvar'),
               onPressed: _valid ? _save : null,
               background: _valid ? null : SpendleColors.okButtonDisabled,
             ),
@@ -273,7 +274,7 @@ class _FocusCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                title,
+                tr(title),
                 style: TextStyle(
                   color: c.text.withValues(alpha: 0.6),
                   fontSize: 12,
@@ -298,7 +299,7 @@ class _FocusCard extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
                 decoration: InputDecoration(
-                  hintText: hint,
+                  hintText: tr(hint),
                   hintStyle: TextStyle(color: c.text.withValues(alpha: 0.4)),
                   filled: true,
                   fillColor: c.fieldFill,
