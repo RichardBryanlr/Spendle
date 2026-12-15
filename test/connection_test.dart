@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show HandshakeException, SocketException;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -184,6 +185,83 @@ void main() {
     );
   });
 
+  group('conexão fraca ou sem internet', () {
+    const noInternet = 'Sem conexão com a internet';
+
+    test('a lista em tempo real que não entra a tempo é falta de internet', () {
+      // Foi o que apareceu no 3G fraco: o Supabase desiste da conexão em
+      // tempo real antes de os dados chegarem.
+      const timedOut = RealtimeSubscribeException(
+        RealtimeSubscribeStatus.timedOut,
+      );
+      expect(isConnectionError(timedOut), isTrue);
+      expect(friendlyError(timedOut), contains(noInternet));
+    });
+
+    test('conexão em tempo real que cai ou não abre é falta de internet', () {
+      for (final details in <Object?>[
+        null,
+        const SocketException('Failed host lookup'),
+        const HandshakeException('Connection terminated during handshake'),
+        ClientException('Connection closed'),
+        const RealtimeCloseEvent(code: 1006, reason: null),
+      ]) {
+        final e = RealtimeSubscribeException(
+          RealtimeSubscribeStatus.channelError,
+          details,
+        );
+        expect(friendlyError(e), contains(noInternet), reason: '$details');
+      }
+    });
+
+    test('recusa do servidor na conexão em tempo real não é internet', () {
+      final refused = RealtimeSubscribeException(
+        RealtimeSubscribeStatus.channelError,
+        Exception('"Unauthorized"'),
+      );
+      expect(isConnectionError(refused), isFalse);
+      expect(friendlyError(refused), isNot(contains(noInternet)));
+      expect(friendlyError(refused), isNot(contains('Unauthorized')));
+    });
+
+    test('login sem rede é internet, não sessão expirada', () {
+      final offline = AuthRetryableFetchException(
+        message: 'ClientException with SocketException: Failed host lookup',
+      );
+      expect(friendlyError(offline), contains(noInternet));
+
+      final serverDown = AuthRetryableFetchException(
+        message: 'Bad gateway',
+        statusCode: '502',
+      );
+      expect(friendlyError(serverDown), isNot(contains(noInternet)));
+      expect(friendlyError(serverDown), isNot(contains('sessão')));
+    });
+
+    test('erros de rede do celular e do Windows', () {
+      expect(friendlyError(const SocketException('x')), contains(noInternet));
+      expect(
+        friendlyError(const HandshakeException('x')),
+        contains(noInternet),
+      );
+      expect(friendlyError(TimeoutException('x')), contains(noInternet));
+      // Na web, o pacote http avisa a falta de rede assim.
+      expect(
+        friendlyError(ClientException('XMLHttpRequest error.')),
+        contains(noInternet),
+      );
+    });
+
+    test('tempo real que não entra não conta como tabela que falta', () {
+      expect(
+        isMissingTableError(
+          const RealtimeSubscribeException(RealtimeSubscribeStatus.timedOut),
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('tela de erro', () {
     Widget app(SpendleRepository repo) => ProviderScope(
       overrides: [repositoryProvider.overrideWithValue(repo)],
@@ -221,6 +299,22 @@ void main() {
       await _pumpFew(tester);
       expect(find.text('despesas: 0'), findsOneWidget);
       expect(find.text('Tentar de novo'), findsNothing);
+    });
+
+    testWidgets('3G fraco ao abrir: avisa sem internet, não "algo deu errado"', (
+      tester,
+    ) async {
+      final expenses = _Controlled<Expense>();
+      await tester.pumpWidget(app(_repo(expenses: expenses)));
+      await tester.pump();
+
+      expenses.last.addError(
+        const RealtimeSubscribeException(RealtimeSubscribeStatus.timedOut),
+      );
+      await _pumpFew(tester);
+      expect(find.textContaining('Sem conexão com a internet'), findsOneWidget);
+      expect(find.textContaining('Algo deu errado'), findsNothing);
+      expect(find.text('Tentar de novo'), findsOneWidget);
     });
 
     testWidgets('queda depois de carregar mantém a tela', (tester) async {
