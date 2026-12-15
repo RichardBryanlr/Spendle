@@ -197,9 +197,20 @@ class BenefitCard extends ConsumerWidget {
               fact(tr('Imposto de Renda'), v.irrfCents, minus: true),
               fact(tr('Líquido'), v.netCents, bold: true),
             ];
-      note = tr(
-        'Os dias de férias são pagos antes, então o salário que cobre esses dias vem menor.',
-      );
+      note = v == null
+          ? tr(
+              'Os dias de férias são pagos antes, então o salário que cobre esses dias vem menor.',
+            )
+          : tr(
+              'Esses dias já vêm nas férias, então o salário vem menor em {0}.',
+              [
+                [
+                  for (final MapEntry(key: m, value: d)
+                      in v.daysByMonth.entries)
+                    tr('{0} ({1} dias)', [m.longLabel(), d]),
+                ].join(tr(' e ')),
+              ],
+            );
       if (v != null && !v.tables.isExactFor(v.year)) {
         note = '$note ${tr('Conta feita com as tabelas de {0}.', [v.tables.year])}';
       }
@@ -382,6 +393,11 @@ class _BenefitFormState extends State<BenefitForm> {
         : formatBrDate((_b?.admissionDate ?? _lastAdmission)!),
   );
   late final _months = TextEditingController(text: '${_b?.months ?? 12}');
+  late final _first = TextEditingController(
+    text: _b?.firstInstallmentCents == null
+        ? ''
+        : formatCents(_b!.firstInstallmentCents!),
+  );
 
   DateTime? get _lastAdmission => widget.all
       .map((b) => b.admissionDate)
@@ -412,6 +428,12 @@ class _BenefitFormState extends State<BenefitForm> {
       _admission.text.trim().isEmpty || _admissionDate != null;
   int? get _monthsValue => _intIn(_months, 1, 12);
 
+  /// 1ª parcela recebida; vazio ou zero = o app calcula.
+  int? get _firstCents {
+    final v = _first.text.trim().isEmpty ? 0 : parseCents(_first.text);
+    return v > 0 ? v : null;
+  }
+
   bool get _valid {
     if (_salaryCents <= 0 || _deps == null) return false;
     if (_vacation) {
@@ -436,6 +458,7 @@ class _BenefitFormState extends State<BenefitForm> {
       year: _vacation ? null : _yearValue,
       months: _vacation ? 12 : _monthsValue!,
       admissionDate: _vacation ? null : _admissionDate,
+      firstInstallmentCents: _vacation ? null : _firstCents,
     );
   }
 
@@ -494,6 +517,7 @@ class _BenefitFormState extends State<BenefitForm> {
       _year,
       _admission,
       _months,
+      _first,
     ]) {
       c.dispose();
     }
@@ -663,6 +687,15 @@ class _BenefitFormState extends State<BenefitForm> {
             hint: 'dd/mm/aaaa',
             formatters: [DateInputFormatter()],
             onChanged: _admissionChanged,
+          ),
+          const SizedBox(height: 14),
+          DialogLabel(tr('1ª parcela recebida (opcional):'), size: 14),
+          PillTextField(
+            controller: _first,
+            hint: tr('o app calcula'),
+            keyboardType: TextInputType.number,
+            inputFormatters: [MoneyInputFormatter()],
+            onChanged: changed,
           ),
         ],
         const SizedBox(height: 14),

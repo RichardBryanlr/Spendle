@@ -13,13 +13,17 @@ void main() {
 
   group('INSS 2026', () {
     test('progressivo por faixa', () {
-      expect(t.inssOf(162100), 12158); // 7,5% da 1ª faixa
-      expect(t.inssOf(300000), 24860);
-      expect(t.inssOf(400000), 36860);
+      expect(t.inssOf(162100), 12157); // 7,5% da 1ª faixa: 121,575
+      expect(t.inssOf(300000), 24858);
+      expect(t.inssOf(400000), 36858);
+    });
+    test('cada faixa é cortada no centavo, como na folha', () {
+      // 121,57 + 115,36 (9% de 1.281,84 = 115,3656) + 12% de 97,16 (11,6592)
+      expect(t.inssOf(300000), 12157 + 11536 + 1165);
     });
     test('para no teto', () {
-      expect(t.inssOf(847555), 98809);
-      expect(t.inssOf(1000000), 98809);
+      expect(t.inssOf(847555), 98807);
+      expect(t.inssOf(1000000), 98807);
       expect(t.inssCeilingCents, 847555);
     });
     test('zero sem salário', () => expect(t.inssOf(0), 0));
@@ -66,9 +70,9 @@ void main() {
       );
       expect(v.vacationCents, 300000);
       expect(v.thirdCents, 100000);
-      expect(v.inssCents, 36860);
+      expect(v.inssCents, 36858);
       expect(v.irrfCents, 0);
-      expect(v.netCents, 363140);
+      expect(v.netCents, 363142);
       expect(v.paymentDate, DateTime(2026, 6, 29));
       expect(v.paymentMonth, const YearMonth(2026, 6));
     });
@@ -85,10 +89,10 @@ void main() {
       expect(v.thirdCents, 177778);
       expect(v.soldCents, 266667);
       expect(v.soldThirdCents, 88889);
-      expect(v.inssCents, 79707); // só sobre 7.111,11
-      expect(v.tax.tableCents, 77549);
+      expect(v.inssCents, 79705); // só sobre 7.111,11
+      expect(v.tax.tableCents, 77550);
       expect(v.tax.reductionCents, 3181);
-      expect(v.netCents, 912592);
+      expect(v.netCents, 912593);
     });
 
     test('adiantamento do 13º vem junto, sem desconto', () {
@@ -98,7 +102,18 @@ void main() {
         advance13th: true,
       );
       expect(v.advance13thCents, 150000);
-      expect(v.netCents, 363140 + 150000);
+      expect(v.netCents, 363142 + 150000);
+    });
+
+    test('dias de descanso por mês, para o salário vir menor', () {
+      expect(vacationDaysByMonth(DateTime(2026, 11, 21), 30), {
+        const YearMonth(2026, 11): 10,
+        const YearMonth(2026, 12): 20,
+      });
+      // Mês de 31 dias conta no máximo 30.
+      expect(vacationDaysByMonth(DateTime(2027, 1, 1), 30), {
+        const YearMonth(2027, 1): 30,
+      });
     });
 
     test('primeiras férias depois de 12 meses', () {
@@ -112,8 +127,8 @@ void main() {
       expect(c.grossCents, 600000);
       expect(c.firstCents, 300000);
       expect(c.firstMonth, const YearMonth(2026, 11));
-      expect(c.inssCents, 64151);
-      expect(c.irrfCents, 38510);
+      expect(c.inssCents, 64150);
+      expect(c.irrfCents, 38511);
       expect(c.secondCents, 197339);
       expect(c.secondMonth, const YearMonth(2026, 12));
       expect(c.netCents, 300000 + 197339);
@@ -126,6 +141,17 @@ void main() {
         months: 5,
       );
       expect(c.grossCents, 150000);
+    });
+
+    test('1ª parcela recebida de verdade (salário mudou no ano)', () {
+      final c = ThirteenthCalc.compute(
+        monthlyCents: 300000,
+        year: 2026,
+        firstPaidCents: 140000,
+      );
+      expect(c.firstCents, 140000);
+      expect(c.inssCents, 24858);
+      expect(c.secondCents, 300000 - 140000 - 24858);
     });
 
     test('meses do 13º contam com 15 dias ou mais no mês', () {
@@ -168,16 +194,52 @@ void main() {
 
     test('adiantamento com as férias sai de novembro', () {
       final p = benefitPayments([withDate, thirteenth]);
-      expect(benefitIncomeIn(p, const YearMonth(2026, 6)), 363140 + 150000);
+      expect(benefitIncomeIn(p, const YearMonth(2026, 6)), 363142 + 150000);
       expect(benefitIncomeIn(p, const YearMonth(2026, 11)), 0);
-      // 3.000 - 1.500 - INSS 248,60 (sem IR)
-      expect(benefitIncomeIn(p, const YearMonth(2026, 12)), 125140);
+      // 3.000 - 1.500 - INSS 248,58 (sem IR)
+      expect(benefitIncomeIn(p, const YearMonth(2026, 12)), 125142);
     });
 
     test('sem adiantamento: metade em novembro', () {
       final p = benefitPayments([thirteenth]);
       expect(benefitIncomeIn(p, const YearMonth(2026, 11)), 150000);
-      expect(benefitIncomeIn(p, const YearMonth(2026, 12)), 125140);
+      expect(benefitIncomeIn(p, const YearMonth(2026, 12)), 125142);
+    });
+
+    test('1ª parcela informada vale em novembro', () {
+      final p = benefitPayments([
+        thirteenth.copyWith(firstInstallmentCents: 140000),
+      ]);
+      expect(benefitIncomeIn(p, const YearMonth(2026, 11)), 140000);
+      expect(benefitIncomeIn(p, const YearMonth(2026, 12)), 135142);
+    });
+
+    test('férias que viram o mês: salário menor nos dois meses', () {
+      final endOfMonth = vacation.copyWith(
+        startDate: DateTime(2026, 11, 21),
+        advance13th: false,
+      );
+      final p = benefitPayments([endOfMonth]);
+      expect(salaryDaysCutIn(p, const YearMonth(2026, 11)), 10);
+      expect(salaryDaysCutIn(p, const YearMonth(2026, 12)), 20);
+      expect(salaryDaysCutIn(p, const YearMonth(2027, 1)), 0);
+      MonthSummary at(YearMonth m) => MonthSummary.compute(
+        month: m,
+        settings: const UserSettings(id: 'u', salaryCents: 270000),
+        allExpenses: const [],
+        allOneOffs: const [],
+        vouchers: const [],
+        allVoucherExpenses: const [],
+        benefitPayments: p,
+      );
+      // Pagas em 19/11: férias inteiras em novembro, menos 10 dias de salário.
+      final nov = at(const YearMonth(2026, 11));
+      expect(nov.salaryCut, 90000);
+      expect(nov.income, 270000 - 90000 + 363142);
+      // Dezembro: só 10 dias de salário.
+      final dec = at(const YearMonth(2026, 12));
+      expect(dec.salaryCut, 180000);
+      expect(dec.income, 90000);
     });
 
     test('férias sem data não entram', () {
@@ -194,9 +256,10 @@ void main() {
         allVoucherExpenses: const [],
         benefitPayments: benefitPayments([withDate, thirteenth]),
       );
-      expect(s.benefitIncome, 513140);
-      expect(s.income, 250000 + 513140);
-      expect(s.balance, 250000 + 513140);
+      expect(s.benefitIncome, 513142);
+      expect(s.salaryCut, 0); // férias em julho
+      expect(s.income, 250000 + 513142);
+      expect(s.balance, 250000 + 513142);
     });
 
     test('salva e lê de volta', () {
@@ -210,6 +273,11 @@ void main() {
       final d = SalaryBenefit.fromMap(thirteenth.toMap());
       expect(d.year, 2026);
       expect(d.months, 12);
+      expect(d.firstInstallmentCents, isNull);
+      final f = SalaryBenefit.fromMap(
+        thirteenth.copyWith(firstInstallmentCents: 140000).toMap(),
+      );
+      expect(f.firstInstallmentCents, 140000);
     });
   });
 }

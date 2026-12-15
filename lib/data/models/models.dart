@@ -1330,6 +1330,7 @@ class SalaryBenefit implements Entity {
     this.year,
     this.months = 12,
     this.admissionDate,
+    this.firstInstallmentCents,
   });
 
   factory SalaryBenefit.fromMap(Map<String, dynamic> map) => SalaryBenefit(
@@ -1345,6 +1346,9 @@ class SalaryBenefit implements Entity {
     year: map['year'] == null ? null : _int(map['year']),
     months: _int(map['months'], 12),
     admissionDate: _parseDate(map['admission_date']),
+    firstInstallmentCents: map['first_installment_cents'] == null
+        ? null
+        : _int(map['first_installment_cents']),
   );
 
   @override
@@ -1379,6 +1383,11 @@ class SalaryBenefit implements Entity {
   /// Data de admissão, usada para sugerir os meses do 13º.
   final DateTime? admissionDate;
 
+  /// 1ª parcela do 13º que a pessoa realmente recebeu (opcional). A lei manda
+  /// pagar metade do salário do mês anterior, que difere da metade do 13º
+  /// quando o salário mudou no ano.
+  final int? firstInstallmentCents;
+
   bool get isVacation => kind == SalaryBenefitKind.vacation;
 
   SalaryBenefit copyWith({
@@ -1392,6 +1401,7 @@ class SalaryBenefit implements Entity {
     int? year,
     int? months,
     DateTime? admissionDate,
+    int? firstInstallmentCents,
   }) => SalaryBenefit(
     id: id,
     kind: kind,
@@ -1405,6 +1415,7 @@ class SalaryBenefit implements Entity {
     year: year ?? this.year,
     months: months ?? this.months,
     admissionDate: admissionDate ?? this.admissionDate,
+    firstInstallmentCents: firstInstallmentCents ?? this.firstInstallmentCents,
   );
 
   @override
@@ -1421,5 +1432,6 @@ class SalaryBenefit implements Entity {
     'year': year,
     'months': months,
     'admission_date': _formatDate(admissionDate),
+    'first_installment_cents': firstInstallmentCents,
   };
 }

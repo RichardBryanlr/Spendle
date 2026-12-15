@@ -109,19 +109,20 @@ class PayrollTables {
   );
 
   /// Contribuição do empregado ao INSS sobre [grossCents] (progressiva, até
-  /// o teto).
+  /// o teto). Cada faixa é cortada no centavo, como fazem as folhas de
+  /// pagamento.
   int inssOf(int grossCents) {
     if (grossCents <= 0) return 0;
     var lower = 0;
-    var milli = 0; // em milésimos de centavo
+    var total = 0;
     for (final b in inss) {
       final upper = b.upToCents!;
       if (grossCents <= lower) break;
       final slice = (grossCents < upper ? grossCents : upper) - lower;
-      milli += slice * b.ratePermille;
+      total += slice * b.ratePermille ~/ 1000;
       lower = upper;
     }
-    return (milli / 1000).round();
+    return total;
   }
 
   /// Imposto de Renda retido sobre um rendimento tributado sozinho (13º,
@@ -213,11 +214,28 @@ int monthsFor13th(DateTime admission, int year, {DateTime? leaving}) {
   return count;
 }
 
+/// Dias de descanso de cada mês nas férias que começam em [start] (no
+/// máximo 30 por mês). O salário desses meses vem menor, porque esses dias
+/// são pagos junto das férias.
+Map<YearMonth, int> vacationDaysByMonth(DateTime start, int days) {
+  final result = <YearMonth, int>{};
+  final first = DateTime(start.year, start.month, start.day);
+  for (var i = 0; i < days; i++) {
+    final day = DateTime(first.year, first.month, first.day + i);
+    final m = YearMonth.fromDate(day);
+    final n = (result[m] ?? 0) + 1;
+    result[m] = n > 30 ? 30 : n;
+  }
+  return result;
+}
+
 /// Conta das férias de um período.
 class VacationCalc {
   VacationCalc._({
     required this.year,
     required this.tables,
+    required this.start,
+    required this.days,
     required this.paymentDate,
     required this.vacationCents,
     required this.thirdCents,
@@ -261,6 +279,8 @@ class VacationCalc {
     return VacationCalc._(
       year: paid.year,
       tables: tables,
+      start: start,
+      days: days,
       paymentDate: paid,
       vacationCents: vacation,
       thirdCents: third,
@@ -274,6 +294,10 @@ class VacationCalc {
 
   final int year;
   final PayrollTables tables;
+  final DateTime start;
+
+  /// Dias de descanso (sem os vendidos).
+  final int days;
   final DateTime paymentDate;
   final int vacationCents;
 
@@ -291,6 +315,9 @@ class VacationCalc {
   final int advance13thCents;
 
   YearMonth get paymentMonth => YearMonth.fromDate(paymentDate);
+
+  /// Dias de salário de cada mês que já vieram nas férias.
+  Map<YearMonth, int> get daysByMonth => vacationDaysByMonth(start, days);
 
   int get grossCents =>
       vacationCents + thirdCents + soldCents + soldThirdCents;
@@ -317,7 +344,8 @@ class ThirteenthCalc {
 
   /// [months] = meses que contam (1 a 12). [advancePaidCents] = adiantamento
   /// já pago junto com as férias em [advanceMonth]; sem ele, a 1ª parcela é
-  /// metade do 13º e cai em novembro (paga até 30/11).
+  /// [firstPaidCents] (o valor recebido, se informado) ou metade do 13º, e
+  /// cai em novembro (paga até 30/11).
   factory ThirteenthCalc.compute({
     required int monthlyCents,
     int variableAvgCents = 0,
@@ -326,12 +354,16 @@ class ThirteenthCalc {
     int dependents = 0,
     int? advancePaidCents,
     YearMonth? advanceMonth,
+    int? firstPaidCents,
   }) {
     final m = months < 0 ? 0 : (months > 12 ? 12 : months);
     final tables = PayrollTables.forYear(year);
     final gross = ((monthlyCents + variableAvgCents) * m / 12).round();
     final withVacation = advancePaidCents != null;
-    var first = advancePaidCents ?? (gross / 2).round();
+    // A 1ª parcela legal é metade do salário do mês anterior, então pode
+    // diferir da metade do 13º quando o salário mudou; [firstPaidCents] é o
+    // valor que a pessoa realmente recebeu.
+    var first = advancePaidCents ?? firstPaidCents ?? (gross / 2).round();
     if (first > gross) first = gross;
     // INSS e IR do 13º são calculados sobre o valor cheio, em separado do
     // salário, e descontados na 2ª parcela.

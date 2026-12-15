@@ -22,6 +22,8 @@ create table if not exists public.salary_benefits (
   year                integer check (year between 2000 and 2100),
   months              integer not null default 12 check (months between 0 and 12),
   admission_date      date,
+  -- 1ª parcela do 13º realmente recebida (opcional; sem ela o app usa metade).
+  first_installment_cents bigint check (first_installment_cents >= 0),
   updated_at          timestamptz not null default now()
 );
 

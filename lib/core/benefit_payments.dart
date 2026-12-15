@@ -14,6 +14,11 @@ enum BenefitPart {
 
   /// 2ª parcela do 13º, já com INSS e IR (dezembro).
   thirteenthSecond,
+
+  /// Dias de salário do mês que já vieram nas férias: o salário do mês vem
+  /// menor ([BenefitPayment.salaryDays] dias a menos; [BenefitPayment.cents]
+  /// é zero, porque o desconto depende do salário líquido do mês).
+  salaryCut,
 }
 
 /// Um valor líquido que cai num mês.
@@ -23,12 +28,16 @@ class BenefitPayment {
     required this.part,
     required this.month,
     required this.cents,
+    this.salaryDays = 0,
   });
 
   final SalaryBenefit benefit;
   final BenefitPart part;
   final YearMonth month;
   final int cents;
+
+  /// Só em [BenefitPart.salaryCut]: dias de salário a menos no mês.
+  final int salaryDays;
 }
 
 /// Conta das férias de um registro (null se ainda não tem data).
@@ -77,6 +86,7 @@ ThirteenthCalc? thirteenthCalcOf(SalaryBenefit b, List<SalaryBenefit> all) {
     dependents: b.dependents,
     advancePaidCents: advance?.advance13thCents,
     advanceMonth: advance?.paymentMonth,
+    firstPaidCents: b.firstInstallmentCents,
   );
 }
 
@@ -98,6 +108,19 @@ List<BenefitPayment> benefitPayments(List<SalaryBenefit> all) {
           cents: c.netCents - c.advance13thCents + advance,
         ),
       );
+      // Os dias de descanso já vieram nas férias, então o salário dos meses
+      // das férias vem menor (dezembro e janeiro, em férias de fim de ano).
+      for (final MapEntry(key: month, value: days) in c.daysByMonth.entries) {
+        result.add(
+          BenefitPayment(
+            benefit: b,
+            part: BenefitPart.salaryCut,
+            month: month,
+            cents: 0,
+            salaryDays: days,
+          ),
+        );
+      }
     } else {
       final c = thirteenthCalcOf(b, all);
       if (c == null || c.grossCents <= 0) continue;
@@ -129,3 +152,12 @@ List<BenefitPayment> benefitPayments(List<SalaryBenefit> all) {
 int benefitIncomeIn(List<BenefitPayment> payments, YearMonth month) => payments
     .where((p) => p.month == month)
     .fold(0, (s, p) => s + p.cents);
+
+/// Dias de salário que vêm a menos em [month] porque já vieram nas férias
+/// (no máximo 30).
+int salaryDaysCutIn(List<BenefitPayment> payments, YearMonth month) {
+  final days = payments
+      .where((p) => p.month == month && p.part == BenefitPart.salaryCut)
+      .fold(0, (s, p) => s + p.salaryDays);
+  return days > 30 ? 30 : days;
+}

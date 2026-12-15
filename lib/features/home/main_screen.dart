@@ -869,10 +869,15 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     Company? company,
   ) {
     // Férias e 13º do mês (só no pessoal), mesmo com um cartão escolhido.
+    final space = company != null
+        ? null
+        : ref.watch(spaceSummaryProvider).value;
     final benefits = company != null
         ? 0
-        : ref.watch(spaceSummaryProvider).value?.benefitIncome ??
-              s.benefitIncome;
+        : space?.benefitIncome ?? s.benefitIncome;
+    // Salário menor nos meses das férias (os dias já vieram adiantados).
+    final cut = company != null ? 0 : space?.salaryCut ?? s.salaryCut;
+    final salary = settings?.salaryCents ?? 0;
     return Row(
     children: [
       Expanded(
@@ -886,13 +891,18 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                           formatCents(s.extraIncome),
                         ])
                       : tr('Editar receita'))
-                : benefits > 0
+                : benefits > 0 || cut > 0
                 ? [
-                    tr('Salário {0}', [formatCents(settings?.salaryCents ?? 0)]),
+                    tr('Salário {0}', [formatCents(salary)]),
+                    if (cut > 0)
+                      tr('menos {0} dos dias pagos nas férias', [
+                        formatCents(cut),
+                      ]),
                     if (s.extraIncome > 0)
-                      tr('extra {0}', [formatCents(s.extraIncome)]),
-                    tr('férias e 13º {0}', [formatCents(benefits)]),
-                  ].join(' + ')
+                      tr('mais extra {0}', [formatCents(s.extraIncome)]),
+                    if (benefits > 0)
+                      tr('mais férias e 13º {0}', [formatCents(benefits)]),
+                  ].join(', ')
                 : s.extraIncome > 0
                 ? tr('Salário {0} + extra {1}', [
                     formatCents(settings?.salaryCents ?? 0),
@@ -903,7 +913,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
               label: company != null ? tr('Receita') : tr('Salário'),
               child: ValuePill(
                 cents:
-                    (company?.revenueCents ?? settings?.salaryCents ?? 0) +
+                    (company?.revenueCents ?? salary) -
+                    cut +
                     s.extraIncome +
                     benefits,
                 onTap: _editSalary,

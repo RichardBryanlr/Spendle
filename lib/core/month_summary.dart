@@ -76,6 +76,7 @@ class MonthSummary {
     this.financings = const [],
     this.financingTotal = 0,
     this.benefits = const [],
+    this.salaryCut = 0,
   });
 
   factory MonthSummary.compute({
@@ -163,10 +164,15 @@ class MonthSummary {
     // Férias e 13º que caem neste mês entram na renda.
     final benefits = benefitPayments.where((p) => p.month == month).toList();
     final benefitTotal = _sum(benefits.map((p) => p.cents));
+    // Dias de descanso pagos nas férias saem do salário do mês (estimativa
+    // proporcional ao salário líquido informado).
+    final cutDays = salaryDaysCutIn(benefits, month);
+    final salaryCut = (settings.salaryCents * cutDays / 30).round();
 
     final billTotal = expensesTotal + oneOffTotal + overflow + financingTotal;
     final income =
-        incomeOverride ?? settings.salaryCents + extra + benefitTotal;
+        incomeOverride ??
+        settings.salaryCents - salaryCut + extra + benefitTotal;
     final balance = income - billTotal - householdShare;
 
     final BillStatus status;
@@ -203,6 +209,7 @@ class MonthSummary {
       financings: financings,
       financingTotal: financingTotal,
       benefits: benefits,
+      salaryCut: incomeOverride == null ? salaryCut : 0,
     );
   }
 
@@ -254,6 +261,10 @@ class MonthSummary {
 
   /// Soma de [benefits] (somada ao salário no saldo).
   int get benefitIncome => _sum(benefits.map((p) => p.cents));
+
+  /// Quanto o salário do mês vem menor porque dias dele já vieram nas
+  /// férias (descontado da renda).
+  final int salaryCut;
 
   /// Saldo dos vales no mês (pode ser negativo).
   int get voucherRemaining => voucherBudget - voucherExpensesTotal;
