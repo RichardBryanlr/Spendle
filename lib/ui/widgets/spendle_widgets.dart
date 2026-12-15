@@ -1824,29 +1824,67 @@ Future<String?> showTextDialog(
   String? hint,
   String okLabel = 'OK',
   bool upperCase = false,
-}) {
-  final controller = TextEditingController(text: initial);
-  return showSpendleDialog<String>(
-    context,
-    builder: (ctx) => Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        DialogLabel(title),
-        PillTextField(
-          controller: controller,
-          hint: hint,
-          autofocus: true,
-          inputFormatters: [if (upperCase) _UpperCaseFormatter()],
-          onSubmitted: (t) => Navigator.of(ctx).pop(t.trim()),
-        ),
-        DialogActions(
-          okLabel: okLabel,
-          onOk: () => Navigator.of(ctx).pop(controller.text.trim()),
-        ),
-      ],
-    ),
-  ).whenComplete(controller.dispose);
+}) => showSpendleDialog<String>(
+  context,
+  builder: (ctx) => _TextDialogBody(
+    title: title,
+    initial: initial,
+    hint: hint,
+    okLabel: okLabel,
+    upperCase: upperCase,
+  ),
+);
+
+/// Corpo do [showTextDialog]. O campo de texto vive aqui dentro para ser
+/// descartado só quando o diálogo some da tela (no computador o diálogo
+/// ainda aparece enquanto fecha, e descartar o campo antes dava erro).
+class _TextDialogBody extends StatefulWidget {
+  const _TextDialogBody({
+    required this.title,
+    required this.initial,
+    required this.hint,
+    required this.okLabel,
+    required this.upperCase,
+  });
+
+  final String title;
+  final String initial;
+  final String? hint;
+  final String okLabel;
+  final bool upperCase;
+
+  @override
+  State<_TextDialogBody> createState() => _TextDialogBodyState();
+}
+
+class _TextDialogBodyState extends State<_TextDialogBody> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      DialogLabel(widget.title),
+      PillTextField(
+        controller: _controller,
+        hint: widget.hint,
+        autofocus: true,
+        inputFormatters: [if (widget.upperCase) _UpperCaseFormatter()],
+        onSubmitted: (t) => Navigator.of(context).pop(t.trim()),
+      ),
+      DialogActions(
+        okLabel: widget.okLabel,
+        onOk: () => Navigator.of(context).pop(_controller.text.trim()),
+      ),
+    ],
+  );
 }
 
 class _UpperCaseFormatter extends TextInputFormatter {

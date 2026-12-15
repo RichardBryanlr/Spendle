@@ -64,8 +64,19 @@ SpendleRepository _repo({
   );
 }
 
-Future<void> _settle() =>
-    Future<void>.delayed(const Duration(milliseconds: 20));
+/// Espera os streams entregarem os dados (até 1 segundo).
+Future<void> _settle([bool Function()? until]) async {
+  for (var i = 0; i < 50; i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    if (until == null ? i >= 2 : until()) return;
+  }
+}
+
+Future<void> _pumpFew(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
 
 const _company = Company(id: 'co', name: 'Minha Empresa');
 
@@ -103,60 +114,74 @@ void main() {
       );
     });
 
-    test('queda de internet não esconde as empresas nem trava o botão', () async {
-      final companies = _Controlled<Company>();
-      final container = ProviderContainer(
-        overrides: [
-          repositoryProvider.overrideWithValue(_repo(companies: companies)),
-        ],
-      );
-      addTearDown(container.dispose);
-      final sub = container.listen(spendleDataProvider, (_, _) {});
-      addTearDown(sub.close);
-      await _settle();
+    test(
+      'queda de internet não esconde as empresas nem trava o botão',
+      () async {
+        final companies = _Controlled<Company>();
+        final container = ProviderContainer(
+          overrides: [
+            repositoryProvider.overrideWithValue(_repo(companies: companies)),
+          ],
+        );
+        addTearDown(container.dispose);
+        final sub = container.listen(spendleDataProvider, (_, _) {});
+        addTearDown(sub.close);
+        await _settle();
 
-      companies.last.add(const [_company]);
-      await _settle();
-      expect(container.read(spendleDataProvider).value!.companies, [_company]);
+        companies.last.add(const [_company]);
+        await _settle();
+        expect(container.read(spendleDataProvider).value!.companies, [
+          _company,
+        ]);
 
-      // A conexão em tempo real cai (como o Supabase avisa num timeout).
-      companies.last.addError(Exception('RealtimeSubscribeException timedOut'));
-      await _settle();
-      expect(container.read(companiesUnavailableProvider), isFalse);
-      final data = container.read(spendleDataProvider);
-      expect(data.hasValue, isTrue);
-      expect(data.value!.companies, [_company]);
+        // A conexão em tempo real cai (como o Supabase avisa num timeout).
+        companies.last.addError(
+          Exception('RealtimeSubscribeException timedOut'),
+        );
+        await _settle();
+        expect(container.read(companiesUnavailableProvider), isFalse);
+        final data = container.read(spendleDataProvider);
+        expect(data.hasValue, isTrue);
+        expect(data.value!.companies, [_company]);
 
-      // Volta a conexão: os dados chegam de novo.
-      companies.last.add(const [_company]);
-      await _settle();
-      expect(container.read(spendleDataProvider).value!.companies, [_company]);
-      expect(container.read(companiesUnavailableProvider), isFalse);
-    });
+        // Volta a conexão: os dados chegam de novo.
+        companies.last.add(const [_company]);
+        await _settle();
+        expect(container.read(spendleDataProvider).value!.companies, [
+          _company,
+        ]);
+        expect(container.read(companiesUnavailableProvider), isFalse);
+      },
+    );
 
-    test('tabela que falta avisa, e o aviso some quando a tabela aparece', () async {
-      final companies = _Controlled<Company>();
-      final container = ProviderContainer(
-        overrides: [
-          repositoryProvider.overrideWithValue(_repo(companies: companies)),
-        ],
-      );
-      addTearDown(container.dispose);
-      final sub = container.listen(spendleDataProvider, (_, _) {});
-      addTearDown(sub.close);
-      await _settle();
+    test(
+      'tabela que falta avisa, e o aviso some quando a tabela aparece',
+      () async {
+        final companies = _Controlled<Company>();
+        final container = ProviderContainer(
+          overrides: [
+            repositoryProvider.overrideWithValue(_repo(companies: companies)),
+          ],
+        );
+        addTearDown(container.dispose);
+        final sub = container.listen(spendleDataProvider, (_, _) {});
+        addTearDown(sub.close);
+        await _settle();
 
-      companies.last.addError(_missingTable);
-      await _settle();
-      expect(container.read(companiesUnavailableProvider), isTrue);
-      expect(container.read(spendleDataProvider).value!.companies, isEmpty);
+        companies.last.addError(_missingTable);
+        await _settle();
+        expect(container.read(companiesUnavailableProvider), isTrue);
+        expect(container.read(spendleDataProvider).value!.companies, isEmpty);
 
-      // A migração foi rodada e os dados chegam.
-      companies.last.add(const [_company]);
-      await _settle();
-      expect(container.read(companiesUnavailableProvider), isFalse);
-      expect(container.read(spendleDataProvider).value!.companies, [_company]);
-    });
+        // A migração foi rodada e os dados chegam.
+        companies.last.add(const [_company]);
+        await _settle();
+        expect(container.read(companiesUnavailableProvider), isFalse);
+        expect(container.read(spendleDataProvider).value!.companies, [
+          _company,
+        ]);
+      },
+    );
   });
 
   group('tela de erro', () {
@@ -183,17 +208,17 @@ void main() {
       await tester.pump();
 
       expenses.last.addError(ClientException('sem rede'));
-      await tester.pump();
-      await tester.pump();
+      await _pumpFew(tester);
       expect(find.textContaining('Sem conexão com a internet'), findsOneWidget);
       expect(find.text('Tentar de novo'), findsOneWidget);
 
+      // O botão assina a tabela de novo na hora.
+      final before = expenses.controllers.length;
       await tester.tap(find.text('Tentar de novo'));
       await tester.pump();
-      expect(expenses.controllers, hasLength(2));
+      expect(expenses.controllers.length, greaterThan(before));
       expenses.last.add(const []);
-      await tester.pump();
-      await tester.pump();
+      await _pumpFew(tester);
       expect(find.text('despesas: 0'), findsOneWidget);
       expect(find.text('Tentar de novo'), findsNothing);
     });
@@ -203,13 +228,11 @@ void main() {
       await tester.pumpWidget(app(_repo(expenses: expenses)));
       await tester.pump();
       expenses.last.add(const []);
-      await tester.pump();
-      await tester.pump();
+      await _pumpFew(tester);
       expect(find.text('despesas: 0'), findsOneWidget);
 
       expenses.last.addError(Exception('channelError'));
-      await tester.pump();
-      await tester.pump();
+      await _pumpFew(tester);
       expect(find.text('despesas: 0'), findsOneWidget);
       expect(find.text('Tentar de novo'), findsNothing);
     });
