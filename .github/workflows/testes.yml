@@ -1,6 +1,6 @@
 # Roda a análise e os testes do app em cada pull request, antes do merge.
-# Em Settings > Branches, marque este check ("testes") como obrigatório
-# para a main: assim nada entra sem passar.
+# Na regra da main (Settings > Rules > Rulesets), marque o check "testes"
+# como obrigatório: assim nada entra sem passar.
 #
 # Roda com permissão só de leitura e sem segredos: pull requests de outras
 # pessoas (forks) não veem as chaves do Supabase nem a chave do APK.

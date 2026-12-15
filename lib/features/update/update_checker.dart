@@ -67,6 +67,12 @@ class UpdateController extends ChangeNotifier {
   bool bannerHidden = false;
 
   int? _autoTriedBuild;
+
+  /// Build e impressão digital de um APK que veio diferente do publicado
+  /// ("build:sha256"). Enquanto o version.json não mudar, o app não baixa
+  /// esse mesmo arquivo de novo sozinho (só pelo botão), para não gastar os
+  /// dados móveis baixando dezenas de MB a cada volta para o app.
+  String? _badApk;
   bool _started = false;
   bool _busy = false;
   int _attempt = 0;
@@ -103,9 +109,16 @@ class UpdateController extends ChangeNotifier {
     super.dispose();
   }
 
-  /// Procura uma versão nova e, se houver, baixa. [manual] = botão
-  /// "Procurar atualização" (ignora o intervalo mínimo).
-  Future<void> check({bool coldStart = false, bool manual = false}) async {
+  /// Procura uma versão nova e, se houver, baixa. [manual] = ignora o
+  /// intervalo mínimo (botão e novas tentativas). [userAsked] = a pessoa
+  /// tocou em "Procurar atualização": tenta de novo até um APK que antes
+  /// veio diferente do publicado.
+  Future<void> check({
+    bool coldStart = false,
+    bool manual = false,
+    bool userAsked = false,
+  }) async {
+    if (userAsked) _badApk = null;
     if (!supported || _busy) return;
     if (phase == UpdatePhase.installing) return;
     if (!manual && !shouldCheckAgain(lastCheck, DateTime.now())) return;
@@ -165,6 +178,12 @@ class UpdateController extends ChangeNotifier {
 
     if (update?.build != found.build) bannerHidden = false;
     final alreadyHad = await downloadedApk(found.build, sha256: found.sha256);
+    final apkKey = '${found.build}:${found.sha256}';
+    if (alreadyHad == null && _badApk == apkKey) {
+      _set(() => update = found);
+      _fail(_mismatchMessage(found.build));
+      return;
+    }
     _set(() {
       update = found;
       if (alreadyHad == null) {
@@ -192,13 +211,8 @@ class UpdateController extends ChangeNotifier {
             },
           );
     } on ApkChecksumException {
-      _fail(
-        tr(
-          'O arquivo da versão {0} veio diferente do publicado e foi descartado. O app baixa de novo na próxima tentativa.',
-          [found.build],
-        ),
-        retry: true,
-      );
+      _badApk = apkKey;
+      _fail(_mismatchMessage(found.build));
       return;
     } catch (e) {
       _fail(
@@ -233,6 +247,11 @@ class UpdateController extends ChangeNotifier {
       await install();
     }
   }
+
+  String _mismatchMessage(int build) => tr(
+    'O arquivo da versão {0} veio diferente do publicado e foi descartado. Toque em Procurar atualização para baixar de novo.',
+    [build],
+  );
 
   void _fail(String message, {bool retry = false}) {
     _set(() {
@@ -303,6 +322,7 @@ class UpdateController extends ChangeNotifier {
       if (raw == null) return;
       final map = jsonDecode(raw) as Map<String, dynamic>;
       _autoTriedBuild = (map['autoTriedBuild'] as num?)?.toInt();
+      _badApk = map['badApk'] as String?;
       lastError = map['lastError'] as String?;
       final last = map['lastCheck'] as String?;
       lastCheck = last == null ? null : DateTime.tryParse(last);
@@ -314,6 +334,7 @@ class UpdateController extends ChangeNotifier {
   Future<void> _saveNotes() => writeUpdaterNotes(
     jsonEncode({
       'autoTriedBuild': _autoTriedBuild,
+      'badApk': _badApk,
       'lastError': lastError,
       'lastCheck': lastCheck?.toIso8601String(),
     }),
@@ -574,7 +595,7 @@ class UpdateSettingsCard extends StatelessWidget {
                         icon: SpendleIcons.rightArrow,
                         onPressed: u.phase == UpdatePhase.ready
                             ? u.install
-                            : () => u.check(manual: true),
+                            : () => u.check(manual: true, userAsked: true),
                       ),
                     ),
                     if (u.phase == UpdatePhase.failed) ...[

@@ -180,21 +180,28 @@ os celulares, então estas configurações valem mais que qualquer código:
    Password and authentication*), de preferência com app autenticador ou
    chave de segurança.
 2. **Proteger a `main`** (*Settings › Rules › Rulesets › New branch
-   ruleset*, alvo `main`): exigir pull request, exigir o check **Testes**,
-   bloquear *force push* e exclusão da branch.
+   ruleset*, alvo `main`): exigir pull request (com 0 aprovações, já que só
+   você mantém o projeto, ou com você na lista de *bypass*), exigir o check
+   `testes`, bloquear *force push* e exclusão da branch.
 3. **Aprovar cada publicação** (*Settings › Environments › github-pages*):
    em *Required reviewers* coloque a sua conta e, em *Deployment branches*,
-   deixe só a `main`. O workflow Publicar espera o seu clique antes de usar a
-   chave do APK.
-4. **Avisos de segurança** (*Settings › Code security*): ligue *Secret
-   scanning*, *Push protection*, *Dependabot alerts* e *Private vulnerability
-   reporting* (é por ele que chegam os avisos do `SECURITY.md`).
+   deixe só a `main`. Depois, mova os segredos `ANDROID_KEYSTORE_*` e
+   `ANDROID_KEY_ALIAS` de *Repository secrets* para *Environment secrets*
+   desse mesmo ambiente (crie com os mesmos nomes e apague os antigos). Assim
+   a chave do APK só aparece para o Publicar, na `main`, depois do seu
+   clique; um workflow enviado em outra branch não consegue lê-la.
+4. **Avisos de segurança** (*Settings › Advanced Security*, que em algumas
+   contas aparece como *Code security*): ligue *Secret scanning*, *Push
+   protection*, *Dependabot alerts* e *Private vulnerability reporting* (é
+   por ele que chegam os avisos do `SECURITY.md`).
 5. **Ações do GitHub** (*Settings › Actions › General*): em *Fork pull request
    workflows*, exigir aprovação para quem contribui pela primeira vez, e
    deixar o `GITHUB_TOKEN` só com leitura por padrão (o Publicar pede o que
    precisa).
 6. **Cópia da chave do Android** fora do computador (pendrive ou cofre de
-   senhas). Se a chave vazar, troque-a no Android Developer Console.
+   senhas). A chave não pode ser trocada nos celulares que já têm o app:
+   uma chave nova só é aceita por cima se a versão vier assinada também pela
+   antiga (rotação com `apksigner rotate`). Por isso ela não pode vazar.
 
 ## O que mudou em relação ao protótipo (PySide6)
 

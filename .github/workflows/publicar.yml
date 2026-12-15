@@ -137,9 +137,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v${VERSION}-build.${{ github.run_number }}"
-          # Ao rodar de novo a mesma build, só troca o APK da release existente.
+          # Ao rodar de novo a mesma build, o APK que já está na Release fica
+          # (celulares podem já ter baixado) e o version.json passa a levar a
+          # impressão digital dele, porque uma build nova pode não sair byte a byte igual.
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" build/spendle.apk build/spendle.apk.sha256 --clobber
+            gh release download "$tag" --pattern spendle.apk --output build/spendle.apk --clobber
+            sha=$(sha256sum build/spendle.apk | cut -d' ' -f1)
+            sed -i -E "s/\"sha256\":\"[0-9a-f]{64}\"/\"sha256\":\"$sha\"/" build/web/version.json
+            grep -q "\"sha256\":\"$sha\"" build/web/version.json
+            echo "$sha  spendle.apk" > build/spendle.apk.sha256
+            gh release upload "$tag" build/spendle.apk.sha256 --clobber
             exit 0
           fi
           gh release create "$tag" build/spendle.apk build/spendle.apk.sha256 \
@@ -185,6 +192,9 @@ jobs:
     # Compila o app desktop do Windows e anexa o .zip à Release criada acima.
     needs: publicar
     runs-on: windows-latest
+    # Só anexa arquivos à Release; não publica o site.
+    permissions:
+      contents: write
     timeout-minutes: 40
     defaults:
       run:

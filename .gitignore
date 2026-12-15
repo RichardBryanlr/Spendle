@@ -60,6 +60,7 @@ android/key.properties
 # Outros arquivos que costumam guardar segredos
 .env
 .env.*
+!.env.example
 *.pem
 *.key
 supabase/.temp/

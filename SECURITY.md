@@ -24,8 +24,7 @@ sempre o mais novo).
 ## O que o projeto já faz
 
 - **Banco de dados:** todas as tabelas têm regras por usuário (RLS). Cada
-  pessoa lê só as próprias linhas e as das casas e metas em que está. Os
-  testes dessas regras ficam em `supabase/tests`.
+  pessoa lê só as próprias linhas e as das casas e metas em que está.
 - **Nenhum segredo no código:** a URL e a chave pública (anon) do Supabase
   entram na compilação pelos segredos do GitHub Actions. A chave de serviço
   (`service_role`) nunca é usada pelo app.
@@ -37,4 +36,6 @@ sempre o mais novo).
   baixado do GitHub por https, e o app confere a impressão digital (SHA-256)
   publicada no `version.json` antes de instalar.
 - **Backup do Android desligado:** a sessão da conta e os dados guardados no
-  celular não vão para backups nem para outro aparelho.
+  celular não vão para backups nem para outro aparelho. Num celular novo, é
+  só entrar de novo: os dados voltam do servidor (as compras lidas das
+  notificações e o que estava esperando internet ficam no aparelho antigo).
