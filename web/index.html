@@ -53,6 +53,35 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    // Instalado como app no computador (Chrome, Edge, Brave...), o Spendle
+    // abre numa janela do tamanho do app, centralizada na tela, em vez de
+    // ocupar a tela toda. As medidas são em pixels da página, que já levam
+    // em conta a escala de exibição do Windows; se a tela for pequena, a
+    // janela encolhe até caber.
+    (function () {
+      var standalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: window-controls-overlay)').matches;
+      var desktop =
+        window.matchMedia('(pointer: fine)').matches &&
+        !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (!standalone || !desktop) return;
+      try {
+        var appWidth = 480, appHeight = 780, margin = 16;
+        var frameW = Math.max(0, window.outerWidth - window.innerWidth);
+        var frameH = Math.max(0, window.outerHeight - window.innerHeight);
+        var w = Math.min(appWidth + frameW, screen.availWidth - 2 * margin);
+        var h = Math.min(appHeight + frameH, screen.availHeight - 2 * margin);
+        window.resizeTo(w, h);
+        window.moveTo(
+          (screen.availLeft || 0) + Math.round((screen.availWidth - w) / 2),
+          (screen.availTop || 0) + Math.round((screen.availHeight - h) / 2));
+      } catch (e) {
+        // O navegador pode recusar; a janela fica como estava.
+      }
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

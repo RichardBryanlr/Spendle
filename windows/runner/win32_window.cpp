@@ -37,6 +37,56 @@ int Scale(int source, double scale_factor) {
   return static_cast<int>(source * scale_factor);
 }
 
+// Tamanho mínimo da janela, em pixels lógicos (área do app).
+constexpr int kMinClientWidth = 360;
+constexpr int kMinClientHeight = 520;
+
+// Espaço livre deixado entre a janela e as bordas da área de trabalho.
+constexpr int kScreenMargin = 16;
+
+// Espessura da borda e da barra de título da janela (já na escala do
+// monitor, porque a escala da borda é ligada em WM_NCCREATE).
+SIZE NonClientSize(HWND window) {
+  RECT window_rect;
+  RECT client_rect;
+  GetWindowRect(window, &window_rect);
+  GetClientRect(window, &client_rect);
+  return {(window_rect.right - window_rect.left) -
+              (client_rect.right - client_rect.left),
+          (window_rect.bottom - window_rect.top) -
+              (client_rect.bottom - client_rect.top)};
+}
+
+// Dá à janela a área de app pedida (em pixels físicos), limitada à área de
+// trabalho do monitor, e a centraliza nela.
+void PlaceWindow(HWND window, HMONITOR monitor, int client_width,
+                 int client_height) {
+  MONITORINFO info = {};
+  info.cbSize = sizeof(info);
+  if (!GetMonitorInfo(monitor, &info)) {
+    return;
+  }
+  const RECT work = info.rcWork;
+  const double scale_factor = FlutterDesktopGetDpiForMonitor(monitor) / 96.0;
+  const int margin = Scale(kScreenMargin, scale_factor);
+  const int work_width = work.right - work.left;
+  const int work_height = work.bottom - work.top;
+
+  const SIZE frame = NonClientSize(window);
+  int width = client_width + frame.cx;
+  int height = client_height + frame.cy;
+  if (width > work_width - 2 * margin) {
+    width = work_width - 2 * margin;
+  }
+  if (height > work_height - 2 * margin) {
+    height = work_height - 2 * margin;
+  }
+  const int x = work.left + (work_width - width) / 2;
+  const int y = work.top + (work_height - height) / 2;
+  SetWindowPos(window, nullptr, x, y, width, height,
+               SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
 // Dynamically loads the |EnableNonClientDpiScaling| from the User32 module.
 // This API is only needed for PerMonitor V1 awareness mode.
 void EnableFullDpiSupportIfAvailable(HWND hwnd) {
@@ -128,21 +178,32 @@ bool Win32Window::Create(const std::wstring& title,
   const wchar_t* window_class =
       WindowClassRegistrar::GetInstance()->GetWindowClass();
 
-  const POINT target_point = {static_cast<LONG>(origin.x),
-                              static_cast<LONG>(origin.y)};
-  HMONITOR monitor = MonitorFromPoint(target_point, MONITOR_DEFAULTTONEAREST);
+  // A janela abre no monitor onde está o mouse, centralizada na área de
+  // trabalho (a tela sem a barra de tarefas). |size| é a área do app em
+  // pixels lógicos: ela é convertida pela escala do Windows (100%, 125%,
+  // 150%...) e, se não couber, encolhe até caber na tela.
+  POINT cursor = {static_cast<LONG>(origin.x), static_cast<LONG>(origin.y)};
+  GetCursorPos(&cursor);
+  HMONITOR monitor = MonitorFromPoint(cursor, MONITOR_DEFAULTTOPRIMARY);
   UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
   double scale_factor = dpi / 96.0;
 
+  // Sem o botão de maximizar: o Spendle é uma janela flutuante do tamanho
+  // do app, como no protótipo. Ela ainda pode ser redimensionada.
+  const DWORD style = WS_OVERLAPPEDWINDOW & ~WS_MAXIMIZEBOX;
+  const int client_width = Scale(size.width, scale_factor);
+  const int client_height = Scale(size.height, scale_factor);
+
   HWND window = CreateWindow(
-      window_class, title.c_str(), WS_OVERLAPPEDWINDOW,
-      Scale(origin.x, scale_factor), Scale(origin.y, scale_factor),
-      Scale(size.width, scale_factor), Scale(size.height, scale_factor),
-      nullptr, nullptr, GetModuleHandle(nullptr), this);
+      window_class, title.c_str(), style, CW_USEDEFAULT, CW_USEDEFAULT,
+      client_width, client_height, nullptr, nullptr,
+      GetModuleHandle(nullptr), this);
 
   if (!window) {
     return false;
   }
+
+  PlaceWindow(window, monitor, client_width, client_height);
 
   UpdateTheme(window);
 
@@ -195,6 +256,18 @@ Win32Window::MessageHandler(HWND hwnd,
       SetWindowPos(hwnd, nullptr, newRectSize->left, newRectSize->top, newWidth,
                    newHeight, SWP_NOZORDER | SWP_NOACTIVATE);
 
+      return 0;
+    }
+    case WM_GETMINMAXINFO: {
+      // Não deixa a janela ficar menor que o app consegue mostrar.
+      auto info = reinterpret_cast<MINMAXINFO*>(lparam);
+      const double scale_factor =
+          FlutterDesktopGetDpiForMonitor(
+              MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)) /
+          96.0;
+      const SIZE frame = NonClientSize(hwnd);
+      info->ptMinTrackSize.x = Scale(kMinClientWidth, scale_factor) + frame.cx;
+      info->ptMinTrackSize.y = Scale(kMinClientHeight, scale_factor) + frame.cy;
       return 0;
     }
     case WM_SIZE: {
