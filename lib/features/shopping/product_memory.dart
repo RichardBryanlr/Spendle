@@ -25,6 +25,55 @@ Product? findProduct(List<Product> products, {String? barcode, String? name}) {
   return null;
 }
 
+/// Último preço do produto neste mercado: o item do mês mais recente (antes
+/// de [before], se dado) com o mesmo código de barras ou nome e preço maior
+/// que zero. Cada mercado cobra o seu preço, então este vem antes do último
+/// preço geral do produto.
+int? lastPriceInMarket(
+  List<ShoppingItem> items, {
+  required String? marketId,
+  String? barcode,
+  String? name,
+  String? excludeId,
+}) {
+  if (marketId == null) return null;
+  final key = name == null || name.trim().isEmpty
+      ? null
+      : normalizeProductName(name);
+  ShoppingItem? best;
+  for (final i in items) {
+    if (i.marketId != marketId || i.priceCents <= 0 || i.id == excludeId) {
+      continue;
+    }
+    final same =
+        (barcode != null && barcode.isNotEmpty && i.barcode == barcode) ||
+        (key != null && normalizeProductName(i.name) == key);
+    if (!same) continue;
+    if (best == null || best.month.isBefore(i.month)) best = i;
+  }
+  return best?.priceCents;
+}
+
+/// Preço para sugerir ao pôr um produto na lista: o último pago neste
+/// mercado; se nunca foi comprado aqui, o último pago em qualquer lugar.
+int suggestedPrice(
+  List<ShoppingItem> items,
+  List<Product> products, {
+  required String? marketId,
+  String? barcode,
+  String? name,
+  String? excludeId,
+}) =>
+    lastPriceInMarket(
+      items,
+      marketId: marketId,
+      barcode: barcode,
+      name: name,
+      excludeId: excludeId,
+    ) ??
+    findProduct(products, barcode: barcode, name: name)?.lastPriceCents ??
+    0;
+
 /// Grava o preço pago (cria o produto se for a primeira vez).
 Future<void> rememberPrice(
   WidgetRef ref, {
