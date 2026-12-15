@@ -567,4 +567,17 @@ const esStrings = <String, String>{
   'Sem conexão com a internet. Tente de novo.':
       'Sin conexión a internet. Inténtalo de nuevo.',
   'Algo deu errado. Tente de novo.': 'Algo salió mal. Inténtalo de nuevo.',
+  'O que a cor da bolinha quer dizer': 'Qué significa el color del punto',
+  'Tudo certo': 'Todo bien',
+  'A fatura está abaixo de 95% do que entra no mês.':
+      'La factura está por debajo del 95% de lo que entra en el mes.',
+  'Atenção': 'Atención',
+  'A fatura chegou a 95% ou mais do que entra no mês. Sobra pouco.':
+      'La factura llegó al 95% o más de lo que entra en el mes. Queda poco.',
+  'Saldo negativo': 'Saldo negativo',
+  'A fatura passou do que entra no mês, e o saldo ficou abaixo de zero.': 'La factura superó lo que entra en el mes y el saldo quedó por debajo de cero.',
+  'O que entra no mês é a receita da empresa mais as receitas extras do mês.': 'Lo que entra es el ingreso de la empresa más los ingresos extra del mes.',
+  'O que entra no mês é o seu salário mais as receitas extras do mês.':
+      'Lo que entra es tu salario más los ingresos extra del mes.',
+  'agora': 'ahora',
 };

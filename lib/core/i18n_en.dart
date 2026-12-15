@@ -574,4 +574,17 @@ const enStrings = <String, String>{
   'Sem conexão com a internet. Tente de novo.':
       'No internet connection. Please try again.',
   'Algo deu errado. Tente de novo.': 'Something went wrong. Please try again.',
+  'O que a cor da bolinha quer dizer': 'What the dot color means',
+  'Tudo certo': 'All good',
+  'A fatura está abaixo de 95% do que entra no mês.':
+      'The bill is below 95% of what comes in this month.',
+  'Atenção': 'Heads up',
+  'A fatura chegou a 95% ou mais do que entra no mês. Sobra pouco.': 'The bill reached 95% or more of what comes in this month. Little is left.',
+  'Saldo negativo': 'Negative balance',
+  'A fatura passou do que entra no mês, e o saldo ficou abaixo de zero.': 'The bill is more than what comes in this month, so the balance is below zero.',
+  'O que entra no mês é a receita da empresa mais as receitas extras do mês.':
+      'What comes in is the company\'s revenue plus the month\'s extra income.',
+  'O que entra no mês é o seu salário mais as receitas extras do mês.':
+      'What comes in is your salary plus the month\'s extra income.',
+  'agora': 'now',
 };

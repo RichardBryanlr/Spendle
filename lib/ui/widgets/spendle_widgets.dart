@@ -352,7 +352,7 @@ class ValuePill extends StatelessWidget {
         ? SpendleColors.dangerBg
         : (accent ? c.accent : (primary ? c.salaryBg : c.fieldFill));
     final fg = negative
-        ? Colors.red
+        ? SpendleColors.dangerText
         : (accent ? c.onAccent : (primary ? c.salaryText : c.onField));
     final h = pillHeight(context, height);
     // A pílula de Saldo tem cor clara, perto da do fundo: uma borda fina,
@@ -360,7 +360,11 @@ class ValuePill extends StatelessWidget {
     // secundárias (Reserva Livre, No carrinho) levam uma borda fina na cor
     // do tema, pelo mesmo motivo.
     final side = negative
-        ? BorderSide.none
+        // Contorno no vermelho do status, para a pílula se destacar do fundo.
+        ? BorderSide(
+            color: SpendleColors.danger.withValues(alpha: 0.7),
+            width: 1.4,
+          )
         : accent
         ? BorderSide(
             color: c.brightness == Brightness.dark
@@ -390,13 +394,22 @@ class ValuePill extends StatelessWidget {
               children: [
                 if (dotColor != null)
                   Positioned(
-                    left: 10,
+                    left: 9,
                     child: Container(
-                      width: 8,
-                      height: 8,
+                      width: 10,
+                      height: 10,
                       decoration: BoxDecoration(
                         color: dotColor,
                         shape: BoxShape.circle,
+                        // Um brilho suave na própria cor destaca a bolinha
+                        // do fundo em qualquer tema, sem trazer outra cor.
+                        boxShadow: [
+                          BoxShadow(
+                            color: dotColor!.withValues(alpha: 0.6),
+                            blurRadius: 5,
+                            spreadRadius: 1.5,
+                          ),
+                        ],
                       ),
                     ),
                   ),

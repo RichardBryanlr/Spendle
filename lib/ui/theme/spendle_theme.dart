@@ -162,7 +162,14 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
   static const danger = Color(0xFFFF0048);
   static const warning = Color(0xFFFFBF00);
   static const ok = Color(0xFF33CD57);
-  static const dangerBg = Color(0xFFFFE5E5);
+
+  /// Fundo da pílula de valor negativo: um rosa firme, que não some nos
+  /// temas claros (o rosa quase branco de antes parecia apagado).
+  static const dangerBg = Color(0xFFFFB3C2);
+
+  /// Texto de valor negativo sobre [dangerBg]: vermelho escuro, com
+  /// contraste de quase 6:1 (o vermelho puro dava 3:1 e cansava a vista).
+  static const dangerText = Color(0xFF8A0022);
   static const okButtonDisabled = Color(0xFF656565);
 
   static const all = <SpendleColors>[

@@ -25,6 +25,7 @@ import '../vouchers/manage_vouchers_screen.dart';
 import '../vouchers/voucher_expenses_screen.dart';
 import '../tutorial/tutorial.dart';
 import 'profile_button.dart';
+import 'status_legend.dart';
 import '../../core/i18n.dart';
 
 /// Janela principal, no mesmo layout do protótipo:
@@ -569,6 +570,18 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                                     ? statusColor(
                                                         overall?.status ??
                                                             s.status,
+                                                      )
+                                                    : null,
+                                                // Tocar na pílula (ou na
+                                                // bolinha) explica as cores.
+                                                onTap: house == null
+                                                    ? () => showStatusLegend(
+                                                        context,
+                                                        current:
+                                                            overall?.status ??
+                                                            s.status,
+                                                        company:
+                                                            company != null,
                                                       )
                                                     : null,
                                                 width: 150,

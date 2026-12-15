@@ -85,7 +85,7 @@ void main() {
     expect(find.text('Em aberto'), findsOneWidget);
   });
 
-  testWidgets('a pílula de Saldo positiva tem borda', (tester) async {
+  testWidgets('as pílulas de Saldo têm borda', (tester) async {
     Future<ShapeBorder?> shapeOf(int cents) async {
       await tester.pumpWidget(
         BareApp(
@@ -110,8 +110,14 @@ void main() {
     final positive = await shapeOf(5000) as StadiumBorder;
     expect(positive.side.style, BorderStyle.solid);
     expect(positive.side.width, greaterThan(0));
+    // A negativa ganha um contorno no vermelho do status, para o fundo rosa
+    // não parecer apagado nos temas claros.
     final negative = await shapeOf(-5000) as StadiumBorder;
-    expect(negative.side, BorderSide.none);
+    expect(negative.side.width, greaterThan(0));
+    expect(
+      negative.side.color.withValues(alpha: 1),
+      SpendleColors.danger.withValues(alpha: 1),
+    );
   });
 
   test('versão com o número do build', () {
