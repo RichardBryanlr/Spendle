@@ -492,7 +492,7 @@ class ShoppingItem implements Entity {
     'household_id': householdId,
     if (companyId != null) 'company_id': companyId,
     // Só vai quando há mercado: assim a lista continua salvando mesmo antes
-    // de a migração 0006 (coluna market_id) ser aplicada no banco.
+    // de a migração 0007 (coluna market_id) ser aplicada no banco.
     'market_id': ?marketId,
   };
 }

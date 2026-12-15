@@ -506,7 +506,7 @@ final insightsProvider = Provider<AsyncValue<List<Insight>>>((ref) {
 // ---------------------------------------------------------------------------
 
 /// Todos os mercados que o usuário enxerga (pessoais e das casas). Se a
-/// tabela não puder ser lida (migração 0006 ainda não aplicada), a lista fica
+/// tabela não puder ser lida (migração 0007 ainda não aplicada), a lista fica
 /// vazia e a lista de compras funciona como antes, sem mercados.
 final marketsProvider = StreamProvider<List<Market>>((ref) {
   return ref
