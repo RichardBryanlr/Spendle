@@ -419,6 +419,7 @@ const enStrings = <String, String>{
   'O Spendle precisa de permissão para usar a câmera.\nLibere nas configurações do aparelho ou digite o código.': 'Spendle needs permission to use the camera.\nAllow it in the device settings or type the code.',
   'O Spendle procura versões novas sozinho.':
       'Spendle checks for new versions by itself.',
+  'O arquivo da versão {0} veio diferente do publicado e foi descartado. O app baixa de novo na próxima tentativa.': 'The file for version {0} did not match the published one and was discarded. The app downloads it again next time.',
   'O download da versão {0} parou ({1}). Continua de onde parou na próxima tentativa.': 'The download of version {0} stopped ({1}). It picks up where it left off next time.',
   'O excedente foi somado à fatura.': 'The excess was added to the bill.',
   'O financiamento fica quitado': 'The financing gets paid off',

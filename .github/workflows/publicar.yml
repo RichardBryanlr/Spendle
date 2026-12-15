@@ -39,7 +39,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v5
+      # As ações ficam presas a um commit (não a uma etiqueta como @v5, que o
+      # dono da ação pode mover). O Dependabot avisa quando sair versão nova.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          # O token do GitHub não fica salvo no .git para os passos seguintes.
+          persist-credentials: false
 
       - name: Verificar segredos
         id: segredos
@@ -63,16 +68,18 @@ jobs:
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
-      - run: flutter pub get
+      # Usa exatamente as versões do pubspec.lock, conferindo o hash de cada
+      # pacote; um pacote trocado no caminho faz a build parar.
+      - run: flutter pub get --enforce-lockfile
       - run: flutter test
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: "17"
@@ -116,8 +123,12 @@ jobs:
           # arquivo que combina com o número da versão.
           tag="v${version}-build.${{ github.run_number }}"
           apk="https://github.com/${{ github.repository }}/releases/download/${tag}/spendle.apk"
-          printf '{"version":"%s","build":%s,"apk":"%s"}\n' "$version" "${{ github.run_number }}" "$apk" > build/web/version.json
           cp build/app/outputs/flutter-apk/app-release.apk build/spendle.apk
+          # "sha256" é a impressão digital do APK: o app confere o arquivo
+          # baixado antes de instalar e descarta um APK diferente deste.
+          sha=$(sha256sum build/spendle.apk | cut -d' ' -f1)
+          printf '{"version":"%s","build":%s,"apk":"%s","sha256":"%s"}\n' "$version" "${{ github.run_number }}" "$apk" "$sha" > build/web/version.json
+          echo "$sha  spendle.apk" > build/spendle.apk.sha256
           rm -f ci-env.json android/key.properties android/app/upload.p12
 
       - name: Criar Release com o APK
@@ -128,15 +139,15 @@ jobs:
           tag="v${VERSION}-build.${{ github.run_number }}"
           # Ao rodar de novo a mesma build, só troca o APK da release existente.
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" build/spendle.apk --clobber
+            gh release upload "$tag" build/spendle.apk build/spendle.apk.sha256 --clobber
             exit 0
           fi
-          gh release create "$tag" build/spendle.apk \
+          gh release create "$tag" build/spendle.apk build/spendle.apk.sha256 \
             --title "Spendle ${VERSION} (build ${{ github.run_number }})" \
             --notes "Instale o APK no Android. Commit: ${{ github.sha }}" \
             --target "${{ github.sha }}" --latest
 
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         if: steps.segredos.outputs.ok == 'true'
         with:
           path: build/web
@@ -152,7 +163,7 @@ jobs:
         id: deploy
         if: steps.segredos.outputs.ok == 'true'
         continue-on-error: true
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
 
       - name: Esperar antes de tentar de novo
         if: steps.segredos.outputs.ok == 'true' && steps.deploy.outcome == 'failure'
@@ -161,7 +172,7 @@ jobs:
       - name: Publicar no GitHub Pages (segunda tentativa)
         id: deploy2
         if: steps.segredos.outputs.ok == 'true' && steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
 
       - name: Resumo
         if: steps.segredos.outputs.ok == 'true'
@@ -179,7 +190,9 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
 
       - name: Verificar segredos
         id: segredos
@@ -194,7 +207,7 @@ jobs:
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         if: steps.segredos.outputs.ok == 'true'
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -213,7 +226,7 @@ jobs:
                      ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SITE_URL", "APK_URL"]},
                     open("ci-env.json", "w"))
           PY2
-          flutter pub get
+          flutter pub get --enforce-lockfile
           flutter build windows --release \
             --build-number=${{ github.run_number }} \
             --dart-define-from-file=ci-env.json

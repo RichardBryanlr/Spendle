@@ -164,7 +164,7 @@ class UpdateController extends ChangeNotifier {
     }
 
     if (update?.build != found.build) bannerHidden = false;
-    final alreadyHad = await downloadedApk(found.build);
+    final alreadyHad = await downloadedApk(found.build, sha256: found.sha256);
     _set(() {
       update = found;
       if (alreadyHad == null) {
@@ -181,6 +181,7 @@ class UpdateController extends ChangeNotifier {
           await downloadApk(
             found.apkUri,
             found.fileName,
+            sha256: found.sha256,
             onProgress: (got, total) {
               final p = total == null || total == 0 ? null : got / total;
               // Avisa a tela só quando muda 1 ponto, para não redesenhar a
@@ -190,6 +191,15 @@ class UpdateController extends ChangeNotifier {
               }
             },
           );
+    } on ApkChecksumException {
+      _fail(
+        tr(
+          'O arquivo da versão {0} veio diferente do publicado e foi descartado. O app baixa de novo na próxima tentativa.',
+          [found.build],
+        ),
+        retry: true,
+      );
+      return;
     } catch (e) {
       _fail(
         tr(

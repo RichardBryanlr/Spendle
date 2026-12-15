@@ -171,6 +171,31 @@ Os segredos ficam ocultos mesmo com o repositório público.
 **Guarde a pasta `Documentos/Spendle-chave-android`**: sem a mesma chave, os
 celulares não instalam as próximas versões por cima da atual.
 
+### Proteger o repositório (antes de abrir ao público)
+
+Quem conseguir publicar na `main` consegue mandar uma versão nova para todos
+os celulares, então estas configurações valem mais que qualquer código:
+
+1. **Verificação em duas etapas** na sua conta do GitHub (*Settings ›
+   Password and authentication*), de preferência com app autenticador ou
+   chave de segurança.
+2. **Proteger a `main`** (*Settings › Rules › Rulesets › New branch
+   ruleset*, alvo `main`): exigir pull request, exigir o check **Testes**,
+   bloquear *force push* e exclusão da branch.
+3. **Aprovar cada publicação** (*Settings › Environments › github-pages*):
+   em *Required reviewers* coloque a sua conta e, em *Deployment branches*,
+   deixe só a `main`. O workflow Publicar espera o seu clique antes de usar a
+   chave do APK.
+4. **Avisos de segurança** (*Settings › Code security*): ligue *Secret
+   scanning*, *Push protection*, *Dependabot alerts* e *Private vulnerability
+   reporting* (é por ele que chegam os avisos do `SECURITY.md`).
+5. **Ações do GitHub** (*Settings › Actions › General*): em *Fork pull request
+   workflows*, exigir aprovação para quem contribui pela primeira vez, e
+   deixar o `GITHUB_TOKEN` só com leitura por padrão (o Publicar pede o que
+   precisa).
+6. **Cópia da chave do Android** fora do computador (pendrive ou cofre de
+   senhas). Se a chave vazar, troque-a no Android Developer Console.
+
 ## O que mudou em relação ao protótipo (PySide6)
 
 O protótipo era um único arquivo `Spendle.py` com ~5.500 linhas. Bugs corrigidos na reescrita:
