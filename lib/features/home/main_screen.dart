@@ -867,7 +867,13 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     UserSettings? settings,
     SpendleColors c,
     Company? company,
-  ) => Row(
+  ) {
+    // Férias e 13º do mês (só no pessoal), mesmo com um cartão escolhido.
+    final benefits = company != null
+        ? 0
+        : ref.watch(spaceSummaryProvider).value?.benefitIncome ??
+              s.benefitIncome;
+    return Row(
     children: [
       Expanded(
         child: Align(
@@ -880,6 +886,13 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                           formatCents(s.extraIncome),
                         ])
                       : tr('Editar receita'))
+                : benefits > 0
+                ? [
+                    tr('Salário {0}', [formatCents(settings?.salaryCents ?? 0)]),
+                    if (s.extraIncome > 0)
+                      tr('extra {0}', [formatCents(s.extraIncome)]),
+                    tr('férias e 13º {0}', [formatCents(benefits)]),
+                  ].join(' + ')
                 : s.extraIncome > 0
                 ? tr('Salário {0} + extra {1}', [
                     formatCents(settings?.salaryCents ?? 0),
@@ -891,7 +904,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
               child: ValuePill(
                 cents:
                     (company?.revenueCents ?? settings?.salaryCents ?? 0) +
-                    s.extraIncome,
+                    s.extraIncome +
+                    benefits,
                 onTap: _editSalary,
               ),
             ),
@@ -937,6 +951,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       ),
     ],
   );
+  }
 
   Widget _houseTop(Household house, MonthSummary s, int myShare) => Row(
     children: [

@@ -1,0 +1,215 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:spendle/core/benefit_payments.dart';
+import 'package:spendle/core/labor_benefits.dart';
+import 'package:spendle/core/month_summary.dart';
+import 'package:spendle/core/year_month.dart';
+import 'package:spendle/data/models/models.dart';
+
+// Valores conferidos à mão com as tabelas de 2026 (INSS: Portaria
+// Interministerial MPS/MF nº 13/2026; IR: tabela mensal da Receita e redução
+// da Lei 15.270/2025). Salários de exemplo, de ninguém em particular.
+void main() {
+  const t = PayrollTables.y2026;
+
+  group('INSS 2026', () {
+    test('progressivo por faixa', () {
+      expect(t.inssOf(162100), 12158); // 7,5% da 1ª faixa
+      expect(t.inssOf(300000), 24860);
+      expect(t.inssOf(400000), 36860);
+    });
+    test('para no teto', () {
+      expect(t.inssOf(847555), 98809);
+      expect(t.inssOf(1000000), 98809);
+      expect(t.inssCeilingCents, 847555);
+    });
+    test('zero sem salário', () => expect(t.inssOf(0), 0));
+  });
+
+  group('IR 2026', () {
+    test('até R\$ 5.000 a redução zera o imposto', () {
+      final tax = t.incomeTaxOf(taxableCents: 500000);
+      expect(tax.tableCents, 31289);
+      expect(tax.reductionCents, 31289);
+      expect(tax.dueCents, 0);
+    });
+    test('entre R\$ 5.000 e R\$ 7.350 a redução diminui', () {
+      final tax = t.incomeTaxOf(taxableCents: 600000, inssCents: 64151);
+      expect(tax.tableCents, 56485);
+      expect(tax.reductionCents, 17975); // 978,62 - 0,133145 x 6.000
+      expect(tax.dueCents, 38510);
+    });
+    test('acima de R\$ 7.350 não há redução', () {
+      final tax = t.incomeTaxOf(taxableCents: 1000000, inssCents: 98809);
+      expect(tax.reductionCents, 0);
+      // base 9.011,91 x 27,5% - 908,73
+      expect(tax.dueCents, 156955);
+    });
+    test('usa o desconto simplificado quando é maior', () {
+      final tax = t.incomeTaxOf(taxableCents: 300000, inssCents: 24860);
+      expect(tax.baseCents, 300000 - 60720);
+    });
+    test('dependentes entram nas deduções', () {
+      final tax = t.incomeTaxOf(
+        taxableCents: 711111,
+        inssCents: 79707,
+        dependents: 1,
+      );
+      expect(tax.baseCents, 711111 - 79707 - 18959);
+    });
+  });
+
+  group('férias', () {
+    test('30 dias: férias + 1/3, pagas 2 dias antes', () {
+      final v = VacationCalc.compute(
+        monthlyCents: 300000,
+        start: DateTime(2026, 7, 1),
+      );
+      expect(v.vacationCents, 300000);
+      expect(v.thirdCents, 100000);
+      expect(v.inssCents, 36860);
+      expect(v.irrfCents, 0);
+      expect(v.netCents, 363140);
+      expect(v.paymentDate, DateTime(2026, 6, 29));
+      expect(v.paymentMonth, const YearMonth(2026, 6));
+    });
+
+    test('20 dias e 10 vendidos: abono sem INSS nem IR', () {
+      final v = VacationCalc.compute(
+        monthlyCents: 800000,
+        start: DateTime(2026, 3, 10),
+        days: 20,
+        soldDays: 10,
+        dependents: 1,
+      );
+      expect(v.vacationCents, 533333);
+      expect(v.thirdCents, 177778);
+      expect(v.soldCents, 266667);
+      expect(v.soldThirdCents, 88889);
+      expect(v.inssCents, 79707); // só sobre 7.111,11
+      expect(v.tax.tableCents, 77549);
+      expect(v.tax.reductionCents, 3181);
+      expect(v.netCents, 912592);
+    });
+
+    test('adiantamento do 13º vem junto, sem desconto', () {
+      final v = VacationCalc.compute(
+        monthlyCents: 300000,
+        start: DateTime(2026, 7, 1),
+        advance13th: true,
+      );
+      expect(v.advance13thCents, 150000);
+      expect(v.netCents, 363140 + 150000);
+    });
+
+    test('primeiras férias depois de 12 meses', () {
+      expect(firstVacationRight(DateTime(2025, 8, 4)), DateTime(2026, 8, 4));
+    });
+  });
+
+  group('13º', () {
+    test('1ª parcela em novembro, 2ª em dezembro com INSS e IR', () {
+      final c = ThirteenthCalc.compute(monthlyCents: 600000, year: 2026);
+      expect(c.grossCents, 600000);
+      expect(c.firstCents, 300000);
+      expect(c.firstMonth, const YearMonth(2026, 11));
+      expect(c.inssCents, 64151);
+      expect(c.irrfCents, 38510);
+      expect(c.secondCents, 197339);
+      expect(c.secondMonth, const YearMonth(2026, 12));
+      expect(c.netCents, 300000 + 197339);
+    });
+
+    test('proporcional aos meses', () {
+      final c = ThirteenthCalc.compute(
+        monthlyCents: 360000,
+        year: 2026,
+        months: 5,
+      );
+      expect(c.grossCents, 150000);
+    });
+
+    test('meses do 13º contam com 15 dias ou mais no mês', () {
+      expect(monthsFor13th(DateTime(2026, 3, 20), 2026), 9);
+      expect(monthsFor13th(DateTime(2026, 3, 17), 2026), 10);
+      expect(monthsFor13th(DateTime(2024, 5, 2), 2026), 12);
+      expect(monthsFor13th(DateTime(2027, 1, 2), 2026), 0);
+      expect(
+        monthsFor13th(
+          DateTime(2020, 1, 1),
+          2026,
+          leaving: DateTime(2026, 6, 10),
+        ),
+        5,
+      );
+    });
+
+    test('ano sem tabela usa a mais nova', () {
+      expect(PayrollTables.forYear(2027).year, 2026);
+      expect(PayrollTables.forYear(2027).isExactFor(2027), isFalse);
+      expect(PayrollTables.forYear(2026).isExactFor(2026), isTrue);
+    });
+  });
+
+  group('meses em que o dinheiro cai', () {
+    const vacation = SalaryBenefit(
+      id: 'f',
+      kind: SalaryBenefitKind.vacation,
+      monthlyCents: 300000,
+      days: 30,
+      advance13th: true,
+    );
+    final withDate = vacation.copyWith(startDate: DateTime(2026, 7, 1));
+    const thirteenth = SalaryBenefit(
+      id: 'd',
+      kind: SalaryBenefitKind.thirteenth,
+      monthlyCents: 300000,
+      year: 2026,
+    );
+
+    test('adiantamento com as férias sai de novembro', () {
+      final p = benefitPayments([withDate, thirteenth]);
+      expect(benefitIncomeIn(p, const YearMonth(2026, 6)), 363140 + 150000);
+      expect(benefitIncomeIn(p, const YearMonth(2026, 11)), 0);
+      // 3.000 - 1.500 - INSS 248,60 (sem IR)
+      expect(benefitIncomeIn(p, const YearMonth(2026, 12)), 125140);
+    });
+
+    test('sem adiantamento: metade em novembro', () {
+      final p = benefitPayments([thirteenth]);
+      expect(benefitIncomeIn(p, const YearMonth(2026, 11)), 150000);
+      expect(benefitIncomeIn(p, const YearMonth(2026, 12)), 125140);
+    });
+
+    test('férias sem data não entram', () {
+      expect(benefitPayments([vacation]), isEmpty);
+    });
+
+    test('entram na renda e no saldo do mês', () {
+      final s = MonthSummary.compute(
+        month: const YearMonth(2026, 6),
+        settings: const UserSettings(id: 'u', salaryCents: 250000),
+        allExpenses: const [],
+        allOneOffs: const [],
+        vouchers: const [],
+        allVoucherExpenses: const [],
+        benefitPayments: benefitPayments([withDate, thirteenth]),
+      );
+      expect(s.benefitIncome, 513140);
+      expect(s.income, 250000 + 513140);
+      expect(s.balance, 250000 + 513140);
+    });
+
+    test('salva e lê de volta', () {
+      final back = SalaryBenefit.fromMap({
+        ...withDate.toMap(),
+        'user_id': 'u',
+      });
+      expect(back.startDate, DateTime(2026, 7, 1));
+      expect(back.advance13th, isTrue);
+      expect(back.kind, SalaryBenefitKind.vacation);
+      final d = SalaryBenefit.fromMap(thirteenth.toMap());
+      expect(d.year, 2026);
+      expect(d.months, 12);
+    });
+  });
+}
