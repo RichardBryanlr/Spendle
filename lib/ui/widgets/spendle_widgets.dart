@@ -360,7 +360,11 @@ class ValuePill extends StatelessWidget {
     // secundárias (Reserva Livre, No carrinho) levam uma borda fina na cor
     // do tema, pelo mesmo motivo.
     final side = negative
-        ? BorderSide.none
+        // Contorno no vermelho do status, para a pílula se destacar do fundo.
+        ? BorderSide(
+            color: SpendleColors.danger.withValues(alpha: 0.7),
+            width: 1.4,
+          )
         : accent
         ? BorderSide(
             color: c.brightness == Brightness.dark
@@ -390,13 +394,24 @@ class ValuePill extends StatelessWidget {
               children: [
                 if (dotColor != null)
                   Positioned(
-                    left: 10,
+                    left: 9,
                     child: Container(
-                      width: 8,
-                      height: 8,
+                      width: 10,
+                      height: 10,
                       decoration: BoxDecoration(
                         color: dotColor,
                         shape: BoxShape.circle,
+                        // Um aro separa a bolinha do fundo em qualquer tema
+                        // (no lima, no rosa do Sakura e no cinza do Escuro
+                        // ela quase sumia): escuro em pílula clara, branco em
+                        // pílula escura. Nunca na cor do texto: o lima em
+                        // volta do vermelho parecia o amarelo de "Atenção".
+                        border: Border.all(
+                          color: bg.computeLuminance() > 0.4
+                              ? Colors.black.withValues(alpha: 0.7)
+                              : Colors.white.withValues(alpha: 0.9),
+                          width: 1.6,
+                        ),
                       ),
                     ),
                   ),
