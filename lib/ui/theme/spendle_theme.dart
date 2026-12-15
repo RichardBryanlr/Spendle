@@ -522,9 +522,10 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
   };
 
   /// Cores da aba Gastos Avulsos: fundo escuro, como no protótipo. Nos temas
-  /// claros vale o irmão escuro do tema (Musgo e lima vira Musgo noturno) ou,
-  /// sem irmão, um escuro feito com o tom do tema; nos escuros, a área fica
-  /// mais fechada que a das despesas mensais.
+  /// claros vale o irmão escuro do tema (Musgo e lima vira Musgo noturno),
+  /// com o fundo sempre no tom do tema, ou, sem irmão, um escuro feito com o
+  /// tom do tema; nos escuros, a área fica mais fechada que a das despesas
+  /// mensais.
   SpendleColors get oneOffColors {
     if (brightness == Brightness.dark) {
       final deeper = Color.lerp(area, const Color(0xFF000000), 0.35)!;
@@ -549,15 +550,74 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
       );
     }
     final twin = _darkTwin[id];
-    if (twin != null) return byId(twin);
+    if (twin != null) return _panelInThemeHue(byId(twin));
     return _darkFromHue();
   }
 
+  /// Um cinza tem saturação quase zero; um fundo já tingido (o verde do
+  /// Musgo noturno, o bege do Floresta) passa disso e fica como está.
+  static bool _isGray(Color c) => HSLColor.fromColor(c).saturation < 0.12;
+
+  /// [c] no tom deste tema, com a mesma claridade: um cinza escuro vira um
+  /// roxo escuro no tema Roxo, um cinza claro vira um lilás claro. Temas de
+  /// botões sem cor (Menta e grafite, Dark mode) não têm tom para dar.
+  Color? _inThemeHue(Color c) {
+    final own = HSLColor.fromColor(mainButtons);
+    if (own.saturation < 0.2 || !_isGray(c)) return null;
+    final light = HSLColor.fromColor(c).lightness;
+    // No escuro o tom precisa de mais cor para não parecer cinza.
+    final sat = own.saturation * (light < 0.5 ? 0.6 : 0.5);
+    return own
+        .withSaturation(sat.clamp(0.0, 1.0))
+        .withLightness(light)
+        .toColor();
+  }
+
+  /// [colors] com o fundo do quadro (área e janela das linhas) no tom deste
+  /// tema quando ele é cinza. O Roxo pegava o cinza do Roxo escuro nos
+  /// avulsos e o cinza claro dele mesmo nas despesas mensais, e o quadro
+  /// destoava da tela toda tingida de roxo. Botões ficam como estão; o texto
+  /// só muda se precisar para ler bem no fundo novo.
+  SpendleColors _panelInThemeHue(SpendleColors colors) {
+    final ar = _inThemeHue(colors.area);
+    if (ar == null) return colors;
+    final win = colors.brightness == Brightness.dark
+        ? (_inThemeHue(colors.window) ?? colors.window)
+        : colors.window;
+    Color onPanel(Color c, {double min = 4.5}) =>
+        readableOn(readableOn(c, ar, min: min), win, min: min);
+    return colors._with(
+      mainButtons: colors.mainButtons,
+      mainButtonsHover: colors.mainButtonsHover,
+      window: win,
+      monthArrowHover:
+          _inThemeHue(colors.monthArrowHover) ?? colors.monthArrowHover,
+      text: onPanel(colors.text),
+      icons1: colors.icons1,
+      icons2: onPanel(colors.icons2, min: 3),
+      salaryBg: colors.salaryBg,
+      salaryText: colors.salaryText,
+      area: ar,
+      reserveText: onPanel(colors.reserveText),
+      text2: onPanel(colors.text2),
+      secondaryButtonBg: colors.secondaryButtonBg == colors.area
+          ? ar
+          : colors.secondaryButtonBg,
+      secondaryButtonText: colors.secondaryButtonBg == colors.area
+          ? readableOn(colors.secondaryButtonText, ar)
+          : colors.secondaryButtonText,
+      brightness: colors.brightness,
+      accentColor: colors.accentColor,
+      onAccentColor: colors.onAccentColor,
+    );
+  }
+
   /// Cores da aba Despesas mensais: um tom mais claro que o de Gastos
-  /// Avulsos. Os temas claros ficam como são; nos escuros a área clareia um
-  /// passo a partir do próprio tom escuro do tema, sem virar um tema claro.
+  /// Avulsos. Os temas claros ficam como são, só com a área cinza no tom do
+  /// tema (Roxo, Sakura); nos escuros a área clareia um passo a partir do
+  /// próprio tom escuro do tema, sem virar um tema claro.
   SpendleColors get monthlyColors {
-    if (brightness == Brightness.light) return this;
+    if (brightness == Brightness.light) return _panelInThemeHue(this);
     final lighter = Color.lerp(area, const Color(0xFFFFFFFF), 0.14)!;
     return _with(
       mainButtons: mainButtons,
@@ -589,8 +649,8 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
         .withSaturation((hsl.saturation * sat).clamp(0.0, 1.0))
         .withLightness(light)
         .toColor();
-    final win = tone(0.35, 0.11);
-    final ar = tone(0.3, 0.19);
+    final win = tone(0.6, 0.11);
+    final ar = tone(0.6, 0.19);
     final txt = tone(0.25, 0.93);
     // Contra a área, a mais clara das duas: lê também na janela.
     Color bright(Color c) => readableOn(c, ar, min: 3);
@@ -620,7 +680,7 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
       mainButtons: main,
       mainButtonsHover: Color.lerp(main, txt, 0.15)!,
       window: win,
-      monthArrowHover: tone(0.3, 0.24),
+      monthArrowHover: tone(0.5, 0.24),
       text: txt,
       icons1: onMain,
       icons2: readableOn(icons2 == text ? txt : icons2, ar),

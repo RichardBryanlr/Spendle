@@ -93,9 +93,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   );
 
   /// Tema da área de Despesas mensais (clara, no tom de cada tema). Nos
-  /// temas claros é o próprio tema da tela.
+  /// temas claros é o próprio tema da tela, a não ser que a área dele seja
+  /// cinza: aí ela ganha o tom do tema (ver [SpendleColors.monthlyColors]).
   static ThemeData _monthlyTheme(BuildContext context, SpendleColors c) =>
-      c.brightness == Brightness.light
+      identical(c.monthlyColors, c)
       ? Theme.of(context)
       : _oneOffThemes.putIfAbsent(
           '${c.id}-${c.brightness.name}-mensais',
