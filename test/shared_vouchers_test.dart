@@ -305,7 +305,7 @@ void main() {
       expect(novo.householdId, 'h1');
     });
 
-    testWidgets('no gasto novo o vale é escolhido tocando numa opção', (
+    testWidgets('no gasto novo o vale é escolhido na lista em cascata', (
       tester,
     ) async {
       final repo = await openWithHouse(tester);
@@ -314,12 +314,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Adicionar gasto'));
       await tester.pumpAndSettle();
-      // As opções já aparecem na janela, sem lista por cima.
-      expect(find.text('Sem vale'), findsOneWidget);
-      expect(find.text('VR pessoal'), findsNothing);
       await tester.enterText(field('Nome'), 'Feira');
       await tester.enterText(field(formatCents(0)), '${formatCents(0)}4550');
       await tester.enterText(field('Tipo *'), 'Mercado');
+      await tester.tap(find.text('Vales').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Sem vale'), findsOneWidget);
+      expect(find.text('VR pessoal'), findsNothing);
       await tester.tap(find.text('VA da casa').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Adicionar'));
