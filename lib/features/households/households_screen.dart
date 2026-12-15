@@ -45,7 +45,7 @@ class HouseholdsScreen extends ConsumerWidget {
     final code = await showTextDialog(
       context,
       title: tr('Código de convite:'),
-      hint: tr('Ex.: 7F3A9C'),
+      hint: tr('Ex.: K7MQ2XRP4D'),
       okLabel: tr('Entrar'),
       upperCase: true,
     );
@@ -186,6 +186,8 @@ class _HouseCard extends ConsumerWidget {
     final c = SpendleColors.of(context);
     final repo = ref.read(repositoryProvider);
     final me = members.where((m) => m.userId == userId).firstOrNull;
+    // Só quem criou a casa troca o código e tira alguém (o banco confere).
+    final isOwner = house.createdBy != null && house.createdBy == userId;
     final sorted = [...members]
       ..sort((a, b) => a.userId == userId ? -1 : (b.userId == userId ? 1 : 0));
 
@@ -283,6 +285,34 @@ class _HouseCard extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  if (isOwner)
+                    GhostIconButton(
+                      icon: SpendleIcons.key,
+                      tooltip: tr('Trocar código de convite'),
+                      size: 28,
+                      onPressed: () async {
+                        final ok = await confirmAction(
+                          context,
+                          title: tr('Trocar o código de "{0}"?', [house.name]),
+                          details: tr(
+                            'O código atual deixa de valer. Quem já está na casa continua; para entrar alguém novo, mande o código novo.',
+                          ),
+                          okLabel: tr('Trocar código'),
+                        );
+                        if (!ok || !context.mounted) return;
+                        final messenger = ScaffoldMessenger.maybeOf(context);
+                        await runGuarded(context, () async {
+                          final code = await repo.householdActions.rotateCode(
+                            house.id,
+                          );
+                          messenger?.showSnackBar(
+                            SnackBar(
+                              content: Text(tr('Código novo: {0}', [code])),
+                            ),
+                          );
+                        });
+                      },
+                    ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -350,6 +380,33 @@ class _HouseCard extends ConsumerWidget {
                         fontSize: 14,
                       ),
                     ),
+                    if (isOwner && m.userId != userId)
+                      GhostIconButton(
+                        icon: SpendleIcons.x,
+                        tooltip: tr('Tirar da casa'),
+                        size: 28,
+                        onPressed: () async {
+                          final who = m.displayName.isEmpty
+                              ? tr('Sem nome')
+                              : m.displayName;
+                          final ok = await confirmAction(
+                            context,
+                            title: tr('Tirar {0} da casa?', [who]),
+                            details: tr(
+                              'A pessoa deixa de ver as despesas da casa. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.',
+                            ),
+                            okLabel: tr('Tirar'),
+                          );
+                          if (!ok || !context.mounted) return;
+                          await runGuarded(
+                            context,
+                            () => repo.householdActions.removeMember(
+                              house.id,
+                              m.userId,
+                            ),
+                          );
+                        },
+                      ),
                     if (m.userId == userId)
                       Builder(
                         // O contexto de dentro da linha, para o item em foco
