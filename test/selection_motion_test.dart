@@ -44,7 +44,10 @@ void main() {
 
   testWidgets('o rodapé novo entra animado', (tester) async {
     Widget footer(bool selecting) => _host(
-      SwapIn(swapKey: selecting, child: Text(selecting ? 'Excluir' : 'Fatura')),
+      SwapIn(
+        swapKey: selecting,
+        child: Text(selecting ? 'Excluir' : 'Fatura'),
+      ),
     );
     await tester.pumpWidget(footer(false));
     await tester.pumpWidget(footer(true));
