@@ -163,6 +163,10 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
   static const warning = Color(0xFFFFBF00);
   static const ok = Color(0xFF33CD57);
   static const dangerBg = Color(0xFFFFE5E5);
+
+  /// Texto de valor negativo sobre [dangerBg]: vermelho fechado, com
+  /// contraste de quase 6:1 (o vermelho puro dava 3:1 e cansava a vista).
+  static const dangerText = Color(0xFFB3002D);
   static const okButtonDisabled = Color(0xFF656565);
 
   static const all = <SpendleColors>[

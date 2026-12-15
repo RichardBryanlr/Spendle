@@ -352,7 +352,7 @@ class ValuePill extends StatelessWidget {
         ? SpendleColors.dangerBg
         : (accent ? c.accent : (primary ? c.salaryBg : c.fieldFill));
     final fg = negative
-        ? Colors.red
+        ? SpendleColors.dangerText
         : (accent ? c.onAccent : (primary ? c.salaryText : c.onField));
     final h = pillHeight(context, height);
     // A pílula de Saldo tem cor clara, perto da do fundo: uma borda fina,
