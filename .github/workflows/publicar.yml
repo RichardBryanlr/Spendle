@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 40
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
 
@@ -141,9 +141,26 @@ jobs:
         with:
           path: build/web
 
+      # O GitHub às vezes ainda não enxerga o pacote do site logo depois do
+      # envio e o deploy falha com "Fetching artifact metadata failed".
+      # Esperar um pouco e tentar de novo resolve sem precisar de outra build.
+      - name: Esperar o GitHub registrar o site
+        if: steps.segredos.outputs.ok == 'true'
+        run: sleep 20
+
       - name: Publicar no GitHub Pages
         id: deploy
         if: steps.segredos.outputs.ok == 'true'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Esperar antes de tentar de novo
+        if: steps.segredos.outputs.ok == 'true' && steps.deploy.outcome == 'failure'
+        run: sleep 60
+
+      - name: Publicar no GitHub Pages (segunda tentativa)
+        id: deploy2
+        if: steps.segredos.outputs.ok == 'true' && steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
       - name: Resumo
