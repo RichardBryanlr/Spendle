@@ -29,6 +29,8 @@ String friendlyError(Object error) {
       // Tabela que ainda não existe no servidor (falta rodar um .sql).
       case 'PGRST205':
       case '42P01':
+      // Coluna que ainda não existe (ex.: household_id dos vales, 0009).
+      case 'PGRST204':
         return tr('Esta parte do Spendle ainda não foi ativada no servidor.');
       case '42501':
         return tr('O servidor não deixou fazer essa alteração.');

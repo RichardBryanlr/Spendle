@@ -7,6 +7,7 @@
 library;
 
 import '../data/models/models.dart';
+import 'voucher_cycle.dart';
 import 'year_month.dart';
 
 /// Parcela de um financiamento num mês.
@@ -32,6 +33,15 @@ class FinancingInstallment {
   String get label => '$number/$total';
 }
 
+/// Quanto passou do valor de um vale no mês. [voucher] null: gastos sem
+/// vale que passaram do que sobrou nos vales.
+class VoucherOverflow {
+  const VoucherOverflow(this.voucher, this.amountCents);
+
+  final Voucher? voucher;
+  final int amountCents;
+}
+
 enum BillStatus {
   /// Fatura abaixo de 95% do salário.
   ok,
@@ -54,6 +64,7 @@ class MonthSummary {
     required this.voucherExpensesTotal,
     required this.voucherBudget,
     required this.voucherOverflow,
+    this.voucherOverflows = const [],
     required this.billTotal,
     required this.balance,
     required this.reserveRemaining,
@@ -79,8 +90,14 @@ class MonthSummary {
   }) {
     final expenses = allExpenses.where((e) => e.appearsIn(month)).toList();
     final oneOffs = allOneOffs.where((e) => e.month == month).toList();
+    // Cada gasto entra no mês do vale usado: um vale que cai no dia 5 tem
+    // o mês de 5 até a véspera do dia 5 seguinte. Sem vale: mês do calendário.
+    final reloadDays = {for (final v in vouchers) v.id: v.reloadDay};
     final voucherExpenses = allVoucherExpenses
-        .where((e) => e.month == month)
+        .where(
+          (e) =>
+              voucherCycleMonth(e.date, reloadDays[e.voucherId] ?? 1) == month,
+        )
         .toList();
 
     final expensesTotal = _sum(expenses.map((e) => e.amountIn(month)));
@@ -107,10 +124,34 @@ class MonthSummary {
     }
     final financingTotal = _sum(financings.map((f) => f.amountCents));
 
-    // O que passar do valor dos vales vai para a fatura (regra do backlog).
-    final overflow = voucherExpensesTotal > voucherBudget
-        ? voucherExpensesTotal - voucherBudget
-        : 0;
+    // O que passar do valor de cada vale vai para a fatura (regra do
+    // backlog). Cada vale é um cartão à parte: a sobra de um não cobre o
+    // que passou de outro. Gastos sem vale (ou de um vale apagado) usam o
+    // que sobrou dos vales e só o resto vai para a fatura.
+    final overflows = <VoucherOverflow>[];
+    var leftover = 0;
+    for (final v in vouchers) {
+      final spent = _sum(
+        voucherExpenses
+            .where((e) => e.voucherId == v.id)
+            .map((e) => e.amountCents),
+      );
+      if (spent > v.amountCents) {
+        overflows.add(VoucherOverflow(v, spent - v.amountCents));
+      } else {
+        leftover += v.amountCents - spent;
+      }
+    }
+    final ids = {for (final v in vouchers) v.id};
+    final loose = _sum(
+      voucherExpenses
+          .where((e) => !ids.contains(e.voucherId))
+          .map((e) => e.amountCents),
+    );
+    if (loose > leftover) {
+      overflows.add(VoucherOverflow(null, loose - leftover));
+    }
+    final overflow = _sum(overflows.map((o) => o.amountCents));
 
     final extra = allExtraIncomes
         .where((e) => e.month == month)
@@ -139,6 +180,7 @@ class MonthSummary {
       voucherExpensesTotal: voucherExpensesTotal,
       voucherBudget: voucherBudget,
       voucherOverflow: overflow,
+      voucherOverflows: overflows,
       billTotal: billTotal,
       balance: balance,
       reserveRemaining: settings.reserveCents - oneOffTotal,
@@ -164,6 +206,10 @@ class MonthSummary {
   final int voucherExpensesTotal;
   final int voucherBudget;
   final int voucherOverflow;
+
+  /// O que passou de cada vale no mês (a soma é [voucherOverflow]). Aparece
+  /// como linha só de leitura nos gastos avulsos; não é um gasto salvo.
+  final List<VoucherOverflow> voucherOverflows;
 
   /// Soma das parcelas de financiamento do mês.
   final int financingTotal;

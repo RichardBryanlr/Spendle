@@ -205,6 +205,23 @@ const esStrings = <String, String>{
   'Gastou {0} a mais': 'Gastaste {0} de más',
   'Gastou {0} menos que em {1} ({2} contra {3}).':
       'Gastaste {0} menos que en {1} ({2} contra {3}).',
+  'Gerenciar Vales · {0}': 'Administrar Vales · {0}',
+  'Gastos com vales · {0}': 'Gastos con vales · {0}',
+  'Os vales que você cadastrar aqui aparecem para todos da casa, com o saldo e os gastos atualizando na hora.': 'Los vales que registres aquí aparecen para todos en la casa, con el saldo y los gastos actualizándose al instante.',
+  'Lançado por {0}': 'Registrado por {0}',
+  '{0} entrou em {1}: o {2} renova no dia {3}.':
+      '{0} entró en {1}: {2} se renueva el día {3}.',
+  '{0} vai de {1} a {2}': '{0} va del {1} al {2}',
+  'Cada vale renova sozinho todo mês.':
+      'Cada vale se renueva solo todos los meses.',
+  'Cada vale renova sozinho todo mês, no dia em que cai. O que passar do valor dele entra no seu Saldo.': 'Cada vale se renueva solo todos los meses, el día en que se carga. Lo que pase de su valor entra en tu Saldo.',
+  'Cada vale renova sozinho todo mês, no dia em que cai. O que passar do valor dele aparece em A completar.': 'Cada vale se renueva solo todos los meses, el día en que se carga. Lo que pase de su valor aparece en Por completar.',
+  'Cai dia {0}': 'Se carga el día {0}',
+  'Dia em que o vale cai (1 a 31):': 'Día en que se carga el vale (1 a 31):',
+  'Gastos com vales': 'Gastos con vales',
+  'Excedeu o {0}': 'Excedió el {0}',
+  'Gastos sem vale além dos vales': 'Gastos sin vale más allá de los vales',
+  'Passou do valor do vale e já entrou na fatura. Some se os gastos voltarem a caber nele.': 'Superó el valor del vale y ya entró en la factura. Desaparece si los gastos vuelven a caber en él.',
   'Gerenciar Vales': 'Administrar Vales',
   'Gerenciar casa': 'Administrar casa',
   'Gerenciar vales': 'Administrar vales',
@@ -585,6 +602,53 @@ const esStrings = <String, String>{
   'Ler as notificações de compra?': '¿Leer las notificaciones de compra?',
   'O Android vai pedir para você dar ao Spendle o acesso às notificações. Com ele, o Spendle lê só as notificações de compra dos apps de banco da lista, guarda a loja, o valor, a data e o final do cartão, e apaga o texto da notificação. Nada sai deste celular até você adicionar a compra.': 'Android te pedirá que le des a Spendle acceso a las notificaciones. Con él, Spendle lee solo las notificaciones de compra de las apps de banco de la lista, guarda la tienda, el valor, la fecha y el final de la tarjeta, y borra el texto de la notificación. Nada sale de este celular hasta que agregues la compra.',
   'Ligar': 'Activar',
+  // Importar a fatura do banco (CSV/OFX).
+  '1 compra da fatura entrou no Spendle.':
+      '1 compra del resumen entró en Spendle.',
+  'A parcela tem que estar entre 1 e o total.':
+      'La cuota tiene que estar entre 1 y el total.',
+  'Adicionar 1 compra ({0})': 'Agregar 1 compra ({0})',
+  'Adicionar {0} compras ({1})': 'Agregar {0} compras ({1})',
+  'Baixe a fatura em CSV ou OFX no app ou no site do banco e escolha o arquivo aqui.': 'Descarga el resumen en CSV u OFX desde la app o el sitio del banco y elige el archivo aquí.',
+  'Cada parcela: {0}. Total: {1}.': 'Cada cuota: {0}. Total: {1}.',
+  'Cartão: {0}': 'Tarjeta: {0}',
+  'Compras da fatura': 'Compras del resumen',
+  'Compras da fatura (1 parece já estar no Spendle)':
+      'Compras del resumen (1 parece estar ya en Spendle)',
+  'Compras da fatura ({0} parecem já estar no Spendle)':
+      'Compras del resumen ({0} parecen estar ya en Spendle)',
+  'Escolha o cartão desta fatura': 'Elige la tarjeta de este resumen',
+  'Escolher arquivo': 'Elegir archivo',
+  'Fatura anterior': 'Resumen anterior',
+  'Fatura de {0}': 'Resumen de {0}',
+  'Ficam de fora (pagamentos e créditos)': 'Quedan fuera (pagos y créditos)',
+  'Importar fatura': 'Importar resumen',
+  'Importar fatura do banco': 'Importar resumen del banco',
+  'Marque o que vai entrar': 'Marca lo que va a entrar',
+  'No app do banco, abra a fatura, toque em compartilhar e escolha CSV ou OFX. Mande para o Spendle ou salve e escolha o arquivo aqui.': 'En la app del banco, abre el resumen, toca compartir y elige CSV u OFX. Envíalo a Spendle o guárdalo y elige el archivo aquí.',
+  'Não deu para ler este arquivo como uma fatura.':
+      'No se pudo leer este archivo como un resumen.',
+  'O arquivo é grande demais para uma fatura.':
+      'El archivo es demasiado grande para ser un resumen.',
+  'Próxima fatura': 'Próximo resumen',
+  'Qual parcela é esta?': '¿Qué cuota es esta?',
+  'Traga a fatura do banco': 'Trae el resumen del banco',
+  'Trocar arquivo': 'Cambiar archivo',
+  'Use o arquivo CSV ou OFX que o banco gera da fatura.':
+      'Usa el archivo CSV u OFX que el banco genera del resumen.',
+  'de': 'de',
+  '{0} compras da fatura entraram no Spendle.':
+      '{0} compras del resumen entraron en Spendle.',
+  '{0} compras no arquivo, {1}': '{0} compras en el archivo, {1}',
+  '{0} · faltam {1}, até {2}': '{0} · faltan {1}, hasta {2}',
+  '{0} · parece ser "{1}", já no Spendle':
+      '{0} · parece ser "{1}", ya en Spendle',
+  '{0} · última parcela': '{0} · última cuota',
+  'Nenhuma compra achada no arquivo.':
+      'No se encontraron compras en el archivo.',
+  'O arquivo está vazio.': 'El archivo está vacío.',
+  'Não achei as colunas de data e valor neste arquivo.':
+      'No encontré las columnas de fecha y monto en este archivo.',
   'Compras pelas notificações': 'Compras por notificaciones',
   'Despesas montadas a partir dos avisos do banco':
       'Gastos armados a partir de los avisos del banco',

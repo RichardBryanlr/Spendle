@@ -38,6 +38,9 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
   );
   double _page = 0;
 
+  /// Onde o dedo ou o mouse está no cartão do meio (-1 a 1), ou null.
+  Offset? _pointer;
+
   int _initialPage() {
     final company = ref.read(activeCompanyProvider)?.id;
     final cards = (ref.read(cardsProvider).value ?? const <SpendleCard>[])
@@ -112,7 +115,7 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
           itemBuilder: (context, i) {
             final distance = (_page - i).abs().clamp(0.0, 1.0);
             final scale = 1 - distance * 0.12;
-            final opacity = 1 - distance * 0.45;
+            final opacity = 1 - distance * 0.3;
             final Widget face;
             if (i == 0) {
               face = CardFace.all(
@@ -137,26 +140,36 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
             } else {
               face = const _NewCardTile();
             }
+            final centered = i == _page.round();
             return Center(
               child: Opacity(
                 opacity: opacity,
                 child: Transform.scale(
                   scale: scale,
-                  child: GestureDetector(
-                    onTap: () {
-                      if ((_page - i).abs() > 0.5) return _go(i);
-                      if (i > 0 && i <= cards.length) {
-                        showCardEditor(context, ref, card: cards[i - 1]);
-                      } else if (i == count - 1) {
-                        showCardEditor(
-                          context,
-                          ref,
-                          position: cards.length,
-                          companyId: company?.id,
-                        );
-                      }
+                  child: _Card3D(
+                    turn: (i - _page).clamp(-1.5, 1.5),
+                    pointer: centered ? _pointer : null,
+                    onPointer: (p) {
+                      // Só o cartão do meio inclina com o dedo ou o mouse.
+                      if (p != null && !centered) return;
+                      if (p != _pointer) setState(() => _pointer = p);
                     },
-                    child: face,
+                    child: GestureDetector(
+                      onTap: () {
+                        if ((_page - i).abs() > 0.5) return _go(i);
+                        if (i > 0 && i <= cards.length) {
+                          showCardEditor(context, ref, card: cards[i - 1]);
+                        } else if (i == count - 1) {
+                          showCardEditor(
+                            context,
+                            ref,
+                            position: cards.length,
+                            companyId: company?.id,
+                          );
+                        }
+                      },
+                      child: face,
+                    ),
                   ),
                 ),
               ),
@@ -504,4 +517,131 @@ Future<void> showCardEditor(
             closingDay: day.clamp(1, 31),
           );
   await runGuarded(context, () => repo.cards.upsert(saved));
+}
+
+/// Cartão em 3D: vira de lado ao deslizar o carrossel, inclina para onde o
+/// dedo (ou o mouse) está e tem um brilho que corre conforme o ângulo.
+class _Card3D extends StatelessWidget {
+  const _Card3D({
+    required this.turn,
+    required this.pointer,
+    required this.onPointer,
+    required this.child,
+  });
+
+  /// Distância até o meio do carrossel (negativo = à esquerda).
+  final double turn;
+
+  /// Posição do dedo ou mouse no cartão, de -1 a 1, ou null.
+  final Offset? pointer;
+  final ValueChanged<Offset?> onPointer;
+  final Widget child;
+
+  static const _maxTurn = 0.75; // ~43 graus nas laterais
+  static const _maxTilt = 0.32; // ~18 graus com o dedo
+
+  Offset _local(BuildContext context, Offset global) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return Offset.zero;
+    final p = box.globalToLocal(global);
+    return Offset(
+      (p.dx / box.size.width * 2 - 1).clamp(-1.0, 1.0),
+      (p.dy / box.size.height * 2 - 1).clamp(-1.0, 1.0),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<Offset>(
+      tween: Tween(end: pointer ?? Offset.zero),
+      duration: Duration(milliseconds: pointer == null ? 420 : 90),
+      curve: pointer == null ? Curves.easeOutBack : Curves.easeOut,
+      builder: (context, tilt, _) {
+        // Ângulos: virar (eixo Y) pelo carrossel e pelo dedo; o dedo também
+        // inclina para cima e para baixo (eixo X).
+        final ry = turn * _maxTurn + tilt.dx * _maxTilt;
+        final rx = -tilt.dy * _maxTilt;
+        final matrix = Matrix4.identity()
+          ..setEntry(3, 2, 0.0032)
+          ..rotateX(rx)
+          ..rotateY(ry);
+
+        // O brilho anda no sentido contrário da inclinação, como luz
+        // refletindo num cartão de plástico.
+        final strength = (ry.abs() + rx.abs()).clamp(0.0, 0.7) / 0.7;
+        final glare = Alignment(
+          (-ry / _maxTurn * 1.4).clamp(-1.6, 1.6),
+          (rx / _maxTilt * 1.2).clamp(-1.6, 1.6),
+        );
+
+        return Transform(
+          alignment: Alignment.center,
+          transform: matrix,
+          child: MouseRegion(
+            onHover: (e) => onPointer(_local(context, e.position)),
+            onExit: (_) => onPointer(null),
+            child: Listener(
+              onPointerDown: (e) {
+                if (e.kind == PointerDeviceKind.mouse) return;
+                onPointer(_local(context, e.position));
+              },
+              onPointerUp: (e) {
+                if (e.kind != PointerDeviceKind.mouse) onPointer(null);
+              },
+              onPointerCancel: (_) => onPointer(null),
+              child: Stack(
+                children: [
+                  child,
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              center: glare,
+                              radius: 1.1,
+                              colors: [
+                                Colors.white.withValues(
+                                  alpha: 0.08 + 0.34 * strength,
+                                ),
+                                Colors.white.withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment(-1 - glare.x, -1),
+                              end: Alignment(1 - glare.x, 1),
+                              colors: [
+                                Colors.white.withValues(alpha: 0),
+                                Colors.white.withValues(
+                                  alpha: 0.04 + 0.26 * strength,
+                                ),
+                                Colors.white.withValues(alpha: 0),
+                              ],
+                              stops: const [0.35, 0.5, 0.65],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

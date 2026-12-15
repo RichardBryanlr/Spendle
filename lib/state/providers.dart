@@ -14,6 +14,7 @@ import 'package:uuid/uuid.dart';
 import '../core/household_split.dart';
 import '../core/insights.dart';
 import '../core/month_summary.dart';
+import '../core/voucher_cycle.dart';
 import '../core/year_month.dart';
 import '../data/friendly_error.dart';
 import '../data/models/models.dart';
@@ -380,6 +381,39 @@ class SpendleData {
   List<HouseholdMember> membersOf(String householdId) =>
       members.where((m) => m.householdId == householdId).toList();
 
+  /// Vales pessoais ([householdId] null) ou de uma casa.
+  List<Voucher> vouchersOf({String? householdId}) =>
+      vouchers.where((v) => v.householdId == householdId).toList();
+
+  /// Gastos com vale pessoais ([householdId] null) ou de uma casa.
+  List<VoucherExpense> voucherExpensesOf({String? householdId}) =>
+      voucherExpenses.where((e) => e.householdId == householdId).toList();
+
+  /// Só os vales do mês: os pessoais ou os de uma casa (o que a tela de
+  /// gastos com vale mostra).
+  MonthSummary voucherSummary(YearMonth month, {String? householdId}) =>
+      householdId == null
+      ? personalSummary(month)
+      : MonthSummary.compute(
+          month: month,
+          settings: settings,
+          allExpenses: const [],
+          allOneOffs: const [],
+          vouchers: vouchersOf(householdId: householdId),
+          allVoucherExpenses: voucherExpensesOf(householdId: householdId),
+        );
+
+  /// Nome de quem lançou um gasto na casa (o que a pessoa pôs em "seu nome
+  /// na casa"). null quando não dá para saber.
+  String? memberName(String householdId, String? userId) {
+    final name = membersOf(householdId)
+        .where((m) => m.userId == (userId ?? this.userId))
+        .firstOrNull
+        ?.displayName
+        .trim();
+    return name == null || name.isEmpty ? null : name;
+  }
+
   /// Total das despesas da casa no mês (mensais + avulsos).
   int householdTotal(String householdId, YearMonth month) {
     final e = expenses
@@ -409,8 +443,9 @@ class SpendleData {
     settings: settings,
     allExpenses: personalExpenses,
     allOneOffs: personalOneOffs,
-    vouchers: vouchers,
-    allVoucherExpenses: voucherExpenses,
+    // Os vales de uma casa não entram no saldo pessoal de ninguém.
+    vouchers: vouchersOf(),
+    allVoucherExpenses: voucherExpensesOf(),
     allExtraIncomes: extrasOf(),
     householdShare: myHouseholdShare(month),
     allFinancings: financings,
@@ -570,6 +605,46 @@ final spaceSummaryProvider = Provider<AsyncValue<MonthSummary>>((ref) {
   return ref
       .watch(spendleDataProvider)
       .whenData((d) => d.companySummary(company, month));
+});
+
+// ---------------------------------------------------------------------------
+// Vales (pessoais ou da casa aberta)
+// ---------------------------------------------------------------------------
+
+/// Casa cujos vales estão abertos: a casa aberta na tela inicial. No pessoal e
+/// nas empresas (que não têm vales) ficam os vales pessoais.
+final voucherHouseholdIdProvider = Provider<String?>(
+  (ref) => ref.watch(activeHouseholdProvider)?.id,
+);
+
+/// Vales do espaço aberto (pessoais ou da casa), na ordem da lista.
+final spaceVouchersProvider = Provider<AsyncValue<List<Voucher>>>((ref) {
+  final house = ref.watch(voucherHouseholdIdProvider);
+  return ref
+      .watch(vouchersProvider)
+      .whenData((list) => list.where((v) => v.householdId == house).toList());
+});
+
+/// Gastos com vale do mês selecionado, no espaço aberto (pessoal ou casa).
+final voucherSummaryProvider = Provider<AsyncValue<MonthSummary>>((ref) {
+  final month = ref.watch(selectedMonthProvider);
+  final house = ref.watch(voucherHouseholdIdProvider);
+  return ref
+      .watch(spendleDataProvider)
+      .whenData((d) => d.voucherSummary(month, householdId: house));
+});
+
+/// Na tela dos vales, os meses antes do mês de vale de hoje são só leitura.
+/// Com um vale que cai no dia 5, em 3/12 o mês de novembro ainda está
+/// aberto (é dele que sai o gasto).
+final voucherReadOnlyMonthProvider = Provider<bool>((ref) {
+  final today = DateTime.now();
+  final vouchers = ref.watch(spaceVouchersProvider).value ?? const <Voucher>[];
+  final open = vouchers.fold<YearMonth>(YearMonth.fromDate(today), (m, v) {
+    final c = voucherCycleMonth(today, v.reloadDay);
+    return c.isBefore(m) ? c : m;
+  });
+  return ref.watch(selectedMonthProvider).isBefore(open);
 });
 
 /// Dicas do mês selecionado.

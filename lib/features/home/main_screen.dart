@@ -608,6 +608,19 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                                           ),
                                                       child: OneOffRow(item: o),
                                                     ),
+                                                  // O que passou dos vales: só
+                                                  // leitura, já somado na fatura.
+                                                  for (final o
+                                                      in s.voucherOverflows)
+                                                    VoucherOverflowRow(
+                                                      key: ValueKey(
+                                                        'vale-${o.voucher?.id}',
+                                                      ),
+                                                      overflow: o,
+                                                      onOpen: () => _open(
+                                                        const VoucherExpensesScreen(),
+                                                      ),
+                                                    ),
                                                 ],
                                           footer: SwapIn(
                                             swapKey: _selected != null,

@@ -205,6 +205,24 @@ const enStrings = <String, String>{
   'Gastou {0} a mais': 'Spent {0} too much',
   'Gastou {0} menos que em {1} ({2} contra {3}).':
       'Spent {0} less than in {1} ({2} vs {3}).',
+  'Gerenciar Vales · {0}': 'Manage Vouchers · {0}',
+  'Gastos com vales · {0}': 'Voucher spending · {0}',
+  'Os vales que você cadastrar aqui aparecem para todos da casa, com o saldo e os gastos atualizando na hora.': 'Vouchers you add here show up for everyone in the house, with the balance and spending updating live.',
+  'Lançado por {0}': 'Added by {0}',
+  '{0} entrou em {1}: o {2} renova no dia {3}.':
+      '{0} went into {1}: {2} renews on day {3}.',
+  '{0} vai de {1} a {2}': '{0} runs from {1} to {2}',
+  'Cada vale renova sozinho todo mês.':
+      'Each voucher renews by itself every month.',
+  'Cada vale renova sozinho todo mês, no dia em que cai. O que passar do valor dele entra no seu Saldo.': 'Each voucher renews by itself every month, on the day it is loaded. Anything above its amount counts in your Balance.',
+  'Cada vale renova sozinho todo mês, no dia em que cai. O que passar do valor dele aparece em A completar.': 'Each voucher renews by itself every month, on the day it is loaded. Anything above its amount shows in To fill in.',
+  'Cai dia {0}': 'Loads on day {0}',
+  'Dia em que o vale cai (1 a 31):': 'Day the voucher is loaded (1 to 31):',
+  'Gastos com vales': 'Voucher spending',
+  'Excedeu o {0}': 'Over {0}',
+  'Gastos sem vale além dos vales':
+      'Spending without a voucher beyond the vouchers',
+  'Passou do valor do vale e já entrou na fatura. Some se os gastos voltarem a caber nele.': "Went over the voucher's amount and is already in the bill. It goes away if spending fits in the voucher again.",
   'Gerenciar Vales': 'Manage Vouchers',
   'Gerenciar casa': 'Manage home',
   'Gerenciar vales': 'Manage vouchers',
@@ -592,6 +610,52 @@ const enStrings = <String, String>{
   'Ler as notificações de compra?': 'Read purchase notifications?',
   'O Android vai pedir para você dar ao Spendle o acesso às notificações. Com ele, o Spendle lê só as notificações de compra dos apps de banco da lista, guarda a loja, o valor, a data e o final do cartão, e apaga o texto da notificação. Nada sai deste celular até você adicionar a compra.': 'Android will ask you to give Spendle notification access. With it, Spendle reads only purchase notifications from the bank apps on the list, keeps the store, amount, date and card ending, and deletes the notification text. Nothing leaves this phone until you add the purchase.',
   'Ligar': 'Turn on',
+  // Importar a fatura do banco (CSV/OFX).
+  '1 compra da fatura entrou no Spendle.':
+      '1 purchase from the bill was added to Spendle.',
+  'A parcela tem que estar entre 1 e o total.':
+      'The installment must be between 1 and the total.',
+  'Adicionar 1 compra ({0})': 'Add 1 purchase ({0})',
+  'Adicionar {0} compras ({1})': 'Add {0} purchases ({1})',
+  'Baixe a fatura em CSV ou OFX no app ou no site do banco e escolha o arquivo aqui.': 'Download the bill as CSV or OFX from your bank\'s app or website and choose the file here.',
+  'Cada parcela: {0}. Total: {1}.': 'Each installment: {0}. Total: {1}.',
+  'Cartão: {0}': 'Card: {0}',
+  'Compras da fatura': 'Purchases on the bill',
+  'Compras da fatura (1 parece já estar no Spendle)':
+      'Purchases on the bill (1 seems to be in Spendle already)',
+  'Compras da fatura ({0} parecem já estar no Spendle)':
+      'Purchases on the bill ({0} seem to be in Spendle already)',
+  'Escolha o cartão desta fatura': 'Choose the card for this bill',
+  'Escolher arquivo': 'Choose file',
+  'Fatura anterior': 'Previous bill',
+  'Fatura de {0}': 'Bill for {0}',
+  'Ficam de fora (pagamentos e créditos)': 'Left out (payments and credits)',
+  'Importar fatura': 'Import bill',
+  'Importar fatura do banco': 'Import bank bill',
+  'Marque o que vai entrar': 'Tick what should be added',
+  'No app do banco, abra a fatura, toque em compartilhar e escolha CSV ou OFX. Mande para o Spendle ou salve e escolha o arquivo aqui.': 'In your bank\'s app, open the bill, tap share and pick CSV or OFX. Send it to Spendle, or save it and choose the file here.',
+  'Não deu para ler este arquivo como uma fatura.':
+      'This file could not be read as a bill.',
+  'O arquivo é grande demais para uma fatura.':
+      'This file is too big to be a bill.',
+  'Próxima fatura': 'Next bill',
+  'Qual parcela é esta?': 'Which installment is this?',
+  'Traga a fatura do banco': 'Bring in your bank bill',
+  'Trocar arquivo': 'Change file',
+  'Use o arquivo CSV ou OFX que o banco gera da fatura.':
+      'Use the CSV or OFX file your bank makes for the bill.',
+  'de': 'of',
+  '{0} compras da fatura entraram no Spendle.':
+      '{0} purchases from the bill were added to Spendle.',
+  '{0} compras no arquivo, {1}': '{0} purchases in the file, {1}',
+  '{0} · faltam {1}, até {2}': '{0} · {1} left, until {2}',
+  '{0} · parece ser "{1}", já no Spendle':
+      '{0} · looks like "{1}", already in Spendle',
+  '{0} · última parcela': '{0} · last installment',
+  'Nenhuma compra achada no arquivo.': 'No purchases found in the file.',
+  'O arquivo está vazio.': 'The file is empty.',
+  'Não achei as colunas de data e valor neste arquivo.':
+      'Could not find the date and amount columns in this file.',
   'Compras pelas notificações': 'Purchases from notifications',
   'Despesas montadas a partir dos avisos do banco':
       'Expenses built from your bank\'s alerts',

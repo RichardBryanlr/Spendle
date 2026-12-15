@@ -76,7 +76,8 @@ class SecondaryScreen extends StatelessWidget {
 
 /// Seletor em pílula cinza com seta (combos "Tipo" e "Vales" do protótipo).
 ///
-/// A lista abre logo abaixo do campo. Se o teclado estiver aberto (num
+/// A lista abre logo abaixo do campo, ou logo acima quando o campo está
+/// no fim da tela e ela não cabe embaixo. Se o teclado estiver aberto (num
 /// painel que subiu com ele), o seletor primeiro fecha o teclado e espera o
 /// painel voltar ao lugar; antes a lista abria onde o campo estava com o
 /// teclado e ficava solta no alto da tela.
@@ -89,7 +90,11 @@ class PillDropdown<T> extends StatelessWidget {
     this.height = 36,
     this.filled = true,
     this.isSelected,
+    this.expand = false,
   });
+
+  /// Ocupa a largura toda, com a seta no canto direito, como o campo Tipo.
+  final bool expand;
 
   final String label;
   final List<(T, String)> items;
@@ -129,30 +134,61 @@ class PillDropdown<T> extends StatelessWidget {
     final button = context.findRenderObject()! as RenderBox;
     // A lista do menu cobre a tela toda, então posições da tela servem.
     final screen = MediaQuery.sizeOf(context);
-    final rect = Rect.fromPoints(
-      button.localToGlobal(Offset(0, button.size.height + 4)),
-      button.localToGlobal(button.size.bottomRight(const Offset(0, 4))),
-    );
+    final padding = MediaQuery.paddingOf(context);
+    final itemHeight = isPhoneLayout(context) ? 44.0 : 38.0;
+    const gap = 6.0;
+    const vertical = 6.0;
+    final listHeight = items.length * itemHeight + vertical * 2;
+    final top = button.localToGlobal(Offset.zero);
+    final bottom = top.dy + button.size.height;
+    // Abre embaixo do campo; se não couber (campo no fim da janela), abre
+    // em cima dele, para não cobrir o próprio campo.
+    final below = screen.height - padding.bottom - bottom - gap;
+    final above = top.dy - padding.top - gap;
+    final openUp = below < listHeight && above > below;
+    final y = openUp ? top.dy - gap - listHeight : bottom + gap;
+    final rect = Rect.fromLTWH(top.dx, y, button.size.width, listHeight);
     final value = await showMenu<(T,)>(
       context: context,
       position: RelativeRect.fromRect(rect, Offset.zero & screen),
       color: c.window,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 2,
+      shadowColor: c.mainButtons.withValues(alpha: 0.2),
+      surfaceTintColor: Colors.transparent,
+      menuPadding: const EdgeInsets.symmetric(vertical: vertical),
+      // Mesma borda fina e cantos dos campos, em vez da moldura do Material.
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: c.fieldBorder, width: 1.2),
+      ),
       constraints: BoxConstraints(
         minWidth: button.size.width,
-        maxWidth: button.size.width < 280 ? 280 : button.size.width,
+        maxWidth: button.size.width < 200 ? 200 : button.size.width,
       ),
       items: [
         for (final (value, text) in items)
           PopupMenuItem<(T,)>(
             value: (value,),
+            height: itemHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
                 Expanded(
-                  child: Text(tr(text), style: TextStyle(color: c.text)),
+                  child: Text(
+                    tr(text),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: c.text,
+                      fontSize: 14,
+                      fontWeight: (isSelected?.call(value) ?? false)
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                    ),
+                  ),
                 ),
                 if (isSelected?.call(value) ?? false)
-                  SpendleIcon(SpendleIcons.check, color: c.strong, size: 16),
+                  SpendleIcon(SpendleIcons.check, color: c.strong, size: 14),
               ],
             ),
           ),
@@ -179,13 +215,14 @@ class PillDropdown<T> extends StatelessWidget {
               border: Border.all(color: c.fieldBorder, width: 1.2),
             ),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
               children: [
                 Flexible(
+                  fit: expand ? FlexFit.tight : FlexFit.loose,
                   child: Text(
                     tr(label),
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: c.text, fontSize: 13),
+                    style: TextStyle(color: c.text, fontSize: expand ? 15 : 13),
                   ),
                 ),
                 const SizedBox(width: 6),
