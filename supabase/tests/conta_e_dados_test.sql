@@ -129,6 +129,9 @@ select public.t_fails(:hugo, $$select public.delete_my_account('EXCLUIR')$$, 're
 alter table auth.users enable trigger spendle_keep_household_rows;
 drop trigger spendle_keep_household_rows on auth.users;
 select public.t_fails(:hugo, $$select public.delete_my_account('EXCLUIR')$$, 'sem a 0013 não exclui', '%0013%');
+-- Devolve a regra, para os testes seguintes acharem o banco como estava.
+\o /dev/null
+\i supabase/migrations/0013_seguranca_casas.sql
 
 drop function public.t_ok(boolean, text);
 drop function public.t_fails(uuid, text, text, text);
