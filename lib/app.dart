@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/i18n.dart';
 import 'features/home/home_shell.dart';
+import 'features/notifications/notification_watcher.dart';
 import 'features/update/update_checker.dart';
 import 'state/providers.dart';
 import 'ui/theme/spendle_theme.dart';
@@ -41,6 +42,11 @@ class SpendleApp extends ConsumerWidget {
               const Material(
                 type: MaterialType.transparency,
                 child: UpdateBanner(),
+              ),
+              // Compras das notificações para marcar (só no Android).
+              const Material(
+                type: MaterialType.transparency,
+                child: NotificationPurchasesWatcher(),
               ),
             ],
           ),
