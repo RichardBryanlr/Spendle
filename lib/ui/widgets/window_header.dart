@@ -35,6 +35,13 @@ class WindowHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final right = [
       ...trailing,
+      // Janela sem barra de título do Windows: o app traz o minimizar.
+      if (showClose && desktopWindowIsFrameless)
+        CircleIconButton(
+          icon: SpendleIcons.minimize,
+          tooltip: tr('Minimizar'),
+          onPressed: minimizeDesktopWindow,
+        ),
       if (showClose && isDesktop)
         CircleIconButton(
           icon: SpendleIcons.x,
