@@ -128,6 +128,39 @@ const _notPurchase = [
   'saque',
 ];
 
+/// Ofertas, lembretes e avisos de limite também falam de "compra" e trazem
+/// um valor, mas não são compra feita.
+const _notPurchaseOffer = [
+  'lembrete',
+  'que tal',
+  'ganhe',
+  'cupom',
+  'desconto',
+  'oferta',
+  'promoc',
+  'convite',
+  'emprestimo',
+  'pre-aprovad',
+  'pre aprovad',
+  'parcele',
+  'parcelar',
+  'em ate ',
+  'antecip',
+  'simul',
+  'aumentou',
+  'vence',
+  'vencimento',
+  'proxima compra',
+  'suas compras',
+  'libere',
+];
+
+/// Sinal de que a compra aconteceu: "aprovada", "realizada", "você comprou",
+/// "compra no débito"... Sem ele, a notificação não entra.
+final _done = RegExp(
+  r'aprovad|realizad|efetuad|autorizad|confirmad|comprou|compra (?:no|com|pelo) (?:debito|credito|cartao)',
+);
+
 final _amount = RegExp(r'R\$\s*(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})');
 final _perInstallment = RegExp(
   r'(\d{1,2})\s*x\s*de\s*R\$\s*(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})',
@@ -165,6 +198,10 @@ ParsedPurchase? parsePurchaseNotification({
   for (final word in _notPurchase) {
     if (plain.contains(word)) return null;
   }
+  for (final word in _notPurchaseOffer) {
+    if (plain.contains(word)) return null;
+  }
+  if (!_done.hasMatch(plain)) return null;
 
   final amounts = _amount.allMatches(full).toList();
   if (amounts.isEmpty) return null;
