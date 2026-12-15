@@ -163,6 +163,52 @@ void main() {
     });
   });
 
+  group('o que passou de cada vale', () {
+    MonthSummary of(List<Voucher> vs, List<VoucherExpense> es) =>
+        MonthSummary.compute(
+          month: now,
+          settings: const UserSettings(id: 'u'),
+          allExpenses: const [],
+          allOneOffs: const [],
+          vouchers: vs,
+          allVoucherExpenses: es,
+        );
+    const va = Voucher(id: 'va', name: 'VA', amountCents: 50000);
+    const vr = Voucher(id: 'vr', name: 'VR', amountCents: 30000);
+
+    test('cada vale conta sozinho: a sobra de um não cobre o outro', () {
+      final s = of(
+        [va, vr],
+        [
+          gasto('a', 'Feira', 54200, voucherId: 'va'),
+          gasto('b', 'X', 1000, voucherId: 'vr'),
+        ],
+      );
+      expect(s.voucherOverflows.single.voucher?.id, 'va');
+      expect(s.voucherOverflows.single.amountCents, 4200);
+      expect(s.voucherOverflow, 4200);
+      // Entra na fatura uma vez só, sem virar gasto avulso.
+      expect(s.billTotal, 4200);
+      expect(s.oneOffs, isEmpty);
+    });
+
+    test('some quando os gastos voltam a caber no vale', () {
+      final s = of([va], [gasto('a', 'Feira', 50000, voucherId: 'va')]);
+      expect(s.voucherOverflows, isEmpty);
+      expect(s.voucherOverflow, 0);
+    });
+
+    test('gastos sem vale usam o que sobrou e o resto vira uma linha', () {
+      final s = of(
+        [va],
+        [gasto('a', 'Feira', 40000, voucherId: 'va'), gasto('b', 'Bar', 15000)],
+      );
+      expect(s.voucherOverflows.single.voucher, isNull);
+      expect(s.voucherOverflows.single.amountCents, 5000);
+      expect(s.billTotal, 5000);
+    });
+  });
+
   group('dia em que o vale cai', () {
     const dez = YearMonth(2026, 12);
     test('o mês do vale vai do dia em que cai até a véspera', () {
@@ -329,6 +375,28 @@ void main() {
       final feira = all.singleWhere((e) => e.name == 'Feira');
       expect(feira.voucherId, 'v2');
       expect(feira.householdId, 'h1');
+    });
+
+    testWidgets('o que passou do vale aparece nos avulsos e some depois', (
+      tester,
+    ) async {
+      final repo = await openWithHouse(tester);
+      // VR pessoal: R\$ 500,00, com R\$ 200,00 já gastos na padaria.
+      await repo.voucherExpenses.upsert(
+        gasto('e9', 'Feira grande', 54200, voucherId: 'v1'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gastos Avulsos'));
+      await tester.pumpAndSettle();
+      expect(find.text('Excedeu o VR pessoal'), findsOneWidget);
+      expect(find.text(formatCents(24200)), findsWidgets);
+      expect(await repo.oneOffs.watchAll().first, isEmpty);
+
+      await repo.voucherExpenses.upsert(
+        gasto('e9', 'Feira grande', 30000, voucherId: 'v1'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Excedeu o VR pessoal'), findsNothing);
     });
   });
 }
