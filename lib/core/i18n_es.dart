@@ -941,4 +941,6 @@ const esStrings = <String, String>{
   'Tirar alguém da meta': 'Quitar a alguien de la meta',
   'Tirar {0} da meta?': '¿Quitar a {0} de la meta?',
   'O que a pessoa guardou continua na meta. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.': 'Lo que la persona ahorró sigue en la meta. Si tiene el código, puede volver a entrar; cambia el código si no quieres eso.',
+  'Esse texto ficou grande demais. Encurte e tente de novo.':
+      'Ese texto es demasiado largo. Acórtalo e inténtalo de nuevo.',
 };

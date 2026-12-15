@@ -2,7 +2,7 @@ import 'dart:math';
 
 import '../../core/i18n.dart';
 
-/// Letras e números sem os que se confundem (0/O, 1/I/L), como no banco.
+/// Letras e números sem os que se confundem (0, O, 1, I), como no banco.
 const inviteCodeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 /// Tamanho dos códigos novos (migração 0013).

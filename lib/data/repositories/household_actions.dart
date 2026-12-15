@@ -205,8 +205,27 @@ class MemoryHouseholdActions implements HouseholdActions {
     )) {
       await members.delete(m.id);
     }
-    if (!all.any((m) => m.householdId == householdId && m.userId != userId)) {
+    final rest = all.where(
+      (m) => m.householdId == householdId && m.userId != userId,
+    );
+    if (rest.isEmpty) {
       await households.delete(householdId);
+      return;
+    }
+    // Como no banco: se quem criou sai, a casa passa para quem ficou.
+    final h = (await households.watchAll().first)
+        .where((h) => h.id == householdId)
+        .firstOrNull;
+    if (h != null && h.createdBy == userId) {
+      await households.upsert(
+        Household(
+          id: h.id,
+          name: h.name,
+          inviteCode: h.inviteCode,
+          splitMode: h.splitMode,
+          createdBy: rest.first.userId,
+        ),
+      );
     }
   }
 }

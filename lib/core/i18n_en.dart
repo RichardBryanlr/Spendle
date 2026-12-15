@@ -949,4 +949,6 @@ const enStrings = <String, String>{
   'Tirar alguém da meta': 'Remove someone from the goal',
   'Tirar {0} da meta?': 'Remove {0} from the goal?',
   'O que a pessoa guardou continua na meta. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.': 'What they saved stays in the goal. If they have the code they can join again; change the code if you don\'t want that.',
+  'Esse texto ficou grande demais. Encurte e tente de novo.':
+      'That text is too long. Shorten it and try again.',
 };

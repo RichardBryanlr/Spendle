@@ -9,7 +9,9 @@
 -- 3. Códigos de convite com 10 caracteres aleatórios. Os códigos atuais
 --    (6 caracteres) são trocados agora: quem já está na casa ou na meta
 --    continua lá; só convites ainda não usados precisam do código novo.
--- 4. No máximo 10 códigos errados por hora por pessoa.
+-- 4. No máximo 10 códigos errados por hora por pessoa (cada tentativa é
+--    gravada antes de conferir o código, então nem uma chamada "só leitura"
+--    escapa da contagem).
 -- 5. Quem criou a casa ou a meta pode remover alguém e gerar um código novo.
 -- 6. Quando quem criou a casa sai (ou exclui a conta), a casa passa para
 --    outro membro, como já acontecia nas metas; casa ou meta sem ninguém é
@@ -19,10 +21,17 @@
 --    vê e mexe (como os vales desde a 0009). Quem sai deixa de ver, e
 --    ninguém põe linhas numa casa da qual não faz parte.
 -- 8. Limite de tamanho em textos e listas, para ninguém encher uma casa de
---    dados enormes. Só vale para o que for gravado daqui para a frente.
+--    dados enormes. Textos antigos maiores que o limite são encurtados.
+-- 9. Quando alguém exclui a conta, o que essa pessoa lançou numa casa
+--    (despesas, avulsos, vales, lista, mercados) fica para a casa, em nome de
+--    quem passa a cuidar dela, em vez de sumir para todos.
+--
+-- Importante: esta deve ser a última migração rodada. Se você rodar de novo
+-- um arquivo mais antigo (0004, 0007, 0008...), rode esta de novo depois,
+-- porque os antigos trazem de volta as regras de antes.
 
 -- 0. Código de convite ---------------------------------------------------------
--- Alfabeto de 32 letras e números, sem os parecidos (0/O, 1/I): 32^10, mais
+-- Alfabeto de 32 letras e números, sem os parecidos (0, O, 1, I): 32^10, mais
 -- de 10^15 combinações. Os bytes vêm do gen_random_uuid(), que usa o gerador
 -- seguro do Postgres (o md5(random()) antigo não é seguro).
 create or replace function public.new_invite_code()
@@ -67,6 +76,8 @@ create table if not exists public.invite_attempts (
 );
 create index if not exists invite_attempts_user_time_idx
   on public.invite_attempts (user_id, attempted_at);
+create index if not exists invite_attempts_time_idx
+  on public.invite_attempts (attempted_at);
 alter table public.invite_attempts enable row level security;
 revoke all on public.invite_attempts from public, anon, authenticated;
 
@@ -82,18 +93,37 @@ as $$
     and attempted_at > now() - interval '1 hour';
 $$;
 
-create or replace function public.record_invite_attempt()
-returns void
-language sql
+drop function if exists public.record_invite_attempt();
+
+-- Grava a tentativa antes de conferir o código (devolve o id dela, que é
+-- apagado se o código estiver certo). Um bloqueio por pessoa impede que
+-- várias tentativas ao mesmo tempo passem do limite. Também limpa, aos
+-- poucos, tentativas com mais de um dia.
+create or replace function public.begin_invite_attempt()
+returns bigint
+language plpgsql
 security definer
 set search_path = ''
 as $$
-  delete from public.invite_attempts where attempted_at < now() - interval '1 day';
-  insert into public.invite_attempts (user_id) values ((select auth.uid()));
-$$;
+declare
+  v_uid uuid := (select auth.uid());
+  v_id bigint;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('spendle.invite:' || v_uid::text, 0));
+  if public.invite_attempts_exceeded() then
+    raise exception 'Muitos códigos errados. Tente de novo daqui a uma hora.';
+  end if;
+  delete from public.invite_attempts
+    where id in (select id from public.invite_attempts
+                 where attempted_at < now() - interval '1 day'
+                 limit 50);
+  insert into public.invite_attempts (user_id) values (v_uid) returning id into v_id;
+  return v_id;
+end $$;
 
 revoke all on function public.invite_attempts_exceeded() from public, anon, authenticated;
-revoke all on function public.record_invite_attempt() from public, anon, authenticated;
+revoke all on function public.begin_invite_attempt() from public, anon, authenticated;
 
 -- 2. Casas: dono e código só mudam pelas funções ---------------------------------
 -- Uma edição comum (nome, divisão) passa; dono e código voltam ao que eram.
@@ -195,7 +225,7 @@ declare
   v_owner uuid;
   v_next uuid;
 begin
-  select created_by into v_owner from public.households where id = old.household_id;
+  select created_by into v_owner from public.households where id = old.household_id for update;
   if not found then
     return null; -- a casa inteira já está sendo apagada
   end if;
@@ -229,7 +259,7 @@ declare
   v_owner uuid;
   v_next uuid;
 begin
-  select created_by into v_owner from public.goals where id = old.goal_id;
+  select created_by into v_owner from public.goals where id = old.goal_id for update;
   if not found then
     return null;
   end if;
@@ -290,19 +320,18 @@ set search_path = ''
 as $$
 declare
   v_id uuid;
+  v_attempt bigint;
 begin
   if (select auth.uid()) is null then
     raise exception 'Faça login primeiro';
   end if;
-  if public.invite_attempts_exceeded() then
-    raise exception 'Muitos códigos errados. Tente de novo daqui a uma hora.';
-  end if;
+  v_attempt := public.begin_invite_attempt();
   select id into v_id from public.households
-    where invite_code = public.normalize_invite_code(p_code);
+    where invite_code = public.normalize_invite_code(left(coalesce(p_code, ''), 64));
   if v_id is null then
-    perform public.record_invite_attempt();
     return null;
   end if;
+  delete from public.invite_attempts where id = v_attempt;
   insert into public.household_members (household_id, user_id, display_name)
     values (v_id, (select auth.uid()), left(coalesce(trim(p_display_name), ''), 100))
     on conflict (household_id, user_id) do nothing;
@@ -317,9 +346,11 @@ set search_path = ''
 as $$
 declare
   v_code text;
+  v_saved text;
 begin
   if not exists (select 1 from public.households
-                 where id = p_household_id and created_by = (select auth.uid())) then
+                 where id = p_household_id and created_by = (select auth.uid())
+                   and public.is_household_member(id)) then
     raise exception 'Só quem criou a casa pode trocar o código.';
   end if;
   loop
@@ -327,8 +358,12 @@ begin
     exit when not exists (select 1 from public.households where invite_code = v_code);
   end loop;
   perform set_config('spendle.household_admin', 'on', true);
-  update public.households set invite_code = v_code where id = p_household_id;
+  update public.households set invite_code = v_code where id = p_household_id
+    returning invite_code into v_saved;
   perform set_config('spendle.household_admin', 'off', true);
+  if v_saved is distinct from v_code then
+    raise exception 'O código não foi trocado. Rode a migração 0013 de novo.';
+  end if;
   return v_code;
 end $$;
 
@@ -340,7 +375,8 @@ set search_path = ''
 as $$
 begin
   if not exists (select 1 from public.households
-                 where id = p_household_id and created_by = (select auth.uid())) then
+                 where id = p_household_id and created_by = (select auth.uid())
+                   and public.is_household_member(id)) then
     raise exception 'Só quem criou a casa pode remover alguém.';
   end if;
   if p_user_id = (select auth.uid()) then
@@ -394,19 +430,18 @@ set search_path = ''
 as $$
 declare
   v_id uuid;
+  v_attempt bigint;
 begin
   if (select auth.uid()) is null then
     raise exception 'Faça login primeiro';
   end if;
-  if public.invite_attempts_exceeded() then
-    raise exception 'Muitos códigos errados. Tente de novo daqui a uma hora.';
-  end if;
+  v_attempt := public.begin_invite_attempt();
   select id into v_id from public.goals
-    where invite_code = public.normalize_invite_code(p_code);
+    where invite_code = public.normalize_invite_code(left(coalesce(p_code, ''), 64));
   if v_id is null then
-    perform public.record_invite_attempt();
     return null;
   end if;
+  delete from public.invite_attempts where id = v_attempt;
   insert into public.goal_members (goal_id, user_id, display_name)
     values (v_id, (select auth.uid()), left(coalesce(trim(p_display_name), ''), 100))
     on conflict (goal_id, user_id) do nothing;
@@ -421,9 +456,11 @@ set search_path = ''
 as $$
 declare
   v_code text;
+  v_saved text;
 begin
   if not exists (select 1 from public.goals
-                 where id = p_goal_id and created_by = (select auth.uid())) then
+                 where id = p_goal_id and created_by = (select auth.uid())
+                   and public.is_goal_member(id)) then
     raise exception 'Só quem criou a meta pode trocar o código.';
   end if;
   loop
@@ -431,8 +468,12 @@ begin
     exit when not exists (select 1 from public.goals where invite_code = v_code);
   end loop;
   perform set_config('spendle.goal_admin', 'on', true);
-  update public.goals set invite_code = v_code where id = p_goal_id;
+  update public.goals set invite_code = v_code where id = p_goal_id
+    returning invite_code into v_saved;
   perform set_config('spendle.goal_admin', 'off', true);
+  if v_saved is distinct from v_code then
+    raise exception 'O código não foi trocado. Rode a migração 0013 de novo.';
+  end if;
   return v_code;
 end $$;
 
@@ -445,7 +486,8 @@ set search_path = ''
 as $$
 begin
   if not exists (select 1 from public.goals
-                 where id = p_goal_id and created_by = (select auth.uid())) then
+                 where id = p_goal_id and created_by = (select auth.uid())
+                   and public.is_goal_member(id)) then
     raise exception 'Só quem criou a meta pode remover alguém.';
   end if;
   if p_user_id = (select auth.uid()) then
@@ -498,6 +540,96 @@ begin
   perform set_config('spendle.goal_admin', 'off', true);
 end $$;
 
+-- Casas e metas de antes desta migração em que quem criou já saiu (o app
+-- antigo só apagava a linha de membro): passam para quem está lá há mais
+-- tempo. Casas e metas sem ninguém ficam como estão: com o código trocado
+-- acima, ninguém mais consegue entrar nelas.
+do $$
+begin
+  perform set_config('spendle.household_admin', 'on', true);
+  update public.households h
+    set created_by = (select m.user_id from public.household_members m
+                      where m.household_id = h.id
+                      order by m.updated_at, m.id limit 1)
+    where exists (select 1 from public.household_members m where m.household_id = h.id)
+      and (h.created_by is null or not exists (
+        select 1 from public.household_members m
+        where m.household_id = h.id and m.user_id = h.created_by));
+  perform set_config('spendle.household_admin', 'off', true);
+
+  perform set_config('spendle.goal_admin', 'on', true);
+  update public.goals g
+    set created_by = (select m.user_id from public.goal_members m
+                      where m.goal_id = g.id
+                      order by m.updated_at, m.id limit 1)
+    where exists (select 1 from public.goal_members m where m.goal_id = g.id)
+      and (g.created_by is null or not exists (
+        select 1 from public.goal_members m
+        where m.goal_id = g.id and m.user_id = g.created_by));
+  perform set_config('spendle.goal_admin', 'off', true);
+end $$;
+
+-- Só quem criou e ainda está na casa (ou na meta) apaga para todos.
+drop policy if exists "creator delete" on public.households;
+create policy "creator delete" on public.households for delete to authenticated
+  using (created_by = (select auth.uid()) and public.is_household_member(id));
+drop policy if exists "creator delete" on public.goals;
+create policy "creator delete" on public.goals for delete to authenticated
+  using (created_by = (select auth.uid()) and public.is_goal_member(id));
+
+-- Quando alguém exclui a conta, o que lançou numa casa fica para a casa:
+-- passa para quem cuida dela (ou, se era a própria pessoa, para quem está lá
+-- há mais tempo). Se ninguém mais está na casa, vai embora com a conta.
+create or replace function public.household_heir(p_household_id uuid, p_leaving uuid)
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select m.user_id
+  from public.household_members m
+  join public.households h on h.id = m.household_id
+  where m.household_id = p_household_id and m.user_id <> p_leaving
+  order by (m.user_id = h.created_by) desc, m.updated_at, m.id
+  limit 1;
+$$;
+
+create or replace function public.user_deleting_keep_household_rows()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  t text;
+begin
+  foreach t in array array['expenses','one_off_expenses','shopping_items','markets',
+                           'vouchers','voucher_expenses']
+  loop
+    if to_regclass('public.' || t) is null then
+      continue;
+    end if;
+    execute format(
+      'update public.%I x set user_id = h.heir
+         from (select distinct household_id,
+                      public.household_heir(household_id, $1) as heir
+                 from public.%I
+                where user_id = $1 and household_id is not null) h
+        where x.user_id = $1 and x.household_id = h.household_id
+          and h.heir is not null', t, t)
+      using old.id;
+  end loop;
+  return old;
+end $$;
+
+revoke all on function public.household_heir(uuid, uuid) from public, anon, authenticated;
+revoke all on function public.user_deleting_keep_household_rows() from public, anon, authenticated;
+
+drop trigger if exists spendle_keep_household_rows on auth.users;
+create trigger spendle_keep_household_rows before delete on auth.users
+  for each row execute function public.user_deleting_keep_household_rows();
+
 -- 5. Linhas de casa: só para quem está na casa -------------------------------
 do $$
 declare t text;
@@ -517,50 +649,70 @@ begin
 end $$;
 
 -- 6. Limites de tamanho ----------------------------------------------------------
--- "not valid": vale para o que for gravado daqui para a frente, sem conferir
--- (nem recusar) o que já existe.
+-- Textos antigos maiores que o limite são encurtados antes. "not valid": as
+-- listas antigas não são conferidas agora, só quando a linha for alterada.
 do $$
 declare
   c record;
+  v_name text;
 begin
+  perform set_config('spendle.household_admin', 'on', true);
+  perform set_config('spendle.goal_admin', 'on', true);
   for c in
     select * from (values
-      ('expenses', 'name', 'char_length(name) <= 200'),
-      ('expenses', 'paid_months', 'cardinality(paid_months) <= 1200'),
-      ('one_off_expenses', 'name', 'char_length(name) <= 200'),
-      ('vouchers', 'name', 'char_length(name) <= 200'),
-      ('voucher_expenses', 'name', 'char_length(name) <= 200'),
-      ('voucher_expenses', 'category', 'char_length(category) <= 100'),
-      ('shopping_items', 'name', 'char_length(name) <= 200'),
-      ('shopping_items', 'barcode', 'char_length(barcode) <= 64'),
-      ('cards', 'name', 'char_length(name) <= 100'),
-      ('cards', 'color', 'char_length(color) <= 16'),
-      ('households', 'name', 'char_length(name) <= 100'),
-      ('household_members', 'display_name', 'char_length(display_name) <= 100'),
-      ('products', 'name', 'char_length(name) <= 200'),
-      ('products', 'barcode', 'char_length(barcode) <= 64'),
-      ('financings', 'name', 'char_length(name) <= 200'),
-      ('financings', 'paid_months', 'cardinality(paid_months) <= 1200'),
-      ('financings', 'extra_payments', 'jsonb_array_length(extra_payments) <= 600'),
-      ('companies', 'name', 'char_length(name) <= 200'),
-      ('markets', 'name', 'char_length(name) <= 200'),
-      ('goals', 'name', 'char_length(name) <= 200'),
-      ('goal_members', 'display_name', 'char_length(display_name) <= 100'),
-      ('goal_contributions', 'note', 'char_length(note) <= 500'),
-      ('user_settings', 'theme', 'char_length(theme) <= 64')
+      ('expenses', 'name', 200),
+      ('one_off_expenses', 'name', 200),
+      ('vouchers', 'name', 200),
+      ('voucher_expenses', 'name', 200),
+      ('voucher_expenses', 'category', 100),
+      ('shopping_items', 'name', 200),
+      ('shopping_items', 'barcode', 64),
+      ('cards', 'name', 100),
+      ('cards', 'color', 16),
+      ('households', 'name', 100),
+      ('household_members', 'display_name', 100),
+      ('products', 'name', 200),
+      ('products', 'barcode', 64),
+      ('financings', 'name', 200),
+      ('companies', 'name', 200),
+      ('markets', 'name', 200),
+      ('goals', 'name', 200),
+      ('goal_members', 'display_name', 100),
+      ('goal_contributions', 'note', 500),
+      ('user_settings', 'theme', 64)
+    ) as v(tbl, col, n)
+  loop
+    if to_regclass('public.' || c.tbl) is null then
+      continue;
+    end if;
+    execute format('update public.%I set %I = left(%I, %s) where char_length(%I) > %s',
+                   c.tbl, c.col, c.col, c.n, c.col, c.n);
+    v_name := c.tbl || '_' || c.col || '_size';
+    execute format('alter table public.%I drop constraint if exists %I', c.tbl, v_name);
+    execute format('alter table public.%I add constraint %I check (char_length(%I) <= %s) not valid',
+                   c.tbl, v_name, c.col, c.n);
+  end loop;
+  perform set_config('spendle.household_admin', 'off', true);
+  perform set_config('spendle.goal_admin', 'off', true);
+
+  -- Listas: quantidade de itens e tamanho total.
+  for c in
+    select * from (values
+      ('expenses', 'paid_months',
+       'cardinality(paid_months) <= 1200 and octet_length(array_to_string(paid_months, '','')) <= 12000'),
+      ('financings', 'paid_months',
+       'cardinality(paid_months) <= 1200 and octet_length(array_to_string(paid_months, '','')) <= 12000'),
+      ('financings', 'extra_payments',
+       'jsonb_array_length(extra_payments) <= 600 and octet_length(extra_payments::text) <= 65536')
     ) as v(tbl, col, expr)
   loop
     if to_regclass('public.' || c.tbl) is null then
       continue;
     end if;
-    if not exists (
-      select 1 from pg_constraint
-      where conname = c.tbl || '_' || c.col || '_size'
-        and conrelid = format('public.%I', c.tbl)::regclass
-    ) then
-      execute format('alter table public.%I add constraint %I check (%s) not valid',
-                     c.tbl, c.tbl || '_' || c.col || '_size', c.expr);
-    end if;
+    v_name := c.tbl || '_' || c.col || '_size';
+    execute format('alter table public.%I drop constraint if exists %I', c.tbl, v_name);
+    execute format('alter table public.%I add constraint %I check (%s) not valid',
+                   c.tbl, v_name, c.expr);
   end loop;
 end $$;
 

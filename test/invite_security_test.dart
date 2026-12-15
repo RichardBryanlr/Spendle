@@ -89,6 +89,10 @@ void main() {
         actions.removeMember(id, 'ana'),
         throwsA(isA<Exception>()),
       );
+
+      // Quem criou sai: a casa passa para quem ficou.
+      await actions.leave(id);
+      expect((await households.watchAll().first).single.createdBy, 'caio');
     });
   });
 
