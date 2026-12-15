@@ -4,30 +4,18 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/card_brands.dart';
 import '../../core/money.dart';
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import 'card_editor.dart';
 
-/// Cores oferecidas para desenhar o cartão.
-const cardColors = <int>[
-  0xFF4A6B32, // musgo
-  0xFF2E4420, // musgo escuro
-  0xFFC6F432, // lima
-  0xFF1C1C1E, // preto
-  0xFF3A3F44, // grafite
-  0xFF9AA3AD, // prata
-  0xFF1F3A5F, // marinho
-  0xFF1E6F8C, // oceano
-  0xFF1F7A6D, // petróleo
-  0xFF7A1F3D, // vinho
-  0xFFB5532E, // terracota
-  0xFFB8924A, // dourado
-  0xFF5B3FA0, // roxo
-  0xFFC2577A, // rosé
-];
+/// Cor inicial de um cartão novo, pela posição (uma das cores clássicas).
+int defaultCardColor(int position) =>
+    classicCardColors[position % classicCardColors.length];
 
 bool _isLight(Color c) => c.computeLuminance() > 0.45;
 
@@ -411,7 +399,11 @@ class _NewCardTile extends StatelessWidget {
   }
 }
 
-/// Criar ou editar um cartão (apelido, cor e fechamento).
+/// Criar ou editar um cartão: banco, apelido, fechamento e cor.
+///
+/// Tocar num banco (ou escrever o nome dele no apelido) já pinta o cartão
+/// com a cor do banco. Dá para trocar a cor depois, numa das cores prontas
+/// ou numa cor personalizada.
 Future<void> showCardEditor(
   BuildContext context,
   WidgetRef ref, {
@@ -424,102 +416,24 @@ Future<void> showCardEditor(
   final closing = TextEditingController(
     text: '${card?.closingDay ?? defaultClosing}',
   );
-  var color = card?.color ?? cardColors[position % cardColors.length];
+
+  final colorChoice = ValueNotifier<int>(
+    card?.color ?? defaultCardColor(position),
+  );
 
   final result = await showSpendleDialog<String>(
     context,
-    width: 420,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) {
-        final day = int.tryParse(closing.text.trim());
-        final valid = day != null && day >= 1 && day <= 31;
-        final preview = SpendleCard(
-          id: card?.id ?? '',
-          name: name.text.trim().isEmpty ? 'Meu cartão' : name.text.trim(),
-          color: color,
-          closingDay: valid ? day : 1,
-        );
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(child: CardFace(card: preview, amountCents: 0)),
-            const SizedBox(height: 18),
-            const DialogLabel('Apelido do cartão:'),
-            PillTextField(
-              controller: name,
-              hint: 'Ex.: Nubank, Inter, Itaú',
-              autofocus: card == null,
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 14),
-            const DialogLabel('Dia de fechamento da fatura:'),
-            PillTextField(
-              controller: closing,
-              error: !valid,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 14),
-            const DialogLabel('Cor:'),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final option in cardColors)
-                  GestureDetector(
-                    onTap: () => setState(() => color = option),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: Color(option),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: option == color
-                              ? SpendleColors.of(ctx).text
-                              : Colors.white.withValues(alpha: 0.7),
-                          width: option == color ? 3 : 1.5,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Nenhum número de cartão é guardado: só o apelido, a cor e o fechamento.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: SpendleColors.of(ctx).muted,
-                fontSize: 11,
-              ),
-            ),
-            if (card != null) ...[
-              const SizedBox(height: 12),
-              PillButton(
-                label: 'Excluir cartão',
-                primary: false,
-                icon: SpendleIcons.trash,
-                onPressed: () => Navigator.of(ctx).pop('delete'),
-              ),
-            ],
-            DialogActions(
-              okLabel: 'Salvar',
-              okEnabled: valid,
-              onOk: () {
-                if (valid) Navigator.of(ctx).pop('save');
-              },
-            ),
-          ],
-        );
-      },
+    width: 460,
+    builder: (ctx) => CardEditorForm(
+      name: name,
+      closing: closing,
+      color: colorChoice,
+      editing: card != null,
     ),
   );
 
+  final color = colorChoice.value;
+  colorChoice.dispose();
   final text = name.text.trim();
   final day = int.tryParse(closing.text.trim()) ?? 1;
   name.dispose();

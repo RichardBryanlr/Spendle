@@ -36,7 +36,7 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
     ('Alterar Tema', SpendleIcons.brush, changeTheme),
     (
       'Financiamentos',
-      SpendleIcons.house,
+      SpendleIcons.key,
       () => pushScreen(context, const FinancingScreen()),
     ),
     if (withVouchers)
@@ -47,7 +47,7 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
       ),
     (
       'Casas compartilhadas',
-      SpendleIcons.house,
+      SpendleIcons.people,
       () => pushScreen(context, const HouseholdsScreen()),
     ),
     (
@@ -55,7 +55,7 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
       SpendleIcons.sparkle,
       () => pushScreen(context, const InsightsScreen()),
     ),
-    if (auth != null) ('Sair da conta', null, auth.signOut),
+    if (auth != null) ('Sair da conta', SpendleIcons.logout, auth.signOut),
   ];
 }
 

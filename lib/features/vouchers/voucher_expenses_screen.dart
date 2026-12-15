@@ -441,6 +441,8 @@ class _GroupedListState extends ConsumerState<_GroupedList> {
 
     return SquareArea(
       empty: 'Nenhum gasto com vale neste mês',
+      emptyArt: SpendleArt.emptyVouchers,
+      emptyHint: 'O que você pagar com o vale entra aqui e sai do saldo dele.',
       rows: children,
       footer: Row(
         crossAxisAlignment: CrossAxisAlignment.end,

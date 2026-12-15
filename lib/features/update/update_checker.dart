@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -7,121 +8,300 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_config.dart';
+import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import 'apk_installer.dart';
 import 'update_info.dart';
 
-bool _checked = false;
+/// Navegador do app, para o atualizador abrir os diálogos dele a partir da
+/// faixa de aviso (que fica fora das telas).
+final updateNavigatorKey = GlobalKey<NavigatorState>();
 
-/// No Android, compara a build instalada com o `version.json` do site. Se
-/// houver versão nova, o app baixa o APK sozinho, em segundo plano, e depois
-/// pergunta se pode instalar. A instalação é feita pelo próprio app, sem
-/// navegador; no Android 12 ou mais novo ela não pede confirmação (depois que
-/// o usuário libera o Spendle a instalar atualizações, uma vez só).
-/// Se algo der errado, oferece baixar pelo navegador, como antes.
-/// Na web não faz nada: o site já é sempre o mais novo.
-Future<void> checkForUpdate(BuildContext context) async {
-  if (_checked || kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-    return;
-  }
-  if (AppConfig.siteUrl.isEmpty) return;
-  _checked = true;
+enum UpdatePhase {
+  /// Ainda não procurou, ou não se aplica (web, computador).
+  idle,
+  checking,
+  upToDate,
+  downloading,
 
-  final UpdateInfo update;
-  try {
-    final info = await PackageInfo.fromPlatform();
-    final installed = int.tryParse(info.buildNumber) ?? 0;
-    final res = await http
-        .get(
-          Uri.parse(
-            '${AppConfig.versionUrl}?t=${DateTime.now().millisecondsSinceEpoch}',
-          ),
-        )
-        .timeout(const Duration(seconds: 10));
-    if (res.statusCode != 200) {
-      _checked = false;
-      return;
-    }
-    final found = parseUpdateInfo(
-      res.body,
-      installedBuild: installed,
-      fallbackApkUrl: AppConfig.apkUrl,
-    );
-    if (found == null) {
-      // Já está na mais nova: limpa o APK que serviu para chegar até aqui.
-      unawaited(deleteOldApks().catchError((_) {}));
-      return;
-    }
-    update = found;
-  } catch (_) {
-    // Sem internet ou site fora do ar: tenta de novo na próxima abertura.
-    _checked = false;
-    return;
-  }
-
-  final String apkPath;
-  try {
-    await deleteOldApks(keepBuild: update.build);
-    apkPath = await downloadApk(update.apkUri, update.fileName);
-  } catch (_) {
-    if (context.mounted) await _offerBrowser(context, update);
-    return;
-  }
-  if (!context.mounted) return;
-
-  final install = await _ask(
-    context,
-    title: 'Atualização pronta',
-    text:
-        '${_versionLabel(update)} O Spendle fecha para atualizar; '
-        'depois é só abrir de novo.',
-    okLabel: 'Instalar',
-    cancelLabel: 'Depois',
-  );
-  if (install != true || !context.mounted) {
-    // Na próxima abertura pergunta de novo, sem baixar outra vez.
-    _checked = false;
-    return;
-  }
-  await _install(context, update, apkPath);
+  /// APK baixado inteiro, esperando instalar.
+  ready,
+  installing,
+  failed,
 }
 
-Future<void> _install(
-  BuildContext context,
-  UpdateInfo update,
-  String apkPath,
-) async {
-  try {
-    if (!await canInstallUpdates()) {
-      if (!context.mounted) return;
-      final allow = await _ask(
-        context,
-        title: 'Liberar atualizações',
-        text:
-            'Para o Spendle se atualizar sozinho, o Android pede uma '
-            'permissão só uma vez. Na tela que abrir, ative "Permitir desta '
-            'fonte" e volte para o app.',
-        okLabel: 'Abrir ajustes',
-        cancelLabel: 'Agora não',
-      );
-      if (allow != true) {
-        _checked = false;
-        return;
-      }
-      await _openPermissionAndWait();
-      if (!await canInstallUpdates()) {
-        _checked = false;
-        return;
-      }
-    }
-    final error = await installApk(apkPath);
-    if (error == null) return;
-    // APK com defeito ou recusado: apaga para baixar de novo na próxima vez.
-    await deleteApk(apkPath);
-  } catch (_) {
-    // Cai no caminho antigo abaixo.
+/// Atualizador do app Android.
+///
+/// O que mudou em relação à primeira versão (que procurava só ao abrir o
+/// app, baixava sem mostrar nada e, se algo falhasse, mandava baixar pelo
+/// navegador):
+/// - procura ao abrir e também cada vez que o app volta para a tela (no
+///   máximo a cada 15 minutos), porque o Android deixa o app aberto em
+///   segundo plano por dias;
+/// - mostra o download numa faixa no topo, com a porcentagem;
+/// - continua um download interrompido em vez de começar do zero, e tenta
+///   de novo sozinho quando a internet falha;
+/// - se a versão nova já estava baixada, instala assim que o app abre, sem
+///   perguntar (uma vez por versão);
+/// - guarda o último erro, que aparece em Ajustes > Atualizações.
+class UpdateController extends ChangeNotifier {
+  UpdateController._();
+
+  static final instance = UpdateController._();
+
+  UpdatePhase phase = UpdatePhase.idle;
+
+  /// 0 a 1 durante o download (null quando o total não é conhecido).
+  double? progress;
+  UpdateInfo? update;
+  String? apkPath;
+
+  /// Explicação do último problema, em português, para a tela de Ajustes.
+  String? lastError;
+  DateTime? lastCheck;
+  int? installedBuild;
+
+  /// A pessoa fechou a faixa do topo para esta versão.
+  bool bannerHidden = false;
+
+  int? _autoTriedBuild;
+  bool _started = false;
+  bool _busy = false;
+  int _attempt = 0;
+  Timer? _retry;
+  AppLifecycleListener? _lifecycle;
+
+  /// O atualizador só existe no app Android publicado.
+  static bool get supported =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      AppConfig.siteUrl.isNotEmpty;
+
+  void hideBanner() => _set(() => bannerHidden = true);
+
+  void _set(VoidCallback change) {
+    change();
+    notifyListeners();
   }
-  if (context.mounted) await _offerBrowser(context, update);
+
+  /// Chamado quando a tela inicial aparece. Procura já e depois a cada volta
+  /// do app para a tela.
+  Future<void> start() async {
+    if (!supported || _started) return;
+    _started = true;
+    await _loadNotes();
+    _lifecycle = AppLifecycleListener(onResume: () => check());
+    await check(coldStart: true);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle?.dispose();
+    _retry?.cancel();
+    super.dispose();
+  }
+
+  /// Procura uma versão nova e, se houver, baixa. [manual] = botão
+  /// "Procurar atualização" (ignora o intervalo mínimo).
+  Future<void> check({bool coldStart = false, bool manual = false}) async {
+    if (!supported || _busy) return;
+    if (phase == UpdatePhase.installing) return;
+    if (!manual && !shouldCheckAgain(lastCheck, DateTime.now())) return;
+    _busy = true;
+    try {
+      await _check(coldStart: coldStart, manual: manual);
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _check({required bool coldStart, required bool manual}) async {
+    _retry?.cancel();
+    if (phase != UpdatePhase.ready && phase != UpdatePhase.downloading) {
+      _set(() => phase = UpdatePhase.checking);
+    }
+    final UpdateInfo? found;
+    try {
+      final info = await PackageInfo.fromPlatform();
+      installedBuild = int.tryParse(info.buildNumber) ?? 0;
+      final res = await http
+          .get(
+            Uri.parse(
+              '${AppConfig.versionUrl}?t=${DateTime.now().millisecondsSinceEpoch}',
+            ),
+          )
+          .timeout(const Duration(seconds: 10));
+      if (res.statusCode != 200) {
+        throw Exception('o site respondeu ${res.statusCode}');
+      }
+      found = parseUpdateInfo(
+        res.body,
+        installedBuild: installedBuild!,
+        fallbackApkUrl: AppConfig.apkUrl,
+      );
+      lastCheck = DateTime.now();
+    } catch (e) {
+      _fail('Não deu para procurar a versão nova ($e).', retry: true);
+      return;
+    }
+
+    if (found == null) {
+      _set(() {
+        phase = UpdatePhase.upToDate;
+        update = null;
+        apkPath = null;
+        lastError = null;
+        _attempt = 0;
+      });
+      unawaited(deleteOldApks().catchError((_) {}));
+      unawaited(_saveNotes());
+      return;
+    }
+
+    if (update?.build != found.build) bannerHidden = false;
+    final alreadyHad = await downloadedApk(found.build);
+    _set(() {
+      update = found;
+      if (alreadyHad == null) {
+        phase = UpdatePhase.downloading;
+        progress = 0;
+      }
+    });
+
+    final String path;
+    try {
+      await deleteOldApks(keepBuild: found.build);
+      path =
+          alreadyHad ??
+          await downloadApk(
+            found.apkUri,
+            found.fileName,
+            onProgress: (got, total) {
+              final p = total == null || total == 0 ? null : got / total;
+              // Avisa a tela só quando muda 1 ponto, para não redesenhar a
+              // cada pedacinho baixado.
+              if (p == null || progress == null || (p - progress!) >= 0.01) {
+                _set(() => progress = p);
+              }
+            },
+          );
+    } catch (e) {
+      _fail(
+        'O download da versão ${found.build} parou ($e). '
+        'Continua de onde parou na próxima tentativa.',
+        retry: true,
+      );
+      return;
+    }
+    _attempt = 0;
+    _set(() {
+      apkPath = path;
+      phase = UpdatePhase.ready;
+      progress = 1;
+      lastError = null;
+    });
+    unawaited(_saveNotes());
+
+    // Já estava baixada de antes e o app acabou de abrir: instala sozinho.
+    final canInstall = await canInstallUpdates().catchError((_) => false);
+    if (shouldAutoInstall(
+      coldStart: coldStart,
+      alreadyDownloaded: alreadyHad != null,
+      canInstall: canInstall,
+      build: found.build,
+      autoTriedBuild: _autoTriedBuild,
+    )) {
+      _autoTriedBuild = found.build;
+      await _saveNotes();
+      await install();
+    }
+  }
+
+  void _fail(String message, {bool retry = false}) {
+    _set(() {
+      lastError = message;
+      if (phase != UpdatePhase.ready) phase = UpdatePhase.failed;
+    });
+    unawaited(_saveNotes());
+    if (retry && _attempt < 4) {
+      _attempt++;
+      _retry = Timer(retryDelay(_attempt), () => check(manual: true));
+    }
+  }
+
+  /// Instala o APK baixado. Na primeira vez o Android pede para liberar o
+  /// Spendle a instalar atualizações.
+  Future<void> install() async {
+    final path = apkPath;
+    final context = updateNavigatorKey.currentState?.overlay?.context;
+    if (path == null || context == null) return;
+    try {
+      if (!await canInstallUpdates()) {
+        if (!context.mounted) return;
+        final allow = await _ask(
+          context,
+          title: 'Liberar atualizações',
+          text:
+              'Para o Spendle se atualizar sozinho, o Android pede uma '
+              'permissão uma vez só. Na tela que abrir, ative "Permitir desta '
+              'fonte" e volte para o app.',
+          okLabel: 'Abrir ajustes',
+          cancelLabel: 'Agora não',
+        );
+        if (allow != true) return;
+        await _openPermissionAndWait();
+        if (!await canInstallUpdates()) {
+          _fail('A permissão para instalar atualizações não foi liberada.');
+          return;
+        }
+      }
+      _set(() => phase = UpdatePhase.installing);
+      final error = await installApk(path);
+      if (error == null) {
+        // O Android fecha o app para instalar (ou mostra a tela dele).
+        _set(() => phase = UpdatePhase.ready);
+        return;
+      }
+      // APK recusado: apaga para baixar de novo na próxima vez.
+      await deleteApk(path);
+      _set(() {
+        apkPath = null;
+        phase = UpdatePhase.failed;
+      });
+      _fail('O Android recusou a instalação: $error');
+    } catch (e) {
+      _set(() => phase = UpdatePhase.ready);
+      _fail('Não deu para instalar ($e).');
+    }
+  }
+
+  /// Último recurso: baixar o APK pelo navegador, como antes.
+  Future<void> openInBrowser() async {
+    final uri = update?.apkUri ?? Uri.tryParse(AppConfig.apkUrl);
+    if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _loadNotes() async {
+    try {
+      final raw = await readUpdaterNotes();
+      if (raw == null) return;
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      _autoTriedBuild = (map['autoTriedBuild'] as num?)?.toInt();
+      lastError = map['lastError'] as String?;
+      final last = map['lastCheck'] as String?;
+      lastCheck = last == null ? null : DateTime.tryParse(last);
+      // Abrir o app sempre procura, mesmo logo depois da última vez.
+      lastCheck = null;
+    } catch (_) {}
+  }
+
+  Future<void> _saveNotes() => writeUpdaterNotes(
+    jsonEncode({
+      'autoTriedBuild': _autoTriedBuild,
+      'lastError': lastError,
+      'lastCheck': lastCheck?.toIso8601String(),
+    }),
+  );
 }
 
 /// Abre a tela de permissão e espera o usuário voltar para o app.
@@ -141,28 +321,6 @@ Future<void> _openPermissionAndWait() async {
     listener.dispose();
   }
 }
-
-/// Caminho antigo: baixar o APK pelo navegador.
-Future<void> _offerBrowser(BuildContext context, UpdateInfo update) async {
-  final open = await _ask(
-    context,
-    title: 'Nova versão disponível',
-    text:
-        '${_versionLabel(update)} Não deu para instalar pelo app. '
-        'Baixe pelo navegador para atualizar.',
-    okLabel: 'Baixar',
-    cancelLabel: 'Depois',
-  );
-  if (open == true) {
-    await launchUrl(update.apkUri, mode: LaunchMode.externalApplication);
-  } else {
-    _checked = false;
-  }
-}
-
-String _versionLabel(UpdateInfo update) => update.version.isEmpty
-    ? 'Versão nova.'
-    : 'Versão ${update.version} (${update.build}).';
 
 Future<bool?> _ask(
   BuildContext context, {
@@ -187,3 +345,231 @@ Future<bool?> _ask(
     ],
   ),
 );
+
+String updateVersionLabel(UpdateInfo u) =>
+    u.version.isEmpty ? 'build ${u.build}' : '${u.version} · build ${u.build}';
+
+/// Faixa no topo da tela durante o download e quando a versão nova está
+/// pronta. Não bloqueia nada; o X esconde até a próxima versão.
+class UpdateBanner extends StatelessWidget {
+  const UpdateBanner({super.key, this.controller});
+
+  final UpdateController? controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final u = controller ?? UpdateController.instance;
+    return ListenableBuilder(
+      listenable: u,
+      builder: (context, _) {
+        final show =
+            !u.bannerHidden &&
+            u.update != null &&
+            (u.phase == UpdatePhase.downloading ||
+                u.phase == UpdatePhase.ready ||
+                u.phase == UpdatePhase.installing);
+        return Align(
+          alignment: Alignment.topCenter,
+          child: SafeArea(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              transitionBuilder: (child, anim) => SizeTransition(
+                sizeFactor: anim,
+                alignment: Alignment.topCenter,
+                child: FadeTransition(opacity: anim, child: child),
+              ),
+              child: show
+                  ? _BannerBody(key: ValueKey(u.phase), controller: u)
+                  : const SizedBox(width: double.infinity),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _BannerBody extends StatelessWidget {
+  const _BannerBody({super.key, required this.controller});
+
+  final UpdateController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final u = controller;
+    final ready = u.phase == UpdatePhase.ready;
+    final installing = u.phase == UpdatePhase.installing;
+    final percent = u.progress == null
+        ? ''
+        : ' ${(u.progress! * 100).round()}%';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      child: Material(
+        color: c.mainButtons,
+        borderRadius: BorderRadius.circular(24),
+        elevation: 6,
+        shadowColor: c.mainButtons.withValues(alpha: 0.5),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 22,
+                height: 22,
+                child: ready
+                    ? Icon(Icons.system_update, color: c.icons1, size: 20)
+                    : CircularProgressIndicator(
+                        value: installing ? null : u.progress,
+                        strokeWidth: 2.5,
+                        color: c.icons1,
+                        backgroundColor: c.icons1.withValues(alpha: 0.25),
+                      ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  installing
+                      ? 'Atualizando o Spendle…'
+                      : ready
+                      ? 'Versão nova pronta'
+                      : 'Baixando a versão nova$percent',
+                  maxLines: 2,
+                  style: TextStyle(
+                    color: c.icons1,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (ready)
+                TextButton(
+                  onPressed: u.install,
+                  style: TextButton.styleFrom(
+                    backgroundColor: c.icons1,
+                    foregroundColor: c.mainButtons,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    minimumSize: const Size(0, 36),
+                  ),
+                  child: const Text(
+                    'Atualizar',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              IconButton(
+                tooltip: 'Esconder',
+                onPressed: u.hideBanner,
+                icon: Icon(Icons.close, color: c.icons1, size: 18),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bloco "Atualizações" da tela de Ajustes: versão, estado e o botão de
+/// procurar agora. Mostra o último erro, para saber o que deu errado.
+class UpdateSettingsCard extends StatelessWidget {
+  const UpdateSettingsCard({super.key, required this.version});
+
+  final String? version;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final u = UpdateController.instance;
+    return ListenableBuilder(
+      listenable: u,
+      builder: (context, _) {
+        final status = switch (u.phase) {
+          UpdatePhase.idle => 'O Spendle procura versões novas sozinho.',
+          UpdatePhase.checking => 'Procurando versão nova…',
+          UpdatePhase.upToDate => 'Você está na versão mais nova.',
+          UpdatePhase.downloading =>
+            'Baixando ${updateVersionLabel(u.update!)}'
+                '${u.progress == null ? '' : ' (${(u.progress! * 100).round()}%)'}',
+          UpdatePhase.ready =>
+            'Versão ${updateVersionLabel(u.update!)} pronta para instalar.',
+          UpdatePhase.installing => 'Instalando…',
+          UpdatePhase.failed => 'Não deu certo da última vez.',
+        };
+        return Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            color: c.fieldFill,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: c.fieldBorder, width: 1.2),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.system_update_alt, color: c.strong, size: 20),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Atualizações',
+                    style: TextStyle(
+                      color: c.strong,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (version != null)
+                Text(
+                  version!,
+                  style: TextStyle(color: c.onField, fontSize: 13),
+                ),
+              const SizedBox(height: 4),
+              Text(status, style: TextStyle(color: c.onField, fontSize: 13)),
+              if (u.lastError != null && u.phase != UpdatePhase.upToDate) ...[
+                const SizedBox(height: 6),
+                Text(
+                  u.lastError!,
+                  style: TextStyle(
+                    color: c.onField.withValues(alpha: 0.75),
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+              if (UpdateController.supported) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: PillButton(
+                        label: u.phase == UpdatePhase.ready
+                            ? 'Atualizar agora'
+                            : 'Procurar atualização',
+                        icon: SpendleIcons.rightArrow,
+                        onPressed: u.phase == UpdatePhase.ready
+                            ? u.install
+                            : () => u.check(manual: true),
+                      ),
+                    ),
+                    if (u.phase == UpdatePhase.failed) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: PillButton(
+                          label: 'Baixar no navegador',
+                          primary: false,
+                          onPressed: u.openInBrowser,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

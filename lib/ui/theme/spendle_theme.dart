@@ -79,6 +79,49 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
   Color get labelColor =>
       brightness == Brightness.dark ? (accentColor ?? text) : mainButtons;
 
+  /// Cor forte do tema que aparece sobre o fundo claro da janela. Nos temas
+  /// com botões claros (lima) é o texto escuro; nos escuros, o destaque.
+  Color get strong {
+    if (brightness == Brightness.dark) return accentColor ?? text;
+    return mainButtons.computeLuminance() > 0.4 ? text : mainButtons;
+  }
+
+  /// Fundo das pílulas e campos secundários (Reserva Livre, No carrinho,
+  /// Cancelar, campos de texto). Antes era o cinza da área, que some no
+  /// vidro: agora leva um pouco da cor do tema, para se destacar do fundo.
+  Color get fieldFill => Color.alphaBlend(
+    strong.withValues(alpha: brightness == Brightness.dark ? 0.16 : 0.10),
+    brightness == Brightness.dark ? Color.alphaBlend(area, window) : window,
+  );
+
+  /// Borda dessas pílulas: fina, na cor forte do tema.
+  Color get fieldBorder =>
+      strong.withValues(alpha: brightness == Brightness.dark ? 0.55 : 0.45);
+
+  /// Texto sobre [fieldFill]: a cor de texto do tema, escurecida (ou
+  /// clareada, nos temas escuros) só o necessário para ler bem, com
+  /// contraste de pelo menos 4,5:1. No Sakura, por exemplo, o rosa vira um
+  /// rosa mais fechado.
+  Color get onField => readableOn(text, fieldFill);
+
+  /// [fg] ajustado até ter contraste [min] sobre [bg], mantendo o tom.
+  static Color readableOn(Color fg, Color bg, {double min = 4.5}) {
+    double contrast(Color a) {
+      final la = a.computeLuminance();
+      final lb = bg.computeLuminance();
+      return ((la > lb ? la : lb) + 0.05) / ((la > lb ? lb : la) + 0.05);
+    }
+
+    if (contrast(fg) >= min) return fg;
+    final darken = bg.computeLuminance() > 0.4;
+    var hsl = HSLColor.fromColor(fg);
+    for (var i = 0; i < 25 && contrast(hsl.toColor()) < min; i++) {
+      final l = (hsl.lightness + (darken ? -0.04 : 0.04)).clamp(0.0, 1.0);
+      hsl = hsl.withLightness(l);
+    }
+    return hsl.toColor();
+  }
+
   /// Texto de meses passados (só leitura).
   Color get muted => const Color(0xFF858585);
   static const danger = Color(0xFFFF0048);

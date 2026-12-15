@@ -108,8 +108,9 @@ class PillDropdown<T> extends StatelessWidget {
         height: height,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: filled ? c.area : c.window,
+          color: filled ? c.fieldFill : c.window,
           borderRadius: BorderRadius.circular(height / 2),
+          border: Border.all(color: c.fieldBorder, width: 1.2),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

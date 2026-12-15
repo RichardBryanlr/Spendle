@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -75,7 +77,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
     final size = MediaQuery.sizeOf(context);
     final window = isBarcode
         ? Size((size.width * 0.8).clamp(0, 360), 150)
-        : Size.square((size.width * 0.7).clamp(0, 320));
+        : Size.square(
+            math.min((size.width * 0.7).clamp(0, 320), size.height * 0.4),
+          );
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -111,48 +115,110 @@ class _ScannerScreenState extends State<ScannerScreen> {
           ),
           // Máscara escura com a janela de leitura.
           IgnorePointer(child: CustomPaint(painter: _MaskPainter(window))),
+          // A dica e o botão de digitar ficam fora da janela de leitura: a
+          // dica logo acima da moldura, o botão logo abaixo. As posições
+          // saem do mesmo centro que a máscara usa, então nada atravessa a
+          // borda, qualquer que seja o tamanho da tela.
+          LayoutBuilder(
+            builder: (context, box) {
+              final center = box.maxHeight / 2;
+              final top = center - window.height / 2;
+              final bottom = center + window.height / 2;
+              return Stack(
+                children: [
+                  Positioned(
+                    left: 24,
+                    right: 24,
+                    bottom: box.maxHeight - top + 20,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              isBarcode
+                                  ? Icons.qr_code_scanner
+                                  : Icons.receipt_long_outlined,
+                              color: const Color(0xFFC6F432),
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Flexible(
+                              child: Text(
+                                isBarcode
+                                    ? 'Aponte para o código de barras do produto'
+                                    : 'Aponte para o QR Code no rodapé da nota fiscal',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  height: 1.35,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 24,
+                    right: 24,
+                    top: bottom + 24,
+                    child: Center(
+                      child: TextButton.icon(
+                        onPressed: _typeCode,
+                        icon: Icon(
+                          isBarcode ? Icons.keyboard_alt_outlined : Icons.link,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                        label: Text(
+                          isBarcode
+                              ? 'Digitar o código'
+                              : 'Colar o link da nota',
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                        style: TextButton.styleFrom(
+                          backgroundColor: Colors.white.withValues(alpha: 0.16),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 12,
+                          ),
+                          shape: const StadiumBorder(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(20),
-              child: Column(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      _RoundButton(
-                        icon: Icons.close,
-                        tooltip: 'Fechar',
-                        onTap: () => Navigator.of(context).pop(),
-                      ),
-                      const Spacer(),
-                      _RoundButton(
-                        icon: Icons.flashlight_on_outlined,
-                        tooltip: 'Lanterna',
-                        onTap: _controller.toggleTorch,
-                      ),
-                    ],
+                  _RoundButton(
+                    icon: Icons.close,
+                    tooltip: 'Fechar',
+                    onTap: () => Navigator.of(context).pop(),
                   ),
                   const Spacer(),
-                  Text(
-                    isBarcode
-                        ? 'Aponte para o código de barras do produto'
-                        : 'Aponte para o QR Code no rodapé da nota fiscal',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  SizedBox(height: window.height / 2 + size.height * 0.12),
-                  TextButton(
-                    onPressed: _typeCode,
-                    child: Text(
-                      isBarcode ? 'Digitar o código' : 'Colar o link da nota',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        decoration: TextDecoration.underline,
-                      ),
-                    ),
+                  _RoundButton(
+                    icon: Icons.flashlight_on_outlined,
+                    tooltip: 'Lanterna',
+                    onTap: _controller.toggleTorch,
                   ),
                 ],
               ),

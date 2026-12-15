@@ -23,6 +23,7 @@ import '../settings/settings_menu.dart';
 import '../shopping/shopping_list_screen.dart';
 import '../vouchers/manage_vouchers_screen.dart';
 import '../vouchers/voucher_expenses_screen.dart';
+import '../tutorial/tutorial.dart';
 
 /// Janela principal, no mesmo layout do protótipo:
 ///
@@ -103,7 +104,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) checkForUpdate(context);
+      if (!mounted) return;
+      UpdateController.instance.start();
+      showWelcomeIfNeeded(context);
     });
   }
 
@@ -357,188 +360,237 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                     ],
                     Expanded(
                       key: const ValueKey('lista'),
-                      child: SquareArea(
-                        switchKey: (s.month, _tab, _selected != null),
-                        direction: _directionFor(s.month),
-                        empty: _tab == 0
-                            ? 'Nenhuma despesa neste mês'
-                            : 'Nenhum gasto avulso neste mês',
-                        rows: _selected != null
-                            ? [
-                                if (_tab == 0)
-                                  for (final e in s.expenses)
-                                    SelectableRow(
-                                      key: ValueKey('sel-${e.id}'),
-                                      name: e.name,
-                                      amountCents: e.amountCents,
-                                      selected: _selected!.contains(e.id),
-                                      onToggle: () => _toggle(e.id),
-                                    )
-                                else
-                                  for (final o in s.oneOffs)
-                                    SelectableRow(
-                                      key: ValueKey('sel-${o.id}'),
-                                      name: o.name,
-                                      amountCents: o.amountCents,
-                                      selected: _selected!.contains(o.id),
-                                      onToggle: () => _toggle(o.id),
-                                    ),
-                              ]
-                            : _tab == 0
-                            ? [
-                                for (final e in s.expenses)
-                                  LongPressToSelect(
-                                    key: ValueKey(e.id),
-                                    onLongPress: _selectOnLongPress(
-                                      e.id,
-                                      readOnly,
-                                    ),
-                                    child: ExpenseRow(
-                                      expense: e,
-                                      month: s.month,
-                                    ),
-                                  ),
-                                for (final f in s.financings)
-                                  FinancingRow(
-                                    key: ValueKey('fin-${f.financing.id}'),
-                                    installment: f,
-                                    month: s.month,
-                                    onOpen: () =>
-                                        _open(const FinancingScreen()),
-                                  ),
-                              ]
-                            : [
-                                for (final o in s.oneOffs)
-                                  LongPressToSelect(
-                                    key: ValueKey(o.id),
-                                    onLongPress: _selectOnLongPress(
-                                      o.id,
-                                      readOnly,
-                                    ),
-                                    child: OneOffRow(item: o),
-                                  ),
-                              ],
-                        footer: _selected != null
-                            ? Builder(
-                                builder: (_) {
-                                  final ids = _tab == 0
-                                      ? s.expenses.map((e) => e.id).toSet()
-                                      : s.oneOffs.map((o) => o.id).toSet();
-                                  final sel = _selected!.intersection(ids);
-                                  final all =
-                                      ids.isNotEmpty &&
-                                      sel.length == ids.length;
-                                  return BulkDeleteBar(
-                                    count: sel.length,
-                                    allSelected: all,
-                                    onCancel: () =>
-                                        setState(() => _selected = null),
-                                    onToggleAll: () => setState(
-                                      () => _selected = all ? {} : {...ids},
-                                    ),
-                                    onDelete: () => _deleteSelected(s),
-                                  );
-                                },
-                              )
-                            : Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Expanded(
-                                    child: Labeled(
-                                      label: house == null
-                                          ? 'Fatura'
-                                          : 'Total da casa',
-                                      child: ValuePill(
-                                        cents: s.billTotal,
-                                        dotColor: house == null
-                                            ? statusColor(
-                                                overall?.status ?? s.status,
-                                              )
-                                            : null,
-                                        width: 150,
-                                      ),
-                                    ),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        CircleIconButton(
-                                          icon: SpendleIcons.plus,
-                                          size: 32,
-                                          tooltip: _tab == 0
-                                              ? 'Adicionar despesa'
-                                              : 'Adicionar gasto avulso',
-                                          onPressed: readOnly
-                                              ? null
-                                              : () => _add(s),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: SquareArea(
+                              switchKey: (s.month, _tab, _selected != null),
+                              direction: _directionFor(s.month),
+                              empty: _tab == 0
+                                  ? 'Nenhuma despesa neste mês'
+                                  : 'Nenhum gasto avulso neste mês',
+                              emptyArt: _tab == 0
+                                  ? SpendleArt.emptyExpenses
+                                  : SpendleArt.emptyOneOffs,
+                              emptyHint: _tab == 0
+                                  ? 'Contas que se repetem, como aluguel, luz e '
+                                        'internet. Toque no + para adicionar.'
+                                  : 'Compras de uma vez só, como um lanche ou um '
+                                        'presente. Toque no + ou leia uma nota fiscal.',
+                              rows: _selected != null
+                                  ? [
+                                      if (_tab == 0)
+                                        for (final e in s.expenses)
+                                          SelectableRow(
+                                            key: ValueKey('sel-${e.id}'),
+                                            name: e.name,
+                                            amountCents: e.amountCents,
+                                            selected: _selected!.contains(e.id),
+                                            onToggle: () => _toggle(e.id),
+                                          )
+                                      else
+                                        for (final o in s.oneOffs)
+                                          SelectableRow(
+                                            key: ValueKey('sel-${o.id}'),
+                                            name: o.name,
+                                            amountCents: o.amountCents,
+                                            selected: _selected!.contains(o.id),
+                                            onToggle: () => _toggle(o.id),
+                                          ),
+                                    ]
+                                  : _tab == 0
+                                  ? [
+                                      for (final e in s.expenses)
+                                        LongPressToSelect(
+                                          key: ValueKey(e.id),
+                                          onLongPress: _selectOnLongPress(
+                                            e.id,
+                                            readOnly,
+                                          ),
+                                          child: ExpenseRow(
+                                            expense: e,
+                                            month: s.month,
+                                          ),
                                         ),
-                                        // A câmera da nota fiscal só no
-                                        // celular; a lixeira de excluir várias
-                                        // só no computador (no celular é
-                                        // segurar a linha).
-                                        if (isMobileDevice) ...[
-                                          const SizedBox(width: 6),
-                                          CircleIconButton(
-                                            icon: SpendleIcons.receipt,
-                                            size: 32,
-                                            iconSize: 15,
-                                            tooltip:
-                                                'Ler nota fiscal (QR Code)',
-                                            onPressed: () =>
-                                                importReceipt(context, ref),
+                                      for (final f in s.financings)
+                                        FinancingRow(
+                                          key: ValueKey(
+                                            'fin-${f.financing.id}',
                                           ),
-                                        ] else ...[
-                                          const SizedBox(width: 6),
-                                          CircleIconButton(
-                                            icon: SpendleIcons.trash,
-                                            size: 32,
-                                            iconSize: 15,
-                                            tooltip: 'Excluir várias',
-                                            onPressed:
-                                                readOnly ||
-                                                    (_tab == 0
-                                                        ? s.expenses.isEmpty
-                                                        : s.oneOffs.isEmpty)
-                                                ? null
-                                                : () => setState(
-                                                    () => _selected = {},
-                                                  ),
+                                          installment: f,
+                                          month: s.month,
+                                          onOpen: () =>
+                                              _open(const FinancingScreen()),
+                                        ),
+                                    ]
+                                  : [
+                                      for (final o in s.oneOffs)
+                                        LongPressToSelect(
+                                          key: ValueKey(o.id),
+                                          onLongPress: _selectOnLongPress(
+                                            o.id,
+                                            readOnly,
                                           ),
-                                        ],
+                                          child: OneOffRow(item: o),
+                                        ),
+                                    ],
+                              footer: _selected != null
+                                  ? Builder(
+                                      builder: (_) {
+                                        final ids = _tab == 0
+                                            ? s.expenses
+                                                  .map((e) => e.id)
+                                                  .toSet()
+                                            : s.oneOffs
+                                                  .map((o) => o.id)
+                                                  .toSet();
+                                        final sel = _selected!.intersection(
+                                          ids,
+                                        );
+                                        final all =
+                                            ids.isNotEmpty &&
+                                            sel.length == ids.length;
+                                        return BulkDeleteBar(
+                                          count: sel.length,
+                                          allSelected: all,
+                                          onCancel: () =>
+                                              setState(() => _selected = null),
+                                          onToggleAll: () => setState(
+                                            () =>
+                                                _selected = all ? {} : {...ids},
+                                          ),
+                                          onDelete: () => _deleteSelected(s),
+                                        );
+                                      },
+                                    )
+                                  : Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        Expanded(
+                                          child: Labeled(
+                                            label: house == null
+                                                ? 'Fatura'
+                                                : 'Total da casa',
+                                            child: ValuePill(
+                                              cents: s.billTotal,
+                                              dotColor: house == null
+                                                  ? statusColor(
+                                                      overall?.status ??
+                                                          s.status,
+                                                    )
+                                                  : null,
+                                              width: 150,
+                                            ),
+                                          ),
+                                        ),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              CircleIconButton(
+                                                icon: SpendleIcons.plus,
+                                                size: 32,
+                                                tooltip: _tab == 0
+                                                    ? 'Adicionar despesa'
+                                                    : 'Adicionar gasto avulso',
+                                                onPressed: readOnly
+                                                    ? null
+                                                    : () => _add(s),
+                                              ),
+                                              // A câmera da nota fiscal só no
+                                              // celular; a lixeira de excluir várias
+                                              // só no computador (no celular é
+                                              // segurar a linha).
+                                              if (isMobileDevice) ...[
+                                                const SizedBox(width: 6),
+                                                CircleIconButton(
+                                                  icon: SpendleIcons.receipt,
+                                                  size: 32,
+                                                  iconSize: 15,
+                                                  tooltip: 'Ler nota fiscal (QR Code)',
+                                                  onPressed: () =>
+                                                      importReceipt(
+                                                        context,
+                                                        ref,
+                                                      ),
+                                                ),
+                                              ] else ...[
+                                                const SizedBox(width: 6),
+                                                CircleIconButton(
+                                                  icon: SpendleIcons.trash,
+                                                  size: 32,
+                                                  iconSize: 15,
+                                                  tooltip: 'Excluir várias',
+                                                  onPressed:
+                                                      readOnly ||
+                                                          (_tab == 0
+                                                              ? s
+                                                                    .expenses
+                                                                    .isEmpty
+                                                              : s
+                                                                    .oneOffs
+                                                                    .isEmpty)
+                                                      ? null
+                                                      : () => setState(
+                                                          () => _selected = {},
+                                                        ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                        Expanded(
+                                          child: Labeled(
+                                            label: house == null
+                                                ? 'Saldo'
+                                                : (split?.leisurePerPersonCents !=
+                                                          null
+                                                      ? 'Lazer p/ cada'
+                                                      : 'Sobra'),
+                                            child: Tooltip(
+                                              message:
+                                                  house == null &&
+                                                      (overall?.householdShare ??
+                                                              0) >
+                                                          0
+                                                  ? 'Já descontada sua parte nas casas: ${formatCents(overall!.householdShare)}'
+                                                  : '',
+                                              child: ValuePill(
+                                                cents: house == null
+                                                    ? (overall?.balance ??
+                                                          s.balance)
+                                                    : (split?.leisurePerPersonCents ??
+                                                          s.balance),
+                                                width: 150,
+                                                accent: true,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                       ],
                                     ),
-                                  ),
-                                  Expanded(
-                                    child: Labeled(
-                                      label: house == null
-                                          ? 'Saldo'
-                                          : (split?.leisurePerPersonCents !=
-                                                    null
-                                                ? 'Lazer p/ cada'
-                                                : 'Sobra'),
-                                      child: Tooltip(
-                                        message:
-                                            house == null &&
-                                                (overall?.householdShare ?? 0) >
-                                                    0
-                                            ? 'Já descontada sua parte nas casas: ${formatCents(overall!.householdShare)}'
-                                            : '',
-                                        child: ValuePill(
-                                          cents: house == null
-                                              ? (overall?.balance ?? s.balance)
-                                              : (split?.leisurePerPersonCents ??
-                                                    s.balance),
-                                          width: 150,
-                                          accent: true,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            ),
+                          ),
+                          // Dicas da tela inicial, uma de cada vez, por cima
+                          // da lista (no celular não sobra altura para elas
+                          // ocuparem uma linha só delas).
+                          Positioned(
+                            left: 8,
+                            right: 8,
+                            top: 8,
+                            child: TipBubble(
+                              padding: EdgeInsets.zero,
+                              tips: [
+                                SpendleTip.expenses,
+                                SpendleTip.monthSwipe,
+                                if (isMobileDevice) SpendleTip.longPress,
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

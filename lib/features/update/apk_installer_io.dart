@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 
+import 'apk_download.dart';
 import 'update_info.dart';
 
 /// Canal com android/app/src/main/kotlin/.../UpdateInstaller.kt.
@@ -38,46 +38,44 @@ Future<Directory> _updatesDir() async {
 }
 
 /// Baixa o APK para a pasta de atualizações do app e devolve o caminho.
-/// Se a mesma build já foi baixada inteira antes, usa o arquivo que existe.
-Future<String> downloadApk(Uri uri, String fileName) async {
+/// Continua um download interrompido e reaproveita um APK já baixado.
+Future<String> downloadApk(
+  Uri uri,
+  String fileName, {
+  void Function(int received, int? total)? onProgress,
+}) async {
   final dir = await _updatesDir();
-  final target = File('${dir.path}/$fileName');
-  if (await target.exists() && await target.length() > 0) return target.path;
+  final file = await downloadResumable(
+    uri,
+    File('${dir.path}/$fileName'),
+    onProgress: onProgress,
+  );
+  return file.path;
+}
 
-  final part = File('${target.path}.part');
-  final client = http.Client();
+/// Caminho do APK já baixado inteiro da build [build], ou null.
+Future<String?> downloadedApk(int build) async {
+  final dir = await _updatesDir();
+  final file = File('${dir.path}/${apkFileName(build)}');
+  return await file.exists() && await file.length() > 0 ? file.path : null;
+}
+
+/// Pequeno arquivo de anotações do atualizador (última verificação, último
+/// erro, se a instalação automática já foi tentada), para sobreviver ao app
+/// fechar.
+Future<String?> readUpdaterNotes() async {
   try {
-    final res = await client
-        .send(http.Request('GET', uri))
-        .timeout(const Duration(seconds: 30));
-    if (res.statusCode != 200) {
-      throw HttpException('HTTP ${res.statusCode}', uri: uri);
-    }
-    final sink = part.openWrite();
-    var received = 0;
-    try {
-      await for (final chunk in res.stream.timeout(
-        const Duration(seconds: 60),
-      )) {
-        received += chunk.length;
-        sink.add(chunk);
-      }
-    } finally {
-      await sink.close();
-    }
-    final expected = res.contentLength;
-    if (received == 0 || (expected != null && expected != received)) {
-      throw HttpException('Download incompleto', uri: uri);
-    }
-    // Só ganha o nome final quando está inteiro.
-    await part.rename(target.path);
-    return target.path;
+    final file = File('${(await _updatesDir()).path}/notes.json');
+    return await file.exists() ? await file.readAsString() : null;
   } catch (_) {
-    if (await part.exists()) await part.delete();
-    rethrow;
-  } finally {
-    client.close();
+    return null;
   }
+}
+
+Future<void> writeUpdaterNotes(String json) async {
+  try {
+    await File('${(await _updatesDir()).path}/notes.json').writeAsString(json);
+  } catch (_) {}
 }
 
 /// Apaga APKs baixados antes, menos o da build [keepBuild].
@@ -87,9 +85,11 @@ Future<void> deleteOldApks({int? keepBuild}) async {
   await for (final entity in dir.list()) {
     if (entity is! File) continue;
     final name = entity.uri.pathSegments.last;
-    final build = buildFromApkFileName(name);
-    final leftover = name.endsWith('.part');
-    if (leftover || (build != null && build != keepBuild)) {
+    // Um download pela metade da build atual fica, para continuar dele.
+    final build = buildFromApkFileName(
+      name.replaceFirst(RegExp(r'\.part$'), ''),
+    );
+    if (build != null && build != keepBuild) {
       await entity.delete();
     }
   }

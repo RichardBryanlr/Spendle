@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../tutorial/tutorial.dart';
 import '../../core/financing.dart';
 import '../../core/money.dart';
 import '../../core/year_month.dart';
@@ -26,42 +27,49 @@ class FinancingScreen extends ConsumerWidget {
 
     return SecondaryScreen(
       title: 'Financiamentos',
-      body: AsyncBody(
-        value: list,
-        builder: (items) => SquareArea(
-          empty: unavailable
-              ? 'Os financiamentos ainda não estão no banco de dados.\n'
-                    'Aplique a migração 0005_financiamentos.sql no Supabase.'
-              : 'Nenhum financiamento.\nUse o + para cadastrar um '
-                    'apartamento, carro ou outro bem financiado.',
-          rows: [
-            for (final f in items)
-              FinancingCard(key: ValueKey(f.id), financing: f, month: month),
-          ],
-          footer: Row(
-            children: [
-              Expanded(
-                child: Labeled(
-                  label: 'Parcelas deste mês',
-                  child: ValuePill(
-                    cents: items.fold<int>(
-                      0,
-                      (s, f) => s + (f.plan.rowFor(month)?.paymentCents ?? 0),
+      body: WithTip(
+        tip: SpendleTip.financing,
+        child: AsyncBody(
+          value: list,
+          builder: (items) => SquareArea(
+            empty: unavailable
+                ? 'Financiamentos ainda não ativados'
+                : 'Nenhum financiamento',
+            emptyArt: SpendleArt.emptyFinancing,
+            emptyHint: unavailable
+                ? 'Aplique a migração 0005_financiamentos.sql no Supabase '
+                      'para usar esta tela.'
+                : 'Use o + para cadastrar um apartamento, carro ou outro bem '
+                      'financiado e acompanhar as parcelas.',
+            rows: [
+              for (final f in items)
+                FinancingCard(key: ValueKey(f.id), financing: f, month: month),
+            ],
+            footer: Row(
+              children: [
+                Expanded(
+                  child: Labeled(
+                    label: 'Parcelas deste mês',
+                    child: ValuePill(
+                      cents: items.fold<int>(
+                        0,
+                        (s, f) => s + (f.plan.rowFor(month)?.paymentCents ?? 0),
+                      ),
+                      width: 150,
                     ),
-                    width: 150,
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: CircleIconButton(
-                  icon: SpendleIcons.plus,
-                  size: 32,
-                  tooltip: 'Novo financiamento',
-                  onPressed: () => editFinancing(context, ref, month: month),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: CircleIconButton(
+                    icon: SpendleIcons.plus,
+                    size: 32,
+                    tooltip: 'Novo financiamento',
+                    onPressed: () => editFinancing(context, ref, month: month),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

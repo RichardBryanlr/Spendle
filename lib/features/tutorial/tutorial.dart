@@ -1,0 +1,496 @@
+/// Tutorial do Spendle: uma apresentação curta na primeira vez que o app
+/// abre e dicas que aparecem uma vez em cada tela. Tudo pode ser pulado e
+/// aberto de novo em Ajustes.
+///
+/// O que já foi visto fica guardado só neste aparelho.
+library;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/spendle_widgets.dart';
+
+/// Dicas que aparecem uma vez, na tela a que se referem.
+enum SpendleTip {
+  monthSwipe(
+    SpendleArt.swipe,
+    'Troque de mês deslizando',
+    'Deslize a lista para o lado, ou use as setas do mês, para ver os meses '
+        'anteriores e os próximos.',
+  ),
+  longPress(
+    SpendleArt.longPress,
+    'Segure para selecionar',
+    'Segure uma linha para marcar várias de uma vez e excluir juntas.',
+  ),
+  expenses(
+    SpendleArt.emptyExpenses,
+    'Despesas mensais e gastos avulsos',
+    'Arraste o botão de trilho para trocar. Despesas mensais se repetem todo '
+        'mês; gastos avulsos acontecem uma vez só.',
+  ),
+  cards(
+    SpendleArt.cards,
+    'Seus cartões',
+    'Escolha o banco para usar a cor dele. O dia de fechamento decide em qual '
+        'fatura cada compra entra.',
+  ),
+  installments(
+    SpendleArt.cards,
+    'Compras parceladas',
+    'Escolha o cartão e o número de parcelas. O Spendle lança cada parcela '
+        'no mês certo da fatura.',
+  ),
+  financing(
+    SpendleArt.emptyFinancing,
+    'Financiamentos',
+    'Cadastre o valor, os juros e o prazo. A parcela do mês entra sozinha nas '
+        'despesas e você vê quanto falta pagar.',
+  ),
+  vouchers(
+    SpendleArt.emptyVouchers,
+    'Vales',
+    'Cadastre seus vales e o saldo de cada um. Os gastos com vale saem do '
+        'saldo dele, sem mexer no seu salário.',
+  ),
+  shoppingList(
+    SpendleArt.emptyCart,
+    'Lista de compras',
+    'Anote o que precisa e marque o que já pegou. Leia o código de barras ou '
+        'a nota fiscal para preencher mais rápido.',
+  );
+
+  const SpendleTip(this.art, this.title, this.text);
+
+  final SpendleArt art;
+  final String title;
+  final String text;
+}
+
+/// Guarda o que já foi visto. Se o armazenamento não estiver disponível
+/// (testes, computador sem suporte), age como se tudo já tivesse sido visto,
+/// para nunca atrapalhar.
+class Tutorial extends ChangeNotifier {
+  Tutorial._();
+
+  static final Tutorial instance = Tutorial._();
+
+  static const _welcomeKey = 'tutorial.welcome_seen';
+  static const _tipsKey = 'tutorial.tips_seen';
+
+  SharedPreferences? _prefs;
+  Future<void>? _loading;
+  bool _loaded = false;
+  bool _welcomeSeen = true;
+  Set<String> _tipsSeen = {};
+
+  bool get loaded => _loaded;
+  bool get welcomeSeen => _welcomeSeen;
+
+  bool shouldShow(SpendleTip tip) => _loaded && !_tipsSeen.contains(tip.name);
+
+  Future<void> load() => _loading ??= _load();
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _prefs = prefs;
+      _welcomeSeen = prefs.getBool(_welcomeKey) ?? false;
+      _tipsSeen = (prefs.getStringList(_tipsKey) ?? const []).toSet();
+      _loaded = true;
+    } catch (_) {
+      _prefs = null;
+      _welcomeSeen = true;
+      _loaded = false;
+    }
+    notifyListeners();
+  }
+
+  Future<void> markWelcomeSeen() async {
+    _welcomeSeen = true;
+    notifyListeners();
+    await _prefs?.setBool(_welcomeKey, true);
+  }
+
+  Future<void> markSeen(SpendleTip tip) async {
+    if (!_tipsSeen.add(tip.name)) return;
+    notifyListeners();
+    await _prefs?.setStringList(_tipsKey, _tipsSeen.toList());
+  }
+
+  /// "Mostrar as dicas de novo" em Ajustes.
+  Future<void> resetTips() async {
+    _tipsSeen = {};
+    notifyListeners();
+    await _prefs?.remove(_tipsKey);
+  }
+
+  /// Só para testes: volta ao estado de quem nunca abriu o app.
+  @visibleForTesting
+  void resetForTest() {
+    _prefs = null;
+    _loading = null;
+    _loaded = false;
+    _welcomeSeen = true;
+    _tipsSeen = {};
+  }
+}
+
+/// Uma dica dentro da tela. Some com "Entendi" e não volta mais (até que a
+/// pessoa peça em Ajustes). Mostra a primeira de [tips] ainda não vista.
+class TipBubble extends StatefulWidget {
+  const TipBubble({super.key, required this.tips, this.padding});
+
+  TipBubble.single(SpendleTip tip, {Key? key, EdgeInsets? padding})
+    : this(key: key, tips: [tip], padding: padding);
+
+  final List<SpendleTip> tips;
+  final EdgeInsets? padding;
+
+  @override
+  State<TipBubble> createState() => _TipBubbleState();
+}
+
+class _TipBubbleState extends State<TipBubble> {
+  final _tutorial = Tutorial.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _tutorial.addListener(_changed);
+    _tutorial.load();
+  }
+
+  @override
+  void dispose() {
+    _tutorial.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // A apresentação de boas-vindas vem antes das dicas.
+    final tip = _tutorial.welcomeSeen
+        ? widget.tips.where(_tutorial.shouldShow).firstOrNull
+        : null;
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        child: tip == null
+            ? const SizedBox(width: double.infinity, key: ValueKey('none'))
+            : Padding(
+                key: ValueKey(tip),
+                padding: widget.padding ?? const EdgeInsets.only(bottom: 10),
+                child: _TipCard(
+                  tip: tip,
+                  onDone: () => _tutorial.markSeen(tip),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class _TipCard extends StatelessWidget {
+  const _TipCard({required this.tip, required this.onDone});
+
+  final SpendleTip tip;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Semantics(
+      container: true,
+      label: 'Dica: ${tip.title}',
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 10, 8, 4),
+        decoration: BoxDecoration(
+          color: c.fieldFill,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: c.fieldBorder, width: 1.2),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SpendleIllustration(tip.art, height: 56),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    tip.title,
+                    style: TextStyle(
+                      color: c.onField,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    tip.text,
+                    style: TextStyle(
+                      color: c.onField.withValues(alpha: 0.88),
+                      fontSize: 11.5,
+                      height: 1.35,
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: onDone,
+                      style: TextButton.styleFrom(
+                        foregroundColor: c.strong,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        minimumSize: const Size(48, 36),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text(
+                        'Entendi',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Páginas da apresentação de boas-vindas.
+const welcomePages = <(SpendleArt, String, String)>[
+  (
+    SpendleArt.welcome,
+    'Boas-vindas ao Spendle',
+    'Aqui você vê quanto ganha, quanto já gastou e quanto ainda sobra no mês. '
+        'Leva um minuto para conhecer.',
+  ),
+  (
+    SpendleArt.emptyExpenses,
+    'Despesas e gastos avulsos',
+    'Toque no + para lançar uma conta. Arraste o botão de trilho para trocar '
+        'entre despesas mensais e gastos avulsos.',
+  ),
+  (
+    SpendleArt.cards,
+    'Cartões e parcelas',
+    'Cadastre seus cartões com a cor do banco. Compras parceladas entram na '
+        'fatura certa de cada mês.',
+  ),
+  (
+    SpendleArt.swipe,
+    'Troque de mês e selecione',
+    'Deslize para ver outros meses. Segure uma linha para marcar várias e '
+        'excluir de uma vez.',
+  ),
+  (
+    SpendleArt.emptyCart,
+    'Compras, vales e casa',
+    'Monte a lista do mercado, leia notas fiscais, controle seus vales e '
+        'divida as contas com quem mora com você.',
+  ),
+];
+
+/// Mostra a apresentação se ela ainda não foi vista neste aparelho.
+Future<void> showWelcomeIfNeeded(BuildContext context) async {
+  final tutorial = Tutorial.instance;
+  await tutorial.load();
+  if (!tutorial.loaded || tutorial.welcomeSeen || !context.mounted) return;
+  await showWelcomeTour(context);
+}
+
+/// Abre a apresentação (também pelo botão "Ver o tutorial" em Ajustes).
+Future<void> showWelcomeTour(BuildContext context) async {
+  await Navigator.of(context, rootNavigator: true).push(
+    PageRouteBuilder<void>(
+      opaque: false,
+      barrierDismissible: false,
+      transitionDuration: const Duration(milliseconds: 280),
+      pageBuilder: (_, _, _) => const WelcomeTour(),
+      transitionsBuilder: (_, animation, _, child) => FadeTransition(
+        opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+        child: child,
+      ),
+    ),
+  );
+  await Tutorial.instance.markWelcomeSeen();
+}
+
+class WelcomeTour extends StatefulWidget {
+  const WelcomeTour({super.key});
+
+  @override
+  State<WelcomeTour> createState() => _WelcomeTourState();
+}
+
+class _WelcomeTourState extends State<WelcomeTour> {
+  final _pages = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  void _next() {
+    if (_page == welcomePages.length - 1) {
+      Navigator.of(context).pop();
+      return;
+    }
+    _pages.nextPage(
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final last = _page == welcomePages.length - 1;
+    return Material(
+      color: c.window,
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              child: Column(
+                children: [
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(foregroundColor: c.text),
+                      child: const Text('Pular'),
+                    ),
+                  ),
+                  Expanded(
+                    child: PageView(
+                      controller: _pages,
+                      onPageChanged: (p) => setState(() => _page = p),
+                      children: [
+                        for (final (art, title, text) in welcomePages)
+                          _WelcomePage(art: art, title: title, text: text),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < welcomePages.length; i++)
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          width: i == _page ? 22 : 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: i == _page ? c.strong : c.fieldBorder,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: PillButton(
+                      label: last ? 'Começar' : 'Próximo',
+                      onPressed: _next,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WelcomePage extends StatelessWidget {
+  const _WelcomePage({
+    required this.art,
+    required this.title,
+    required this.text,
+  });
+
+  final SpendleArt art;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SpendleIllustration(
+                art,
+                height: (box.maxHeight * 0.42).clamp(110.0, 220.0),
+              ),
+              const SizedBox(height: 28),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: c.text,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                text,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: c.text.withValues(alpha: 0.8),
+                  fontSize: 15,
+                  height: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Corpo de tela com uma dica em cima, enquanto ela não foi vista.
+class WithTip extends StatelessWidget {
+  const WithTip({super.key, required this.tip, required this.child});
+
+  final SpendleTip tip;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TipBubble.single(tip),
+      Expanded(child: child),
+    ],
+  );
+}

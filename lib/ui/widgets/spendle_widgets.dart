@@ -3,6 +3,8 @@
 /// diálogos brancos com fundo desfocado e os ícones SVG originais.
 library;
 
+export 'illustrations.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
@@ -19,6 +21,7 @@ import '../../state/providers.dart';
 import '../platform/device_kind.dart';
 import '../theme/spendle_theme.dart';
 import 'glass.dart';
+import 'illustrations.dart';
 import 'motion.dart';
 import 'rename_focus.dart';
 import 'sheet.dart';
@@ -34,16 +37,21 @@ export 'sheet.dart' show SheetHost;
 enum SpendleIcons {
   addMoney('add_money'),
   barcode('barcode'),
+  book('book'),
   brush('brush'),
   card('card'),
   check('check'),
   downArrow('down_arrow'),
   gear('gear'),
+  globe('globe'),
   house('house'),
+  key('key'),
   leftArrow('left_arrow'),
+  logout('logout'),
   openDownArrow('open_down_arrow'),
   openRightArrow('open_right_arrow'),
   pencil('pencil'),
+  people('people'),
   plus('plus'),
   receipt('receipt'),
   rightArrow('right_arrow'),
@@ -244,14 +252,20 @@ class PillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
-    final bg = background ?? (primary ? c.mainButtons : c.area);
-    final fg = foreground ?? (primary ? c.icons1 : c.text);
+    final bg = background ?? (primary ? c.mainButtons : c.fieldFill);
+    final fg = foreground ?? (primary ? c.icons1 : c.onField);
     // No celular o botão fica 8 px mais alto. Texto que não cabe numa linha
     // quebra para a segunda e o botão cresce, em vez de cortar o texto.
     final h = isPhoneLayout(context) ? height + 8 : height;
+    // O botão secundário ganha uma borda fina, para não sumir no vidro.
+    final outlined = !primary && background == null;
     return Material(
       color: bg,
-      borderRadius: BorderRadius.circular(h / 2),
+      shape: StadiumBorder(
+        side: outlined
+            ? BorderSide(color: c.fieldBorder, width: 1.2)
+            : BorderSide.none,
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,
@@ -328,21 +342,24 @@ class ValuePill extends StatelessWidget {
     final negative = cents < 0;
     final bg = negative
         ? SpendleColors.dangerBg
-        : (accent ? c.accent : (primary ? c.salaryBg : c.area));
+        : (accent ? c.accent : (primary ? c.salaryBg : c.fieldFill));
     final fg = negative
         ? Colors.red
-        : (accent ? c.onAccent : (primary ? c.salaryText : c.reserveText));
+        : (accent ? c.onAccent : (primary ? c.salaryText : c.onField));
     final h = pillHeight(context, height);
     // A pílula de Saldo tem cor clara, perto da do fundo: uma borda escura
-    // dá o contraste.
-    final outlined = accent && !negative;
+    // dá o contraste. As secundárias (Reserva Livre, No carrinho) levam uma
+    // borda fina na cor do tema, pelo mesmo motivo.
+    final side = negative
+        ? BorderSide.none
+        : accent
+        ? BorderSide(color: c.mainButtons, width: 1.5)
+        : primary
+        ? BorderSide.none
+        : BorderSide(color: c.fieldBorder, width: 1.2);
     return Material(
       color: bg,
-      shape: StadiumBorder(
-        side: outlined
-            ? BorderSide(color: c.mainButtons, width: 1.5)
-            : BorderSide.none,
-      ),
+      shape: StadiumBorder(side: side),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -597,9 +614,9 @@ class PillTextField extends StatelessWidget {
     style: TextStyle(color: c.text, fontSize: fontSize),
     decoration: InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(color: c.text.withValues(alpha: 0.55)),
+      hintStyle: TextStyle(color: c.onField.withValues(alpha: 0.6)),
       filled: true,
-      fillColor: c.area,
+      fillColor: c.fieldFill,
       isCollapsed: true,
       // A Comfortaa desenha as letras um pouco acima do meio da linha;
       // 2 px a mais em cima deixam o texto centralizado no campo.
@@ -617,13 +634,13 @@ class PillTextField extends StatelessWidget {
         borderRadius: radius,
         borderSide: error
             ? const BorderSide(color: SpendleColors.danger)
-            : BorderSide.none,
+            : BorderSide(color: c.fieldBorder, width: 1.2),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: radius,
         borderSide: error
-            ? const BorderSide(color: SpendleColors.danger)
-            : BorderSide.none,
+            ? const BorderSide(color: SpendleColors.danger, width: 1.5)
+            : BorderSide(color: c.strong, width: 2),
       ),
     ),
   );
@@ -1083,6 +1100,8 @@ class SquareArea extends StatelessWidget {
     required this.rows,
     required this.footer,
     this.empty,
+    this.emptyArt,
+    this.emptyHint,
     this.switchKey,
     this.direction = 0,
   });
@@ -1090,6 +1109,10 @@ class SquareArea extends StatelessWidget {
   final List<Widget> rows;
   final Widget footer;
   final String? empty;
+
+  /// Desenho e dica mostrados com [empty] quando a lista está vazia.
+  final SpendleArt? emptyArt;
+  final String? emptyHint;
 
   /// Quando muda (outro mês, outra aba), a lista nova entra deslizando para
   /// o lado de [direction] (ver [SlideSwitcher]).
@@ -1124,14 +1147,20 @@ class SquareArea extends StatelessWidget {
                   child: KeyedSubtree(
                     key: ValueKey((switchKey, rows.isEmpty && empty != null)),
                     child: rows.isEmpty && empty != null
-                        ? Center(
-                            child: Text(
-                              empty!,
-                              style: TextStyle(
-                                color: c.text.withValues(alpha: 0.6),
-                              ),
-                            ),
-                          )
+                        ? (emptyArt != null
+                              ? EmptyState(
+                                  art: emptyArt!,
+                                  title: empty!,
+                                  hint: emptyHint,
+                                )
+                              : Center(
+                                  child: Text(
+                                    empty!,
+                                    style: TextStyle(
+                                      color: c.text.withValues(alpha: 0.75),
+                                    ),
+                                  ),
+                                ))
                         : AnimatedRowList(
                             padding: const EdgeInsets.only(top: 12, bottom: 40),
                             children: rows,
@@ -1149,8 +1178,10 @@ class SquareArea extends StatelessWidget {
   }
 }
 
-/// Abas em pílula ("Despesas mensais" / "Gastos Avulsos").
-class PillTabs extends StatelessWidget {
+/// Botão de trilho ("Despesas mensais" / "Gastos Avulsos"): um trilho com
+/// um marcador que corre até a opção escolhida. Dá para tocar numa opção ou
+/// arrastar o marcador (ou deslizar o dedo no trilho) para o outro lado.
+class PillTabs extends StatefulWidget {
   const PillTabs({
     super.key,
     required this.labels,
@@ -1163,25 +1194,153 @@ class PillTabs extends StatelessWidget {
   final ValueChanged<int> onChanged;
 
   @override
+  State<PillTabs> createState() => _PillTabsState();
+}
+
+class _PillTabsState extends State<PillTabs>
+    with SingleTickerProviderStateMixin {
+  /// Posição do marcador: 0 = primeira opção, labels.length - 1 = última.
+  late final AnimationController _pos = AnimationController.unbounded(
+    vsync: this,
+    value: widget.index.toDouble(),
+  );
+  bool _dragging = false;
+
+  int get _last => widget.labels.length - 1;
+
+  @override
+  void didUpdateWidget(PillTabs old) {
+    super.didUpdateWidget(old);
+    if (!_dragging && old.index != widget.index) _animateTo(widget.index);
+  }
+
+  @override
+  void dispose() {
+    _pos.dispose();
+    super.dispose();
+  }
+
+  void _animateTo(int i) => _pos.animateTo(
+    i.toDouble(),
+    duration: const Duration(milliseconds: 320),
+    curve: Curves.easeOutBack,
+  );
+
+  void _select(int i) {
+    i = i.clamp(0, _last);
+    _animateTo(i);
+    if (i != widget.index) {
+      HapticFeedback.selectionClick();
+      widget.onChanged(i);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (var i = 0; i < labels.length; i++) ...[
-          if (i > 0) SizedBox(width: isPhoneLayout(context) ? 12 : 20),
-          Expanded(
-            child: PillButton(
-              label: labels[i],
-              primary: i == index,
-              bold: true,
-              height: 36,
-              // Celular estreito: um ponto menor, para "Despesas mensais"
-              // caber numa linha só.
-              fontSize: MediaQuery.sizeOf(context).width < 400 ? 13 : 14,
-              onPressed: () => onChanged(i),
+    final c = SpendleColors.of(context);
+    final h = isPhoneLayout(context) ? 48.0 : 40.0;
+    final fontSize = MediaQuery.sizeOf(context).width < 400 ? 13.0 : 14.0;
+    const pad = 4.0;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final count = widget.labels.length;
+        final slot = (box.maxWidth - pad * 2) / count;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (d) => _select(((d.localPosition.dx - pad) / slot).floor()),
+          onHorizontalDragStart: (_) {
+            _dragging = true;
+            _pos.stop();
+          },
+          onHorizontalDragUpdate: (d) => _pos.value =
+              (_pos.value + d.delta.dx / slot).clamp(-0.08, _last + 0.08),
+          onHorizontalDragEnd: (d) {
+            _dragging = false;
+            final v = d.primaryVelocity ?? 0;
+            // Um peteleco rápido escolhe o lado para onde foi o dedo.
+            final target = v.abs() > 300
+                ? (v > 0 ? _pos.value.ceil() : _pos.value.floor())
+                : _pos.value.round();
+            _select(target);
+          },
+          child: Semantics(
+            container: true,
+            child: Container(
+              height: h,
+              padding: const EdgeInsets.all(pad),
+              decoration: BoxDecoration(
+                color: c.fieldFill,
+                borderRadius: BorderRadius.circular(h / 2),
+                border: Border.all(color: c.fieldBorder, width: 1.2),
+              ),
+              child: AnimatedBuilder(
+                animation: _pos,
+                builder: (context, _) {
+                  final p = _pos.value;
+                  return Stack(
+                    children: [
+                      Positioned(
+                        left: p.clamp(-0.08, _last + 0.08) * slot,
+                        top: 0,
+                        bottom: 0,
+                        width: slot,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: c.mainButtons,
+                            borderRadius: BorderRadius.circular(h / 2),
+                            boxShadow: [
+                              BoxShadow(
+                                color: c.mainButtons.withValues(alpha: 0.35),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          for (var i = 0; i < count; i++)
+                            Expanded(
+                              child: Semantics(
+                                button: true,
+                                selected: i == widget.index,
+                                child: Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                    ),
+                                    child: Text(
+                                      widget.labels[i],
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        // A cor do texto acompanha o
+                                        // marcador enquanto ele corre.
+                                        color: Color.lerp(
+                                          c.icons1,
+                                          c.onField,
+                                          (p - i).abs().clamp(0.0, 1.0),
+                                        ),
+                                        fontSize: fontSize,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
-        ],
-      ],
+        );
+      },
     );
   }
 }

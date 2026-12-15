@@ -69,3 +69,27 @@ int? buildFromApkFileName(String name) {
   final match = RegExp(r'^spendle-(\d+)\.apk$').firstMatch(name);
   return match == null ? null : int.tryParse(match.group(1)!);
 }
+
+/// Passou tempo bastante desde a última procura? O app procura ao abrir e
+/// cada vez que volta para a tela, mas no máximo uma vez a cada [every].
+bool shouldCheckAgain(
+  DateTime? lastCheck,
+  DateTime now, {
+  Duration every = const Duration(minutes: 15),
+}) => lastCheck == null || now.difference(lastCheck) >= every;
+
+/// Instalar sozinho, sem perguntar? Só quando o app acabou de abrir, o APK
+/// da versão nova já estava baixado de antes, o Android já deixou o Spendle
+/// instalar atualizações e ainda não houve tentativa automática para essa
+/// build (se uma falhar, não fica tentando a cada abertura).
+bool shouldAutoInstall({
+  required bool coldStart,
+  required bool alreadyDownloaded,
+  required bool canInstall,
+  required int build,
+  required int? autoTriedBuild,
+}) => coldStart && alreadyDownloaded && canInstall && autoTriedBuild != build;
+
+/// Espera antes da tentativa [attempt] (1, 2, 3...) de baixar de novo.
+Duration retryDelay(int attempt) =>
+    Duration(seconds: [5, 20, 60, 180][(attempt - 1).clamp(0, 3)]);
