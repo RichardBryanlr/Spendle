@@ -125,10 +125,10 @@ String _svg(SpendleArt art, SpendleColors c) {
   final dark = c.brightness == Brightness.dark;
   final String body;
   if (dark) {
-    // Tema escuro: o "papel" dos desenhos é um tom claro da cor do tema
-    // sobre o fundo (antes era o preto da janela, que parecia um buraco), e
-    // o detalhe colorido é o tom que mais aparece sobre esse papel.
-    final paper = Color.alphaBlend(c.strong.withValues(alpha: 0.30), c.area);
+    // Tema escuro: o "papel" dos desenhos é um tom só um pouco mais claro
+    // que o fundo, com um toque da cor do tema. Assim não vira um buraco
+    // preto, e os traços fortes (o lima, o branco) aparecem bem sobre ele.
+    final paper = Color.alphaBlend(c.strong.withValues(alpha: 0.10), c.area);
     body = _art[art]!
         .replaceAll('#M', hex(c.strong))
         .replaceAll('#A', hex(_darkAccent(c, paper)))
@@ -166,23 +166,18 @@ double _contrast(Color a, Color b) {
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
 
-/// Cor de destaque dos desenhos no tema escuro: a primeira cor do tema que
-/// é diferente do traço e aparece sobre o papel (mais clara que ele, ou
-/// viva); senão, um meio-termo
-/// entre o traço e o papel.
+/// Cor de destaque dos desenhos no tema escuro: a primeira cor do tema
+/// que se separa tanto do traço (para o que é desenhado por cima dela, como
+/// o cifrão da moeda) quanto do papel. Senão, um meio-termo entre o traço e
+/// o papel, que fica num tom médio entre os dois.
 Color _darkAccent(SpendleColors c, Color paper) {
   for (final color in [c.accentColor, c.mainButtonsHover, c.mainButtons]) {
     if (color == null || color == c.strong) continue;
-    // Uma cor viva (roxo, por exemplo) se destaca do papel cinza pela cor,
-    // mesmo sem ser muito mais clara.
-    final vivid = HSLColor.fromColor(color).saturation > 0.5;
-    if (vivid ||
-        (color.computeLuminance() > paper.computeLuminance() &&
-            _contrast(color, paper) >= 2)) {
+    if (_contrast(color, c.strong) >= 2.5 && _contrast(color, paper) >= 1.8) {
       return color;
     }
   }
-  return Color.lerp(c.strong, paper, 0.45)!;
+  return Color.lerp(c.strong, paper, 0.55)!;
 }
 
 class SpendleIllustration extends StatelessWidget {
