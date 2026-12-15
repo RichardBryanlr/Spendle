@@ -301,21 +301,25 @@ void main() {
       expect(find.text('Tentar de novo'), findsNothing);
     });
 
-    testWidgets('3G fraco ao abrir: avisa sem internet, não "algo deu errado"', (
-      tester,
-    ) async {
-      final expenses = _Controlled<Expense>();
-      await tester.pumpWidget(app(_repo(expenses: expenses)));
-      await tester.pump();
+    testWidgets(
+      '3G fraco ao abrir: avisa sem internet, não "algo deu errado"',
+      (tester) async {
+        final expenses = _Controlled<Expense>();
+        await tester.pumpWidget(app(_repo(expenses: expenses)));
+        await tester.pump();
 
-      expenses.last.addError(
-        const RealtimeSubscribeException(RealtimeSubscribeStatus.timedOut),
-      );
-      await _pumpFew(tester);
-      expect(find.textContaining('Sem conexão com a internet'), findsOneWidget);
-      expect(find.textContaining('Algo deu errado'), findsNothing);
-      expect(find.text('Tentar de novo'), findsOneWidget);
-    });
+        expenses.last.addError(
+          const RealtimeSubscribeException(RealtimeSubscribeStatus.timedOut),
+        );
+        await _pumpFew(tester);
+        expect(
+          find.textContaining('Sem conexão com a internet'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Algo deu errado'), findsNothing);
+        expect(find.text('Tentar de novo'), findsOneWidget);
+      },
+    );
 
     testWidgets('queda depois de carregar mantém a tela', (tester) async {
       final expenses = _Controlled<Expense>();
