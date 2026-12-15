@@ -473,6 +473,170 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
   @override
   SpendleColors copyWith() => this;
 
+  SpendleColors _with({
+    required Color mainButtons,
+    required Color mainButtonsHover,
+    required Color window,
+    required Color monthArrowHover,
+    required Color text,
+    required Color icons1,
+    required Color icons2,
+    required Color salaryBg,
+    required Color salaryText,
+    required Color area,
+    required Color reserveText,
+    required Color text2,
+    required Color secondaryButtonBg,
+    required Color secondaryButtonText,
+    required Brightness brightness,
+    Color? accentColor,
+    Color? onAccentColor,
+  }) => SpendleColors(
+    id: id,
+    label: label,
+    mainButtons: mainButtons,
+    mainButtonsHover: mainButtonsHover,
+    window: window,
+    monthArrowHover: monthArrowHover,
+    text: text,
+    icons1: icons1,
+    icons2: icons2,
+    salaryBg: salaryBg,
+    salaryText: salaryText,
+    area: area,
+    reserveText: reserveText,
+    text2: text2,
+    secondaryButtonBg: secondaryButtonBg,
+    secondaryButtonText: secondaryButtonText,
+    brightness: brightness,
+    accentColor: accentColor,
+    onAccentColor: onAccentColor,
+    frameColor: frameColor,
+  );
+
+  /// Temas claros que já têm um irmão escuro feito à mão.
+  static const _darkTwin = {
+    'musgo_lima': 'musgo_noturno',
+    'default': 'darkspendle',
+    'lima_claro': 'noturno_lima',
+  };
+
+  /// Cores da aba Gastos Avulsos: fundo escuro, como no protótipo. Nos temas
+  /// claros vale o irmão escuro do tema (Musgo e lima vira Musgo noturno) ou,
+  /// sem irmão, um escuro feito com o tom do tema; nos escuros, a área fica
+  /// mais fechada que a das despesas mensais.
+  SpendleColors get oneOffColors {
+    if (brightness == Brightness.dark) {
+      final deeper = Color.lerp(area, const Color(0xFF000000), 0.35)!;
+      return _with(
+        mainButtons: mainButtons,
+        mainButtonsHover: mainButtonsHover,
+        window: window,
+        monthArrowHover: monthArrowHover,
+        text: text,
+        icons1: icons1,
+        icons2: icons2,
+        salaryBg: salaryBg,
+        salaryText: salaryText,
+        area: deeper,
+        reserveText: reserveText,
+        text2: text2,
+        secondaryButtonBg: secondaryButtonBg,
+        secondaryButtonText: secondaryButtonText,
+        brightness: brightness,
+        accentColor: accentColor,
+        onAccentColor: onAccentColor,
+      );
+    }
+    final twin = _darkTwin[id];
+    if (twin != null) return byId(twin);
+    return _darkFromHue();
+  }
+
+  /// Cores da aba Despesas mensais: um tom mais claro que o de Gastos
+  /// Avulsos. Os temas claros ficam como são; nos escuros a área clareia um
+  /// passo a partir do próprio tom escuro do tema, sem virar um tema claro.
+  SpendleColors get monthlyColors {
+    if (brightness == Brightness.light) return this;
+    final lighter = Color.lerp(area, const Color(0xFFFFFFFF), 0.14)!;
+    return _with(
+      mainButtons: mainButtons,
+      mainButtonsHover: mainButtonsHover,
+      window: window,
+      monthArrowHover: monthArrowHover,
+      text: readableOn(text, lighter),
+      icons1: icons1,
+      icons2: readableOn(icons2, lighter, min: 3),
+      salaryBg: salaryBg,
+      salaryText: salaryText,
+      area: lighter,
+      reserveText: reserveText,
+      text2: readableOn(text2, lighter),
+      secondaryButtonBg: secondaryButtonBg,
+      secondaryButtonText: secondaryButtonText,
+      brightness: brightness,
+      accentColor: accentColor,
+      onAccentColor: onAccentColor,
+    );
+  }
+
+  /// Paleta escura com o tom do tema: janela quase preta, área um pouco
+  /// mais clara, texto quase branco. O botão principal e o destaque ficam se
+  /// ainda lerem bem; senão, clareiam até ler.
+  SpendleColors _darkFromHue() {
+    final hsl = HSLColor.fromColor(mainButtons);
+    Color tone(double sat, double light) => hsl
+        .withSaturation((hsl.saturation * sat).clamp(0.0, 1.0))
+        .withLightness(light)
+        .toColor();
+    final win = tone(0.35, 0.11);
+    final ar = tone(0.3, 0.19);
+    final txt = tone(0.25, 0.93);
+    // Contra a área, a mais clara das duas: lê também na janela.
+    Color bright(Color c) => readableOn(c, ar, min: 3);
+    // Texto sobre um botão de cor média: se clarear ou escurecer a cor do
+    // tema não bastar, fica branco ou quase preto, o que ler melhor.
+    Color onFill(Color fg, Color bg) {
+      final tuned = readableOn(fg, bg);
+      if (contrastOf(tuned, bg) >= 4.5) return tuned;
+      const white = Color(0xFFFFFFFF), ink = Color(0xFF141414);
+      return contrastOf(white, bg) >= contrastOf(ink, bg) ? white : ink;
+    }
+
+    // Um botão de claridade média não deixa nem branco nem preto ler bem:
+    // clareia mais um pouco até o texto dele ler.
+    var main = bright(mainButtons);
+    for (
+      var i = 0;
+      i < 12 && contrastOf(onFill(icons1, main), main) < 4.5;
+      i++
+    ) {
+      final h = HSLColor.fromColor(main);
+      main = h.withLightness((h.lightness + 0.03).clamp(0.0, 1.0)).toColor();
+    }
+    final onMain = onFill(icons1, main);
+    final acc = bright(accent);
+    return _with(
+      mainButtons: main,
+      mainButtonsHover: Color.lerp(main, txt, 0.15)!,
+      window: win,
+      monthArrowHover: tone(0.3, 0.24),
+      text: txt,
+      icons1: onMain,
+      icons2: readableOn(icons2 == text ? txt : icons2, ar),
+      salaryBg: main,
+      salaryText: onMain,
+      area: ar,
+      reserveText: txt,
+      text2: txt,
+      secondaryButtonBg: ar,
+      secondaryButtonText: txt,
+      brightness: Brightness.dark,
+      accentColor: acc,
+      onAccentColor: onFill(onAccent, acc),
+    );
+  }
+
   @override
   SpendleColors lerp(SpendleColors? other, double t) =>
       t < 0.5 ? this : (other ?? this);

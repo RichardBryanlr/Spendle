@@ -15,6 +15,7 @@ import '../shopping/product_memory.dart';
 import 'nfce.dart';
 import '../../core/i18n.dart';
 import '../../data/friendly_error.dart';
+import '../expenses/installment_value.dart';
 
 enum _Target { oneOff, card }
 
@@ -85,6 +86,9 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
   final house = ref.read(activeHouseholdProvider);
   final company = house == null ? ref.read(activeCompanyProvider) : null;
   final date = receipt.date ?? DateTime.now();
+  if (house == null) {
+    ref.read(lastCardsProvider.notifier).remember(company?.id, choice.cardId);
+  }
 
   await runGuarded(context, () async {
     if (choice.target == _Target.oneOff) {
@@ -108,7 +112,8 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
         Expense(
           id: newId(),
           name: choice.name,
-          amountCents: (receipt.totalCents / n).round(),
+          amountCents: installmentFromTotal(receipt.totalCents, n),
+          totalCents: n > 1 ? receipt.totalCents : null,
           startMonth: first,
           // À vista: aparece só na fatura da compra.
           endMonth: n == 1 ? first : null,
@@ -228,7 +233,7 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
   );
   final _installments = TextEditingController(text: '1');
   _Target _target = _Target.oneOff;
-  late String? _cardId = ref.read(selectedCardProvider);
+  late String? _cardId = ref.read(newExpenseCardProvider);
   bool _updatePrices = true;
   bool _checkList = true;
 

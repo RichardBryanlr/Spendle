@@ -58,7 +58,13 @@ class ExpenseRow extends ConsumerWidget {
             ? (data?.cardsFor(expense.companyId) ?? const [])
             : const [],
       );
-      if (updated != null) await save(updated);
+      if (updated == null) return;
+      if (updated.householdId == null && updated.cardId != expense.cardId) {
+        ref
+            .read(lastCardsProvider.notifier)
+            .remember(updated.companyId, updated.cardId);
+      }
+      await save(updated);
     }
 
     final installment = expense.installmentLabel(month);
@@ -78,7 +84,7 @@ class ExpenseRow extends ConsumerWidget {
               ),
         name: PlainName(expense.name, muted: readOnly),
         details: (_) => [
-          PlainAmount(expense.amountCents, muted: readOnly),
+          PlainAmount(expense.amountIn(month), muted: readOnly),
           if (installment != null)
             Flexible(
               child: FittedBox(
@@ -111,7 +117,7 @@ class ExpenseRow extends ConsumerWidget {
         readOnly: readOnly,
         focusTitle: tr('Renomear despesa'),
         details: [
-          formatCents(expense.amountCents),
+          formatCents(expense.amountIn(month)),
           if (installment != null) tr('parcela {0}', [installment]),
         ].join('  ·  '),
         onRename: (t) => save(expense.copyWith(name: t)),
@@ -120,12 +126,17 @@ class ExpenseRow extends ConsumerWidget {
         SizedBox(
           width: phone ? 104 : (compact ? 80 : 92),
           child: InlineField(
-            value: formatCents(expense.amountCents),
+            value: formatCents(expense.amountIn(month)),
             money: true,
             readOnly: readOnly,
             textAlign: phone ? TextAlign.start : TextAlign.center,
             padding: phone ? phoneDetailPadding : InlineField.defaultPadding,
-            onCommit: (t) => save(expense.copyWith(amountCents: parseCents(t))),
+            onCommit: (t) {
+              final v = parseCents(t);
+              // Sem mudança (a última parcela mostra o resto do total).
+              if (v == expense.amountIn(month)) return;
+              save(expense.copyWith(amountCents: v));
+            },
           ),
         ),
         if (phone && installment != null)

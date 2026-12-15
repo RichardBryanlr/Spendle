@@ -104,6 +104,7 @@ class Expense implements Entity {
     this.householdId,
     this.companyId,
     this.createdBy,
+    this.totalCents,
   });
 
   factory Expense.fromMap(Map<String, dynamic> map) => Expense(
@@ -125,6 +126,7 @@ class Expense implements Entity {
     householdId: map['household_id'] as String?,
     companyId: map['company_id'] as String?,
     createdBy: map['user_id'] as String?,
+    totalCents: map['total_cents'] == null ? null : _int(map['total_cents']),
   );
 
   @override
@@ -150,6 +152,21 @@ class Expense implements Entity {
 
   /// Quem lançou (preenchido pelo banco; não é gravado pelo app).
   final String? createdBy;
+
+  /// Total da dívida, quando a parcelada foi lançada pelo total. As
+  /// parcelas são [amountCents] e a última fica com os centavos que sobram,
+  /// para a soma bater com o total.
+  final int? totalCents;
+
+  /// Valor que entra na fatura de [month]: [amountCents], ou o resto do
+  /// total na última parcela.
+  int amountIn(YearMonth month) {
+    final total = totalCents;
+    if (total == null || !isInstallment || month != lastMonth) {
+      return amountCents;
+    }
+    return total - amountCents * (installments! - 1);
+  }
 
   bool get isInstallment => installments != null && installments! > 1;
 
@@ -189,6 +206,8 @@ class Expense implements Entity {
     Set<String>? paidMonths,
     String? cardId,
     bool clearCard = false,
+    int? totalCents,
+    bool clearTotal = false,
   }) => Expense(
     id: id,
     name: name ?? this.name,
@@ -206,6 +225,17 @@ class Expense implements Entity {
     householdId: householdId,
     companyId: companyId,
     createdBy: createdBy,
+    // Mudar a parcela ou o número de parcelas sem dar um total novo desfaz
+    // o total: ele não bateria mais.
+    totalCents: clearTotal
+        ? null
+        : totalCents ??
+              ((amountCents != null && amountCents != this.amountCents) ||
+                      (installments != null &&
+                          installments != this.installments) ||
+                      clearInstallments
+                  ? null
+                  : this.totalCents),
   );
 
   Expense togglePaid(YearMonth month) {
@@ -228,6 +258,7 @@ class Expense implements Entity {
     'card_id': cardId,
     'household_id': householdId,
     if (companyId != null) 'company_id': companyId,
+    if (totalCents != null) 'total_cents': totalCents,
   };
 }
 
@@ -243,6 +274,7 @@ class OneOffExpense implements Entity {
     this.householdId,
     this.companyId,
     this.createdBy,
+    this.spentOn,
   });
 
   factory OneOffExpense.fromMap(Map<String, dynamic> map) => OneOffExpense(
@@ -255,6 +287,7 @@ class OneOffExpense implements Entity {
     householdId: map['household_id'] as String?,
     companyId: map['company_id'] as String?,
     createdBy: map['user_id'] as String?,
+    spentOn: _parseDate(map['spent_on']),
   );
 
   @override
@@ -263,6 +296,10 @@ class OneOffExpense implements Entity {
   final String name;
   final int amountCents;
   final bool paid;
+
+  /// Dia em que foi lançado (migração 0010; o banco preenche sozinho). Null
+  /// nos gastos antigos ou sem a migração.
+  final DateTime? spentOn;
   final String? cardId;
   final String? householdId;
 
@@ -286,12 +323,16 @@ class OneOffExpense implements Entity {
     householdId: householdId,
     companyId: companyId,
     createdBy: createdBy,
+    spentOn: spentOn,
   );
 
   @override
   Map<String, dynamic> toMap() => {
     'id': id,
     'month': month.toKey(),
+    // Só manda o dia que veio do banco: sem a migração 0010 a coluna não
+    // existe, e o gasto novo ganha o dia pelo valor padrão dela.
+    if (spentOn != null) 'spent_on': _formatDate(spentOn),
     'name': name,
     'amount_cents': amountCents,
     'paid': paid,

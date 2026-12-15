@@ -147,16 +147,20 @@ void main() {
     expect(haptics, hasLength(1));
   });
 
-  testWidgets('arrastar para os lados troca o mês', (tester) async {
+  testWidgets('arrastar sobre o mês do topo troca o mês', (tester) async {
     await openPhone(tester);
     final now = YearMonth.now();
-    await tester.fling(find.text('Internet'), const Offset(-200, 0), 800);
+    await tester.fling(find.text(now.shortLabel()), const Offset(-200, 0), 800);
     await tester.pumpAndSettle();
     expect(find.text(now.next.shortLabel()), findsOneWidget);
 
-    await tester.fling(find.text('Internet'), const Offset(200, 0), 800);
+    await tester.fling(
+      find.text(now.next.shortLabel()),
+      const Offset(200, 0),
+      800,
+    );
     await tester.pumpAndSettle();
-    await tester.fling(find.text('Internet'), const Offset(200, 0), 800);
+    await tester.fling(find.text(now.shortLabel()), const Offset(200, 0), 800);
     await tester.pumpAndSettle();
     expect(find.text(now.previous.shortLabel()), findsOneWidget);
   });

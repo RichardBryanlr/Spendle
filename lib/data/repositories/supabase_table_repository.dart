@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/models.dart';
@@ -27,12 +28,47 @@ class SupabaseTableRepository<T extends Entity> implements TableRepository<T> {
       .map((rows) => rows.map(fromMap).toList());
 
   @override
-  Future<void> upsert(T entity) =>
-      client.from(table).upsert(entity.toMap(), onConflict: primaryKey);
+  Future<void> upsert(T entity) => _write(
+    entity.toMap(),
+    (row) => client.from(table).upsert(row, onConflict: primaryKey),
+  );
 
   @override
-  Future<void> update(T entity) =>
-      client.from(table).update(entity.toMap()).eq(primaryKey, entity.id);
+  Future<void> update(T entity) => _write(
+    entity.toMap(),
+    (row) => client.from(table).update(row).eq(primaryKey, entity.id),
+  );
+
+  /// Colunas de migrações recentes que o app grava só quando têm valor. Se
+  /// o banco ainda não tem a coluna, grava sem ela em vez de dar erro: o
+  /// app segue funcionando até a migração rodar.
+  static const optionalColumns = {'total_cents', 'spent_on'};
+
+  static Future<void> _write(
+    Map<String, dynamic> row,
+    Future<void> Function(Map<String, dynamic> row) run,
+  ) async {
+    try {
+      await run(row);
+    } on PostgrestException catch (e) {
+      final missing = missingOptionalColumns(row, e.message);
+      if (missing.isEmpty) rethrow;
+      await run({...row}..removeWhere((k, _) => missing.contains(k)));
+    }
+  }
+
+  /// Colunas opcionais de [row] que o erro [message] diz não existirem.
+  @visibleForTesting
+  static Set<String> missingOptionalColumns(
+    Map<String, dynamic> row,
+    String message,
+  ) => {
+    for (final c in optionalColumns)
+      if (row.containsKey(c) &&
+          message.contains("'$c'") &&
+          message.contains('column'))
+        c,
+  };
 
   @override
   Future<void> delete(String id) =>

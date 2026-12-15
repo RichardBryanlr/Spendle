@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/billing.dart';
 import '../../core/year_month.dart';
 import '../../data/models/models.dart';
+import '../expenses/installment_value.dart';
 import '../../state/providers.dart';
 import 'notification_bridge.dart';
 import 'purchase_parser.dart';
@@ -200,7 +201,8 @@ Entity recordFor(
     return Expense(
       id: id,
       name: p.name,
-      amountCents: (p.totalCents / n).round(),
+      amountCents: installmentFromTotal(p.totalCents, n),
+      totalCents: p.totalCents,
       startMonth: billMonthFor(p.date, closingDay),
       installments: n,
       purchaseDate: p.date,

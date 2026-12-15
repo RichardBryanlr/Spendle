@@ -233,6 +233,67 @@ final selectedCardProvider = NotifierProvider<_Selection, String?>(
   _Selection.new,
 );
 
+/// Último cartão usado num gasto novo, em cada espaço (chave em
+/// [lastCardSpaceKey]). Fica guardado neste aparelho, para o próximo gasto já
+/// vir com ele e não precisar escolher toda vez.
+class LastCards extends Notifier<Map<String, String>> {
+  static const _prefix = 'expenses.lastCard.';
+
+  @override
+  Map<String, String> build() {
+    _load();
+    return const {};
+  }
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = {
+        for (final k in prefs.getKeys())
+          if (k.startsWith(_prefix))
+            k.substring(_prefix.length): ?prefs.getString(k),
+      };
+      // O que foi usado enquanto carregava vale mais.
+      if (saved.isNotEmpty) state = {...saved, ...state};
+    } catch (_) {
+      // Sem armazenamento: vale até fechar o app.
+    }
+  }
+
+  /// Guarda [cardId] como o último usado no espaço da empresa [companyId]
+  /// (null = finanças pessoais). "Sem cartão" não apaga o último cartão.
+  void remember(String? companyId, String? cardId) {
+    if (cardId == null) return;
+    final key = lastCardSpaceKey(companyId);
+    if (state[key] == cardId) return;
+    state = {...state, key: cardId};
+    SharedPreferences.getInstance()
+        .then((p) => p.setString('$_prefix$key', cardId))
+        .catchError((_) => true);
+  }
+}
+
+/// Espaço do último cartão: cada empresa tem os seus cartões.
+String lastCardSpaceKey(String? companyId) => companyId ?? 'pessoal';
+
+final lastCardsProvider = NotifierProvider<LastCards, Map<String, String>>(
+  LastCards.new,
+);
+
+/// Cartão que já vem escolhido num gasto novo: o filtrado no carrossel, se
+/// houver; senão o último usado neste espaço, se ainda existir. Nas casas não
+/// há cartão.
+final newExpenseCardProvider = Provider<String?>((ref) {
+  if (ref.watch(activeHouseholdProvider) != null) return null;
+  final selected = ref.watch(selectedCardProvider);
+  if (selected != null) return selected;
+  final company = ref.watch(activeCompanyProvider)?.id;
+  final last = ref.watch(lastCardsProvider)[lastCardSpaceKey(company)];
+  if (last == null) return null;
+  final cards = ref.watch(spendleDataProvider).value?.cardsFor(company);
+  return cards?.any((c) => c.id == last) ?? false ? last : null;
+});
+
 /// Casa aberta, se ainda existir (alguém pode ter saído dela).
 final activeHouseholdProvider = Provider<Household?>((ref) {
   final id = ref.watch(selectedSpaceProvider);

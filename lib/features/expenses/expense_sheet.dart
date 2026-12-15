@@ -12,6 +12,7 @@ import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import 'bulk_delete.dart';
 import 'installment_dialog.dart';
+import 'installment_value.dart';
 import '../tutorial/tutorial.dart';
 import '../../core/i18n.dart';
 
@@ -36,12 +37,16 @@ Future<void> showNewExpenseSheet(
       cards: house == null
           ? (data?.cardsFor(company?.id) ?? const [])
           : const [],
-      cardId: house == null ? ref.read(selectedCardProvider) : null,
+      // Já vem com o último cartão usado (ou o filtrado no carrossel).
+      cardId: ref.read(newExpenseCardProvider),
       closingDayFor: (id) =>
           data?.closingDayFor(id, companyId: company?.id) ?? 1,
     ),
   );
   if (result == null || !context.mounted) return;
+  if (house == null) {
+    ref.read(lastCardsProvider.notifier).remember(company?.id, result.cardId);
+  }
   final repo = ref.read(repositoryProvider);
   if (oneOff) {
     await runGuarded(
@@ -74,6 +79,7 @@ Future<void> showNewExpenseSheet(
         cardId: result.cardId,
         householdId: house?.id,
         companyId: company?.id,
+        totalCents: n > 1 ? result.totalCents : null,
       ),
     ),
   );
@@ -122,6 +128,9 @@ Future<void> showExpenseSheet(
     amountCents: result.amountCents,
   );
   if (e.isPaidIn(month) != result.paid) e = e.togglePaid(month);
+  if (e.householdId == null && e.cardId != expense.cardId) {
+    ref.read(lastCardsProvider.notifier).remember(e.companyId, e.cardId);
+  }
   await runGuarded(context, () => repo.expenses.upsert(e));
 }
 
@@ -165,6 +174,11 @@ Future<void> showOneOffSheet(
     cardId: result.cardId,
     clearCard: result.cardId == null,
   );
+  if (item.householdId == null && updated.cardId != item.cardId) {
+    ref
+        .read(lastCardsProvider.notifier)
+        .remember(item.companyId, updated.cardId);
+  }
   await runGuarded(context, () => repo.oneOffs.upsert(updated));
 }
 
@@ -178,6 +192,7 @@ class _FormResult {
     this.purchaseDate,
     this.paid = false,
     this.expense,
+    this.totalCents,
   }) : delete = false;
 
   const _FormResult.delete()
@@ -189,6 +204,7 @@ class _FormResult {
       purchaseDate = null,
       paid = false,
       expense = null,
+      totalCents = null,
       delete = true;
 
   final String name;
@@ -198,6 +214,9 @@ class _FormResult {
   final YearMonth? firstBill;
   final DateTime? purchaseDate;
   final bool paid;
+
+  /// Total da dívida, quando a parcelada foi digitada pelo total.
+  final int? totalCents;
 
   /// Despesa com cartão e parcelas já trocados pelo diálogo de parcelas.
   final Expense? expense;
@@ -248,6 +267,18 @@ class _ExpenseFormState extends State<_ExpenseForm> {
   late Expense? _expense = widget.expense;
   bool _tried = false;
 
+  /// Parcelado: o valor digitado é o total da dívida (true) ou o de cada
+  /// parcela (false).
+  bool _byTotal = false;
+
+  bool get _parcelado => !_editing && !widget.oneOff && (_n ?? 1) > 1;
+
+  /// Valor de cada parcela, vindo do total quando for o caso.
+  int get _parcelCents {
+    final cents = parseCents(_value.text);
+    return _parcelado && _byTotal ? installmentFromTotal(cents, _n!) : cents;
+  }
+
   bool get _editing => widget.editing || widget.expense != null;
   bool get _nameOk => _name.text.trim().isNotEmpty;
   int? get _n {
@@ -282,13 +313,14 @@ class _ExpenseFormState extends State<_ExpenseForm> {
     Navigator.of(context).pop(
       _FormResult(
         name: _name.text.trim(),
-        amountCents: parseCents(_value.text),
+        amountCents: _parcelCents,
         cardId: _cardId,
         installments: _n ?? 1,
         firstBill: _firstBill,
         purchaseDate: _purchase,
         paid: _paid,
         expense: _expense,
+        totalCents: _parcelado && _byTotal ? parseCents(_value.text) : null,
       ),
     );
   }
@@ -307,6 +339,8 @@ class _ExpenseFormState extends State<_ExpenseForm> {
       setState(() {
         _expense = updated;
         _cardId = updated.cardId;
+        // O valor pode ter vindo do total da dívida, digitado lá.
+        _value.text = formatCents(updated.amountCents);
       });
     }
   }
@@ -343,7 +377,9 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         ),
         const SizedBox(height: 14),
         FieldLabel(
-          installment != null || (n != null && n > 1)
+          _parcelado && _byTotal
+              ? tr('Valor total da dívida')
+              : installment != null || (n != null && n > 1)
               ? tr('Valor da parcela')
               : tr('Valor'),
           icon: SpendleIcons.addMoney,
@@ -373,6 +409,18 @@ class _ExpenseFormState extends State<_ExpenseForm> {
             onChanged: (_) => setState(() {}),
           ),
         ],
+        if (_parcelado) ...[
+          const SizedBox(height: 14),
+          // O valor digitado é o de cada parcela ou o total da dívida; o
+          // outro aparece calculado logo abaixo.
+          FieldLabel(tr('O valor digitado é')),
+          PillTabs(
+            key: const ValueKey('valor-parcela-ou-total'),
+            labels: [tr('Da parcela'), tr('Total da dívida')],
+            index: _byTotal ? 1 : 0,
+            onChanged: (i) => setState(() => _byTotal = i == 1),
+          ),
+        ],
         if (widget.cards.isNotEmpty &&
             (widget.oneOff || widget.expense == null)) ...[
           const SizedBox(height: 14),
@@ -392,7 +440,11 @@ class _ExpenseFormState extends State<_ExpenseForm> {
           const SizedBox(height: 10),
           Text(
             cents <= 0
-                ? tr('Informe o valor de cada parcela')
+                ? (_byTotal
+                      ? tr('Informe o valor total da dívida')
+                      : tr('Informe o valor de cada parcela'))
+                : _byTotal
+                ? _totalSplit(_firstBill.longLabel(), cents, n)
                 : tr('1ª parcela: {0}\nTotal: {1}', [
                     _firstBill.longLabel(),
                     formatCents(cents * n),
@@ -681,4 +733,19 @@ class _OptionTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "1ª parcela: … / 10x de R$ 300,00", ou, quando sobram centavos,
+/// "9x de R$ 333,33 e a última de R$ 333,37".
+String _totalSplit(String first, int totalCents, int n) {
+  final parcel = installmentFromTotal(totalCents, n);
+  final last = lastInstallmentFromTotal(totalCents, n);
+  return last == parcel
+      ? tr('1ª parcela: {0}\n{1}x de {2}', [first, n, formatCents(parcel)])
+      : tr('1ª parcela: {0}\n{1}x de {2} e a última de {3}', [
+          first,
+          n - 1,
+          formatCents(parcel),
+          formatCents(last),
+        ]);
 }
