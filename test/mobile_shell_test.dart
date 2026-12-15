@@ -95,7 +95,7 @@ void main() {
 
     await tester.tap(find.text('Internet fibra'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Excluir'));
+    await tester.tap(find.text('Excluir despesa'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Deseja realmente excluir'), findsOneWidget);
     await tester.tap(find.text('Excluir').last);

@@ -306,36 +306,54 @@ class _ExpenseFormState extends State<_ExpenseForm> {
     final cardName =
         widget.cards.where((x) => x.id == _cardId).firstOrNull?.name ??
         'Sem cartão definido';
+    final cents = parseCents(_value.text);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DialogLabel(widget.title, size: 18),
-        const SizedBox(height: 10),
-        const DialogLabel('Nome:', size: 14),
+        _Header(
+          title: widget.title,
+          kind: widget.oneOff ? 'Gasto avulso' : 'Despesa mensal',
+          month: widget.month.longLabel(),
+          installment: installment,
+        ),
+        const SizedBox(height: 16),
+        FieldLabel('Nome', icon: SpendleIcons.pencil),
         PillTextField(
           controller: _name,
           autofocus: !_editing,
           hint: widget.oneOff ? 'Ex.: Cinema' : 'Ex.: Internet',
           error: _tried && !_nameOk,
+          textAlign: TextAlign.start,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 14),
-        const DialogLabel('Valor:', size: 14),
+        FieldLabel(
+          installment != null || (n != null && n > 1)
+              ? 'Valor da parcela'
+              : 'Valor',
+          icon: SpendleIcons.addMoney,
+        ),
         PillTextField(
           controller: _value,
           error: _tried && !_valueOk,
           keyboardType: TextInputType.number,
           inputFormatters: [MoneyInputFormatter()],
+          textAlign: TextAlign.start,
           onChanged: (_) => setState(() {}),
         ),
         if (!_editing && !widget.oneOff) ...[
           const SizedBox(height: 14),
-          const DialogLabel('Parcelas (1 = todo mês):', size: 14),
+          const FieldLabel(
+            'Parcelas',
+            icon: SpendleIcons.receipt,
+            trailing: '1 = todo mês',
+          ),
           PillTextField(
             controller: _count,
             error: n == null,
             keyboardType: TextInputType.number,
+            textAlign: TextAlign.start,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             onChanged: (_) => setState(() {}),
           ),
@@ -343,7 +361,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         if (widget.cards.isNotEmpty &&
             (widget.oneOff || widget.expense == null)) ...[
           const SizedBox(height: 14),
-          const DialogLabel('Cartão:', size: 14),
+          const FieldLabel('Cartão', icon: SpendleIcons.card),
           PillDropdown<String?>(
             label: cardName,
             items: [
@@ -357,39 +375,37 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         if (!_editing && !widget.oneOff && n != null && n > 1) ...[
           const SizedBox(height: 10),
           Text(
-            parseCents(_value.text) <= 0
+            cents <= 0
                 ? 'Informe o valor de cada parcela'
                 : '1ª parcela: ${_firstBill.longLabel()}\n'
-                      'Total: ${formatCents(parseCents(_value.text) * n)}',
+                      'Total: ${formatCents(cents * n)}',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: parseCents(_value.text) <= 0
-                  ? SpendleColors.danger
-                  : c.text,
+              color: cents <= 0 ? SpendleColors.danger : c.text,
               fontSize: 13,
               height: 1.5,
             ),
           ),
         ],
         if (_editing) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           _PaidToggle(
             value: _paid,
             onChanged: (v) => setState(() => _paid = v),
           ),
         ],
         if (widget.expense != null) ...[
-          const SizedBox(height: 12),
-          PillButton(
-            label: installment == null
-                ? 'Cartão e parcelas · $cardName'
-                : 'Parcela $installment · $cardName',
+          const SizedBox(height: 10),
+          _OptionTile(
             icon: SpendleIcons.card,
-            primary: false,
-            height: 44,
-            onPressed: _installments,
+            label: 'Cartão e parcelas',
+            value: installment == null
+                ? cardName
+                : '$cardName · parcela $installment',
+            onTap: _installments,
           ),
         ],
+        const SizedBox(height: 4),
         DialogActions(
           onOk: _ok,
           okLabel: _editing ? 'Salvar' : 'Adicionar',
@@ -398,9 +414,9 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         if (_editing) ...[
           const SizedBox(height: 12),
           PillButton(
-            label: 'Excluir',
+            label: widget.oneOff ? 'Excluir gasto' : 'Excluir despesa',
             icon: SpendleIcons.trash,
-            height: 44,
+            height: 40,
             background: SpendleColors.danger,
             foreground: Colors.white,
             onPressed: () =>
@@ -412,6 +428,76 @@ class _ExpenseFormState extends State<_ExpenseForm> {
   }
 }
 
+/// Topo do painel: título grande à esquerda, o tipo e o mês embaixo, e a
+/// parcela do mês num selo à direita.
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.title,
+    required this.kind,
+    required this.month,
+    this.installment,
+  });
+
+  final String title;
+  final String kind;
+  final String month;
+  final String? installment;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: c.text,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$kind · $month',
+                  style: TextStyle(
+                    color: c.text.withValues(alpha: 0.65),
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (installment != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: c.mainButtons,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                'parcela $installment',
+                style: TextStyle(
+                  color: c.icons1,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Pago neste mês": a pílula inteira é o botão e muda de cor quando a
+/// despesa está paga, para o estado ficar claro de longe.
 class _PaidToggle extends StatelessWidget {
   const _PaidToggle({required this.value, required this.onChanged});
 
@@ -421,15 +507,151 @@ class _PaidToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => onChanged(!value),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          RoundCheck(value: value, tooltip: 'Pago', onChanged: onChanged),
-          Text('Pago neste mês', style: TextStyle(color: c.text, fontSize: 15)),
-        ],
+    final fg = value ? c.icons1 : c.text;
+    final h = isPhoneLayout(context) ? 52.0 : 46.0;
+    return Semantics(
+      button: true,
+      toggled: value,
+      label: 'Pago neste mês',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onChanged(!value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          height: h,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: value ? c.mainButtons : c.area,
+            borderRadius: BorderRadius.circular(h / 2),
+          ),
+          child: Row(
+            children: [
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                transitionBuilder: (child, anim) =>
+                    ScaleTransition(scale: anim, child: child),
+                child: Container(
+                  key: ValueKey(value),
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: value ? c.icons1 : Colors.transparent,
+                    border: Border.all(
+                      color: value ? c.icons1 : c.icons2,
+                      width: 1.6,
+                    ),
+                  ),
+                  child: value
+                      ? Center(
+                          child: SpendleIcon(
+                            SpendleIcons.check,
+                            color: c.mainButtons,
+                            size: 14,
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Pago neste mês',
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 220),
+                style: TextStyle(
+                  color: fg.withValues(alpha: 0.85),
+                  fontSize: 13,
+                  fontFamily: DefaultTextStyle.of(context).style.fontFamily,
+                ),
+                child: Text(value ? 'Pago' : 'Em aberto'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Linha que abre outra opção: ícone, rótulo em destaque, o valor atual e
+/// uma seta, para ficar claro que dá para tocar.
+class _OptionTile extends StatelessWidget {
+  const _OptionTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  final SpendleIcons icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Material(
+      color: c.area,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: c.mainButtons,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: SpendleIcon(icon, color: c.icons1, size: 15),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: c.labelColor,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.text, fontSize: 15),
+                    ),
+                  ],
+                ),
+              ),
+              SpendleIcon(
+                SpendleIcons.rightArrow,
+                color: c.text.withValues(alpha: 0.7),
+                size: 14,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

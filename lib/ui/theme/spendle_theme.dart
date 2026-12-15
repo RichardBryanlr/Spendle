@@ -73,6 +73,12 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
           ? const Color(0xFF0A0A0A)
           : const Color(0xFFEDE7F6));
 
+  /// Rótulos dos campos ("Nome", "Valor"): a cor principal do tema, que se
+  /// destaca do texto. Nos temas escuros o cinza dos botões some no fundo,
+  /// então vale a cor de destaque (ou o texto).
+  Color get labelColor =>
+      brightness == Brightness.dark ? (accentColor ?? text) : mainButtons;
+
   /// Texto de meses passados (só leitura).
   Color get muted => const Color(0xFF858585);
   static const danger = Color(0xFFFF0048);

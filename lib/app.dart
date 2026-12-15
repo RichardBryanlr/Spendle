@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'features/home/home_shell.dart';
 import 'state/providers.dart';
 import 'ui/theme/spendle_theme.dart';
+import 'ui/widgets/sheet.dart';
 
 const _locales = [Locale('pt', 'BR')];
 final _delegates = GlobalMaterialLocalizations.delegates;
@@ -23,6 +24,7 @@ class SpendleApp extends ConsumerWidget {
       locale: _locales.first,
       supportedLocales: _locales,
       localizationsDelegates: _delegates,
+      builder: (context, child) => SheetHost(child: child!),
       home: const HomeShell(),
     );
   }
@@ -42,6 +44,7 @@ class BareApp extends StatelessWidget {
     locale: _locales.first,
     supportedLocales: _locales,
     localizationsDelegates: _delegates,
+    builder: (context, child) => SheetHost(child: child!),
     home: home,
   );
 }

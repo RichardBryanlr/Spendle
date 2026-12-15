@@ -60,7 +60,7 @@ class HomeShell extends ConsumerWidget {
                   child: MediaQuery.removePadding(
                     context: context,
                     removeBottom: !keyboard,
-                    child: IndexedStack(
+                    child: FadeIndexedStack(
                       index: index,
                       children: const [
                         MainScreen(),

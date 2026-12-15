@@ -19,9 +19,13 @@ import '../../state/providers.dart';
 import '../platform/device_kind.dart';
 import '../theme/spendle_theme.dart';
 import 'glass.dart';
+import 'motion.dart';
 import 'rename_focus.dart';
+import 'sheet.dart';
 
 export 'rename_focus.dart';
+export 'motion.dart';
+export 'sheet.dart' show SheetHost;
 
 // ---------------------------------------------------------------------------
 // Ícones
@@ -329,9 +333,16 @@ class ValuePill extends StatelessWidget {
         ? Colors.red
         : (accent ? c.onAccent : (primary ? c.salaryText : c.reserveText));
     final h = pillHeight(context, height);
+    // A pílula de Saldo tem cor clara, perto da do fundo: uma borda escura
+    // dá o contraste.
+    final outlined = accent && !negative;
     return Material(
       color: bg,
-      borderRadius: BorderRadius.circular(h / 2),
+      shape: StadiumBorder(
+        side: outlined
+            ? BorderSide(color: c.mainButtons, width: 1.5)
+            : BorderSide.none,
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -368,10 +379,14 @@ class ValuePill extends StatelessWidget {
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(
-                      formatCents(cents),
-                      maxLines: 1,
-                      style: TextStyle(color: fg, fontSize: 15),
+                    child: CountingCents(
+                      cents: cents,
+                      format: formatCents,
+                      builder: (context, text) => Text(
+                        text,
+                        maxLines: 1,
+                        style: TextStyle(color: fg, fontSize: 15),
+                      ),
                     ),
                   ),
                 ),
@@ -1068,11 +1083,18 @@ class SquareArea extends StatelessWidget {
     required this.rows,
     required this.footer,
     this.empty,
+    this.switchKey,
+    this.direction = 0,
   });
 
   final List<Widget> rows;
   final Widget footer;
   final String? empty;
+
+  /// Quando muda (outro mês, outra aba), a lista nova entra deslizando para
+  /// o lado de [direction] (ver [SlideSwitcher]).
+  final Object? switchKey;
+  final int direction;
 
   @override
   Widget build(BuildContext context) {
@@ -1097,19 +1119,25 @@ class SquareArea extends StatelessWidget {
                   stops: [0, 0.9, 1],
                 ).createShader(rect),
                 blendMode: BlendMode.dstIn,
-                child: rows.isEmpty && empty != null
-                    ? Center(
-                        child: Text(
-                          empty!,
-                          style: TextStyle(
-                            color: c.text.withValues(alpha: 0.6),
+                child: SlideSwitcher(
+                  direction: direction,
+                  child: KeyedSubtree(
+                    key: ValueKey((switchKey, rows.isEmpty && empty != null)),
+                    child: rows.isEmpty && empty != null
+                        ? Center(
+                            child: Text(
+                              empty!,
+                              style: TextStyle(
+                                color: c.text.withValues(alpha: 0.6),
+                              ),
+                            ),
+                          )
+                        : AnimatedRowList(
+                            padding: const EdgeInsets.only(top: 12, bottom: 40),
+                            children: rows,
                           ),
-                        ),
-                      )
-                    : ListView(
-                        padding: const EdgeInsets.only(top: 12, bottom: 40),
-                        children: rows,
-                      ),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -1431,7 +1459,7 @@ Future<T?> showSpendleDialog<T>(
   required WidgetBuilder builder,
   double width = 400,
 }) {
-  if (isMobileApp(context)) return _showSpendleSheet(context, builder);
+  if (isMobileApp(context)) return showSpendleSheet<T>(context, builder);
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
@@ -1488,105 +1516,6 @@ Future<T?> showSpendleDialog<T>(
   );
 }
 
-/// Painel que sobe de baixo (celular). Fica logo acima do teclado; se o
-/// conteúdo não couber, rola dentro do painel. Arrastar a alça para baixo ou
-/// tocar fora fecha.
-Future<T?> _showSpendleSheet<T>(BuildContext context, WidgetBuilder builder) {
-  return showGeneralDialog<T>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: 'Fechar',
-    barrierColor: Colors.black.withValues(alpha: 0.3),
-    transitionDuration: const Duration(milliseconds: 220),
-    pageBuilder: (ctx, _, _) {
-      final media = MediaQuery.of(ctx);
-      final c = SpendleColors.of(ctx);
-      final keyboard = media.viewInsets.bottom;
-      return Align(
-        alignment: Alignment.bottomCenter,
-        child: AnimatedPadding(
-          duration: const Duration(milliseconds: 120),
-          curve: Curves.easeOut,
-          padding: EdgeInsets.only(
-            top: media.padding.top + 24,
-            bottom: keyboard,
-          ),
-          child: _SheetDrag(
-            child: Glass(
-              radius: 28,
-              bottomRadius: keyboard > 0 ? 28 : 0,
-              opacity: c.brightness == Brightness.dark ? 0.9 : 0.86,
-              blur: 30,
-              child: Material(
-                type: MaterialType.transparency,
-                child: SafeArea(
-                  top: false,
-                  bottom: keyboard == 0,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const SizedBox(height: 10),
-                      Container(
-                        width: 40,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: c.text.withValues(alpha: 0.25),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                      Flexible(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-                          child: builder(ctx),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    },
-    transitionBuilder: (ctx, anim, _, child) => SlideTransition(
-      position: Tween(
-        begin: const Offset(0, 1),
-        end: Offset.zero,
-      ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
-      child: child,
-    ),
-  );
-}
-
-/// Arrastar o painel para baixo o fecha.
-class _SheetDrag extends StatefulWidget {
-  const _SheetDrag({required this.child});
-
-  final Widget child;
-
-  @override
-  State<_SheetDrag> createState() => _SheetDragState();
-}
-
-class _SheetDragState extends State<_SheetDrag> {
-  double _dy = 0;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onVerticalDragUpdate: (d) =>
-        setState(() => _dy = math.max(0, _dy + d.delta.dy)),
-    onVerticalDragEnd: (d) {
-      if (_dy > 80 || (d.primaryVelocity ?? 0) > 700) {
-        Navigator.of(context).maybePop();
-      } else {
-        setState(() => _dy = 0);
-      }
-    },
-    child: Transform.translate(offset: Offset(0, _dy), child: widget.child),
-  );
-}
-
 /// Título roxo centralizado usado nos diálogos ("Número de parcelas:").
 class DialogLabel extends StatelessWidget {
   const DialogLabel(this.text, {super.key, this.size = 16});
@@ -1603,6 +1532,53 @@ class DialogLabel extends StatelessWidget {
       style: TextStyle(color: SpendleColors.of(context).text, fontSize: size),
     ),
   );
+}
+
+/// Rótulo de um campo de formulário, em destaque: ícone e texto na cor
+/// principal do tema, alinhados à esquerda, acima do campo.
+class FieldLabel extends StatelessWidget {
+  const FieldLabel(this.text, {super.key, this.icon, this.trailing});
+
+  final String text;
+  final SpendleIcons? icon;
+
+  /// Texto pequeno à direita (um aviso, um total).
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: 6, right: 6, bottom: 6),
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            SpendleIcon(icon!, color: c.labelColor, size: 13),
+            const SizedBox(width: 6),
+          ],
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: c.labelColor,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ),
+          if (trailing != null)
+            Text(
+              trailing!,
+              style: TextStyle(
+                color: c.text.withValues(alpha: 0.65),
+                fontSize: 12,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Linha "Cancelar | OK" dos diálogos. OK fica cinza escuro até ser válido.
