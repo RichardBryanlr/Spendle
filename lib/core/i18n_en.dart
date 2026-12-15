@@ -741,6 +741,10 @@ const enStrings = <String, String>{
   'Total da dívida': 'Total debt',
   'Valor total da dívida': 'Total debt amount',
   'Informe o valor total da dívida': 'Enter the total debt amount',
+  '1ª parcela: {0}\n{1}x de {2} e a última de {3}':
+      '1st installment: {0}\n{1}x of {2} and the last of {3}',
+  '1ª parcela: {0}\nÚltima: {1}\n{2}x de {3} e a última de {4}':
+      '1st installment: {0}\nLast: {1}\n{2}x of {3} and the last of {4}',
   '1ª parcela: {0}\n{1}x de {2}': '1st installment: {0}\n{1}x of {2}',
   'Valor total': 'Total amount',
   '1ª parcela: {0}\nÚltima: {1}\n{2}x de {3}':

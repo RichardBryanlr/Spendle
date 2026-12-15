@@ -1,8 +1,11 @@
-/// Valor de cada parcela a partir do total da dívida.
-///
-/// Cada mês guarda um valor só, então a parcela é o total dividido e
-/// arredondado para o centavo mais próximo; a soma das parcelas pode ficar
-/// alguns centavos acima ou abaixo do total (no máximo meio centavo por
-/// parcela).
+/// Valor de cada parcela a partir do total da dívida: o total dividido,
+/// arredondado para baixo no centavo. Os centavos que sobram vão para a
+/// última parcela ([lastInstallmentFromTotal]), e a soma bate com o total.
 int installmentFromTotal(int totalCents, int installments) =>
-    installments <= 1 ? totalCents : (totalCents / installments).round();
+    installments <= 1 ? totalCents : totalCents ~/ installments;
+
+/// Última parcela de um total dividido em [installments]: a parcela normal
+/// mais os centavos que sobraram.
+int lastInstallmentFromTotal(int totalCents, int installments) =>
+    totalCents -
+    installmentFromTotal(totalCents, installments) * (installments - 1);

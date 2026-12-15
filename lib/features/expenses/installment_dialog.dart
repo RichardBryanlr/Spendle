@@ -58,11 +58,13 @@ class _InstallmentDialogState extends State<_InstallmentDialog> {
 
   /// Valor que a pessoa digita aqui: o da parcela ou o total da dívida.
   late final _value = TextEditingController(
-    text: widget.expense.amountCents > 0
-        ? formatCents(widget.expense.amountCents)
+    text: (widget.expense.totalCents ?? widget.expense.amountCents) > 0
+        ? formatCents(widget.expense.totalCents ?? widget.expense.amountCents)
         : '',
   );
-  bool _byTotal = false;
+
+  /// Parcelada lançada pelo total volta a abrir pelo total.
+  late bool _byTotal = widget.expense.totalCents != null;
 
   /// Valor de cada parcela, vindo do total quando for o caso.
   int get _parcelCents {
@@ -101,6 +103,20 @@ class _InstallmentDialogState extends State<_InstallmentDialog> {
     final first = billMonthFor(date, _closingDay);
     final last = lastBill(first, _n!);
     if (_byTotal) {
+      final total = parseCents(_value.text);
+      final lastCents = lastInstallmentFromTotal(total, _n!);
+      if (lastCents != _parcelCents) {
+        return tr(
+          '1ª parcela: {0}\nÚltima: {1}\n{2}x de {3} e a última de {4}',
+          [
+            first.longLabel(),
+            last.longLabel(),
+            _n! - 1,
+            formatCents(_parcelCents),
+            formatCents(lastCents),
+          ],
+        );
+      }
       return tr('1ª parcela: {0}\nÚltima: {1}\n{2}x de {3}', [
         first.longLabel(),
         last.longLabel(),
@@ -128,6 +144,9 @@ class _InstallmentDialogState extends State<_InstallmentDialog> {
       Navigator.of(context).pop(
         e.copyWith(
           amountCents: _parcelCents,
+          // Pelo total: a última parcela fica com os centavos que sobram.
+          totalCents: _byTotal ? parseCents(_value.text) : null,
+          clearTotal: !_byTotal,
           installments: _n,
           purchaseDate: date,
           startMonth: billMonthFor(date, _closingDay),

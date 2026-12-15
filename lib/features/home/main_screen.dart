@@ -527,8 +527,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                                         ),
                                                         index: i,
                                                         name: e.name,
-                                                        amountCents:
-                                                            e.amountCents,
+                                                        amountCents: e.amountIn(
+                                                          s.month,
+                                                        ),
                                                         selected: _selected!
                                                             .contains(e.id),
                                                         onToggle: () =>

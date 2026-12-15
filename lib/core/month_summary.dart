@@ -83,7 +83,7 @@ class MonthSummary {
         .where((e) => e.month == month)
         .toList();
 
-    final expensesTotal = _sum(expenses.map((e) => e.amountCents));
+    final expensesTotal = _sum(expenses.map((e) => e.amountIn(month)));
     final oneOffTotal = _sum(oneOffs.map((e) => e.amountCents));
     final voucherExpensesTotal = _sum(
       voucherExpenses.map((e) => e.amountCents),

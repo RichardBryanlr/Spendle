@@ -732,6 +732,10 @@ const esStrings = <String, String>{
   'Total da dívida': 'Total de la deuda',
   'Valor total da dívida': 'Valor total de la deuda',
   'Informe o valor total da dívida': 'Ingresa el valor total de la deuda',
+  '1ª parcela: {0}\n{1}x de {2} e a última de {3}':
+      '1.ª cuota: {0}\n{1}x de {2} y la última de {3}',
+  '1ª parcela: {0}\nÚltima: {1}\n{2}x de {3} e a última de {4}':
+      '1.ª cuota: {0}\nÚltima: {1}\n{2}x de {3} y la última de {4}',
   '1ª parcela: {0}\n{1}x de {2}': '1.ª cuota: {0}\n{1}x de {2}',
   'Valor total': 'Valor total',
   '1ª parcela: {0}\nÚltima: {1}\n{2}x de {3}':

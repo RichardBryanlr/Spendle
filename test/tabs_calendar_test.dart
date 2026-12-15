@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spendle/core/money.dart';
 import 'package:spendle/core/year_month.dart';
+import 'package:spendle/core/month_summary.dart';
 import 'package:spendle/data/models/models.dart';
+import 'package:spendle/data/repositories/supabase_table_repository.dart';
 import 'package:spendle/features/calendar/calendar_sheet.dart';
 import 'package:spendle/features/expenses/installment_value.dart';
 import 'package:spendle/features/home/main_screen.dart';
@@ -252,10 +254,78 @@ void main() {
   });
 
   group('parcelado pelo total', () {
-    test('divide o total e arredonda para o centavo', () {
+    test('divide o total e a última parcela fica com o que sobra', () {
       expect(installmentFromTotal(100000, 10), 10000);
+      expect(lastInstallmentFromTotal(100000, 10), 10000);
       expect(installmentFromTotal(10000, 3), 3333);
+      expect(lastInstallmentFromTotal(10000, 3), 3334);
       expect(installmentFromTotal(5000, 1), 5000);
+    });
+
+    test('as parcelas do mês somam exatamente o total', () {
+      final start = YearMonth(2027, 1);
+      final e = Expense(
+        id: 'g',
+        name: 'Geladeira',
+        amountCents: installmentFromTotal(100000, 3),
+        startMonth: start,
+        installments: 3,
+        totalCents: 100000,
+      );
+      final months = [for (var i = 0; i < 3; i++) start.addMonths(i)];
+      expect(months.map(e.amountIn), [33333, 33333, 33334]);
+      var sum = 0;
+      for (final m in months) {
+        sum += MonthSummary.compute(
+          month: m,
+          settings: const UserSettings(id: 'u'),
+          allExpenses: [e],
+          allOneOffs: const [],
+          vouchers: const [],
+          allVoucherExpenses: const [],
+        ).expensesTotal;
+      }
+      expect(sum, 100000);
+    });
+
+    test('mudar a parcela ou as parcelas desfaz o total', () {
+      final e = Expense(
+        id: 'g',
+        name: 'Geladeira',
+        amountCents: 33333,
+        startMonth: YearMonth(2027, 1),
+        installments: 3,
+        totalCents: 100000,
+      );
+      expect(e.copyWith(name: 'Fogão').totalCents, 100000);
+      expect(e.copyWith(amountCents: 33333).totalCents, 100000);
+      expect(e.copyWith(amountCents: 30000).totalCents, isNull);
+      expect(e.copyWith(installments: 4).totalCents, isNull);
+      expect(e.toMap()['total_cents'], 100000);
+      expect(Expense.fromMap(e.toMap()).totalCents, 100000);
+      expect(
+        e.copyWith(clearTotal: true).toMap(),
+        isNot(contains('total_cents')),
+      );
+    });
+
+    test('sem a migração, grava sem a coluna nova', () {
+      const row = {'id': 'g', 'total_cents': 100000};
+      expect(
+        SupabaseTableRepository.missingOptionalColumns(
+          row,
+          "Could not find the 'total_cents' column of 'expenses' in the "
+          'schema cache',
+        ),
+        {'total_cents'},
+      );
+      expect(
+        SupabaseTableRepository.missingOptionalColumns(
+          row,
+          'permission denied',
+        ),
+        isEmpty,
+      );
     });
 
     testWidgets('digitar o total da dívida lança a parcela certa', (
@@ -265,22 +335,25 @@ void main() {
       await tester.tap(find.byTooltip('Adicionar despesa'));
       await tester.pumpAndSettle();
       await tester.enterText(field('Ex.: Internet'), 'Geladeira');
-      await tester.enterText(field(formatCents(0)), '${formatCents(0)}300000');
-      await tester.enterText(field('1'), '10');
+      await tester.enterText(field(formatCents(0)), '${formatCents(0)}100000');
+      await tester.enterText(field('1'), '3');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Total da dívida'));
       await tester.pumpAndSettle();
       expect(find.text('Valor total da dívida'), findsOneWidget);
       expect(
-        find.textContaining('10x de ${formatCents(30000)}'),
+        find.textContaining(
+          '2x de ${formatCents(33333)} e a última de ${formatCents(33334)}',
+        ),
         findsOneWidget,
       );
       await tester.tap(find.text('Adicionar'));
       await tester.pumpAndSettle();
       final all = await repo.expenses.watchAll().first;
       final added = all.firstWhere((e) => e.name == 'Geladeira');
-      expect(added.amountCents, 30000);
-      expect(added.installments, 10);
+      expect(added.amountCents, 33333);
+      expect(added.totalCents, 100000);
+      expect(added.installments, 3);
     });
   });
 }

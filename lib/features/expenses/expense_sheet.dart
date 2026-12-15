@@ -79,6 +79,7 @@ Future<void> showNewExpenseSheet(
         cardId: result.cardId,
         householdId: house?.id,
         companyId: company?.id,
+        totalCents: n > 1 ? result.totalCents : null,
       ),
     ),
   );
@@ -191,6 +192,7 @@ class _FormResult {
     this.purchaseDate,
     this.paid = false,
     this.expense,
+    this.totalCents,
   }) : delete = false;
 
   const _FormResult.delete()
@@ -202,6 +204,7 @@ class _FormResult {
       purchaseDate = null,
       paid = false,
       expense = null,
+      totalCents = null,
       delete = true;
 
   final String name;
@@ -211,6 +214,9 @@ class _FormResult {
   final YearMonth? firstBill;
   final DateTime? purchaseDate;
   final bool paid;
+
+  /// Total da dívida, quando a parcelada foi digitada pelo total.
+  final int? totalCents;
 
   /// Despesa com cartão e parcelas já trocados pelo diálogo de parcelas.
   final Expense? expense;
@@ -314,6 +320,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         purchaseDate: _purchase,
         paid: _paid,
         expense: _expense,
+        totalCents: _parcelado && _byTotal ? parseCents(_value.text) : null,
       ),
     );
   }
@@ -437,11 +444,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
                       ? tr('Informe o valor total da dívida')
                       : tr('Informe o valor de cada parcela'))
                 : _byTotal
-                ? tr('1ª parcela: {0}\n{1}x de {2}', [
-                    _firstBill.longLabel(),
-                    n,
-                    formatCents(_parcelCents),
-                  ])
+                ? _totalSplit(_firstBill.longLabel(), cents, n)
                 : tr('1ª parcela: {0}\nTotal: {1}', [
                     _firstBill.longLabel(),
                     formatCents(cents * n),
@@ -730,4 +733,19 @@ class _OptionTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "1ª parcela: … / 10x de R$ 300,00", ou, quando sobram centavos,
+/// "9x de R$ 333,33 e a última de R$ 333,37".
+String _totalSplit(String first, int totalCents, int n) {
+  final parcel = installmentFromTotal(totalCents, n);
+  final last = lastInstallmentFromTotal(totalCents, n);
+  return last == parcel
+      ? tr('1ª parcela: {0}\n{1}x de {2}', [first, n, formatCents(parcel)])
+      : tr('1ª parcela: {0}\n{1}x de {2} e a última de {3}', [
+          first,
+          n - 1,
+          formatCents(parcel),
+          formatCents(last),
+        ]);
 }

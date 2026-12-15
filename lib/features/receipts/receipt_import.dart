@@ -15,6 +15,7 @@ import '../shopping/product_memory.dart';
 import 'nfce.dart';
 import '../../core/i18n.dart';
 import '../../data/friendly_error.dart';
+import '../expenses/installment_value.dart';
 
 enum _Target { oneOff, card }
 
@@ -111,7 +112,8 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
         Expense(
           id: newId(),
           name: choice.name,
-          amountCents: (receipt.totalCents / n).round(),
+          amountCents: installmentFromTotal(receipt.totalCents, n),
+          totalCents: n > 1 ? receipt.totalCents : null,
           startMonth: first,
           // À vista: aparece só na fatura da compra.
           endMonth: n == 1 ? first : null,
