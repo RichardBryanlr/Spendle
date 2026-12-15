@@ -134,6 +134,16 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
 
     if (choice.checkList) {
       final month = YearMonth.fromDate(date);
+      // Lista do mercado com o nome da loja da nota; se nenhum mercado
+      // combinar, a do mercado aberto.
+      final markets = marketsOfSpace(
+        ref.read(marketsProvider).value ?? const <Market>[],
+        house?.id,
+        companyId: company?.id,
+      );
+      final market =
+          marketForStore(markets, receipt.store)?.id ??
+          ref.read(activeMarketProvider)?.id;
       final list =
           (ref.read(shoppingItemsProvider).value ?? const <ShoppingItem>[])
               .where(
@@ -141,6 +151,7 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
                     i.month == month &&
                     i.householdId == house?.id &&
                     i.companyId == company?.id &&
+                    effectiveMarketId(i, markets) == market &&
                     !i.checked,
               );
       for (final item in list) {
@@ -170,6 +181,21 @@ String _titleCase(String s) => s
     .split(' ')
     .map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1))
     .join(' ');
+
+/// Mercado cadastrado cujo nome aparece no nome da loja da nota
+/// ("Atacadão" em "ATACADAO S.A."). O nome mais comprido ganha.
+Market? marketForStore(List<Market> markets, String store) {
+  final s = normalizeProductName(store);
+  Market? best;
+  for (final m in markets) {
+    final n = normalizeProductName(m.name);
+    if (n.length < 3 || !s.contains(n)) continue;
+    if (best == null || n.length > normalizeProductName(best.name).length) {
+      best = m;
+    }
+  }
+  return best;
+}
 
 /// Nome curto da loja: tira "LTDA", "S/A", "EIRELI"...
 String shortStoreName(String store) {

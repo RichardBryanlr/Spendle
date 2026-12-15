@@ -12,6 +12,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../receipts/receipt_import.dart';
 import '../scanner/scanner_screen.dart';
+import 'market_bar.dart';
 import 'product_memory.dart';
 import '../../core/i18n.dart';
 
@@ -26,8 +27,11 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
   final company = house == null ? ref.read(activeCompanyProvider) : null;
   final messenger = ScaffoldMessenger.maybeOf(context);
   final products = ref.read(productsProvider).value ?? const <Product>[];
+  final market = ref.read(activeMarketProvider)?.id;
   final items =
       ref.read(monthShoppingItemsProvider).value ?? const <ShoppingItem>[];
+  final allItems =
+      ref.read(shoppingItemsProvider).value ?? const <ShoppingItem>[];
 
   // Já está na lista: soma 1 na quantidade.
   final existing = items.where((i) => i.barcode == code).firstOrNull;
@@ -60,7 +64,14 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
   }
   if (name == null || name.trim().isEmpty || !context.mounted) return;
 
-  final price = known?.lastPriceCents ?? 0;
+  // Último preço pago neste mercado; se nunca comprou aqui, o geral.
+  final price = suggestedPrice(
+    allItems,
+    products,
+    marketId: market,
+    barcode: code,
+    name: name,
+  );
   await runGuarded(
     context,
     () => repo.shoppingItems.upsert(
@@ -72,6 +83,7 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
         barcode: code,
         householdId: house?.id,
         companyId: company?.id,
+        marketId: market,
       ),
     ),
   );
@@ -109,9 +121,12 @@ class ShoppingListScreen extends ConsumerWidget {
     final repo = ref.read(repositoryProvider);
     final house = ref.watch(activeHouseholdProvider);
     final company = ref.watch(activeCompanyProvider);
-    final products = ref.watch(productsProvider).value ?? const <Product>[];
-    final c = SpendleColors.of(context);
     final space = house?.name ?? company?.name;
+    final market = ref.watch(activeMarketProvider);
+    final products = ref.watch(productsProvider).value ?? const <Product>[];
+    final allItems =
+        ref.watch(shoppingItemsProvider).value ?? const <ShoppingItem>[];
+    final c = SpendleColors.of(context);
 
     return SecondaryScreen(
       title: space == null
@@ -132,187 +147,211 @@ class ShoppingListScreen extends ConsumerWidget {
       ],
       body: WithTip(
         tip: SpendleTip.shoppingList,
-        child: AsyncBody(
-          value: items,
-          builder: (list) {
-            final sorted = [...list]
-              ..sort(
-                (a, b) => a.checked == b.checked
-                    ? a.name.compareTo(b.name)
-                    : (a.checked ? 1 : -1),
-              );
-            final total = list.fold<int>(0, (s, i) => s + i.totalCents);
-            final inCart = list
-                .where((i) => i.checked)
-                .fold<int>(0, (s, i) => s + i.totalCents);
-            Future<void> save(ShoppingItem i) =>
-                runGuarded(context, () => repo.shoppingItems.upsert(i));
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const MarketBar(),
+            Expanded(
+              child: AsyncBody(
+                value: items,
+                builder: (list) {
+                  final sorted = [...list]
+                    ..sort(
+                      (a, b) => a.checked == b.checked
+                          ? a.name.compareTo(b.name)
+                          : (a.checked ? 1 : -1),
+                    );
+                  final total = list.fold<int>(0, (s, i) => s + i.totalCents);
+                  final inCart = list
+                      .where((i) => i.checked)
+                      .fold<int>(0, (s, i) => s + i.totalCents);
+                  Future<void> save(ShoppingItem i) =>
+                      runGuarded(context, () => repo.shoppingItems.upsert(i));
 
-            return SquareArea(
-              empty: tr('Lista vazia'),
-              emptyArt: SpendleArt.emptyCart,
-              emptyHint: tr(
-                'Toque no + para anotar o primeiro item, ou leia o código de barras de um produto.',
-              ),
-              rows: [
-                for (final item in sorted)
-                  ItemRow(
-                    key: ValueKey(item.id),
-                    name: NameCell(
-                      value: item.name,
-                      focusTitle: tr('Renomear item'),
-                      details: item.quantity == 1
-                          ? formatCents(item.priceCents)
-                          : '${item.quantity} × ${formatCents(item.priceCents)}',
-                      onRename: (t) {
-                        // Produto já comprado antes: preenche o último preço.
-                        final known = item.priceCents == 0
-                            ? findProduct(products, name: t)
-                            : null;
-                        save(
-                          item.copyWith(
-                            name: t,
-                            priceCents: known?.lastPriceCents,
-                          ),
-                        );
-                      },
+                  return SquareArea(
+                    empty: market == null
+                        ? tr('Lista vazia')
+                        : tr('Nada anotado para {0}', [market.name]),
+                    emptyArt: SpendleArt.emptyCart,
+                    emptyHint: tr(
+                      'Toque no + para anotar o primeiro item, ou leia o código de barras de um produto.',
                     ),
-                    details: (phone) => [
-                      if (!phone)
-                        _PriceTrend(
-                          product: findProduct(
-                            products,
-                            barcode: item.barcode,
-                            name: item.name,
-                          ),
-                          c: c,
-                        ),
-                      SizedBox(
-                        width: phone ? 104 : 86,
-                        child: InlineField(
-                          value: formatCents(item.priceCents),
-                          money: true,
-                          textAlign: phone ? TextAlign.start : TextAlign.center,
-                          padding: phone
-                              ? phoneDetailPadding
-                              : InlineField.defaultPadding,
-                          onCommit: (t) {
-                            final cents = parseCents(t);
-                            save(item.copyWith(priceCents: cents));
-                            rememberPrice(
-                              ref,
-                              name: item.name,
-                              priceCents: cents,
-                              barcode: item.barcode,
-                            );
-                          },
-                        ),
-                      ),
-                      if (phone)
-                        _PriceTrend(
-                          product: findProduct(
-                            products,
-                            barcode: item.barcode,
-                            name: item.name,
-                          ),
-                          c: c,
-                        ),
-                      if (phone)
-                        Text(
-                          tr('  qtd.'),
-                          style: TextStyle(
-                            color: c.text.withValues(alpha: 0.6),
-                            fontSize: 12,
-                          ),
-                        ),
-                      SizedBox(
-                        width: 40,
-                        child: Tooltip(
-                          message: tr('Quantidade'),
-                          child: InlineField(
-                            value: '${item.quantity}',
-                            textAlign: TextAlign.center,
-                            keyboardType: TextInputType.number,
-                            padding: phone
-                                ? phoneDetailPadding
-                                : InlineField.defaultPadding,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            onCommit: (t) {
-                              final q = int.tryParse(t) ?? 1;
-                              save(item.copyWith(quantity: q < 1 ? 1 : q));
+                    rows: [
+                      for (final item in sorted)
+                        ItemRow(
+                          key: ValueKey(item.id),
+                          name: NameCell(
+                            value: item.name,
+                            focusTitle: tr('Renomear item'),
+                            details: item.quantity == 1
+                                ? formatCents(item.priceCents)
+                                : '${item.quantity} × ${formatCents(item.priceCents)}',
+                            onRename: (t) {
+                              // Produto já comprado antes: preenche o último preço
+                              // (deste mercado, se já comprou aqui).
+                              final known = item.priceCents == 0
+                                  ? suggestedPrice(
+                                      allItems,
+                                      products,
+                                      marketId: market?.id,
+                                      name: t,
+                                      excludeId: item.id,
+                                    )
+                                  : 0;
+                              save(
+                                item.copyWith(
+                                  name: t,
+                                  priceCents: known > 0 ? known : null,
+                                ),
+                              );
                             },
                           ),
-                        ),
-                      ),
-                      if (!phone) const SizedBox(width: 6),
-                    ],
-                    actions: [
-                      RoundCheck(
-                        value: item.checked,
-                        tooltip: tr('Já peguei'),
-                        onChanged: (v) => save(item.copyWith(checked: v)),
-                      ),
-                      if (!isPhoneLayout(context)) const SizedBox(width: 6),
-                      GhostIconButton(
-                        icon: SpendleIcons.trash,
-                        tooltip: tr('Excluir'),
-                        onPressed: () async {
-                          if (await confirmDelete(context, item.name) &&
-                              context.mounted) {
-                            await runGuarded(
-                              context,
-                              () => repo.shoppingItems.delete(item.id),
-                            );
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-              ],
-              footer: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Labeled(
-                      label: tr('Total'),
-                      child: ValuePill(cents: total),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: CircleIconButton(
-                      icon: SpendleIcons.plus,
-                      size: 32,
-                      tooltip: tr('Adicionar item'),
-                      // No app do celular o + abre um painel com nome, preço
-                      // e quantidade, em vez de criar um item em branco.
-                      onPressed: isMobileApp(context)
-                          ? () => _showNewItemSheet(context, ref, products)
-                          : () => save(
-                              ShoppingItem(
-                                id: newId(),
-                                month: month,
-                                name: tr('Item de mercado'),
-                                householdId: house?.id,
-                                companyId: house == null
-                                    ? ref.read(activeCompanyProvider)?.id
-                                    : null,
+                          details: (phone) => [
+                            if (!phone)
+                              _PriceTrend(
+                                product: findProduct(
+                                  products,
+                                  barcode: item.barcode,
+                                  name: item.name,
+                                ),
+                                c: c,
+                              ),
+                            SizedBox(
+                              width: phone ? 104 : 86,
+                              child: InlineField(
+                                value: formatCents(item.priceCents),
+                                money: true,
+                                textAlign: phone
+                                    ? TextAlign.start
+                                    : TextAlign.center,
+                                padding: phone
+                                    ? phoneDetailPadding
+                                    : InlineField.defaultPadding,
+                                onCommit: (t) {
+                                  final cents = parseCents(t);
+                                  save(item.copyWith(priceCents: cents));
+                                  rememberPrice(
+                                    ref,
+                                    name: item.name,
+                                    priceCents: cents,
+                                    barcode: item.barcode,
+                                  );
+                                },
                               ),
                             ),
+                            if (phone)
+                              _PriceTrend(
+                                product: findProduct(
+                                  products,
+                                  barcode: item.barcode,
+                                  name: item.name,
+                                ),
+                                c: c,
+                              ),
+                            if (phone)
+                              Text(
+                                tr('  qtd.'),
+                                style: TextStyle(
+                                  color: c.text.withValues(alpha: 0.6),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            SizedBox(
+                              width: 40,
+                              child: Tooltip(
+                                message: tr('Quantidade'),
+                                child: InlineField(
+                                  value: '${item.quantity}',
+                                  textAlign: TextAlign.center,
+                                  keyboardType: TextInputType.number,
+                                  padding: phone
+                                      ? phoneDetailPadding
+                                      : InlineField.defaultPadding,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                  onCommit: (t) {
+                                    final q = int.tryParse(t) ?? 1;
+                                    save(
+                                      item.copyWith(quantity: q < 1 ? 1 : q),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                            if (!phone) const SizedBox(width: 6),
+                          ],
+                          actions: [
+                            RoundCheck(
+                              value: item.checked,
+                              tooltip: tr('Já peguei'),
+                              onChanged: (v) => save(item.copyWith(checked: v)),
+                            ),
+                            if (!isPhoneLayout(context))
+                              const SizedBox(width: 6),
+                            GhostIconButton(
+                              icon: SpendleIcons.trash,
+                              tooltip: tr('Excluir'),
+                              onPressed: () async {
+                                if (await confirmDelete(context, item.name) &&
+                                    context.mounted) {
+                                  await runGuarded(
+                                    context,
+                                    () => repo.shoppingItems.delete(item.id),
+                                  );
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                    ],
+                    footer: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Labeled(
+                            label: tr('Total'),
+                            child: ValuePill(cents: total),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: CircleIconButton(
+                            icon: SpendleIcons.plus,
+                            size: 32,
+                            tooltip: tr('Adicionar item'),
+                            // No app do celular o + abre um painel com nome, preço
+                            // e quantidade, em vez de criar um item em branco.
+                            onPressed: isMobileApp(context)
+                                ? () =>
+                                      _showNewItemSheet(context, ref, products)
+                                : () => save(
+                                    ShoppingItem(
+                                      id: newId(),
+                                      month: month,
+                                      name: tr('Item de mercado'),
+                                      householdId: house?.id,
+                                      companyId: house == null
+                                          ? company?.id
+                                          : null,
+                                      marketId: market?.id,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Labeled(
+                            label: tr('No carrinho'),
+                            child: ValuePill(cents: inCart, primary: false),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  Expanded(
-                    child: Labeled(
-                      label: tr('No carrinho'),
-                      child: ValuePill(cents: inCart, primary: false),
-                    ),
-                  ),
-                ],
+                  );
+                },
               ),
-            );
-          },
+            ),
+          ],
         ),
       ),
     );
@@ -364,7 +403,9 @@ Future<void> _showNewItemSheet(
       month: ref.read(selectedMonthProvider),
       householdId: ref.read(activeHouseholdProvider)?.id,
       companyId: ref.read(activeCompanyProvider)?.id,
+      marketId: ref.read(activeMarketProvider)?.id,
       products: products,
+      items: ref.read(shoppingItemsProvider).value ?? const [],
     ),
   );
   if (item == null || !context.mounted) return;
@@ -381,14 +422,20 @@ class _NewItemForm extends StatefulWidget {
   const _NewItemForm({
     required this.month,
     required this.householdId,
+    required this.marketId,
     required this.products,
+    required this.items,
     this.companyId,
   });
 
   final YearMonth month;
   final String? householdId;
   final String? companyId;
+  final String? marketId;
   final List<Product> products;
+
+  /// Todos os itens já anotados, para lembrar o preço de cada mercado.
+  final List<ShoppingItem> items;
 
   @override
   State<_NewItemForm> createState() => _NewItemFormState();
@@ -412,10 +459,17 @@ class _NewItemFormState extends State<_NewItemForm> {
   }
 
   void _nameChanged(String t) {
-    // Produto já comprado antes: sugere o último preço pago.
+    // Produto já comprado antes: sugere o último preço pago neste mercado
+    // (ou em qualquer lugar, se nunca comprou aqui).
     if (!_priceTouched) {
-      final known = findProduct(widget.products, name: t);
-      _price.text = formatCents(known?.lastPriceCents ?? 0);
+      _price.text = formatCents(
+        suggestedPrice(
+          widget.items,
+          widget.products,
+          marketId: widget.marketId,
+          name: t,
+        ),
+      );
     }
     setState(() {});
   }
@@ -433,6 +487,7 @@ class _NewItemFormState extends State<_NewItemForm> {
         quantity: q < 1 ? 1 : q,
         householdId: widget.householdId,
         companyId: widget.householdId == null ? widget.companyId : null,
+        marketId: widget.marketId,
       ),
     );
   }

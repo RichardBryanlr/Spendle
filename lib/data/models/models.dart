@@ -421,6 +421,7 @@ class ShoppingItem implements Entity {
     this.barcode,
     this.householdId,
     this.companyId,
+    this.marketId,
   });
 
   factory ShoppingItem.fromMap(Map<String, dynamic> map) => ShoppingItem(
@@ -433,6 +434,7 @@ class ShoppingItem implements Entity {
     barcode: map['barcode'] as String?,
     householdId: map['household_id'] as String?,
     companyId: map['company_id'] as String?,
+    marketId: map['market_id'] as String?,
   );
 
   @override
@@ -454,6 +456,10 @@ class ShoppingItem implements Entity {
   /// Empresa dona do registro (null = pessoal ou casa).
   final String? companyId;
 
+  /// Mercado da lista ([Market]). null = item de antes dos mercados; ele
+  /// aparece no primeiro mercado do espaço.
+  final String? marketId;
+
   int get totalCents => priceCents * quantity;
 
   ShoppingItem copyWith({
@@ -461,6 +467,7 @@ class ShoppingItem implements Entity {
     int? priceCents,
     int? quantity,
     bool? checked,
+    String? marketId,
   }) => ShoppingItem(
     id: id,
     month: month,
@@ -471,6 +478,7 @@ class ShoppingItem implements Entity {
     barcode: barcode,
     householdId: householdId,
     companyId: companyId,
+    marketId: marketId ?? this.marketId,
   );
 
   @override
@@ -484,6 +492,60 @@ class ShoppingItem implements Entity {
     'barcode': barcode,
     'household_id': householdId,
     if (companyId != null) 'company_id': companyId,
+    // Só vai quando há mercado: assim a lista continua salvando mesmo antes
+    // de a migração 0007 (coluna market_id) ser aplicada no banco.
+    'market_id': ?marketId,
+  };
+}
+
+/// Mercado da lista de compras. Cada mercado tem a sua lista em cada mês,
+/// com itens, preços e quantidades próprios.
+class Market implements Entity {
+  const Market({
+    required this.id,
+    required this.name,
+    this.position = 0,
+    this.householdId,
+    this.companyId,
+  });
+
+  factory Market.fromMap(Map<String, dynamic> map) => Market(
+    id: map['id'] as String,
+    name: (map['name'] as String?) ?? '',
+    position: _int(map['position']),
+    householdId: map['household_id'] as String?,
+    companyId: map['company_id'] as String?,
+  );
+
+  @override
+  final String id;
+  final String name;
+
+  /// Ordem dos mercados na barra (menor primeiro).
+  final int position;
+
+  /// Mercado de uma casa (null = mercado pessoal ou de empresa).
+  final String? householdId;
+
+  /// Mercado de uma empresa (null = mercado pessoal ou de casa).
+  final String? companyId;
+
+  Market copyWith({String? name, int? position}) => Market(
+    id: id,
+    name: name ?? this.name,
+    position: position ?? this.position,
+    householdId: householdId,
+    companyId: companyId,
+  );
+
+  @override
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'position': position,
+    'household_id': householdId,
+    // Só vai quando existe, para funcionar também em banco sem empresas.
+    'company_id': ?companyId,
   };
 }
 

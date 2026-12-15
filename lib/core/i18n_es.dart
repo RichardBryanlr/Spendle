@@ -46,7 +46,6 @@ const esStrings = <String, String>{
   'Amortizar': 'Amortizar',
   'Amortizar {0}': 'Amortizar {0}',
   'Amortização em {0}: {1} ({2})': 'Amortización en {0}: {1} ({2})',
-  'Anote o que precisa e marque o que já pegou. Leia o código de barras ou a nota fiscal para preencher mais rápido.': 'Anota lo que necesitas y marca lo que ya tomaste. Lee el código de barras o la factura para completarla más rápido.',
   'Apartamento': 'Departamento',
   'Apelido': 'Apodo',
   'Aplique a migração 0005 no Supabase': 'Aplica la migración 0005 en Supabase',
@@ -545,4 +544,13 @@ const esStrings = <String, String>{
   'Perfil: {0}': 'Perfil: {0}',
   'Perfis': 'Perfiles',
   'Trocar de perfil': 'Cambiar de perfil',
+  'Cadastrar mercado': 'Agregar supermercado',
+  'Novo mercado': 'Nuevo supermercado',
+  'Renomear mercado': 'Renombrar supermercado',
+  'Excluir mercado': 'Eliminar supermercado',
+  'Ex.: Atacadão': 'Ej.: Mercadona',
+  'Excluir o mercado "{0}" e a lista dele em todos os meses?':
+      '¿Eliminar el supermercado "{0}" y su lista en todos los meses?',
+  'Nada anotado para {0}': 'Nada anotado para {0}',
+  'Cadastre cada mercado onde você compra: cada um tem a sua lista, com preços e quantidades próprios. Leia o código de barras ou a nota fiscal para preencher mais rápido.': 'Agrega cada supermercado donde compras: cada uno tiene su lista, con precios y cantidades propios. Lee el código de barras o la factura para completarla más rápido.',
 };
