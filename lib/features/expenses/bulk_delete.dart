@@ -6,15 +6,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/money.dart';
 import '../../core/year_month.dart';
 import '../../data/models/models.dart';
+import '../../data/repositories/spendle_repository.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/rename_focus.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
 
 /// Linha no modo de seleção: toque marca ou desmarca.
 /// (o) Nome ............ R$ 0,00
 ///
-/// Ao entrar no modo de exclusão, a bolinha de marcar aparece crescendo e o
+/// Ao entrar no modo de edição, a bolinha de marcar aparece crescendo e o
 /// resto da linha abre espaço para ela, uma linha logo depois da outra.
 class SelectableRow extends StatefulWidget {
   const SelectableRow({
@@ -156,54 +158,178 @@ class LongPressToSelect extends StatelessWidget {
   }
 }
 
-/// Barra que substitui o rodapé enquanto há seleção:
+/// Barra que substitui o rodapé no modo de edição (segurar uma linha no
+/// celular, ou o lápis do rodapé no computador):
+///
+/// [Renomear]  [Marcar como pagas]
 /// [Cancelar] [Todas] [Excluir (n)]
-class BulkDeleteBar extends StatelessWidget {
-  const BulkDeleteBar({
+///
+/// As ações de cima valem para todas as linhas marcadas de uma vez.
+class EditModeBar extends StatelessWidget {
+  const EditModeBar({
     super.key,
     required this.count,
     required this.allSelected,
+    required this.allPaid,
+    required this.feminine,
     required this.onCancel,
     required this.onToggleAll,
     required this.onDelete,
+    required this.onRename,
+    required this.onTogglePaid,
   });
 
   final int count;
   final bool allSelected;
+
+  /// Todas as marcadas já estão pagas: o botão vira "Marcar como não pagas".
+  final bool allPaid;
+
+  /// Despesas (feminino) ou gastos avulsos (masculino), para o texto do
+  /// botão de pagar concordar.
+  final bool feminine;
+
   final VoidCallback onCancel;
   final VoidCallback onToggleAll;
   final VoidCallback onDelete;
+  final VoidCallback onRename;
+  final VoidCallback onTogglePaid;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: PillButton(
-          label: tr('Cancelar'),
-          primary: false,
-          onPressed: onCancel,
+  Widget build(BuildContext context) {
+    final none = count == 0;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: PillButton(
+                label: tr('Renomear'),
+                icon: SpendleIcons.pencil,
+                onPressed: none ? null : onRename,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: PillButton(
+                label: paidActionLabel(
+                  count: count,
+                  feminine: feminine,
+                  unmark: allPaid && !none,
+                ),
+                icon: SpendleIcons.check,
+                onPressed: none ? null : onTogglePaid,
+              ),
+            ),
+          ],
         ),
-      ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: PillButton(
-          label: allSelected ? tr('Nenhuma') : tr('Todas'),
-          primary: false,
-          onPressed: onToggleAll,
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: PillButton(
+                label: tr('Cancelar'),
+                primary: false,
+                onPressed: onCancel,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: PillButton(
+                label: allSelected ? tr('Nenhuma') : tr('Todas'),
+                primary: false,
+                onPressed: onToggleAll,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: PillButton(
+                label: none ? tr('Excluir') : tr('Excluir ({0})', [count]),
+                primary: !none,
+                background: none ? null : SpendleColors.danger,
+                foreground: none ? null : Colors.white,
+                onPressed: none ? null : onDelete,
+              ),
+            ),
+          ],
         ),
-      ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: PillButton(
-          label: count == 0 ? tr('Excluir') : tr('Excluir ({0})', [count]),
-          primary: count > 0,
-          background: count == 0 ? null : SpendleColors.danger,
-          foreground: count == 0 ? null : Colors.white,
-          onPressed: count == 0 ? null : onDelete,
-        ),
-      ),
-    ],
+      ],
+    );
+  }
+}
+
+/// Texto do botão de pagar do modo de edição, concordando com o número e o
+/// gênero ("Marcar como pagas" para despesas, "Marcar como pago" para um
+/// gasto avulso).
+String paidActionLabel({
+  required int count,
+  required bool feminine,
+  required bool unmark,
+}) {
+  final one = count == 1;
+  if (unmark) {
+    if (feminine) {
+      return one ? tr('Marcar como não paga') : tr('Marcar como não pagas');
+    }
+    return one ? tr('Marcar como não pago') : tr('Marcar como não pagos');
+  }
+  if (feminine) return one ? tr('Marcar como paga') : tr('Marcar como pagas');
+  return one ? tr('Marcar como pago') : tr('Marcar como pagos');
+}
+
+/// Nome novo para várias linhas de uma vez, no mesmo "renomear em foco" de
+/// uma linha só. Se todas já têm o mesmo nome, ele vem preenchido.
+Future<String?> askBulkRename(
+  BuildContext context,
+  List<String> names,
+  String noun,
+) {
+  final distinct = names.toSet();
+  final shown = names.take(3).map((n) => n.isEmpty ? tr('Sem nome') : n);
+  final more = names.length - 3;
+  return showRenameFocus(
+    context,
+    title: tr('Renomear {0} {1}', [names.length, noun]),
+    initial: distinct.length == 1 ? distinct.first : '',
+    details: [...shown, if (more > 0) '+$more'].join('  ·  '),
   );
+}
+
+/// Dá o mesmo [name] a todas as despesas e gastos avulsos marcados. Grava só
+/// o que muda, pelo mesmo caminho de quando se renomeia uma linha.
+Future<void> renameAll(
+  SpendleRepository repo, {
+  List<Expense> expenses = const [],
+  List<OneOffExpense> oneOffs = const [],
+  required String name,
+}) async {
+  for (final e in expenses) {
+    if (e.name != name) await repo.expenses.upsert(e.copyWith(name: name));
+  }
+  for (final o in oneOffs) {
+    if (o.name != name) await repo.oneOffs.upsert(o.copyWith(name: name));
+  }
+}
+
+/// Marca ([paid] true) ou desmarca como pagas, em [month], todas as
+/// despesas e gastos avulsos marcados. As despesas guardam o pagamento por
+/// mês, então os outros meses não mudam.
+Future<void> setPaidAll(
+  SpendleRepository repo, {
+  List<Expense> expenses = const [],
+  List<OneOffExpense> oneOffs = const [],
+  required YearMonth month,
+  required bool paid,
+}) async {
+  for (final e in expenses) {
+    if (e.isPaidIn(month) != paid) {
+      await repo.expenses.upsert(e.setPaidIn(month, paid));
+    }
+  }
+  for (final o in oneOffs) {
+    if (o.paid != paid) await repo.oneOffs.upsert(o.copyWith(paid: paid));
+  }
 }
 
 /// Pergunta antes de excluir várias linhas de uma vez.
