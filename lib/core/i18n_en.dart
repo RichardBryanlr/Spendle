@@ -514,6 +514,7 @@ const enStrings = <String, String>{
   'Excluir a conta?': 'Delete your account?',
   'Salvar os seus dados': 'Save your data',
   'Seus dados foram salvos.': 'Your data was saved.',
+  'Seus dados foram salvos. {0} alterações feitas sem internet ainda não chegaram ao servidor e ficaram fora do arquivo.': 'Your data was saved. {0} changes made offline have not reached the server yet and were left out of the file.',
   'Não foi possível baixar os dados: {0}': 'Could not download the data: {0}',
   'Não foi possível excluir a conta: {0}': 'Could not delete the account: {0}',
   'Sua conta e seus dados foram excluídos.':

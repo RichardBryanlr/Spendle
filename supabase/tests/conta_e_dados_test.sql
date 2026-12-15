@@ -73,6 +73,25 @@ select public.t_ok(not (:'dump'::jsonb)::text like '%hugo@x%' and not (:'dump'::
 select public.t_fails(null, $$select public.export_my_data()$$, 'sem login não exporta', '%Entre na conta%');
 select public.t_ok(not has_function_privilege('anon', 'public.export_my_data()', 'execute'), 'anon não exporta');
 
+-- A Gabi é administradora do app: a exportação diz isso.
+insert into public.app_admins (user_id) values (:gabi);
+select public.t_as(:gabi, $$select public.export_my_data()::text$$) as dump \gset
+select public.t_ok(((:'dump'::jsonb)->'conta'->>'administrador')::boolean, 'exportação diz que a Gabi é administradora');
+select public.t_ok((:'dump'::jsonb)->'conta' ? 'criada_em', 'exportação traz quando a conta foi criada');
+delete from public.app_admins where user_id = :gabi;
+
+-- Iris entra na casa, lança uma despesa e é removida: o que ficou na casa
+-- não sai mais na exportação dela.
+select public.t_as(:iris, format($$select public.join_household(%L, 'Iris')$$,
+  (select invite_code from public.households where id = :'h')));
+select public.t_as(:iris, format($$insert into public.expenses (id, name, start_month, household_id) values ('e0000000-0000-0000-0000-00000000000d', 'Luz', '2026-12', %L) returning id$$, :'h'));
+select public.t_as(:iris, $$select jsonb_array_length(public.export_my_data()->'expenses')::text$$) as n \gset
+select public.t_ok(:'n' = '1', 'membro vê a despesa que lançou na casa');
+select public.t_as(:gabi, format($$select public.remove_household_member(%L, %L)::text$$, :'h', :iris));
+select public.t_as(:iris, $$select public.export_my_data()::text$$) as dump \gset
+select public.t_ok(jsonb_array_length((:'dump'::jsonb)->'expenses') = 0, 'quem saiu da casa não leva as despesas dela');
+select public.t_ok(jsonb_array_length((:'dump'::jsonb)->'households') = 0, 'quem saiu da casa não vê a casa');
+
 -- Excluir a conta: pede a palavra, não roda num GET (só leitura).
 select public.t_fails(:gabi, $$select public.delete_my_account('sim')$$, 'excluir pede a palavra certa', '%Confirmação inválida%');
 select public.t_fails(:gabi, $$select public.delete_my_account(null)$$, 'excluir sem palavra', '%Confirmação inválida%');
@@ -105,6 +124,9 @@ select public.t_ok(not exists (select 1 from public.household_members where user
   and not exists (select 1 from public.goal_members where user_id = :gabi), 'Gabi saiu da casa e da meta');
 
 -- Sem a regra da 0013 a exclusão para, para não apagar a casa dos outros.
+alter table auth.users disable trigger spendle_keep_household_rows;
+select public.t_fails(:hugo, $$select public.delete_my_account('EXCLUIR')$$, 'regra da 0013 desligada não exclui', '%0013%');
+alter table auth.users enable trigger spendle_keep_household_rows;
 drop trigger spendle_keep_household_rows on auth.users;
 select public.t_fails(:hugo, $$select public.delete_my_account('EXCLUIR')$$, 'sem a 0013 não exclui', '%0013%');
 

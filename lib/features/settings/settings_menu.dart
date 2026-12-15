@@ -135,8 +135,10 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
         () async {
           final sync = ref.read(offlineSyncProvider);
           if (!await forgetOfflineDataBeforeSignOut(context, sync)) return;
-          await ref.read(notificationPurchasesProvider.notifier).clearDevice();
-          await auth.signOut();
+          await runCleanup([
+            ref.read(notificationPurchasesProvider.notifier).clearDevice,
+            auth.signOut,
+          ]);
         },
       ),
   ];

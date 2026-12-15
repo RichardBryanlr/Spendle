@@ -182,8 +182,8 @@ celulares não instalam as próximas versões por cima da atual.
 - Sair da conta apaga do aparelho a cópia offline e as compras lidas das
   notificações.
 - `web/privacidade.html`, `web/termos.html` e `web/excluir-conta.html` são
-  **rascunhos**: troque o que está entre colchetes (e-mail de contato, região
-  do Supabase, nome, cidade, prazos), tire o aviso amarelo e a linha `noindex`,
+  **rascunhos**: troque o que está entre colchetes (e-mail de contato,
+  nome, cidade, prazos; a região já diz São Paulo, sa-east-1), tire o aviso amarelo e a linha `noindex`,
   e publique. Eles vão para o site junto com o app, e os links em Ajustes só
   aparecem quando o app é compilado com `SITE_URL`. O endereço
   `.../excluir-conta.html` é o que o Google Play pede para exclusão de conta.

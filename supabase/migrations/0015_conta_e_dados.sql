@@ -21,6 +21,7 @@ declare
   v_uid uuid := auth.uid();
   v_out jsonb;
   v_rows jsonb;
+  v_filter text;
   t text;
 begin
   if v_uid is null then
@@ -30,7 +31,12 @@ begin
   select jsonb_build_object(
            'formato', 'spendle-dados-v1',
            'gerado_em', now(),
-           'conta', jsonb_build_object('id', u.id, 'email', u.email))
+           'conta', jsonb_build_object(
+             'id', u.id, 'email', u.email, 'telefone', u.phone,
+             'criada_em', u.created_at, 'ultimo_acesso', u.last_sign_in_at,
+             'email_confirmado_em', u.email_confirmed_at,
+             'administrador', exists (
+               select 1 from public.app_admins a where a.user_id = u.id)))
     into v_out
     from auth.users u
    where u.id = v_uid;
@@ -46,9 +52,24 @@ begin
     if to_regclass('public.' || t) is null then
       continue;
     end if;
+    -- Linha de uma casa só entra se a pessoa ainda é membro dela: o que ficou
+    -- numa casa que ela deixou já não é dela para levar.
+    v_filter := '';
+    if exists (
+      select 1 from information_schema.columns c
+       where c.table_schema = 'public' and c.table_name = t
+         and c.column_name = 'household_id') then
+      v_filter := ' and (x.household_id is null or exists ('
+        || 'select 1 from public.household_members hm '
+        || 'where hm.household_id = x.household_id and hm.user_id = $1))';
+    end if;
+    if t = 'goal_contributions' then
+      v_filter := ' and exists (select 1 from public.goal_members gm '
+        || 'where gm.goal_id = x.goal_id and gm.user_id = $1)';
+    end if;
     execute format(
       'select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.%I x where x.user_id = $1',
-      t)
+      t) || v_filter
       into v_rows
       using v_uid;
     v_out := v_out || jsonb_build_object(t, v_rows);
@@ -104,7 +125,8 @@ begin
   if not exists (
     select 1 from pg_trigger
      where tgname = 'spendle_keep_household_rows'
-       and tgrelid = 'auth.users'::regclass) then
+       and tgrelid = 'auth.users'::regclass
+       and tgenabled <> 'D') then
     raise exception 'Rode a migração 0013 antes de excluir contas.' using errcode = '55000';
   end if;
 

@@ -511,6 +511,7 @@ const esStrings = <String, String>{
   'Excluir a conta?': '¿Eliminar la cuenta?',
   'Salvar os seus dados': 'Guardar tus datos',
   'Seus dados foram salvos.': 'Tus datos se guardaron.',
+  'Seus dados foram salvos. {0} alterações feitas sem internet ainda não chegaram ao servidor e ficaram fora do arquivo.': 'Tus datos se guardaron. {0} cambios hechos sin internet aún no llegaron al servidor y quedaron fuera del archivo.',
   'Não foi possível baixar os dados: {0}':
       'No se pudieron descargar los datos: {0}',
   'Não foi possível excluir a conta: {0}': 'No se pudo eliminar la cuenta: {0}',

@@ -36,10 +36,11 @@
 
 <h2>2. Quais dados o Spendle guarda</h2>
 <ul>
-  <li><strong>Conta:</strong> o seu e-mail e a sua senha. A senha é guardada pelo serviço de login de forma cifrada; ninguém consegue lê-la.</li>
-  <li><strong>O que você lança:</strong> despesas, gastos avulsos, cartões (só o nome e os dias de fechamento e vencimento, nunca o número do cartão), vales, receitas extras, salário, financiamentos, empresas, mercados, lista de compras, produtos, metas, férias e 13º, e as suas preferências (tema, idioma e moeda).</li>
+  <li><strong>Conta:</strong> o seu e-mail, a sua senha, quando a conta foi criada e quando você entrou pela última vez. A senha não fica guardada como você digitou: o serviço de login guarda só um código calculado a partir dela (hash), que não permite recuperá-la.</li>
+  <li><strong>O que você lança:</strong> despesas, gastos avulsos, cartões (só o nome e os dias de fechamento e vencimento, nunca o número do cartão), vales, receitas extras, salário, financiamentos, empresas, mercados, lista de compras, produtos, metas, férias e 13º, e as suas preferências (tema, salário, reserva e dia de fechamento). O idioma e a moeda ficam só no aparelho.</li>
   <li><strong>Casas e metas compartilhadas:</strong> o nome da casa ou da meta, o apelido que você usa ali e o que você lança nelas.</li>
-  <li><strong>Registros de segurança:</strong> para limitar abusos, o app guarda por pouco tempo a hora das tentativas de entrar numa casa ou meta com código de convite e a hora das leituras de nota fiscal. Esses registros são apagados sozinhos (no máximo em um dia).</li>
+  <li><strong>Registros de segurança:</strong> para limitar abusos, o app guarda por pouco tempo a hora das tentativas de entrar numa casa ou meta com código de convite e a hora das leituras de nota fiscal. Esses registros são apagados depois de pouco tempo.</li>
+  <li><strong>Registros técnicos do provedor:</strong> como qualquer serviço na internet, o provedor do servidor (Supabase) registra por um tempo os acessos, com endereço de IP, e as entradas e saídas da conta. Esses registros são do provedor, seguem os prazos dele e não são apagados na hora em que você exclui a conta.</li>
 </ul>
 
 <h2>3. O que fica só no seu aparelho</h2>
@@ -47,11 +48,11 @@
   <li><strong>Compras pelas notificações (Android):</strong> quando você liga essa opção, o app lê os avisos dos aplicativos de banco que você escolher para montar as compras. O texto das notificações é lido no próprio celular e não é enviado para o servidor. Só vai para a sua conta a compra que você (ou a opção de adicionar sozinho) transformar em despesa. A lista das compras detectadas é apagada do aparelho quando você sai da conta.</li>
   <li><strong>Importar fatura do banco:</strong> o arquivo da fatura é lido no aparelho. Só os gastos que você confirmar vão para a sua conta.</li>
   <li><strong>Câmera:</strong> é usada só para ler o código da nota fiscal e não guarda fotos.</li>
-  <li><strong>Cópia offline:</strong> o app guarda no aparelho uma cópia dos seus dados para funcionar sem internet. Ela é apagada quando você sai da conta.</li>
+  <li><strong>Cópia offline:</strong> o app guarda no aparelho uma cópia dos seus dados para funcionar sem internet. Ela é apagada quando você sai da conta. Se a sessão terminar de outro jeito (por exemplo, se você excluir a conta em outro aparelho) e houver alterações feitas sem internet ainda não enviadas, a cópia fica até você entrar de novo, para elas não se perderem.</li>
 </ul>
 
 <h2>4. Nota fiscal (NFC-e)</h2>
-<p>Ao ler o QR Code de uma nota fiscal, o app abre a página pública da nota no site da Secretaria da Fazenda do seu estado. No celular, o próprio app faz isso. Na versão web, o endereço da nota é enviado a uma função do servidor do Spendle, que abre a página e devolve os itens. A função não guarda a nota nem os itens; ela só registra a hora do pedido para limitar abusos, por no máximo uma hora.</p>
+<p>Ao ler o QR Code de uma nota fiscal, o app abre a página pública da nota no site da Secretaria da Fazenda do seu estado. No celular, o próprio app faz isso. Na versão web, o endereço da nota é enviado a uma função do servidor do Spendle, que abre a página e devolve os itens. A função não guarda a nota nem os itens; ela só registra a hora do pedido para limitar abusos, por pouco tempo.</p>
 
 <h2>5. Para que os dados são usados</h2>
 <ul>
@@ -64,8 +65,8 @@
 <h2>6. Com quem os dados são divididos</h2>
 <ul>
   <li><strong>Pessoas das suas casas e metas:</strong> veem o que é lançado na casa ou meta, o seu apelido ali e o quanto você guardou na meta. Elas não veem as suas contas pessoais.</li>
-  <li><strong>Supabase:</strong> empresa que hospeda o banco de dados e o login do Spendle. Os dados ficam em servidores na região <strong>[REGIÃO DO SUPABASE]</strong>. [SE A REGIÃO FOR FORA DO BRASIL: Isso é uma transferência internacional de dados, feita com base nas garantias contratuais do provedor, conforme o art. 33 da LGPD.]</li>
-  <li><strong>GitHub:</strong> hospeda este site e os arquivos de instalação do app. Ao abrir o site ou baixar o app, o GitHub recebe o seu endereço de IP, como acontece com qualquer site.</li>
+  <li><strong>Supabase:</strong> empresa que hospeda o banco de dados e o login do Spendle. Os dados ficam em servidores em <strong>São Paulo, no Brasil</strong> (região sa-east-1). O Supabase é uma empresa de fora do Brasil, e o seu suporte técnico pode ter acesso aos servidores; por isso, esse tratamento segue as garantias contratuais do provedor, conforme o art. 33 da LGPD.</li>
+  <li><strong>GitHub:</strong> hospeda este site e os arquivos de instalação do app. Ao abrir o site, baixar o app ou abrir o app no Android (que confere se há versão nova toda vez que abre), o GitHub recebe o seu endereço de IP, como acontece com qualquer site.</li>
   <li><strong>Google Fonts:</strong> o app baixa as fontes de letra dos servidores do Google, que recebem o seu endereço de IP nesse momento. [SE AS FONTES PASSAREM A IR DENTRO DO APP, APAGUE ESTE ITEM.]</li>
   <li><strong>Secretarias da Fazenda:</strong> recebem o pedido da página da nota fiscal feito pela função do Spendle, sem dados da sua conta.</li>
   <li><strong>Autoridades:</strong> só quando a lei obrigar.</li>

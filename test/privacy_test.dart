@@ -18,6 +18,9 @@ import 'package:spendle/features/settings/privacy.dart';
 import 'package:spendle/state/providers.dart';
 
 class _Bridge implements NotificationBridge {
+  _Bridge({this.broken = false});
+
+  final bool broken;
   bool? enabled;
   int drained = 0;
 
@@ -34,7 +37,10 @@ class _Bridge implements NotificationBridge {
   Future<void> configure({
     required bool enabled,
     required List<String> packages,
-  }) async => this.enabled = enabled;
+  }) async {
+    if (broken) throw StateError('canal fechado');
+    this.enabled = enabled;
+  }
 
   @override
   Future<List<RawNotification>> drain() async {
@@ -150,6 +156,34 @@ void main() {
     expect(bridge.drained, 1);
   });
 
+  test('a limpeza segue mesmo quando um passo falha', () async {
+    final ran = <String>[];
+    await runCleanup([
+      () async => ran.add('a'),
+      () async => throw StateError('disco cheio'),
+      () async => ran.add('sair'),
+    ]);
+    expect(ran, ['a', 'sair']);
+  });
+
+  test(
+    'apagar as compras do aparelho funciona sem o estado e com erro na ponte',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'notifications.purchases': '[]',
+        'notifications.enabled': true,
+        'idioma': 'pt',
+      });
+      await NotificationPurchases.forgetDevice(_Bridge(broken: true));
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getKeys().where((k) => k.startsWith('notifications.')),
+        isEmpty,
+      );
+      expect(prefs.getString('idioma'), 'pt');
+    },
+  );
+
   testWidgets('Ajustes mostra a parte de privacidade', (tester) async {
     tester.view.physicalSize = const Size(390, 844) * 2;
     tester.view.devicePixelRatio = 2;
@@ -242,7 +276,7 @@ void main() {
     }
     final policy = File('web/privacidade.html').readAsStringSync();
     expect(policy, contains('[SEU E-MAIL DE CONTATO]'));
-    expect(policy, contains('[REGIÃO DO SUPABASE]'));
+    expect(policy, contains('sa-east-1'));
     expect(policy, contains('href="termos.html"'));
     expect(
       File('web/excluir-conta.html').readAsStringSync(),

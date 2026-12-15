@@ -60,6 +60,7 @@ Future<void> exportMyData(BuildContext context, WidgetRef ref) async {
     final device = await ref
         .read(notificationPurchasesProvider.notifier)
         .exportDevice();
+    final pending = ref.read(offlineSyncProvider)?.pendingCount ?? 0;
     final json = buildExportJson(account, device);
     final saved = await FilePicker.saveFile(
       fileName: exportFileName(DateTime.now()),
@@ -69,7 +70,16 @@ Future<void> exportMyData(BuildContext context, WidgetRef ref) async {
     );
     if (saved != null) {
       messenger?.showSnackBar(
-        SnackBar(content: Text(tr('Seus dados foram salvos.'))),
+        SnackBar(
+          content: Text(
+            pending == 0
+                ? tr('Seus dados foram salvos.')
+                : tr(
+                    'Seus dados foram salvos. {0} alterações feitas sem internet ainda não chegaram ao servidor e ficaram fora do arquivo.',
+                    ['$pending'],
+                  ),
+          ),
+        ),
       );
     }
   } catch (e) {
@@ -80,6 +90,18 @@ Future<void> exportMyData(BuildContext context, WidgetRef ref) async {
         ),
       ),
     );
+  }
+}
+
+/// Roda cada passo e segue para o próximo mesmo se um falhar, para sair da
+/// conta nunca travar por causa da limpeza.
+Future<void> runCleanup(List<Future<void> Function()> steps) async {
+  for (final step in steps) {
+    try {
+      await step();
+    } catch (e) {
+      debugPrint('Spendle: um passo da limpeza falhou: $e');
+    }
   }
 }
 
@@ -102,13 +124,15 @@ Future<void> deleteMyAccount(BuildContext context, WidgetRef ref) async {
     );
     return;
   }
-  await ref.read(offlineSyncProvider)?.clearDevice();
-  await ref.read(notificationPurchasesProvider.notifier).clearDevice();
-  try {
-    await auth.signOut();
-  } catch (_) {
-    // A conta já não existe; a sessão some do aparelho mesmo com erro.
-  }
+  final offline = ref.read(offlineSyncProvider);
+  final purchases = ref.read(notificationPurchasesProvider.notifier);
+  // A conta já não existe: a sessão tem de sair do aparelho mesmo que algum
+  // passo da limpeza falhe.
+  await runCleanup([
+    () async => offline?.clearDevice(),
+    purchases.clearDevice,
+    auth.signOut,
+  ]);
   messenger?.showSnackBar(
     SnackBar(content: Text(tr('Sua conta e seus dados foram excluídos.'))),
   );
