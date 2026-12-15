@@ -176,6 +176,12 @@ OfflineTableRepository<OneOffExpense> _table(
 );
 
 /// Espera os streams e as tentativas de reenvio andarem.
+Future<void> _pumpFew(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
 Future<void> _settle([bool Function()? until]) async {
   for (var i = 0; i < 100; i++) {
     await Future<void>.delayed(const Duration(milliseconds: 15));
@@ -586,18 +592,15 @@ void main() {
           ),
         ),
       );
-      await tester.runAsync(() => _settle());
-      await tester.pump();
+      await _pumpFew(tester);
       expect(find.text('Padaria'), findsOneWidget);
       expect(find.byKey(const ValueKey('offline-strip')), findsNothing);
 
-      await tester.runAsync(() async {
-        server.goOffline();
-        await _settle(() => !sync.online);
-        await table.upsert(_oneOff('c', 'Uber', 2350));
-        await _settle();
-      });
-      await tester.pump();
+      server.goOffline();
+      await _pumpFew(tester);
+      expect(sync.online, isFalse);
+      await table.upsert(_oneOff('c', 'Uber', 2350));
+      await _pumpFew(tester);
       expect(find.text('Uber'), findsOneWidget);
       expect(find.byKey(const ValueKey('pending-c')), findsOneWidget);
       expect(find.byKey(const ValueKey('pending-a')), findsNothing);
@@ -608,6 +611,7 @@ void main() {
 
       await tester.pumpWidget(const SizedBox());
       sync.dispose();
+      await tester.pump(const Duration(hours: 2));
     });
   });
 }
