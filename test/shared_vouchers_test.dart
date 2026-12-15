@@ -9,7 +9,10 @@ import 'package:spendle/data/models/models.dart';
 import 'package:spendle/data/repositories/spendle_repository.dart';
 import 'package:spendle/state/providers.dart';
 
+import 'package:spendle/core/money.dart';
+
 import 'companies_test.dart' show pickProfile;
+import 'mobile_shell_test.dart' show field;
 import 'usability_test.dart' show openPhone;
 
 final now = YearMonth.now();
@@ -300,6 +303,31 @@ void main() {
       final all = await repo.vouchers.watchAll().first;
       final novo = all.where((v) => v.id != 'v1' && v.id != 'v2').single;
       expect(novo.householdId, 'h1');
+    });
+
+    testWidgets('no gasto novo o vale é escolhido tocando numa opção', (
+      tester,
+    ) async {
+      final repo = await openWithHouse(tester);
+      await pickProfile(tester, 'Casa Silva');
+      await tester.tap(find.text('Vales'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Adicionar gasto'));
+      await tester.pumpAndSettle();
+      // As opções já aparecem na janela, sem lista por cima.
+      expect(find.text('Sem vale'), findsOneWidget);
+      expect(find.text('VR pessoal'), findsNothing);
+      await tester.enterText(field('Nome'), 'Feira');
+      await tester.enterText(field(formatCents(0)), '${formatCents(0)}4550');
+      await tester.enterText(field('Tipo *'), 'Mercado');
+      await tester.tap(find.text('VA da casa').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Adicionar'));
+      await tester.pumpAndSettle();
+      final all = await repo.voucherExpenses.watchAll().first;
+      final feira = all.singleWhere((e) => e.name == 'Feira');
+      expect(feira.voucherId, 'v2');
+      expect(feira.householdId, 'h1');
     });
   });
 }

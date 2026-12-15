@@ -311,7 +311,13 @@ class _NewVoucherExpenseFormState
           category,
           const SizedBox(height: 12),
           DialogLabel(tr('Vale:'), size: 14),
-          voucher,
+          // Na janela há espaço: os vales ficam à mostra como opções, sem
+          // abrir uma lista por cima dos outros campos.
+          _VoucherChips(
+            vouchers: widget.vouchers,
+            selectedId: _voucherId,
+            onSelected: (v) => setState(() => _voucherId = v),
+          ),
           DialogActions(onOk: _add, okLabel: tr('Adicionar')),
         ],
       );
@@ -367,6 +373,106 @@ class _NewVoucherExpenseFormState
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Escolha do vale na janela de gasto novo: uma opção para cada vale, no
+/// mesmo estilo dos mercados da lista de compras.
+class _VoucherChips extends StatelessWidget {
+  const _VoucherChips({
+    required this.vouchers,
+    required this.selectedId,
+    required this.onSelected,
+  });
+
+  final List<Voucher> vouchers;
+  final String? selectedId;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        _VoucherChip(
+          label: tr('Sem vale'),
+          selected: selectedId == null,
+          onTap: () => onSelected(null),
+        ),
+        for (final v in vouchers)
+          _VoucherChip(
+            label: v.name,
+            selected: v.id == selectedId,
+            onTap: () => onSelected(v.id),
+          ),
+      ],
+    );
+  }
+}
+
+class _VoucherChip extends StatelessWidget {
+  const _VoucherChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final h = isPhoneLayout(context) ? 40.0 : 36.0;
+    final fg = selected ? c.icons1 : c.onField;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          height: h,
+          constraints: const BoxConstraints(maxWidth: 220),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: selected ? c.mainButtons : c.fieldFill,
+            borderRadius: BorderRadius.circular(h / 2),
+            border: Border.all(
+              color: selected
+                  ? (c.edgeFor(c.mainButtons) ?? c.mainButtons)
+                  : c.fieldBorder,
+              width: 1.2,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (selected) ...[
+                SpendleIcon(SpendleIcons.check, color: fg, size: 12),
+                const SizedBox(width: 6),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
