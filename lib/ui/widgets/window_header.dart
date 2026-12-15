@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../platform/desktop_window.dart';
 
 import 'spendle_widgets.dart';
+import '../../core/i18n.dart';
 
 /// Windows, macOS e Linux: janela sem barra de título, como o protótipo.
 bool get isDesktop =>
@@ -35,7 +36,7 @@ class WindowHeader extends StatelessWidget {
       if (showClose && isDesktop)
         CircleIconButton(
           icon: SpendleIcons.x,
-          tooltip: 'Fechar',
+          tooltip: tr('Fechar'),
           onPressed: closeDesktopWindow,
         ),
     ];

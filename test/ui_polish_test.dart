@@ -130,6 +130,12 @@ void main() {
     await openPhone(tester);
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
+    // Idioma e Moeda entraram na lista; a versão fica mais abaixo.
+    await tester.scrollUntilVisible(
+      find.text('Versão 1.0.0 · build 19'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Versão 1.0.0 · build 19'), findsOneWidget);
   });
 }

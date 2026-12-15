@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/spendle_theme.dart';
 import 'spendle_widgets.dart';
 import 'window_header.dart';
+import '../../core/i18n.dart';
 
 /// Janelas abertas pelo carrinho ("Gastos Relacionados a Vales", "Lista de
 /// compras", "Gerenciar Vales"): mesmo tamanho e estilo da principal, com
@@ -39,7 +40,7 @@ class SecondaryScreen extends StatelessWidget {
                   if (Navigator.of(context).canPop())
                     CircleIconButton(
                       icon: SpendleIcons.leftArrow,
-                      tooltip: 'Voltar',
+                      tooltip: tr('Voltar'),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                 ],
@@ -49,7 +50,7 @@ class SecondaryScreen extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               Text(
-                title,
+                tr(title),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: c.text,
@@ -101,7 +102,7 @@ class PillDropdown<T> extends StatelessWidget {
         for (final (value, text) in items)
           PopupMenuItem<T>(
             value: value,
-            child: Text(text, style: TextStyle(color: c.text)),
+            child: Text(tr(text), style: TextStyle(color: c.text)),
           ),
       ],
       child: Container(
@@ -117,7 +118,7 @@ class PillDropdown<T> extends StatelessWidget {
           children: [
             Flexible(
               child: Text(
-                label,
+                tr(label),
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: c.text, fontSize: 13),
               ),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/i18n.dart';
 import '../../core/insights.dart';
 import '../../core/money.dart';
 import '../../state/providers.dart';
@@ -24,7 +25,7 @@ class InsightsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final insights = ref.watch(insightsProvider);
     return SecondaryScreen(
-      title: 'Resumo do mês',
+      title: tr('Resumo do mês'),
       body: AsyncBody(
         value: insights,
         builder: (list) => ListView(
@@ -36,7 +37,9 @@ class InsightsScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Lance salário e despesas para o Spendle começar a cruzar seus dados.',
+                  tr(
+                    'Lance salário e despesas para o Spendle começar a cruzar seus dados.',
+                  ),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: SpendleColors.of(context).muted),
                 ),
@@ -136,7 +139,7 @@ class _History extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Gastos x renda, últimos 6 meses',
+              tr('Gastos x renda, últimos 6 meses'),
               style: TextStyle(
                 color: c.text,
                 fontWeight: FontWeight.bold,
@@ -152,10 +155,11 @@ class _History extends ConsumerWidget {
                   for (var i = 0; i < months.length; i++)
                     Expanded(
                       child: Tooltip(
-                        message:
-                            '${months[i].longLabel()}\n'
-                            'Gastos: ${formatCents(summaries[i].spentTotal)}\n'
-                            'Renda: ${formatCents(summaries[i].income)}',
+                        message: tr('{0}\nGastos: {1}\nRenda: {2}', [
+                          months[i].longLabel(),
+                          formatCents(summaries[i].spentTotal),
+                          formatCents(summaries[i].income),
+                        ]),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 5),
                           child: Stack(
@@ -208,7 +212,7 @@ class _History extends ConsumerWidget {
                 for (final m in months)
                   Expanded(
                     child: Text(
-                      DateFormat.MMM('pt_BR')
+                      DateFormat.MMM(currentIntlLocale)
                           .format(DateTime(m.year, m.month))
                           .replaceAll('.', ''),
                       textAlign: TextAlign.center,
@@ -267,7 +271,7 @@ class InsightStrip extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    first?.title ?? 'Resumo do mês',
+                    first?.title ?? tr('Resumo do mês'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -278,7 +282,7 @@ class InsightStrip extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  'ver resumo',
+                  tr('ver resumo'),
                   style: TextStyle(
                     color: c.text.withValues(alpha: 0.6),
                     fontSize: 11,

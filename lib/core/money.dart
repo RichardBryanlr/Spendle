@@ -6,12 +6,11 @@
 /// negativos perdidos. Aqui existe uma única forma de formatar e de ler.
 library;
 
-import 'package:intl/intl.dart';
+import 'i18n.dart';
 
-final NumberFormat _brl = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
-
-/// Formata centavos como moeda brasileira: `123456` -> `R$ 1.234,56`.
-String formatCents(int cents) => _brl.format(cents / 100);
+/// Formata centavos na moeda e no idioma escolhidos. Em português e real:
+/// `123456` -> `R$ 1.234,56`.
+String formatCents(int cents) => I18n.instance.money.format(cents / 100);
 
 /// Lê um texto digitado (ex.: "R$ 1.234,56", "-12,30", "1234") e devolve
 /// centavos. Os dígitos são lidos da direita para a esquerda, igual ao campo

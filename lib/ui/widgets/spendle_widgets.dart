@@ -25,6 +25,7 @@ import 'illustrations.dart';
 import 'motion.dart';
 import 'rename_focus.dart';
 import 'sheet.dart';
+import '../../core/i18n.dart';
 
 export 'rename_focus.dart';
 export 'motion.dart';
@@ -284,7 +285,7 @@ class PillButton extends StatelessWidget {
                   ],
                   Flexible(
                     child: Text(
-                      label,
+                      tr(label),
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -400,7 +401,7 @@ class ValuePill extends StatelessWidget {
                       cents: cents,
                       format: formatCents,
                       builder: (context, text) => Text(
-                        text,
+                        tr(text),
                         maxLines: 1,
                         style: TextStyle(color: fg, fontSize: 15),
                       ),
@@ -435,7 +436,7 @@ class Labeled extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          label,
+          tr(label),
           style: TextStyle(
             color: c.text,
             fontWeight: FontWeight.bold,
@@ -613,7 +614,7 @@ class PillTextField extends StatelessWidget {
     onSubmitted: onSubmitted,
     style: TextStyle(color: c.text, fontSize: fontSize),
     decoration: InputDecoration(
-      hintText: hint,
+      hintText: trOrNull(hint),
       hintStyle: TextStyle(color: c.onField.withValues(alpha: 0.6)),
       filled: true,
       fillColor: c.fieldFill,
@@ -793,7 +794,7 @@ class _InlineFieldState extends State<InlineField> with WidgetsBindingObserver {
       decoration: InputDecoration(
         isDense: true,
         border: InputBorder.none,
-        hintText: widget.hint,
+        hintText: trOrNull(widget.hint),
         hintStyle: TextStyle(color: c.text.withValues(alpha: 0.45)),
         contentPadding: widget.padding,
       ),
@@ -1080,7 +1081,7 @@ class NameCell extends StatelessWidget {
     if (readOnly) return text;
     return Semantics(
       button: true,
-      hint: 'Toque para renomear',
+      hint: tr('Toque para renomear'),
       child: MouseRegion(
         cursor: SystemMouseCursors.text,
         child: GestureDetector(
@@ -1380,7 +1381,7 @@ class _MonthNavigatorState extends ConsumerState<MonthNavigator> {
     // Celular estreito: "dez. | 2026", para o mês caber sem encolher.
     final short = phone && MediaQuery.sizeOf(context).width < 400;
     Widget arrow(SpendleIcons icon, VoidCallback onTap, String tip) => Tooltip(
-      message: tip,
+      message: tr(tip),
       child: InkResponse(
         onTap: onTap,
         radius: tap / 2,
@@ -1406,10 +1407,10 @@ class _MonthNavigatorState extends ConsumerState<MonthNavigator> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        arrow(SpendleIcons.leftArrow, notifier.previous, 'Mês anterior'),
+        arrow(SpendleIcons.leftArrow, notifier.previous, tr('Mês anterior')),
         SizedBox(width: phone ? 0 : 8),
         Tooltip(
-          message: current ? 'Mês atual' : 'Voltar para o mês atual',
+          message: current ? tr('Mês atual') : tr('Voltar para o mês atual'),
           child: Semantics(
             selected: current,
             child: InkWell(
@@ -1468,7 +1469,7 @@ class _MonthNavigatorState extends ConsumerState<MonthNavigator> {
           ),
         ),
         SizedBox(width: phone ? 0 : 8),
-        arrow(SpendleIcons.rightArrow, notifier.next, 'Próximo mês'),
+        arrow(SpendleIcons.rightArrow, notifier.next, tr('Próximo mês')),
       ],
     );
   }
@@ -1622,7 +1623,7 @@ Future<T?> showSpendleDialog<T>(
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Fechar',
+    barrierLabel: tr('Fechar'),
     barrierColor: Colors.black.withValues(alpha: 0.25),
     transitionDuration: const Duration(milliseconds: 160),
     pageBuilder: (ctx, _, _) {
@@ -1686,7 +1687,7 @@ class DialogLabel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(
-      text,
+      tr(text),
       textAlign: TextAlign.center,
       style: TextStyle(color: SpendleColors.of(context).text, fontSize: size),
     ),
@@ -1717,7 +1718,7 @@ class FieldLabel extends StatelessWidget {
           ],
           Expanded(
             child: Text(
-              text,
+              tr(text),
               style: TextStyle(
                 color: c.labelColor,
                 fontSize: 13,
@@ -1865,9 +1866,9 @@ Future<bool> confirmDelete(BuildContext context, String what) async {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DialogLabel('Deseja realmente excluir "$what"?'),
+        DialogLabel(tr('Deseja realmente excluir "{0}"?', [what])),
         DialogActions(
-          okLabel: 'Excluir',
+          okLabel: tr('Excluir'),
           danger: true,
           onOk: () => Navigator.of(ctx).pop(true),
         ),
@@ -1900,7 +1901,10 @@ Future<void> showPillMenu(
           ),
           const SizedBox(height: 12),
         ],
-        PillButton(label: 'Fechar', onPressed: () => Navigator.of(ctx).pop()),
+        PillButton(
+          label: tr('Fechar'),
+          onPressed: () => Navigator.of(ctx).pop(),
+        ),
       ],
     ),
   );
@@ -1921,7 +1925,7 @@ Future<void> runGuarded(
     await action();
   } catch (e) {
     messenger?.showSnackBar(
-      SnackBar(content: Text('Não foi possível salvar: $e')),
+      SnackBar(content: Text(tr('Não foi possível salvar: {0}', [e]))),
     );
   }
 }
@@ -1940,7 +1944,10 @@ class AsyncBody<T> extends StatelessWidget {
     error: (e, _) => Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Text('Erro ao carregar dados:\n$e', textAlign: TextAlign.center),
+        child: Text(
+          tr('Erro ao carregar dados:\n{0}', [e]),
+          textAlign: TextAlign.center,
+        ),
       ),
     ),
   );

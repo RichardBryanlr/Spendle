@@ -11,6 +11,7 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../auth/auth.dart';
+import '../../core/i18n.dart';
 
 /// Casas compartilhadas: cada pessoa continua com as próprias finanças e,
 /// além disso, participa de casas cujas despesas todos os membros veem e
@@ -21,15 +22,15 @@ class HouseholdsScreen extends ConsumerWidget {
   String _defaultName(WidgetRef ref) {
     final email = ref.read(authServiceProvider)?.currentEmail ?? '';
     final name = email.split('@').first;
-    return name.isEmpty ? 'Eu' : name[0].toUpperCase() + name.substring(1);
+    return name.isEmpty ? tr('Eu') : name[0].toUpperCase() + name.substring(1);
   }
 
   Future<void> _create(BuildContext context, WidgetRef ref) async {
     final name = await showTextDialog(
       context,
-      title: 'Nome da casa:',
-      hint: 'Ex.: Apê, Casa da praia',
-      okLabel: 'Criar',
+      title: tr('Nome da casa:'),
+      hint: tr('Ex.: Apê, Casa da praia'),
+      okLabel: tr('Criar'),
     );
     if (name == null || name.isEmpty || !context.mounted) return;
     final repo = ref.read(repositoryProvider);
@@ -42,9 +43,9 @@ class HouseholdsScreen extends ConsumerWidget {
   Future<void> _join(BuildContext context, WidgetRef ref) async {
     final code = await showTextDialog(
       context,
-      title: 'Código de convite:',
-      hint: 'Ex.: 7F3A9C',
-      okLabel: 'Entrar',
+      title: tr('Código de convite:'),
+      hint: tr('Ex.: 7F3A9C'),
+      okLabel: tr('Entrar'),
       upperCase: true,
     );
     if (code == null || code.isEmpty || !context.mounted) return;
@@ -54,7 +55,7 @@ class HouseholdsScreen extends ConsumerWidget {
       final id = await repo.householdActions.join(code, _defaultName(ref));
       ref.read(selectedSpaceProvider.notifier).select(id);
       messenger?.showSnackBar(
-        const SnackBar(content: Text('Você entrou na casa!')),
+        SnackBar(content: Text(tr('Você entrou na casa!'))),
       );
     } catch (e) {
       messenger?.showSnackBar(
@@ -68,7 +69,7 @@ class HouseholdsScreen extends ConsumerWidget {
     final data = ref.watch(spendleDataProvider);
     final month = ref.watch(selectedMonthProvider);
     return SecondaryScreen(
-      title: 'Casas compartilhadas',
+      title: tr('Casas compartilhadas'),
       body: AsyncBody(
         value: data,
         builder: (d) {
@@ -101,7 +102,7 @@ class HouseholdsScreen extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: PillButton(
-                      label: 'Criar casa',
+                      label: tr('Criar casa'),
                       icon: SpendleIcons.house,
                       onPressed: () => _create(context, ref),
                     ),
@@ -109,7 +110,7 @@ class HouseholdsScreen extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: PillButton(
-                      label: 'Entrar com código',
+                      label: tr('Entrar com código'),
                       primary: false,
                       onPressed: () => _join(context, ref),
                     ),
@@ -139,7 +140,7 @@ class _EmptyHouses extends StatelessWidget {
             const SpendleIllustration(SpendleArt.houses, height: 120),
             const SizedBox(height: 14),
             Text(
-              'Divida as despesas da casa',
+              tr('Divida as despesas da casa'),
               style: TextStyle(
                 color: c.text,
                 fontWeight: FontWeight.bold,
@@ -148,9 +149,9 @@ class _EmptyHouses extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Crie uma casa e mande o código para quem mora com você. '
-              'Todos veem e editam as mesmas despesas, e o Spendle calcula '
-              'a parte de cada um. Suas finanças pessoais continuam só suas.',
+              tr(
+                'Crie uma casa e mande o código para quem mora com você. Todos veem e editam as mesmas despesas, e o Spendle calcula a parte de cada um. Suas finanças pessoais continuam só suas.',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: c.text.withValues(alpha: 0.75),
@@ -223,9 +224,9 @@ class _HouseCard extends ConsumerWidget {
                         onTap: () async {
                           final name = await showRenameFocus(
                             nameContext,
-                            title: 'Nome da casa',
+                            title: tr('Nome da casa'),
                             initial: house.name,
-                            details: 'Código ${house.inviteCode}',
+                            details: tr('Código {0}', [house.inviteCode]),
                             from: itemRectOf(nameContext),
                           );
                           if (name != null && name != house.name) {
@@ -247,7 +248,7 @@ class _HouseCard extends ConsumerWidget {
                     ),
                   ),
                   Tooltip(
-                    message: 'Copiar código de convite',
+                    message: tr('Copiar código de convite'),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(14),
                       onTap: () {
@@ -257,7 +258,10 @@ class _HouseCard extends ConsumerWidget {
                         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Código ${house.inviteCode} copiado. Envie para quem vai entrar.',
+                              tr(
+                                'Código {0} copiado. Envie para quem vai entrar.',
+                                [house.inviteCode],
+                              ),
                             ),
                           ),
                         );
@@ -272,7 +276,7 @@ class _HouseCard extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(
-                          'Código ${house.inviteCode}',
+                          tr('Código {0}', [house.inviteCode]),
                           style: TextStyle(
                             color: c.onAccent,
                             fontWeight: FontWeight.bold,
@@ -286,7 +290,7 @@ class _HouseCard extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              Text('Como dividir:', style: small),
+              Text(tr('Como dividir:'), style: small),
               const SizedBox(height: 6),
               PillDropdown<SplitMode>(
                 label: house.splitMode.label,
@@ -302,7 +306,11 @@ class _HouseCard extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         m.userId == userId
-                            ? '${m.displayName.isEmpty ? 'Você' : m.displayName} (você)'
+                            ? tr('{0} (você)', [
+                                m.displayName.isEmpty
+                                    ? tr('Você')
+                                    : m.displayName,
+                              ])
                             : m.displayName,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -312,15 +320,15 @@ class _HouseCard extends ConsumerWidget {
                     if (house.splitMode != SplitMode.equal)
                       Tooltip(
                         message: m.userId == userId
-                            ? 'Editar sua renda'
-                            : 'Renda informada',
+                            ? tr('Editar sua renda')
+                            : tr('Renda informada'),
                         child: InkWell(
                           onTap: m.userId != userId
                               ? null
                               : () async {
                                   final v = await showMoneyDialog(
                                     context,
-                                    title: 'Sua renda para a divisão:',
+                                    title: tr('Sua renda para a divisão:'),
                                     cents: m.incomeCents,
                                   );
                                   if (v != null) {
@@ -351,12 +359,12 @@ class _HouseCard extends ConsumerWidget {
                         // sair dela.
                         builder: (rowContext) => GhostIconButton(
                           icon: SpendleIcons.pencil,
-                          tooltip: 'Seu nome na casa',
+                          tooltip: tr('Seu nome na casa'),
                           size: 28,
                           onPressed: () async {
                             final name = await showRenameFocus(
                               rowContext,
-                              title: 'Seu nome na casa',
+                              title: tr('Seu nome na casa'),
                               initial: m.displayName,
                               details: house.name,
                               from: itemRectOf(rowContext),
@@ -371,8 +379,15 @@ class _HouseCard extends ConsumerWidget {
                 ),
               const SizedBox(height: 4),
               Text(
-                'Total da casa em $monthLabel: ${formatCents(split.totalCents)}'
-                '${split.leisurePerPersonCents != null ? '\nSobra para cada um (lazer): ${formatCents(split.leisurePerPersonCents!)}' : ''}',
+                tr('Total da casa em {0}: {1}{2}', [
+                  monthLabel,
+                  formatCents(split.totalCents),
+                  split.leisurePerPersonCents != null
+                      ? tr('\nSobra para cada um (lazer): {0}', [
+                          formatCents(split.leisurePerPersonCents!),
+                        ])
+                      : '',
+                ]),
                 style: small,
               ),
               if (house.splitMode != SplitMode.equal &&
@@ -381,7 +396,9 @@ class _HouseCard extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
-                    'Toque no valor ao lado do seu nome para informar sua renda.',
+                    tr(
+                      'Toque no valor ao lado do seu nome para informar sua renda.',
+                    ),
                     style: TextStyle(
                       color: SpendleColors.warning,
                       fontSize: 12,
@@ -393,7 +410,7 @@ class _HouseCard extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: PillButton(
-                      label: 'Abrir',
+                      label: tr('Abrir'),
                       height: 36,
                       onPressed: () {
                         ref
@@ -406,7 +423,7 @@ class _HouseCard extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: PillButton(
-                      label: 'Sair da casa',
+                      label: tr('Sair da casa'),
                       primary: false,
                       height: 36,
                       onPressed: () async {
@@ -434,9 +451,13 @@ class _HouseCard extends ConsumerWidget {
   }
 
   String _modeHelp(SplitMode mode) => switch (mode) {
-    SplitMode.equal => 'Cada um paga a mesma parte das despesas da casa.',
-    SplitMode.proportional => 'Quem ganha mais paga mais: a parte de cada um segue a proporção da renda informada.',
-    SplitMode.pooled => 'Todos juntam a renda, pagam a casa e as faturas, e a sobra é dividida igualmente para o lazer.',
+    SplitMode.equal => tr('Cada um paga a mesma parte das despesas da casa.'),
+    SplitMode.proportional => tr(
+      'Quem ganha mais paga mais: a parte de cada um segue a proporção da renda informada.',
+    ),
+    SplitMode.pooled => tr(
+      'Todos juntam a renda, pagam a casa e as faturas, e a sobra é dividida igualmente para o lazer.',
+    ),
   };
 }
 
@@ -447,15 +468,16 @@ Future<bool> confirmLeave(BuildContext context, String name) async {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DialogLabel('Sair da casa "$name"?'),
+        DialogLabel(tr('Sair da casa "{0}"?', [name])),
         Text(
-          'As despesas da casa continuam para os outros membros. Para voltar, '
-          'você vai precisar do código de convite.',
+          tr(
+            'As despesas da casa continuam para os outros membros. Para voltar, você vai precisar do código de convite.',
+          ),
           textAlign: TextAlign.center,
           style: TextStyle(color: SpendleColors.of(ctx).muted, fontSize: 12),
         ),
         DialogActions(
-          okLabel: 'Sair',
+          okLabel: tr('Sair'),
           danger: true,
           onOk: () => Navigator.of(ctx).pop(true),
         ),

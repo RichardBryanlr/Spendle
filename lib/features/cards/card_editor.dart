@@ -7,6 +7,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import 'card_carousel.dart';
 import '../tutorial/tutorial.dart';
+import '../../core/i18n.dart';
 
 /// Formulário do cartão: prévia grande, bancos, apelido, fechamento e cor.
 class CardEditorForm extends StatefulWidget {
@@ -86,7 +87,7 @@ class _CardEditorFormState extends State<CardEditorForm> {
     final nick = widget.name.text.trim();
     final preview = SpendleCard(
       id: '',
-      name: nick.isEmpty ? 'Meu cartão' : nick,
+      name: nick.isEmpty ? tr('Meu cartão') : nick,
       color: _color,
       closingDay: _validDay ? _day : 1,
     );
@@ -113,7 +114,7 @@ class _CardEditorFormState extends State<CardEditorForm> {
           ),
         ),
         const SizedBox(height: 18),
-        const FieldLabel('Banco', icon: SpendleIcons.card),
+        FieldLabel(tr('Banco'), icon: SpendleIcons.card),
         SizedBox(
           height: 44,
           child: ListView.separated(
@@ -132,23 +133,25 @@ class _CardEditorFormState extends State<CardEditorForm> {
         ),
         const SizedBox(height: 14),
         FieldLabel(
-          'Apelido',
+          tr('Apelido'),
           icon: SpendleIcons.pencil,
-          trailing: brand != null ? 'Banco: ${brand.name}' : null,
+          trailing: brand != null ? tr('Banco: {0}', [brand.name]) : null,
         ),
         PillTextField(
           controller: widget.name,
-          hint: 'Ex.: Nubank, Inter, Itaú',
+          hint: tr('Ex.: Nubank, Inter, Itaú'),
           autofocus: false,
           onChanged: _onName,
         ),
         const SizedBox(height: 14),
-        const FieldLabel('Fechamento da fatura', icon: SpendleIcons.receipt),
+        FieldLabel(tr('Fechamento da fatura'), icon: SpendleIcons.receipt),
         _DayStepper(day: _validDay ? _day : null, onStep: _stepDay),
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
           child: Text(
-            'Compras feitas a partir desse dia entram na fatura do mês seguinte.',
+            tr(
+              'Compras feitas a partir desse dia entram na fatura do mês seguinte.',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: c.text.withValues(alpha: 0.7),
@@ -157,9 +160,9 @@ class _CardEditorFormState extends State<CardEditorForm> {
           ),
         ),
         const SizedBox(height: 14),
-        const FieldLabel('Cor', icon: SpendleIcons.brush),
+        FieldLabel(tr('Cor'), icon: SpendleIcons.brush),
         _ColorGroup(
-          title: 'Escolha uma cor ou toque no arco-íris para criar a sua',
+          title: tr('Escolha uma cor ou toque no arco-íris para criar a sua'),
           colors: classicCardColors,
           selected: _color,
           onPick: _pickColor,
@@ -192,7 +195,9 @@ class _CardEditorFormState extends State<CardEditorForm> {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                'Nenhum número de cartão é guardado: só o apelido, a cor e o fechamento.',
+                tr(
+                  'Nenhum número de cartão é guardado: só o apelido, a cor e o fechamento.',
+                ),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: c.muted, fontSize: 11),
               ),
@@ -202,14 +207,14 @@ class _CardEditorFormState extends State<CardEditorForm> {
         if (widget.editing) ...[
           const SizedBox(height: 12),
           PillButton(
-            label: 'Excluir cartão',
+            label: tr('Excluir cartão'),
             primary: false,
             icon: SpendleIcons.trash,
             onPressed: () => Navigator.of(context).pop('delete'),
           ),
         ],
         DialogActions(
-          okLabel: 'Salvar',
+          okLabel: tr('Salvar'),
           okEnabled: _validDay,
           onOk: () {
             if (_validDay) Navigator.of(context).pop('save');
@@ -326,12 +331,12 @@ class _DayStepper extends StatelessWidget {
       ),
       child: Row(
         children: [
-          button(Icons.remove, -1, 'Dia anterior'),
+          button(Icons.remove, -1, tr('Dia anterior')),
           Expanded(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 150),
               child: Text(
-                day == null ? 'Escolha o dia' : 'Todo dia $day',
+                day == null ? tr('Escolha o dia') : tr('Todo dia {0}', [day]),
                 key: ValueKey(day),
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -342,7 +347,7 @@ class _DayStepper extends StatelessWidget {
               ),
             ),
           ),
-          button(Icons.add, 1, 'Próximo dia'),
+          button(Icons.add, 1, tr('Próximo dia')),
         ],
       ),
     );
@@ -373,7 +378,7 @@ class _ColorGroup extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 6, bottom: 6),
           child: Text(
-            title,
+            tr(title),
             style: TextStyle(
               color: c.text.withValues(alpha: 0.75),
               fontSize: 12,
@@ -447,7 +452,7 @@ class _ColorDot extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Cor',
+      label: tr('Cor'),
       child: dot,
     );
   }
@@ -465,9 +470,9 @@ class _CustomDot extends StatelessWidget {
     final c = SpendleColors.of(context);
     return Semantics(
       button: true,
-      label: 'Cor personalizada',
+      label: tr('Cor personalizada'),
       child: Tooltip(
-        message: 'Cor personalizada',
+        message: tr('Cor personalizada'),
         child: GestureDetector(
           onTap: onTap,
           child: Container(
@@ -517,7 +522,7 @@ class CustomColorPicker extends StatelessWidget {
     return Column(
       children: [
         _GradientSlider(
-          label: 'Cor',
+          label: tr('Cor'),
           value: hsl.hue / 360,
           colors: [
             for (var h = 0; h <= 360; h += 30)
@@ -534,7 +539,7 @@ class CustomColorPicker extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         _GradientSlider(
-          label: 'Claro ou escuro',
+          label: tr('Claro ou escuro'),
           value: 1 - hsl.lightness,
           colors: [
             HSLColor.fromAHSL(1, hsl.hue, saturation, 0.92).toColor(),

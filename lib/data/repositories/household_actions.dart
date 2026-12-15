@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/models.dart';
 import 'table_repository.dart';
+import '../../core/i18n.dart';
 
 /// Ações de casa que não são um simples "salvar linha": criar com código de
 /// convite, entrar com o código e sair.
@@ -82,7 +83,7 @@ class MemoryHouseholdActions implements HouseholdActions {
     ).join();
     final h = Household(
       id: _id(),
-      name: name.trim().isEmpty ? 'Casa' : name.trim(),
+      name: name.trim().isEmpty ? tr('Casa') : name.trim(),
       inviteCode: code,
     );
     _byCode[code] = h;
@@ -101,7 +102,7 @@ class MemoryHouseholdActions implements HouseholdActions {
   @override
   Future<String> join(String code, String displayName) async {
     final h = _byCode[code.trim().toUpperCase()];
-    if (h == null) throw Exception('Código de convite inválido');
+    if (h == null) throw Exception(tr('Código de convite inválido'));
     return h.id;
   }
 

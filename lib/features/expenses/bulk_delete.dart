@@ -9,6 +9,7 @@ import '../../data/models/models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../../core/i18n.dart';
 
 /// Linha no modo de seleção: toque marca ou desmarca.
 /// (o) Nome ............ R$ 0,00
@@ -36,13 +37,13 @@ class SelectableRow extends StatelessWidget {
         children: [
           RoundCheck(
             value: selected,
-            tooltip: selected ? 'Desmarcar' : 'Marcar',
+            tooltip: selected ? tr('Desmarcar') : tr('Marcar'),
             onChanged: (_) => onToggle(),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              name.isEmpty ? 'Sem nome' : name,
+              name.isEmpty ? tr('Sem nome') : name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: c.text, fontSize: 14),
@@ -124,7 +125,7 @@ class BulkDeleteBar extends StatelessWidget {
     children: [
       Expanded(
         child: PillButton(
-          label: 'Cancelar',
+          label: tr('Cancelar'),
           primary: false,
           onPressed: onCancel,
         ),
@@ -132,7 +133,7 @@ class BulkDeleteBar extends StatelessWidget {
       const SizedBox(width: 8),
       Expanded(
         child: PillButton(
-          label: allSelected ? 'Nenhuma' : 'Todas',
+          label: allSelected ? tr('Nenhuma') : tr('Todas'),
           primary: false,
           onPressed: onToggleAll,
         ),
@@ -140,7 +141,7 @@ class BulkDeleteBar extends StatelessWidget {
       const SizedBox(width: 8),
       Expanded(
         child: PillButton(
-          label: count == 0 ? 'Excluir' : 'Excluir ($count)',
+          label: count == 0 ? tr('Excluir') : tr('Excluir ({0})', [count]),
           primary: count > 0,
           background: count == 0 ? null : SpendleColors.danger,
           foreground: count == 0 ? null : Colors.white,
@@ -163,9 +164,9 @@ Future<bool> confirmBulkDelete(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DialogLabel('Excluir $count $noun de uma vez?'),
+        DialogLabel(tr('Excluir {0} {1} de uma vez?', [count, noun])),
         DialogActions(
-          okLabel: 'Excluir',
+          okLabel: tr('Excluir'),
           danger: true,
           onOk: () => Navigator.of(ctx).pop(true),
         ),

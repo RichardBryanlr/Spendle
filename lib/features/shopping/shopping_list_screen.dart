@@ -13,6 +13,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import '../receipts/receipt_import.dart';
 import '../scanner/scanner_screen.dart';
 import 'product_memory.dart';
+import '../../core/i18n.dart';
 
 /// Lê um código de barras e põe o produto na lista: nome pela memória ou
 /// pela base Open Food Facts, preço pelo último pago.
@@ -39,7 +40,7 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
     messenger?.showSnackBar(
       SnackBar(
         content: Text(
-          '${existing.name}: agora ${existing.quantity + 1} unidades',
+          tr('{0}: agora {1} unidades', [existing.name, existing.quantity + 1]),
         ),
       ),
     );
@@ -51,9 +52,9 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
   if (name == null && context.mounted) {
     name = await showTextDialog(
       context,
-      title: 'Produto novo! Qual o nome?',
-      hint: 'Ex.: Café Pilão 500g',
-      okLabel: 'Adicionar',
+      title: tr('Produto novo! Qual o nome?'),
+      hint: tr('Ex.: Café Pilão 500g'),
+      okLabel: tr('Adicionar'),
     );
   }
   if (name == null || name.trim().isEmpty || !context.mounted) return;
@@ -87,8 +88,8 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
     SnackBar(
       content: Text(
         price > 0
-            ? '$name: último preço ${formatCents(price)}'
-            : '$name adicionado',
+            ? tr('{0}: último preço {1}', [name, formatCents(price)])
+            : tr('{0} adicionado', [name]),
       ),
     ),
   );
@@ -110,18 +111,18 @@ class ShoppingListScreen extends ConsumerWidget {
 
     return SecondaryScreen(
       title: house == null
-          ? 'Lista de compras'
-          : 'Lista de compras · ${house.name}',
+          ? tr('Lista de compras')
+          : tr('Lista de compras · {0}', [house.name]),
       trailing: [
         CircleIconButton(
           icon: SpendleIcons.barcode,
-          tooltip: 'Ler código de barras',
+          tooltip: tr('Ler código de barras'),
           onPressed: () => scanProductToList(context, ref),
         ),
         CircleIconButton(
           icon: SpendleIcons.receipt,
           iconSize: 15,
-          tooltip: 'Ler nota fiscal e marcar itens',
+          tooltip: tr('Ler nota fiscal e marcar itens'),
           onPressed: () => importReceipt(context, ref),
         ),
       ],
@@ -144,18 +145,18 @@ class ShoppingListScreen extends ConsumerWidget {
                 runGuarded(context, () => repo.shoppingItems.upsert(i));
 
             return SquareArea(
-              empty: 'Lista vazia',
+              empty: tr('Lista vazia'),
               emptyArt: SpendleArt.emptyCart,
-              emptyHint:
-                  'Toque no + para anotar o primeiro item, ou leia o código de '
-                  'barras de um produto.',
+              emptyHint: tr(
+                'Toque no + para anotar o primeiro item, ou leia o código de barras de um produto.',
+              ),
               rows: [
                 for (final item in sorted)
                   ItemRow(
                     key: ValueKey(item.id),
                     name: NameCell(
                       value: item.name,
-                      focusTitle: 'Renomear item',
+                      focusTitle: tr('Renomear item'),
                       details: item.quantity == 1
                           ? formatCents(item.priceCents)
                           : '${item.quantity} × ${formatCents(item.priceCents)}',
@@ -214,7 +215,7 @@ class ShoppingListScreen extends ConsumerWidget {
                         ),
                       if (phone)
                         Text(
-                          '  qtd.',
+                          tr('  qtd.'),
                           style: TextStyle(
                             color: c.text.withValues(alpha: 0.6),
                             fontSize: 12,
@@ -223,7 +224,7 @@ class ShoppingListScreen extends ConsumerWidget {
                       SizedBox(
                         width: 40,
                         child: Tooltip(
-                          message: 'Quantidade',
+                          message: tr('Quantidade'),
                           child: InlineField(
                             value: '${item.quantity}',
                             textAlign: TextAlign.center,
@@ -246,13 +247,13 @@ class ShoppingListScreen extends ConsumerWidget {
                     actions: [
                       RoundCheck(
                         value: item.checked,
-                        tooltip: 'Já peguei',
+                        tooltip: tr('Já peguei'),
                         onChanged: (v) => save(item.copyWith(checked: v)),
                       ),
                       if (!isPhoneLayout(context)) const SizedBox(width: 6),
                       GhostIconButton(
                         icon: SpendleIcons.trash,
-                        tooltip: 'Excluir',
+                        tooltip: tr('Excluir'),
                         onPressed: () async {
                           if (await confirmDelete(context, item.name) &&
                               context.mounted) {
@@ -271,7 +272,7 @@ class ShoppingListScreen extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Labeled(
-                      label: 'Total',
+                      label: tr('Total'),
                       child: ValuePill(cents: total),
                     ),
                   ),
@@ -280,7 +281,7 @@ class ShoppingListScreen extends ConsumerWidget {
                     child: CircleIconButton(
                       icon: SpendleIcons.plus,
                       size: 32,
-                      tooltip: 'Adicionar item',
+                      tooltip: tr('Adicionar item'),
                       // No app do celular o + abre um painel com nome, preço
                       // e quantidade, em vez de criar um item em branco.
                       onPressed: isMobileApp(context)
@@ -289,7 +290,7 @@ class ShoppingListScreen extends ConsumerWidget {
                               ShoppingItem(
                                 id: newId(),
                                 month: month,
-                                name: 'Item de mercado',
+                                name: tr('Item de mercado'),
                                 householdId: house?.id,
                               ),
                             ),
@@ -297,7 +298,7 @@ class ShoppingListScreen extends ConsumerWidget {
                   ),
                   Expanded(
                     child: Labeled(
-                      label: 'No carrinho',
+                      label: tr('No carrinho'),
                       child: ValuePill(cents: inCart, primary: false),
                     ),
                   ),
@@ -324,9 +325,12 @@ class _PriceTrend extends StatelessWidget {
     if (change == 0) return const SizedBox.shrink();
     final up = change > 0;
     return Tooltip(
-      message:
-          '${up ? 'Subiu' : 'Baixou'} ${formatCents(change.abs())} desde a compra anterior '
-          '(${formatCents(product!.prevPriceCents!)} → ${formatCents(product!.lastPriceCents)})',
+      message: tr('{0} {1} desde a compra anterior ({2} → {3})', [
+        up ? tr('Subiu') : tr('Baixou'),
+        formatCents(change.abs()),
+        formatCents(product!.prevPriceCents!),
+        formatCents(product!.lastPriceCents),
+      ]),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Text(
@@ -427,13 +431,13 @@ class _NewItemFormState extends State<_NewItemForm> {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const DialogLabel('Novo item', size: 18),
+      DialogLabel(tr('Novo item'), size: 18),
       const SizedBox(height: 10),
-      const DialogLabel('Nome:', size: 14),
+      DialogLabel(tr('Nome:'), size: 14),
       PillTextField(
         controller: _name,
         autofocus: true,
-        hint: 'Ex.: Arroz',
+        hint: tr('Ex.: Arroz'),
         error: _tried && !_nameOk,
         onChanged: _nameChanged,
       ),
@@ -445,7 +449,7 @@ class _NewItemFormState extends State<_NewItemForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const DialogLabel('Preço:', size: 14),
+                DialogLabel(tr('Preço:'), size: 14),
                 PillTextField(
                   controller: _price,
                   keyboardType: TextInputType.number,
@@ -461,7 +465,7 @@ class _NewItemFormState extends State<_NewItemForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const DialogLabel('Quantidade:', size: 14),
+                DialogLabel(tr('Quantidade:'), size: 14),
                 PillTextField(
                   controller: _qty,
                   keyboardType: TextInputType.number,
@@ -472,7 +476,7 @@ class _NewItemFormState extends State<_NewItemForm> {
           ),
         ],
       ),
-      DialogActions(onOk: _ok, okLabel: 'Adicionar'),
+      DialogActions(onOk: _ok, okLabel: tr('Adicionar')),
     ],
   );
 }

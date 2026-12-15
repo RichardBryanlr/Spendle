@@ -13,6 +13,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import '../scanner/scanner_screen.dart';
 import '../shopping/product_memory.dart';
 import 'nfce.dart';
+import '../../core/i18n.dart';
 
 enum _Target { oneOff, card }
 
@@ -45,12 +46,12 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
   final navigator = Navigator.of(context);
   showSpendleDialog<void>(
     context,
-    builder: (_) => const Column(
+    builder: (_) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         CircularProgressIndicator(),
         SizedBox(height: 16),
-        DialogLabel('Lendo a nota fiscal...'),
+        DialogLabel(tr('Lendo a nota fiscal...')),
       ],
     ),
   );
@@ -153,7 +154,7 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
   messenger?.showSnackBar(
     SnackBar(
       content: Text(
-        '${choice.name}: ${formatCents(receipt.totalCents)} lançado.',
+        tr('{0}: {1} lançado.', [choice.name, formatCents(receipt.totalCents)]),
       ),
     ),
   );
@@ -217,7 +218,7 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
     final small = TextStyle(color: c.text.withValues(alpha: 0.7), fontSize: 12);
     final cardLabel =
         cards.where((x) => x.id == _cardId).firstOrNull?.name ??
-        'Sem cartão definido';
+        tr('Sem cartão definido');
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -234,7 +235,7 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
         ),
         Text(
           '${shortStoreName(r.store)}${r.date != null ? ' · ${formatBrDate(r.date!)}' : ''} · '
-          '${r.items.length} ${r.items.length == 1 ? 'item' : 'itens'}',
+          '${r.items.length == 1 ? tr('1 item') : tr('{0} itens', [r.items.length])}',
           textAlign: TextAlign.center,
           style: small,
         ),
@@ -275,7 +276,7 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
           ),
         ),
         const SizedBox(height: 14),
-        const DialogLabel('Nome do lançamento:', size: 14),
+        DialogLabel(tr('Nome do lançamento:'), size: 14),
         PillTextField(controller: _name, height: 40),
         const SizedBox(height: 14),
         PillTabs(
@@ -287,12 +288,12 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
         if (house == null && cards.isNotEmpty)
           Row(
             children: [
-              Text('Cartão: ', style: small),
+              Text(tr('Cartão: '), style: small),
               Expanded(
                 child: PillDropdown<String?>(
                   label: cardLabel,
                   items: [
-                    (null, 'Sem cartão definido'),
+                    (null, tr('Sem cartão definido')),
                     for (final x in cards) (x.id, x.name),
                   ],
                   onSelected: (id) => setState(() => _cardId = id),
@@ -304,7 +305,7 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
           const SizedBox(height: 10),
           Row(
             children: [
-              Text('Parcelas: ', style: small),
+              Text(tr('Parcelas: '), style: small),
               SizedBox(
                 width: 80,
                 child: PillTextField(
@@ -319,8 +320,11 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
               Expanded(
                 child: Text(
                   _n == 1
-                      ? 'À vista'
-                      : '$_n× de ${formatCents((r.totalCents / _n).round())}',
+                      ? tr('À vista')
+                      : tr('{0}× de {1}', [
+                          _n,
+                          formatCents((r.totalCents / _n).round()),
+                        ]),
                   style: small,
                 ),
               ),
@@ -331,24 +335,24 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'Vai ser lançado na casa "${house.name}".',
+              tr('Vai ser lançado na casa "{0}".', [house.name]),
               textAlign: TextAlign.center,
               style: small,
             ),
           ),
         const SizedBox(height: 12),
         _CheckLine(
-          label: 'Guardar os preços para a lista de compras',
+          label: tr('Guardar os preços para a lista de compras'),
           value: _updatePrices,
           onChanged: (v) => setState(() => _updatePrices = v),
         ),
         _CheckLine(
-          label: 'Marcar os itens comprados na lista',
+          label: tr('Marcar os itens comprados na lista'),
           value: _checkList,
           onChanged: (v) => setState(() => _checkList = v),
         ),
         DialogActions(
-          okLabel: 'Lançar',
+          okLabel: tr('Lançar'),
           onOk: () => Navigator.of(context).pop(
             _Choice(
               target: _target,
@@ -387,7 +391,7 @@ class _CheckLine extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              label,
+              tr(label),
               style: TextStyle(
                 color: SpendleColors.of(context).text,
                 fontSize: 13,

@@ -12,6 +12,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import 'card_editor.dart';
+import '../../core/i18n.dart';
 
 /// Cor inicial de um cartão novo, pela posição (uma das cores clássicas).
 int defaultCardColor(int position) =>
@@ -246,8 +247,8 @@ class CardFace extends StatelessWidget {
                   Expanded(
                     child: Text(
                       card == null
-                          ? 'Todos'
-                          : (card!.name.isEmpty ? 'Cartão' : card!.name),
+                          ? tr('Todos')
+                          : (card!.name.isEmpty ? tr('Cartão') : card!.name),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -286,9 +287,11 @@ class CardFace extends StatelessWidget {
                     child: Text(
                       card == null
                           ? (count == 0
-                                ? 'Deslize para criar'
-                                : '$count ${count == 1 ? 'cartão' : 'cartões'}')
-                          : 'Fecha dia ${card!.closingDay}',
+                                ? tr('Deslize para criar')
+                                : count == 1
+                                ? tr('1 cartão')
+                                : tr('{0} cartões', [count]))
+                          : tr('Fecha dia {0}', [card!.closingDay]),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: soft, fontSize: 10),
@@ -388,7 +391,7 @@ class _NewCardTile extends StatelessWidget {
               SpendleIcon(SpendleIcons.plus, color: c.text, size: 22),
               const SizedBox(height: 4),
               Text(
-                'Novo cartão',
+                tr('Novo cartão'),
                 style: TextStyle(color: c.text, fontSize: 13),
               ),
             ],
@@ -443,7 +446,7 @@ Future<void> showCardEditor(
   if (result == 'delete' && card != null) {
     if (!await confirmDelete(
           context,
-          card.name.isEmpty ? 'Cartão' : card.name,
+          card.name.isEmpty ? tr('Cartão') : card.name,
         ) ||
         !context.mounted) {
       return;
@@ -469,7 +472,7 @@ Future<void> showCardEditor(
 
   final saved = (card ?? SpendleCard(id: newId(), name: '', position: position))
       .copyWith(
-        name: text.isEmpty ? 'Meu cartão' : text,
+        name: text.isEmpty ? tr('Meu cartão') : text,
         color: color,
         closingDay: day.clamp(1, 31),
       );
