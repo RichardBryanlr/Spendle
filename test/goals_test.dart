@@ -14,7 +14,6 @@ import 'package:spendle/data/repositories/spendle_repository.dart';
 import 'package:spendle/data/repositories/table_repository.dart';
 import 'package:spendle/state/goals_providers.dart';
 import 'package:spendle/state/providers.dart';
-import 'package:spendle/ui/widgets/spendle_widgets.dart';
 
 /// Tabela que ainda não existe no banco (migração 0008 não aplicada).
 class _MissingTable<T extends Entity> implements TableRepository<T> {
@@ -307,19 +306,19 @@ void main() {
       await tester.pumpAndSettle();
 
       // Abre direto na tela da meta.
-      expect(find.text('Quem participa'), findsOneWidget);
       expect(find.text('Nenhum valor guardado ainda.'), findsOneWidget);
+      expect(find.text('Guardar junto com alguém'), findsOneWidget);
       final goal = (await repo.goals.watchAll().first).single;
 
-      await tester.tap(find.text('Guardar dinheiro').last);
+      await tester.tap(find.text('Guardar dinheiro'));
       await tester.pumpAndSettle();
       await tester.enterText(field(formatCents(0)), '${formatCents(0)}250000');
       await tester.enterText(field('Ex.: 13º salário'), 'Salário');
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('+ ${formatCents(250000)}'), findsOneWidget);
-      expect(find.textContaining('Salário'), findsOneWidget);
-      expect(find.text('2%'), findsOneWidget);
+      expect(find.text('+ ${formatCents(250000)}'), findsOneWidget);
+      expect(find.text('Salário'), findsOneWidget);
+      expect(find.text('de ${formatCents(10000000)} · 2%'), findsOneWidget);
 
       // A namorada entra e guarda pelo celular dela.
       await repo.goalMembers.upsert(
@@ -341,66 +340,88 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Com Ana'), findsOneWidget);
-      expect(find.text('10%'), findsOneWidget);
-      expect(find.text('Ana'), findsWidgets);
-      expect(find.text('75%'), findsOneWidget);
+      expect(find.text('de ${formatCents(10000000)} · 10%'), findsOneWidget);
+      expect(find.text('Quanto cada um guardou'), findsOneWidget);
+      expect(find.text(formatCents(750000)), findsOneWidget);
+      expect(find.text('Guardar junto com alguém'), findsNothing);
       expect(
         find.textContaining('vocês chegam lá em ${deadline.longLabel()}'),
         findsOneWidget,
       );
-      // Só dá para editar e excluir o que é seu.
-      expect(find.byTooltip('Excluir'), findsOneWidget);
 
-      await tester.tap(find.text('Retirar'));
+      // O valor da Ana não abre para edição; só o que é seu.
+      await tester.ensureVisible(find.text('+ ${formatCents(750000)}'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('+ ${formatCents(750000)}'));
+      await tester.pumpAndSettle();
+      expect(find.text('Editar valor'), findsNothing);
+
+      // Retirar fica no menu.
+      await tester.tap(find.byTooltip('Mais opções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Retirar dinheiro'));
+      await tester.pumpAndSettle();
+      expect(find.text('Retirar de Apê com a Ana'), findsOneWidget);
       await tester.enterText(field(formatCents(0)), '${formatCents(0)}50000');
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       final saved = await repo.goalContributions.watchAll().first;
       expect(saved.where((c) => c.amountCents == -50000), hasLength(1));
-      await tester.scrollUntilVisible(
-        find.textContaining('− ${formatCents(50000)}'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.textContaining('− ${formatCents(50000)}'), findsOneWidget);
-      expect(find.text('9%'), findsOneWidget);
+      expect(find.text('de ${formatCents(10000000)} · 9%'), findsOneWidget);
 
-      // Excluir a retirada.
-      final withdrawalRow = find.ancestor(
-        of: find.textContaining('− ${formatCents(50000)}'),
-        matching: find.byType(RowCard),
+      // Com mais de três valores, os antigos ficam em "Ver todos".
+      await repo.goalContributions.upsert(
+        GoalContribution(
+          id: 'c-velho',
+          goalId: goal.id,
+          userId: 'local',
+          amountCents: 100,
+          date: DateTime(2020),
+        ),
       );
-      final trash = find.descendant(
-        of: withdrawalRow,
-        matching: find.byTooltip('Excluir'),
-      );
-      await tester.ensureVisible(trash);
       await tester.pumpAndSettle();
-      await tester.tap(trash);
+      expect(find.text('+ ${formatCents(100)}'), findsNothing);
+      await tester.ensureVisible(find.text('Ver todos (4)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ver todos (4)'));
+      await tester.pumpAndSettle();
+      expect(find.text('+ ${formatCents(100)}'), findsOneWidget);
+
+      // Apagar a retirada: toque no valor, depois em "Apagar este valor".
+      final withdrawal = find.text('− ${formatCents(50000)}');
+      await tester.ensureVisible(withdrawal);
+      await tester.pumpAndSettle();
+      await tester.tap(withdrawal);
+      await tester.pumpAndSettle();
+      expect(find.text('Editar valor'), findsOneWidget);
+      await tester.tap(find.text('Apagar este valor'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Excluir').last);
       await tester.pumpAndSettle();
       expect(
         (await repo.goalContributions.watchAll().first).map((c) => c.id),
-        unorderedEquals([isNot('c-ana'), 'c-ana']),
+        unorderedEquals([isNot('c-ana'), 'c-ana', 'c-velho']),
       );
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, 600));
-      await tester.pumpAndSettle();
-      expect(find.text('10%'), findsOneWidget);
+      expect(find.text('− ${formatCents(50000)}'), findsNothing);
 
-      // Na lista, a meta aparece com o total e o botão de guardar.
+      // Na lista, a meta aparece só com o essencial.
       await tester.tap(find.byTooltip('Voltar').last);
       await tester.pumpAndSettle();
       expect(find.text('Apê com a Ana'), findsOneWidget);
+      expect(find.text('10%'), findsOneWidget);
       expect(
         find.text(
-          '${formatCents(1000000)} de ${formatCents(10000000)}',
+          '${formatCents(1000100)} de ${formatCents(10000000)}',
           findRichText: true,
         ),
         findsOneWidget,
       );
-      expect(find.text('Ver meta'), findsOneWidget);
+      expect(find.text('Guardar dinheiro'), findsNothing);
+
+      // Tocar no cartão abre a meta de novo.
+      await tester.tap(find.text('Apê com a Ana'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quanto cada um guardou'), findsOneWidget);
     });
 
     testWidgets('tema escuro e meta alcançada', (tester) async {
@@ -422,6 +443,12 @@ void main() {
       await openApp(tester, repo, theme: 'darkmode');
       expect(find.text('Viagem'), findsOneWidget);
       expect(find.text('Alcançada'), findsOneWidget);
+      await tester.tap(find.text('Viagem'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('de ${formatCents(500000)} · alcançada'),
+        findsOneWidget,
+      );
       expect(find.text('Você chegou lá! Parabéns.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

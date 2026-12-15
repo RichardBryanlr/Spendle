@@ -182,7 +182,7 @@ Future<void> addContribution(
   Goal goal, {
   bool withdrawal = false,
 }) async {
-  final result = await showSpendleDialog<GoalContribution>(
+  final result = await showSpendleDialog<_ContributionResult>(
     context,
     builder: (_) => _ContributionForm(
       goal: goal,
@@ -190,149 +190,36 @@ Future<void> addContribution(
       withdrawal: withdrawal,
     ),
   );
-  if (result == null || !context.mounted) return;
+  final entry = result?.entry;
+  if (entry == null || !context.mounted) return;
   await runGuarded(
     context,
-    () => ref.read(repositoryProvider).goalContributions.upsert(result),
+    () => ref.read(repositoryProvider).goalContributions.upsert(entry),
   );
 }
 
 // ---------------------------------------------------------------------------
-// Cartão da meta (lista e topo da tela da meta)
+// Cartão da meta na lista: só o essencial. O resto fica na tela da meta.
 // ---------------------------------------------------------------------------
 
-class GoalCard extends ConsumerWidget {
+class GoalCard extends StatelessWidget {
   const GoalCard({
     super.key,
     required this.view,
     required this.userId,
-    this.onOpen,
+    required this.onOpen,
   });
 
   final GoalView view;
   final String userId;
-
-  /// Toque no cartão (na lista abre a meta). Null na tela da própria meta.
-  final VoidCallback? onOpen;
+  final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final g = view.goal;
     final p = view.progress;
-    final muted = TextStyle(color: c.text.withValues(alpha: 0.7), fontSize: 12);
-    final others = view.members.where((m) => m.userId != userId).toList();
-
-    final String who;
-    if (others.isEmpty) {
-      who = tr('Só sua');
-    } else {
-      who = tr('Com {0}', [
-        others
-            .map((m) => m.displayName.isEmpty ? tr('Sem nome') : m.displayName)
-            .join(', '),
-      ]);
-    }
-
-    final card = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              SpendleIcon(
-                view.isJoint ? SpendleIcons.people : SpendleIcons.addMoney,
-                color: c.strong,
-                size: 20,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      g.name.isEmpty ? tr('Meta') : g.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: c.text,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                    Text(who, style: muted),
-                  ],
-                ),
-              ),
-              Text(
-                p.reached ? tr('Alcançada') : '${p.percent}%',
-                style: TextStyle(
-                  color: p.reached ? SpendleColors.ok : c.text,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          GoalProgressBar(progress: p),
-          const SizedBox(height: 8),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: formatCents(p.savedCents),
-                  style: TextStyle(
-                    color: c.text,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                  ),
-                ),
-                TextSpan(
-                  text: tr(' de {0}', [formatCents(g.targetCents)]),
-                  style: TextStyle(color: c.text, fontSize: 14),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(goalPlanText(view), style: muted.copyWith(height: 1.4)),
-          if (view.isJoint) ...[
-            const SizedBox(height: 10),
-            for (final s in p.shares)
-              _ShareLine(
-                name: _personName(view, s.userId, userId),
-                cents: s.savedCents,
-                fraction: s.fraction,
-              ),
-          ],
-          if (onOpen != null) ...[
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: PillButton(
-                    label: tr('Guardar dinheiro'),
-                    height: 36,
-                    onPressed: () => addContribution(context, ref, g),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: PillButton(
-                    label: tr('Ver meta'),
-                    primary: false,
-                    height: 36,
-                    onPressed: onOpen,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
+    final muted = TextStyle(color: c.text.withValues(alpha: 0.7), fontSize: 13);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -342,7 +229,99 @@ class GoalCard extends ConsumerWidget {
         ),
         borderRadius: BorderRadius.circular(22),
         clipBehavior: Clip.antiAlias,
-        child: onOpen == null ? card : InkWell(onTap: onOpen, child: card),
+        child: InkWell(
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            g.name.isEmpty ? tr('Meta') : g.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: c.text,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(_whoText(view, userId), style: muted),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      p.reached ? tr('Alcançada') : '${p.percent}%',
+                      style: TextStyle(
+                        color: p.reached ? SpendleColors.ok : c.text,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                GoalProgressBar(progress: p, height: 10),
+                const SizedBox(height: 10),
+                _SavedOfTarget(view: view, size: 15),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Com Ana" ou "Só sua".
+String _whoText(GoalView view, String userId) {
+  final others = view.members.where((m) => m.userId != userId).toList();
+  if (others.isEmpty) return tr('Só sua');
+  return tr('Com {0}', [
+    others
+        .map((m) => m.displayName.isEmpty ? tr('Sem nome') : m.displayName)
+        .join(', '),
+  ]);
+}
+
+/// "R$ 49.500,00 de R$ 300.000,00"
+class _SavedOfTarget extends StatelessWidget {
+  const _SavedOfTarget({required this.view, this.size = 15});
+
+  final GoalView view;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: formatCents(view.progress.savedCents),
+            style: TextStyle(
+              color: c.text,
+              fontWeight: FontWeight.bold,
+              fontSize: size,
+            ),
+          ),
+          TextSpan(
+            text: tr(' de {0}', [formatCents(view.goal.targetCents)]),
+            style: TextStyle(
+              color: c.text.withValues(alpha: 0.7),
+              fontSize: size - 2,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -412,60 +391,9 @@ class GoalProgressBar extends StatelessWidget {
   }
 }
 
-class _ShareLine extends StatelessWidget {
-  const _ShareLine({
-    required this.name,
-    required this.cents,
-    required this.fraction,
-  });
-
-  final String name;
-  final int cents;
-  final double fraction;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = SpendleColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: c.text, fontSize: 13),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            formatCents(cents),
-            style: TextStyle(
-              color: c.text,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
-            ),
-          ),
-          SizedBox(
-            width: 48,
-            child: Text(
-              '${(fraction * 100).round()}%',
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                color: c.text.withValues(alpha: 0.7),
-                fontSize: 12,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 // ---------------------------------------------------------------------------
-// Tela de uma meta: histórico, participantes, código e ajustes
+// Tela de uma meta: o total em destaque, quem guardou quanto e os últimos
+// valores. Retirar, convidar, editar, sair e excluir ficam no menu.
 // ---------------------------------------------------------------------------
 
 class GoalDetailScreen extends ConsumerWidget {
@@ -478,7 +406,6 @@ class GoalDetailScreen extends ConsumerWidget {
     final views = ref.watch(goalViewsProvider);
     final userId = ref.watch(userIdProvider);
     final view = views.value?.where((v) => v.goal.id == goalId).firstOrNull;
-    final repo = ref.read(repositoryProvider);
 
     return SecondaryScreen(
       title: view?.goal.name ?? tr('Meta'),
@@ -487,26 +414,8 @@ class GoalDetailScreen extends ConsumerWidget {
         if (view != null)
           GhostIconButton(
             icon: SpendleIcons.gear,
-            tooltip: tr('Editar meta'),
-            onPressed: () async {
-              final r = await showSpendleDialog<_GoalFormResult>(
-                context,
-                width: 440,
-                builder: (_) => _GoalForm(current: view.goal),
-              );
-              if (r == null || !context.mounted) return;
-              await runGuarded(
-                context,
-                () => repo.goals.update(
-                  view.goal.copyWith(
-                    name: r.name,
-                    targetCents: r.targetCents,
-                    targetMonth: r.targetMonth,
-                    clearTargetMonth: r.targetMonth == null,
-                  ),
-                ),
-              );
-            },
+            tooltip: tr('Mais opções'),
+            onPressed: () => _showGoalMenu(context, ref, view, userId),
           ),
       ],
       body: AsyncBody(
@@ -527,23 +436,175 @@ class GoalDetailScreen extends ConsumerWidget {
   }
 }
 
-class _GoalDetailBody extends ConsumerWidget {
+Future<void> _showGoalMenu(
+  BuildContext context,
+  WidgetRef ref,
+  GoalView view,
+  String userId,
+) {
+  final g = view.goal;
+  final repo = ref.read(repositoryProvider);
+  final nav = Navigator.of(context);
+  return showPillMenu(
+    context,
+    items: [
+      (
+        tr('Retirar dinheiro'),
+        null,
+        () => addContribution(context, ref, g, withdrawal: true),
+      ),
+      (tr('Convidar alguém'), SpendleIcons.people, () => _invite(context, g)),
+      (
+        tr('Editar meta'),
+        SpendleIcons.pencil,
+        () async {
+          final r = await showSpendleDialog<_GoalFormResult>(
+            context,
+            width: 440,
+            builder: (_) => _GoalForm(current: g),
+          );
+          if (r == null || !context.mounted) return;
+          await runGuarded(
+            context,
+            () => repo.goals.update(
+              g.copyWith(
+                name: r.name,
+                targetCents: r.targetCents,
+                targetMonth: r.targetMonth,
+                clearTargetMonth: r.targetMonth == null,
+              ),
+            ),
+          );
+        },
+      ),
+      if (view.hasMember(userId))
+        (
+          tr('Sair da meta'),
+          SpendleIcons.logout,
+          () async {
+            if (!await _confirmLeaveGoal(context, view) || !context.mounted) {
+              return;
+            }
+            await runGuarded(context, () async {
+              await repo.goalActions.leave(g.id);
+              refreshGoals(ref);
+              nav.pop();
+            });
+          },
+        ),
+      if (g.createdBy == userId)
+        (
+          tr('Excluir meta'),
+          SpendleIcons.trash,
+          () async {
+            if (!await _confirmDeleteGoal(context, view) || !context.mounted) {
+              return;
+            }
+            await runGuarded(context, () async {
+              await repo.goals.delete(g.id);
+              refreshGoals(ref);
+              nav.pop();
+            });
+          },
+        ),
+    ],
+  );
+}
+
+/// Mostra o código da meta para mandar a quem vai guardar junto.
+Future<void> _invite(BuildContext context, Goal goal) {
+  return showSpendleDialog<void>(
+    context,
+    builder: (ctx) {
+      final c = SpendleColors.of(ctx);
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DialogLabel(tr('Convidar alguém')),
+          Text(
+            goal.inviteCode,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: c.text,
+              fontWeight: FontWeight.bold,
+              fontSize: 30,
+              letterSpacing: 4,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            tr(
+              'Mande este código para a pessoa. Ela entra em Ajustes > Metas > Entrar com código e passa a guardar junto com você.',
+            ),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: c.muted, fontSize: 13, height: 1.45),
+          ),
+          const SizedBox(height: 16),
+          PillButton(
+            label: tr('Copiar código'),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: goal.inviteCode));
+              Navigator.of(ctx).pop();
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    tr(
+                      'Código {0} copiado. Envie para quem vai guardar junto.',
+                      [goal.inviteCode],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 10),
+          PillButton(
+            label: tr('Fechar'),
+            primary: false,
+            onPressed: () => Navigator.of(ctx).pop(),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _GoalDetailBody extends ConsumerStatefulWidget {
   const _GoalDetailBody({required this.view, required this.userId});
 
   final GoalView view;
   final String userId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_GoalDetailBody> createState() => _GoalDetailBodyState();
+}
+
+class _GoalDetailBodyState extends ConsumerState<_GoalDetailBody> {
+  /// Quantos valores aparecem antes de "Ver todos".
+  static const _recent = 3;
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
+    final view = widget.view;
+    final userId = widget.userId;
     final g = view.goal;
-    final repo = ref.read(repositoryProvider);
-    final me = view.members.where((m) => m.userId == userId).firstOrNull;
-    final title = TextStyle(
+    final p = view.progress;
+    final muted = TextStyle(
+      color: c.text.withValues(alpha: 0.7),
+      fontSize: 13,
+      height: 1.4,
+    );
+    final section = TextStyle(
       color: c.text,
       fontWeight: FontWeight.bold,
       fontSize: 14,
     );
+    final entries = _all
+        ? view.contributions
+        : view.contributions.take(_recent).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -552,310 +613,229 @@ class _GoalDetailBody extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.only(bottom: 12),
             children: [
-              GoalCard(view: view, userId: userId),
-              Row(
-                children: [
-                  Expanded(child: Text(tr('Quem participa'), style: title)),
-                  _InviteChip(code: g.inviteCode),
-                ],
+              const SizedBox(height: 4),
+              Text(
+                _whoText(view, userId),
+                textAlign: TextAlign.center,
+                style: muted,
               ),
               const SizedBox(height: 6),
-              for (final m in view.members)
-                RowCard(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _personName(view, m.userId, userId),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: c.text, fontSize: 14),
-                      ),
-                    ),
-                    Text(
-                      formatCents(view.progress.savedBy(m.userId)),
+              Text(
+                formatCents(p.savedCents),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: c.text,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 30,
+                ),
+              ),
+              Text(
+                p.reached
+                    ? tr('de {0} · alcançada', [formatCents(g.targetCents)])
+                    : tr('de {0} · {1}%', [
+                        formatCents(g.targetCents),
+                        p.percent,
+                      ]),
+                textAlign: TextAlign.center,
+                style: muted.copyWith(fontSize: 14),
+              ),
+              const SizedBox(height: 14),
+              GoalProgressBar(progress: p),
+              const SizedBox(height: 10),
+              Text(
+                goalPlanText(view),
+                textAlign: TextAlign.center,
+                style: muted,
+              ),
+              const SizedBox(height: 28),
+              if (view.isJoint) ...[
+                Text(tr('Quanto cada um guardou'), style: section),
+                const SizedBox(height: 4),
+                for (final s in p.shares)
+                  _PlainRow(
+                    left: _personName(view, s.userId, userId),
+                    right: formatCents(s.savedCents),
+                    onTap: s.userId != userId
+                        ? null
+                        : () => _rename(context, view, s.userId),
+                  ),
+                const SizedBox(height: 24),
+              ] else ...[
+                Center(
+                  child: TextButton(
+                    onPressed: () => _invite(context, g),
+                    child: Text(
+                      tr('Guardar junto com alguém'),
                       style: TextStyle(
-                        color: c.text,
+                        color: c.strong,
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
                       ),
                     ),
-                    if (m.userId == userId)
-                      Builder(
-                        builder: (rowContext) => GhostIconButton(
-                          icon: SpendleIcons.pencil,
-                          tooltip: tr('Seu nome na meta'),
-                          size: 28,
-                          onPressed: () async {
-                            final name = await showRenameFocus(
-                              rowContext,
-                              title: tr('Seu nome na meta'),
-                              initial: m.displayName,
-                              details: g.name,
-                              from: itemRectOf(rowContext),
-                            );
-                            if (name != null &&
-                                name != m.displayName &&
-                                context.mounted) {
-                              await runGuarded(
-                                context,
-                                () => repo.goalMembers.update(
-                                  m.copyWith(displayName: name),
-                                ),
-                              );
-                            }
-                          },
-                        ),
-                      ),
-                  ],
-                ),
-              if (!view.isJoint)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4, bottom: 4),
-                  child: Text(
-                    tr(
-                      'Para guardar junto com alguém, toque no código e mande para a pessoa. Ela entra em Metas > Entrar com código.',
-                    ),
-                    style: TextStyle(
-                      color: c.text.withValues(alpha: 0.7),
-                      fontSize: 12,
-                      height: 1.4,
-                    ),
                   ),
                 ),
-              const SizedBox(height: 16),
-              Text(tr('Histórico'), style: title),
-              const SizedBox(height: 6),
+                const SizedBox(height: 16),
+              ],
+              Text(tr('Últimos valores'), style: section),
+              const SizedBox(height: 4),
               if (view.contributions.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(
-                    tr('Nenhum valor guardado ainda.'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: c.text.withValues(alpha: 0.7),
-                      fontSize: 13,
+                  child: Text(tr('Nenhum valor guardado ainda.'), style: muted),
+                ),
+              for (final e in entries)
+                _PlainRow(
+                  key: ValueKey(e.id),
+                  left: [
+                    if (view.isJoint)
+                      e.userId == userId
+                          ? tr('Você')
+                          : _personName(view, e.userId, userId),
+                    if (e.note.trim().isNotEmpty) e.note.trim(),
+                  ].join(' · '),
+                  sub: formatBrDate(e.date),
+                  right: e.isWithdrawal
+                      ? '− ${formatCents(-e.amountCents)}'
+                      : '+ ${formatCents(e.amountCents)}',
+                  rightColor: e.isWithdrawal ? SpendleColors.danger : null,
+                  onTap: e.userId != userId
+                      ? null
+                      : () => _editEntry(context, ref, g, e),
+                ),
+              if (view.contributions.length > _recent)
+                Center(
+                  child: TextButton(
+                    onPressed: () => setState(() => _all = !_all),
+                    child: Text(
+                      _all
+                          ? tr('Mostrar menos')
+                          : tr('Ver todos ({0})', [view.contributions.length]),
+                      style: TextStyle(color: c.strong, fontSize: 13),
                     ),
                   ),
-                ),
-              for (final entry in view.contributions)
-                _ContributionRow(
-                  key: ValueKey(entry.id),
-                  entry: entry,
-                  who: entry.userId == userId
-                      ? tr('Você')
-                      : _personName(view, entry.userId, userId),
-                  mine: entry.userId == userId,
-                  goal: g,
                 ),
             ],
           ),
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: PillButton(
-                label: tr('Guardar dinheiro'),
-                icon: SpendleIcons.addMoney,
-                onPressed: () => addContribution(context, ref, g),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: PillButton(
-                label: tr('Retirar'),
-                primary: false,
-                onPressed: () =>
-                    addContribution(context, ref, g, withdrawal: true),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            if (me != null)
-              Expanded(
-                child: PillButton(
-                  label: tr('Sair da meta'),
-                  primary: false,
-                  height: 36,
-                  onPressed: () async {
-                    if (!await _confirmLeaveGoal(context, view) ||
-                        !context.mounted) {
-                      return;
-                    }
-                    final nav = Navigator.of(context);
-                    await runGuarded(context, () async {
-                      await repo.goalActions.leave(g.id);
-                      refreshGoals(ref);
-                      nav.pop();
-                    });
-                  },
-                ),
-              ),
-            if (g.createdBy == userId) ...[
-              const SizedBox(width: 12),
-              Expanded(
-                child: PillButton(
-                  label: tr('Excluir meta'),
-                  primary: false,
-                  height: 36,
-                  background: SpendleColors.danger,
-                  foreground: Colors.white,
-                  onPressed: () async {
-                    if (!await _confirmDeleteGoal(context, view) ||
-                        !context.mounted) {
-                      return;
-                    }
-                    final nav = Navigator.of(context);
-                    await runGuarded(context, () async {
-                      await repo.goals.delete(g.id);
-                      refreshGoals(ref);
-                      nav.pop();
-                    });
-                  },
-                ),
-              ),
-            ],
-          ],
+        PillButton(
+          label: tr('Guardar dinheiro'),
+          icon: SpendleIcons.addMoney,
+          onPressed: () => addContribution(context, ref, g),
         ),
       ],
     );
   }
+
+  Future<void> _rename(BuildContext context, GoalView view, String me) async {
+    final m = view.members.where((m) => m.userId == me).firstOrNull;
+    if (m == null) return;
+    final name = await showTextDialog(
+      context,
+      title: tr('Seu nome na meta'),
+      initial: m.displayName,
+    );
+    if (name == null || name.isEmpty || name == m.displayName) return;
+    if (!context.mounted) return;
+    await runGuarded(
+      context,
+      () => ref
+          .read(repositoryProvider)
+          .goalMembers
+          .update(m.copyWith(displayName: name)),
+    );
+  }
 }
 
-class _InviteChip extends StatelessWidget {
-  const _InviteChip({required this.code});
+Future<void> _editEntry(
+  BuildContext context,
+  WidgetRef ref,
+  Goal goal,
+  GoalContribution entry,
+) async {
+  final repo = ref.read(repositoryProvider);
+  final result = await showSpendleDialog<_ContributionResult>(
+    context,
+    builder: (_) =>
+        _ContributionForm(goal: goal, userId: entry.userId, current: entry),
+  );
+  if (result == null || !context.mounted) return;
+  if (result.delete) {
+    await runGuarded(context, () => repo.goalContributions.delete(entry.id));
+  } else if (result.entry != null) {
+    await runGuarded(
+      context,
+      () => repo.goalContributions.upsert(result.entry!),
+    );
+  }
+}
 
-  final String code;
+/// Linha simples, sem moldura: texto à esquerda e valor à direita.
+class _PlainRow extends StatelessWidget {
+  const _PlainRow({
+    super.key,
+    required this.left,
+    required this.right,
+    this.sub,
+    this.rightColor,
+    this.onTap,
+  });
+
+  final String left;
+  final String? sub;
+  final String right;
+  final Color? rightColor;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
-    return Tooltip(
-      message: tr('Copiar código de convite'),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () {
-          Clipboard.setData(ClipboardData(text: code));
-          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-            SnackBar(
-              content: Text(
-                tr('Código {0} copiado. Envie para quem vai guardar junto.', [
-                  code,
-                ]),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: c.text.withValues(alpha: 0.08)),
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (sub != null)
+                    Text(
+                      sub!,
+                      style: TextStyle(
+                        color: c.text.withValues(alpha: 0.6),
+                        fontSize: 12,
+                      ),
+                    ),
+                  if (left.isNotEmpty)
+                    Text(
+                      left,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.text, fontSize: 14),
+                    ),
+                ],
               ),
             ),
-          );
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: c.accent,
-            borderRadius: BorderRadius.circular(14),
-            border: c.edgeBorder(c.accent),
-          ),
-          child: Text(
-            tr('Código {0}', [code]),
-            style: TextStyle(
-              color: c.onAccent,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-              letterSpacing: 0.6,
+            const SizedBox(width: 12),
+            Text(
+              right,
+              style: TextStyle(
+                color: rightColor ?? c.text,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
             ),
-          ),
+          ],
         ),
       ),
-    );
-  }
-}
-
-class _ContributionRow extends ConsumerWidget {
-  const _ContributionRow({
-    super.key,
-    required this.entry,
-    required this.who,
-    required this.mine,
-    required this.goal,
-  });
-
-  final GoalContribution entry;
-  final String who;
-  final bool mine;
-  final Goal goal;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = SpendleColors.of(context);
-    final repo = ref.read(repositoryProvider);
-    final amount = formatCents(entry.amountCents.abs());
-    final details = [
-      formatBrDate(entry.date),
-      who,
-      if (entry.note.trim().isNotEmpty) entry.note.trim(),
-    ].join(' · ');
-    return RowCard(
-      height: 48,
-      children: [
-        Expanded(
-          child: Text(
-            details,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: c.text, fontSize: 13),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          entry.isWithdrawal ? '− $amount' : '+ $amount',
-          style: TextStyle(
-            color: entry.isWithdrawal ? SpendleColors.danger : c.text,
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
-          ),
-        ),
-        if (mine) ...[
-          GhostIconButton(
-            icon: SpendleIcons.pencil,
-            tooltip: tr('Editar'),
-            size: 28,
-            onPressed: () async {
-              final result = await showSpendleDialog<GoalContribution>(
-                context,
-                builder: (_) => _ContributionForm(
-                  goal: goal,
-                  userId: entry.userId,
-                  current: entry,
-                ),
-              );
-              if (result != null && context.mounted) {
-                await runGuarded(
-                  context,
-                  () => repo.goalContributions.upsert(result),
-                );
-              }
-            },
-          ),
-          GhostIconButton(
-            icon: SpendleIcons.trash,
-            tooltip: tr('Excluir'),
-            size: 28,
-            onPressed: () async {
-              if (await confirmDelete(
-                    context,
-                    tr('{0} de {1}', [amount, formatBrDate(entry.date)]),
-                  ) &&
-                  context.mounted) {
-                await runGuarded(
-                  context,
-                  () => repo.goalContributions.delete(entry.id),
-                );
-              }
-            },
-          ),
-        ],
-      ],
     );
   }
 }
@@ -1085,6 +1065,9 @@ class _GoalFormState extends State<_GoalForm> {
   }
 }
 
+/// O que o formulário de valor devolve: o valor salvo ou o pedido de apagar.
+typedef _ContributionResult = ({GoalContribution? entry, bool delete});
+
 class _ContributionForm extends StatefulWidget {
   const _ContributionForm({
     required this.goal,
@@ -1104,7 +1087,7 @@ class _ContributionForm extends StatefulWidget {
 
 class _ContributionFormState extends State<_ContributionForm> {
   late final GoalContribution? _c = widget.current;
-  late bool _withdrawal = _c?.isWithdrawal ?? widget.withdrawal;
+  late final bool _withdrawal = _c?.isWithdrawal ?? widget.withdrawal;
   late final _value = TextEditingController(
     text: formatCents(_c?.amountCents.abs() ?? 0),
   );
@@ -1140,9 +1123,22 @@ class _ContributionFormState extends State<_ContributionForm> {
           amountCents: amount,
           date: _when!,
         );
-    Navigator.of(context).pop(
-      base.copyWith(amountCents: amount, date: _when, note: _note.text.trim()),
+    final _ContributionResult result = (
+      entry: base.copyWith(
+        amountCents: amount,
+        date: _when,
+        note: _note.text.trim(),
+      ),
+      delete: false,
     );
+    Navigator.of(context).pop(result);
+  }
+
+  Future<void> _delete() async {
+    final ok = await confirmDelete(context, formatCents(_c!.amountCents.abs()));
+    if (!ok || !mounted) return;
+    final _ContributionResult result = (entry: null, delete: true);
+    Navigator.of(context).pop(result);
   }
 
   @override
@@ -1159,28 +1155,6 @@ class _ContributionFormState extends State<_ContributionForm> {
               : (_withdrawal
                     ? tr('Retirar de {0}', [name])
                     : tr('Guardar em {0}', [name])),
-        ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(
-              child: PillButton(
-                label: tr('Guardei'),
-                primary: !_withdrawal,
-                height: 36,
-                onPressed: () => setState(() => _withdrawal = false),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: PillButton(
-                label: tr('Tirei'),
-                primary: _withdrawal,
-                height: 36,
-                onPressed: () => setState(() => _withdrawal = true),
-              ),
-            ),
-          ],
         ),
         const SizedBox(height: 14),
         Row(
@@ -1231,6 +1205,21 @@ class _ContributionFormState extends State<_ContributionForm> {
           hint: tr('Ex.: 13º salário'),
           onChanged: changed,
         ),
+        if (_c != null) ...[
+          const SizedBox(height: 10),
+          Center(
+            child: TextButton(
+              onPressed: _delete,
+              child: Text(
+                tr('Apagar este valor'),
+                style: const TextStyle(
+                  color: SpendleColors.danger,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ],
         DialogActions(onOk: _ok, okEnabled: _valid),
       ],
     );
