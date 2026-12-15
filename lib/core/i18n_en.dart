@@ -10,6 +10,8 @@ const enStrings = <String, String>{
       ' Tight margin: watch out for extra spending.',
   ' Ótimo ritmo de economia!': ' Great saving pace!',
   '1 = todo mês': '1 = every month',
+  '1 alteração esperando a conexão': '1 change waiting for the connection',
+  '1 alteração feita sem internet ainda não chegou ao servidor. Se sair agora, ela se perde.': '1 change made offline has not reached the server yet. If you sign out now, it will be lost.',
   '1 cartão': '1 card',
   '1 despesa': '1 expense',
   '1 item': '1 item',
@@ -154,6 +156,19 @@ const enStrings = <String, String>{
   'Entendi': 'Got it',
   'Entrar': 'Sign in',
   'Entrar com código': 'Join with a code',
+  'Enviando 1 alteração…': 'Sending 1 change…',
+  'Enviando {0} alterações…': 'Sending {0} changes…',
+  '{0} foi apagado em outro aparelho enquanto você estava sem internet. Sua mudança nele não foi salva.': '{0} was deleted on another device while you were offline. Your change to it was not saved.',
+  '{0} foi alterado em outro aparelho enquanto você estava sem internet. Ficou a versão de lá.': '{0} was changed on another device while you were offline. That version was kept.',
+  'Pendente: sobe quando a internet voltar':
+      'Pending: uploads when the internet is back',
+  'Sair com alterações não enviadas?': 'Sign out with unsent changes?',
+  'Sair mesmo assim': 'Sign out anyway',
+  'Sem internet. Mostrando os dados salvos.':
+      'No internet. Showing saved data.',
+  'Sem internet. {0}.': 'No internet. {0}.',
+  'Sua mudança em {0} não foi salva: {1}':
+      'Your change to {0} was not saved: {1}',
   'Tentar de novo': 'Try again',
   'Erro ao carregar dados:\n{0}': 'Error loading data:\n{0}',
   'Escolha o banco para usar a cor dele. O dia de fechamento decide em qual fatura cada compra entra.': 'Pick the bank to use its colour. The closing day decides which bill each purchase goes into.',
@@ -283,6 +298,11 @@ const enStrings = <String, String>{
   'Gastos com vales · {0}': 'Voucher spending · {0}',
   'Os vales que você cadastrar aqui aparecem para todos da casa, com o saldo e os gastos atualizando na hora.': 'Vouchers you add here show up for everyone in the house, with the balance and spending updating live.',
   'Lançado por {0}': 'Added by {0}',
+  'Você apagou {0} sem internet, mas ele foi alterado em outro aparelho depois. Ele continua na lista.': 'You deleted {0} while offline, but it was changed on another device afterwards. It stays on the list.',
+  'um item': 'an item',
+  '{0} alterações esperando a conexão':
+      '{0} changes waiting for the connection',
+  '{0} alterações feitas sem internet ainda não chegaram ao servidor. Se sair agora, elas se perdem.': '{0} changes made offline have not reached the server yet. If you sign out now, they will be lost.',
   '{0} entrou em {1}: o {2} renova no dia {3}.':
       '{0} went into {1}: {2} renews on day {3}.',
   '{0} vai de {1} a {2}': '{0} runs from {1} to {2}',

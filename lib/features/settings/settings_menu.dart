@@ -14,6 +14,7 @@ import '../households/households_screen.dart';
 import '../insights/insights_screen.dart';
 import '../notifications/notification_bridge.dart';
 import '../notifications/notifications_screen.dart';
+import '../offline/offline_status.dart';
 import '../vouchers/manage_vouchers_screen.dart';
 import '../../core/i18n.dart';
 import 'language.dart';
@@ -92,7 +93,16 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
       SpendleIcons.sparkle,
       () => pushScreen(context, const InsightsScreen()),
     ),
-    if (auth != null) ('Sair da conta', SpendleIcons.logout, auth.signOut),
+    if (auth != null)
+      (
+        'Sair da conta',
+        SpendleIcons.logout,
+        () async {
+          final sync = ref.read(offlineSyncProvider);
+          if (!await forgetOfflineDataBeforeSignOut(context, sync)) return;
+          await auth.signOut();
+        },
+      ),
   ];
 }
 

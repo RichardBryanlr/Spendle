@@ -5,6 +5,7 @@ import 'core/i18n.dart';
 import 'features/bill_import/shared_bill_watcher.dart';
 import 'features/home/home_shell.dart';
 import 'features/notifications/notification_watcher.dart';
+import 'features/offline/offline_status.dart';
 import 'features/update/update_checker.dart';
 import 'state/providers.dart';
 import 'ui/theme/spendle_theme.dart';
@@ -39,7 +40,8 @@ class SpendleApp extends ConsumerWidget {
         builder: (context, child) => SheetHost(
           child: Stack(
             children: [
-              child!,
+              // "Sem internet" fica numa faixa no topo, empurrando a tela.
+              OfflineStrip(child: child!),
               const Material(
                 type: MaterialType.transparency,
                 child: UpdateBanner(),
