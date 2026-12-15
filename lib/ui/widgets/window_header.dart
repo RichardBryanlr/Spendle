@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -47,7 +49,7 @@ class WindowHeader extends StatelessWidget {
     final most = leading.length > right.length ? leading.length : right.length;
     final sideWidth = phone
         ? (most == 0 ? 0.0 : most * phoneTapTarget + (most - 1) * gap)
-        : 92.0;
+        : math.max(92.0, most * 36.0 + (most - 1) * gap);
     Widget side(List<Widget> items, MainAxisAlignment align) => SizedBox(
       width: sideWidth,
       child: Row(

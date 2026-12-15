@@ -116,6 +116,16 @@ Future<void> createCompany(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
 }
 
+final profileButton = find.byKey(const ValueKey('botao-perfil'));
+
+/// Abre o botão redondo do canto e escolhe o perfil [name].
+Future<void> pickProfile(WidgetTester tester, String name) async {
+  await tester.tap(profileButton);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(name).last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
@@ -250,11 +260,12 @@ void main() {
   });
 
   group('tela', () {
-    testWidgets('criar empresa, trocar no topo e voltar para o Pessoal', (
+    testWidgets('criar empresa, trocar pelo botão do canto e voltar', (
       tester,
     ) async {
       final repo = await openPhone(tester);
-      // Sem empresa nem casa, o seletor do topo não aparece.
+      // Os nomes dos perfis ficam só na lista do botão redondo.
+      expect(profileButton, findsOneWidget);
       expect(find.text('Pessoal'), findsNothing);
 
       await openCompanies(tester);
@@ -270,8 +281,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // A empresa criada já fica aberta: topo com Receita, lista vazia.
-      expect(find.text('Pessoal'), findsOneWidget);
-      expect(find.text('Padaria'), findsOneWidget);
+      expect(find.byTooltip('Perfil: Padaria'), findsOneWidget);
       expect(find.text('Receita'), findsOneWidget);
       expect(find.text('Salário'), findsNothing);
       expect(find.text('Despesas da empresa'), findsOneWidget);
@@ -289,25 +299,64 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Farinha'), findsOneWidget);
 
-      await tester.tap(find.text('Pessoal'));
-      await tester.pumpAndSettle();
+      await pickProfile(tester, 'Pessoal');
+      expect(find.byTooltip('Perfil: Pessoal'), findsOneWidget);
       expect(find.text('Internet'), findsOneWidget);
       expect(find.text('Farinha'), findsNothing);
       expect(find.text('Salário'), findsOneWidget);
       expect(find.text('Despesas mensais'), findsOneWidget);
 
-      await tester.tap(find.text('Padaria'));
-      await tester.pumpAndSettle();
+      await pickProfile(tester, 'Padaria');
       expect(find.text('Farinha'), findsOneWidget);
       expect(find.text('Internet'), findsNothing);
+    });
+
+    testWidgets('o botão do canto cria uma empresa nova e já abre', (
+      tester,
+    ) async {
+      final repo = await openPhone(tester);
+      await tester.tap(profileButton);
+      await tester.pumpAndSettle();
+      expect(find.text('Perfis'), findsOneWidget);
+      expect(find.text('Pessoal'), findsOneWidget);
+      // Sem empresas ainda, só o botão de criar.
+      expect(find.text('Gerenciar empresas'), findsNothing);
+      await tester.tap(find.text('Nova empresa'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nome da empresa:'), findsOneWidget);
+      await tester.enterText(
+        find.byType(TextField).last,
+        'Estúdio de Arquitetura Lima',
+      );
+      await tester.tap(find.text('Criar').last);
+      await tester.pumpAndSettle();
+
+      final co = (await repo.companies.watchAll().first).single;
+      expect(co.name, 'Estúdio de Arquitetura Lima');
+      expect(
+        find.byTooltip('Perfil: Estúdio de Arquitetura Lima'),
+        findsOneWidget,
+      );
+      expect(find.text('Despesas da empresa'), findsOneWidget);
+
+      // Na lista, o nome longo aparece inteiro, com o perfil aberto marcado.
+      await tester.tap(profileButton);
+      await tester.pumpAndSettle();
+      final name = tester.widget<Text>(
+        find.text('Estúdio de Arquitetura Lima'),
+      );
+      expect(name.overflow, isNot(TextOverflow.ellipsis));
+      expect(find.text('Gerenciar empresas'), findsOneWidget);
+      await tester.tap(find.text('Gerenciar empresas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Criar empresa'), findsOneWidget);
     });
 
     testWidgets('o + da empresa lança a despesa na empresa', (tester) async {
       final repo = await openPhone(tester);
       await repo.companies.upsert(const Company(id: 'pj', name: 'Loja'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Loja'));
-      await tester.pumpAndSettle();
+      await pickProfile(tester, 'Loja');
 
       await tester.tap(find.byTooltip('Adicionar despesa'));
       await tester.pumpAndSettle();
@@ -346,8 +395,7 @@ void main() {
         const SpendleCard(id: 'cc', name: 'PJ', companyId: 'pj'),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Loja'));
-      await tester.pumpAndSettle();
+      await pickProfile(tester, 'Loja');
 
       await openCompanies(tester);
       await tester.tap(find.text('Excluir').first);
@@ -368,8 +416,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Internet'), findsOneWidget);
       expect(find.text('Salário'), findsOneWidget);
-      // Sem empresa nem casa, o seletor some de novo.
-      expect(find.text('Pessoal'), findsNothing);
+      expect(find.byTooltip('Perfil: Pessoal'), findsOneWidget);
     });
   });
 }

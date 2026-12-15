@@ -11,35 +11,36 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 
+/// Pede o nome, cria a empresa e já abre o perfil dela na tela inicial.
+Future<void> createCompany(BuildContext context, WidgetRef ref) async {
+  final name = await showTextDialog(
+    context,
+    title: tr('Nome da empresa:'),
+    hint: tr('Ex.: Minha Empresa'),
+    okLabel: tr('Criar'),
+  );
+  if (name == null || name.isEmpty || !context.mounted) return;
+  final repo = ref.read(repositoryProvider);
+  final data = ref.read(spendleDataProvider).value;
+  final company = Company(
+    id: newId(),
+    name: name,
+    closingDay: data?.settings.closingDay ?? 1,
+    position: data?.companies.length ?? 0,
+  );
+  await runGuarded(context, () async {
+    await repo.companies.upsert(company);
+    ref.read(selectedSpaceProvider.notifier).select(company.id);
+    ref.read(selectedCardProvider.notifier).select(null);
+  });
+}
+
 /// Empresas: quem tem ou administra empresas lança as despesas de cada uma
-/// separadas das pessoais. Na tela inicial, o seletor do topo troca entre
+/// separadas das pessoais. Na tela inicial, o botão redondo do canto superior esquerdo troca entre
 /// "Pessoal" e cada empresa; cada uma tem receita, despesas, gastos avulsos,
 /// cartões e lista de compras próprios.
 class CompaniesScreen extends ConsumerWidget {
   const CompaniesScreen({super.key});
-
-  Future<void> _create(BuildContext context, WidgetRef ref) async {
-    final name = await showTextDialog(
-      context,
-      title: tr('Nome da empresa:'),
-      hint: tr('Ex.: Padaria Central'),
-      okLabel: tr('Criar'),
-    );
-    if (name == null || name.isEmpty || !context.mounted) return;
-    final repo = ref.read(repositoryProvider);
-    final data = ref.read(spendleDataProvider).value;
-    final company = Company(
-      id: newId(),
-      name: name,
-      closingDay: data?.settings.closingDay ?? 1,
-      position: data?.companies.length ?? 0,
-    );
-    await runGuarded(context, () async {
-      await repo.companies.upsert(company);
-      ref.read(selectedSpaceProvider.notifier).select(company.id);
-      ref.read(selectedCardProvider.notifier).select(null);
-    });
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -65,7 +66,7 @@ class CompaniesScreen extends ConsumerWidget {
                               'O banco de dados ainda não tem a tabela de empresas. Rode a migração 0006 no Supabase e abra o app de novo.',
                             )
                           : tr(
-                              'Crie uma empresa para lançar as despesas dela longe das suas. No topo da tela inicial você troca entre Pessoal e cada empresa.',
+                              'Crie uma empresa para lançar as despesas dela longe das suas. No botão redondo do canto superior esquerdo da tela inicial você troca entre Pessoal e cada empresa.',
                             ),
                     )
                   : ListView(
@@ -85,7 +86,7 @@ class CompaniesScreen extends ConsumerWidget {
             PillButton(
               label: tr('Criar empresa'),
               icon: SpendleIcons.briefcase,
-              onPressed: unavailable ? null : () => _create(context, ref),
+              onPressed: unavailable ? null : () => createCompany(context, ref),
             ),
           ],
         ),

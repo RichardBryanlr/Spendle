@@ -61,6 +61,7 @@ enum SpendleIcons {
   shoppingBasket('shopping_basket'),
   sparkle('sparkle'),
   trash('trash'),
+  user('user'),
   wishList('wish_list'),
   x('x');
 
