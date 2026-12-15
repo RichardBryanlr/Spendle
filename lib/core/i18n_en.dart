@@ -205,6 +205,24 @@ const enStrings = <String, String>{
   'Gastou {0} a mais': 'Spent {0} too much',
   'Gastou {0} menos que em {1} ({2} contra {3}).':
       'Spent {0} less than in {1} ({2} vs {3}).',
+  'Gerenciar Vales · {0}': 'Manage Vouchers · {0}',
+  'Gastos com vales · {0}': 'Voucher spending · {0}',
+  'Os vales que você cadastrar aqui aparecem para todos da casa, com o saldo e os gastos atualizando na hora.': 'Vouchers you add here show up for everyone in the house, with the balance and spending updating live.',
+  'Lançado por {0}': 'Added by {0}',
+  '{0} entrou em {1}: o {2} renova no dia {3}.':
+      '{0} went into {1}: {2} renews on day {3}.',
+  '{0} vai de {1} a {2}': '{0} runs from {1} to {2}',
+  'Cada vale renova sozinho todo mês.':
+      'Each voucher renews by itself every month.',
+  'Cada vale renova sozinho todo mês, no dia em que cai. O que passar do valor dele entra no seu Saldo.': 'Each voucher renews by itself every month, on the day it is loaded. Anything above its amount counts in your Balance.',
+  'Cada vale renova sozinho todo mês, no dia em que cai. O que passar do valor dele aparece em A completar.': 'Each voucher renews by itself every month, on the day it is loaded. Anything above its amount shows in To fill in.',
+  'Cai dia {0}': 'Loads on day {0}',
+  'Dia em que o vale cai (1 a 31):': 'Day the voucher is loaded (1 to 31):',
+  'Gastos com vales': 'Voucher spending',
+  'Excedeu o {0}': 'Over {0}',
+  'Gastos sem vale além dos vales':
+      'Spending without a voucher beyond the vouchers',
+  'Passou do valor do vale e já entrou na fatura. Some se os gastos voltarem a caber nele.': "Went over the voucher's amount and is already in the bill. It goes away if spending fits in the voucher again.",
   'Gerenciar Vales': 'Manage Vouchers',
   'Gerenciar casa': 'Manage home',
   'Gerenciar vales': 'Manage vouchers',

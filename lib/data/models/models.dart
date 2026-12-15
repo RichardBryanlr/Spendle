@@ -308,6 +308,9 @@ class Voucher implements Entity {
     required this.name,
     required this.amountCents,
     this.position = 0,
+    this.householdId,
+    this.reloadDay = 1,
+    this.hasReloadDayColumn = false,
   });
 
   factory Voucher.fromMap(Map<String, dynamic> map) => Voucher(
@@ -315,6 +318,9 @@ class Voucher implements Entity {
     name: (map['name'] as String?) ?? '',
     amountCents: _int(map['amount_cents']),
     position: _int(map['position']),
+    householdId: map['household_id'] as String?,
+    reloadDay: _int(map['reload_day'], 1).clamp(1, 31),
+    hasReloadDayColumn: map.containsKey('reload_day'),
   );
 
   @override
@@ -325,11 +331,24 @@ class Voucher implements Entity {
   final int amountCents;
   final int position;
 
-  Voucher copyWith({String? name, int? amountCents}) => Voucher(
+  /// Vale de uma casa: todos da casa veem e usam (null = vale pessoal).
+  final String? householdId;
+
+  /// Dia do mês em que o vale cai (renova). O mês do vale vai desse dia até
+  /// a véspera dele no mês seguinte (ver `voucherCycleMonth`).
+  final int reloadDay;
+
+  /// O banco já tem a coluna reload_day (migração 0009).
+  final bool hasReloadDayColumn;
+
+  Voucher copyWith({String? name, int? amountCents, int? reloadDay}) => Voucher(
     id: id,
     name: name ?? this.name,
     amountCents: amountCents ?? this.amountCents,
     position: position,
+    householdId: householdId,
+    reloadDay: reloadDay ?? this.reloadDay,
+    hasReloadDayColumn: hasReloadDayColumn,
   );
 
   @override
@@ -338,6 +357,12 @@ class Voucher implements Entity {
     'name': name,
     'amount_cents': amountCents,
     'position': position,
+    // Só vai quando é de uma casa: assim os vales pessoais continuam salvando
+    // mesmo antes de a migração 0009 (coluna household_id) ser aplicada.
+    'household_id': ?householdId,
+    // O dia só vai quando o banco já tem a coluna ou quando a pessoa escolheu
+    // um dia: antes da migração 0009 os vales do dia 1 continuam salvando.
+    if (hasReloadDayColumn || reloadDay != 1) 'reload_day': reloadDay,
   };
 }
 
@@ -352,6 +377,8 @@ class VoucherExpense implements Entity {
     required this.name,
     required this.amountCents,
     this.voucherId,
+    this.householdId,
+    this.userId,
   });
 
   factory VoucherExpense.fromMap(Map<String, dynamic> map) => VoucherExpense(
@@ -362,6 +389,8 @@ class VoucherExpense implements Entity {
     name: (map['name'] as String?) ?? '',
     amountCents: _int(map['amount_cents']),
     voucherId: map['voucher_id'] as String?,
+    householdId: map['household_id'] as String?,
+    userId: map['user_id'] as String?,
   );
 
   @override
@@ -376,6 +405,12 @@ class VoucherExpense implements Entity {
 
   /// Vale usado para pagar (null = "Sem vale").
   final String? voucherId;
+
+  /// Gasto lançado nos vales de uma casa (null = gasto pessoal).
+  final String? householdId;
+
+  /// Quem lançou o gasto (o banco preenche ao criar; só leitura no app).
+  final String? userId;
 
   VoucherExpense copyWith({
     DateTime? date,
@@ -394,6 +429,8 @@ class VoucherExpense implements Entity {
       name: name ?? this.name,
       amountCents: amountCents ?? this.amountCents,
       voucherId: clearVoucher ? null : (voucherId ?? this.voucherId),
+      householdId: householdId,
+      userId: userId,
     );
   }
 
@@ -406,6 +443,8 @@ class VoucherExpense implements Entity {
     'name': name,
     'amount_cents': amountCents,
     'voucher_id': voucherId,
+    // Só vai quando é de uma casa (funciona antes da migração 0009).
+    'household_id': ?householdId,
   };
 }
 

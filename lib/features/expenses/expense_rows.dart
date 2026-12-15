@@ -273,6 +273,88 @@ class OneOffRow extends ConsumerWidget {
   }
 }
 
+/// O que passou de um vale no mês, nos gastos avulsos. Não é um gasto
+/// salvo: vem da conta dos vales (já está na fatura) e some sozinha quando
+/// os gastos voltam a caber no vale. Tocar abre os gastos com vale.
+class VoucherOverflowRow extends ConsumerWidget {
+  const VoucherOverflowRow({
+    super.key,
+    required this.overflow,
+    required this.onOpen,
+  });
+
+  final VoucherOverflow overflow;
+  final VoidCallback onOpen;
+
+  static String labelFor(VoucherOverflow o) => o.voucher == null
+      ? tr('Gastos sem vale além dos vales')
+      : tr('Excedeu o {0}', [o.voucher!.name]);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = SpendleColors.of(context);
+    final readOnly = ref.watch(isReadOnlyMonthProvider);
+    final compact = isCompactWidth(context);
+    final phone = isPhoneLayout(context);
+    final label = labelFor(overflow);
+    return Tooltip(
+      message: tr(
+        'Passou do valor do vale e já entrou na fatura. Some se os gastos voltarem a caber nele.',
+      ),
+      child: ItemRow(
+        onTap: onOpen,
+        name: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onOpen,
+          child: Padding(
+            padding: phone
+                ? EdgeInsets.zero
+                : const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: readOnly ? c.muted : c.text,
+                fontSize: phone ? 15 : 14,
+                height: 1.25,
+                fontWeight: phone ? FontWeight.w600 : FontWeight.normal,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ),
+        ),
+        details: (phone) => [
+          SizedBox(
+            width: phone ? 112 : (compact ? 80 : 92),
+            child: Padding(
+              padding: phone ? phoneDetailPadding : InlineField.defaultPadding,
+              child: Text(
+                formatCents(overflow.amountCents),
+                maxLines: 1,
+                textAlign: phone ? TextAlign.start : TextAlign.center,
+                style: TextStyle(
+                  color: readOnly ? c.muted : c.text,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ),
+          if (!phone) SizedBox(width: compact ? 4 : 6),
+        ],
+        actions: [
+          GhostIconButton(
+            icon: SpendleIcons.card,
+            tooltip: tr('Gastos com vales'),
+            size: compact ? 26 : 30,
+            onPressed: onOpen,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Parcela de um financiamento na lista de despesas do mês. O valor vem da
 /// tabela do financiamento; para mudar algo, a engrenagem abre a tela de
 /// financiamentos.

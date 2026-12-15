@@ -11,17 +11,23 @@ import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
 
 /// "Gerenciar Vales": [n] [Nome] [R$ 0,00] [lixeira], total e (+).
+///
+/// Com uma casa aberta na tela inicial, mostra os vales da casa: todos que
+/// estão nela veem, editam e usam os mesmos vales.
 class ManageVouchersScreen extends ConsumerWidget {
   const ManageVouchersScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = SpendleColors.of(context);
-    final vouchers = ref.watch(vouchersProvider);
+    final vouchers = ref.watch(spaceVouchersProvider);
+    final house = ref.watch(activeHouseholdProvider);
     final repo = ref.read(repositoryProvider);
 
     return SecondaryScreen(
-      title: tr('Gerenciar Vales'),
+      title: house == null
+          ? tr('Gerenciar Vales')
+          : tr('Gerenciar Vales · {0}', [house.name]),
       center: Text(tr('Vales'), style: TextStyle(color: c.text, fontSize: 14)),
       body: WithTip(
         tip: SpendleTip.vouchers,
@@ -34,10 +40,28 @@ class ManageVouchersScreen extends ConsumerWidget {
             return SquareArea(
               empty: tr('Nenhum vale cadastrado'),
               emptyArt: SpendleArt.emptyVouchers,
-              emptyHint: tr(
-                'Cadastre seu vale-refeição ou vale-alimentação com o + e o saldo dele aparece aqui todo mês.',
-              ),
+              emptyHint: house == null
+                  ? tr(
+                      'Cadastre seu vale-refeição ou vale-alimentação com o + e o saldo dele aparece aqui todo mês.',
+                    )
+                  : tr(
+                      'Os vales que você cadastrar aqui aparecem para todos da casa, com o saldo e os gastos atualizando na hora.',
+                    ),
               rows: [
+                if (list.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      house == null
+                          ? tr(
+                              'Cada vale renova sozinho todo mês, no dia em que cai. O que passar do valor dele entra no seu Saldo.',
+                            )
+                          : tr(
+                              'Cada vale renova sozinho todo mês, no dia em que cai. O que passar do valor dele aparece em A completar.',
+                            ),
+                      style: TextStyle(color: c.muted, fontSize: 12),
+                    ),
+                  ),
                 for (final (i, v) in list.indexed)
                   ItemRow(
                     key: ValueKey(v.id),
@@ -57,7 +81,7 @@ class ManageVouchersScreen extends ConsumerWidget {
                     ),
                     details: (phone) => [
                       SizedBox(
-                        width: phone ? 120 : 100,
+                        width: phone ? 108 : 100,
                         child: InlineField(
                           value: formatCents(v.amountCents),
                           money: true,
@@ -67,6 +91,28 @@ class ManageVouchersScreen extends ConsumerWidget {
                               : InlineField.defaultPadding,
                           onCommit: (t) =>
                               save(v.copyWith(amountCents: parseCents(t))),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: PillButton(
+                          label: tr('Cai dia {0}', [v.reloadDay]),
+                          primary: false,
+                          height: phone ? 28 : 30,
+                          fontSize: 12,
+                          onPressed: () async {
+                            final text = await showTextDialog(
+                              context,
+                              title: tr('Dia em que o vale cai (1 a 31):'),
+                              initial: '${v.reloadDay}',
+                            );
+                            final day = int.tryParse(text?.trim() ?? '');
+                            if (day != null && context.mounted) {
+                              await save(
+                                v.copyWith(reloadDay: day.clamp(1, 31)),
+                              );
+                            }
+                          },
                         ),
                       ),
                     ],
@@ -107,6 +153,7 @@ class ManageVouchersScreen extends ConsumerWidget {
                         name: tr('Vale'),
                         amountCents: 0,
                         position: list.isEmpty ? 0 : list.last.position + 1,
+                        householdId: house?.id,
                       ),
                     ),
                   ),
