@@ -649,8 +649,8 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
         .withSaturation((hsl.saturation * sat).clamp(0.0, 1.0))
         .withLightness(light)
         .toColor();
-    final win = tone(0.35, 0.11);
-    final ar = tone(0.3, 0.19);
+    final win = tone(0.6, 0.11);
+    final ar = tone(0.6, 0.19);
     final txt = tone(0.25, 0.93);
     // Contra a área, a mais clara das duas: lê também na janela.
     Color bright(Color c) => readableOn(c, ar, min: 3);
@@ -680,7 +680,7 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
       mainButtons: main,
       mainButtonsHover: Color.lerp(main, txt, 0.15)!,
       window: win,
-      monthArrowHover: tone(0.3, 0.24),
+      monthArrowHover: tone(0.5, 0.24),
       text: txt,
       icons1: onMain,
       icons2: readableOn(icons2 == text ? txt : icons2, ar),
