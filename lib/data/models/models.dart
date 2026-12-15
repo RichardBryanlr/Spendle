@@ -1301,3 +1301,137 @@ class GoalContribution implements Entity {
     'note': note,
   };
 }
+
+/// Férias ou 13º salário que o usuário espera receber (tabela da migração
+/// 0011). O app guarda só o que a pessoa digita; os valores líquidos são
+/// calculados em `core/labor_benefits.dart`.
+enum SalaryBenefitKind {
+  vacation('vacation'),
+  thirteenth('thirteenth');
+
+  const SalaryBenefitKind(this.key);
+  final String key;
+
+  static SalaryBenefitKind parse(String? v) =>
+      v == thirteenth.key ? thirteenth : vacation;
+}
+
+class SalaryBenefit implements Entity {
+  const SalaryBenefit({
+    required this.id,
+    required this.kind,
+    this.monthlyCents = 0,
+    this.variableAvgCents = 0,
+    this.dependents = 0,
+    this.startDate,
+    this.days = 30,
+    this.soldDays = 0,
+    this.advance13th = false,
+    this.year,
+    this.months = 12,
+    this.admissionDate,
+    this.firstInstallmentCents,
+  });
+
+  factory SalaryBenefit.fromMap(Map<String, dynamic> map) => SalaryBenefit(
+    id: map['id'] as String,
+    kind: SalaryBenefitKind.parse(map['kind'] as String?),
+    monthlyCents: _int(map['monthly_cents']),
+    variableAvgCents: _int(map['variable_avg_cents']),
+    dependents: _int(map['dependents']),
+    startDate: _parseDate(map['start_date']),
+    days: _int(map['days'], 30),
+    soldDays: _int(map['sold_days']),
+    advance13th: (map['advance_13th'] as bool?) ?? false,
+    year: map['year'] == null ? null : _int(map['year']),
+    months: _int(map['months'], 12),
+    admissionDate: _parseDate(map['admission_date']),
+    firstInstallmentCents: map['first_installment_cents'] == null
+        ? null
+        : _int(map['first_installment_cents']),
+  );
+
+  @override
+  final String id;
+  final SalaryBenefitKind kind;
+
+  /// Salário bruto mensal (antes de INSS e IR).
+  final int monthlyCents;
+
+  /// Média de horas extras, comissões e adicionais que entram na conta.
+  final int variableAvgCents;
+
+  /// Dependentes para o Imposto de Renda.
+  final int dependents;
+
+  // Férias
+  final DateTime? startDate;
+  final int days;
+
+  /// Dias vendidos (abono pecuniário).
+  final int soldDays;
+
+  /// Pediu o adiantamento do 13º junto com as férias.
+  final bool advance13th;
+
+  // 13º
+  final int? year;
+
+  /// Meses que contam para o 13º (1 a 12).
+  final int months;
+
+  /// Data de admissão, usada para sugerir os meses do 13º.
+  final DateTime? admissionDate;
+
+  /// 1ª parcela do 13º que a pessoa realmente recebeu (opcional). A lei manda
+  /// pagar metade do salário do mês anterior, que difere da metade do 13º
+  /// quando o salário mudou no ano.
+  final int? firstInstallmentCents;
+
+  bool get isVacation => kind == SalaryBenefitKind.vacation;
+
+  SalaryBenefit copyWith({
+    int? monthlyCents,
+    int? variableAvgCents,
+    int? dependents,
+    DateTime? startDate,
+    int? days,
+    int? soldDays,
+    bool? advance13th,
+    int? year,
+    int? months,
+    DateTime? admissionDate,
+    int? firstInstallmentCents,
+  }) => SalaryBenefit(
+    id: id,
+    kind: kind,
+    monthlyCents: monthlyCents ?? this.monthlyCents,
+    variableAvgCents: variableAvgCents ?? this.variableAvgCents,
+    dependents: dependents ?? this.dependents,
+    startDate: startDate ?? this.startDate,
+    days: days ?? this.days,
+    soldDays: soldDays ?? this.soldDays,
+    advance13th: advance13th ?? this.advance13th,
+    year: year ?? this.year,
+    months: months ?? this.months,
+    admissionDate: admissionDate ?? this.admissionDate,
+    firstInstallmentCents: firstInstallmentCents ?? this.firstInstallmentCents,
+  );
+
+  @override
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'kind': kind.key,
+    'monthly_cents': monthlyCents,
+    'variable_avg_cents': variableAvgCents,
+    'dependents': dependents,
+    'start_date': _formatDate(startDate),
+    'days': days,
+    'sold_days': soldDays,
+    'advance_13th': advance13th,
+    'year': year,
+    'months': months,
+    'admission_date': _formatDate(admissionDate),
+    'first_installment_cents': firstInstallmentCents,
+  };
+}

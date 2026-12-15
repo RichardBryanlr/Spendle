@@ -29,7 +29,9 @@ class SpendleRepository {
     TableRepository<GoalMember>? goalMembers,
     TableRepository<GoalContribution>? goalContributions,
     GoalActions? goalActions,
+    TableRepository<SalaryBenefit>? salaryBenefits,
   }) : financings = financings ?? MemoryTableRepository(),
+       salaryBenefits = salaryBenefits ?? MemoryTableRepository(),
        companies = companies ?? MemoryTableRepository(),
        markets = markets ?? MemoryTableRepository(),
        goals = goals ?? MemoryTableRepository(),
@@ -128,6 +130,11 @@ class SpendleRepository {
           table: 'goal_contributions',
           fromMap: GoalContribution.fromMap,
         ),
+        salaryBenefits: SupabaseTableRepository(
+          client: client,
+          table: 'salary_benefits',
+          fromMap: SalaryBenefit.fromMap,
+        ),
         goalActions: SupabaseGoalActions(client),
         householdActions: SupabaseHouseholdActions(client),
       );
@@ -169,6 +176,9 @@ class SpendleRepository {
   final TableRepository<HouseholdMember> members;
   final TableRepository<Product> products;
   final TableRepository<Financing> financings;
+
+  /// Férias e 13º (tabela da migração 0011).
+  final TableRepository<SalaryBenefit> salaryBenefits;
 
   /// Empresas do usuário (tabela da migração 0006).
   final TableRepository<Company> companies;

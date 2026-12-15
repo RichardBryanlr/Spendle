@@ -867,64 +867,90 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     UserSettings? settings,
     SpendleColors c,
     Company? company,
-  ) => Row(
-    children: [
-      Expanded(
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Tooltip(
-            message: company != null
-                ? (s.extraIncome > 0
-                      ? tr('Receita {0} + extra {1}', [
-                          formatCents(company.revenueCents),
-                          formatCents(s.extraIncome),
-                        ])
-                      : tr('Editar receita'))
-                : s.extraIncome > 0
-                ? tr('Salário {0} + extra {1}', [
-                    formatCents(settings?.salaryCents ?? 0),
-                    formatCents(s.extraIncome),
-                  ])
-                : tr('Editar salário'),
-            child: Labeled(
-              label: company != null ? tr('Receita') : tr('Salário'),
-              child: ValuePill(
-                cents:
-                    (company?.revenueCents ?? settings?.salaryCents ?? 0) +
-                    s.extraIncome,
-                onTap: _editSalary,
+  ) {
+    // Férias e 13º do mês (só no pessoal), mesmo com um cartão escolhido.
+    final space = company != null
+        ? null
+        : ref.watch(spaceSummaryProvider).value;
+    final benefits = company != null
+        ? 0
+        : space?.benefitIncome ?? s.benefitIncome;
+    // Salário menor nos meses das férias (os dias já vieram adiantados).
+    final cut = company != null ? 0 : space?.salaryCut ?? s.salaryCut;
+    final salary = settings?.salaryCents ?? 0;
+    return Row(
+      children: [
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Tooltip(
+              message: company != null
+                  ? (s.extraIncome > 0
+                        ? tr('Receita {0} + extra {1}', [
+                            formatCents(company.revenueCents),
+                            formatCents(s.extraIncome),
+                          ])
+                        : tr('Editar receita'))
+                  : benefits > 0 || cut > 0
+                  ? [
+                      tr('Salário {0}', [formatCents(salary)]),
+                      if (cut > 0)
+                        tr('menos {0} dos dias pagos nas férias', [
+                          formatCents(cut),
+                        ]),
+                      if (s.extraIncome > 0)
+                        tr('mais extra {0}', [formatCents(s.extraIncome)]),
+                      if (benefits > 0)
+                        tr('mais férias e 13º {0}', [formatCents(benefits)]),
+                    ].join(', ')
+                  : s.extraIncome > 0
+                  ? tr('Salário {0} + extra {1}', [
+                      formatCents(settings?.salaryCents ?? 0),
+                      formatCents(s.extraIncome),
+                    ])
+                  : tr('Editar salário'),
+              child: Labeled(
+                label: company != null ? tr('Receita') : tr('Salário'),
+                child: ValuePill(
+                  cents:
+                      (company?.revenueCents ?? salary) -
+                      cut +
+                      s.extraIncome +
+                      benefits,
+                  onTap: _editSalary,
+                ),
               ),
             ),
           ),
         ),
-      ),
-      Expanded(
-        child: Align(
-          alignment: Alignment.centerRight,
-          child: Labeled(
-            label: tr('Reserva Livre'),
-            child: ValuePill(
-              cents:
-                  ref.watch(spaceSummaryProvider).value?.reserveRemaining ??
-                  s.reserveRemaining,
-              primary: false,
-              width: 136,
-              trailing: Tooltip(
-                message: tr('Editar reserva'),
-                child: Material(
-                  color: c.window,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: _editReserve,
-                    child: SizedBox.square(
-                      // No celular a pílula é mais alta e o lápis também.
-                      dimension: pillHeight(context) - 6,
-                      child: Center(
-                        child: SpendleIcon(
-                          SpendleIcons.pencil,
-                          color: c.icons2,
-                          size: 14,
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Labeled(
+              label: tr('Reserva Livre'),
+              child: ValuePill(
+                cents:
+                    ref.watch(spaceSummaryProvider).value?.reserveRemaining ??
+                    s.reserveRemaining,
+                primary: false,
+                width: 136,
+                trailing: Tooltip(
+                  message: tr('Editar reserva'),
+                  child: Material(
+                    color: c.window,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: _editReserve,
+                      child: SizedBox.square(
+                        // No celular a pílula é mais alta e o lápis também.
+                        dimension: pillHeight(context) - 6,
+                        child: Center(
+                          child: SpendleIcon(
+                            SpendleIcons.pencil,
+                            color: c.icons2,
+                            size: 14,
+                          ),
                         ),
                       ),
                     ),
@@ -934,9 +960,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
             ),
           ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 
   Widget _houseTop(Household house, MonthSummary s, int myShare) => Row(
     children: [
