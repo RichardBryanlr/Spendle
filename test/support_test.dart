@@ -149,7 +149,7 @@ void main() {
     }
   });
 
-  testWidgets('apoiar com Pix: valor, QR Code e código copiado', (
+  testWidgets('apoiar com Pix: valor digitado, QR Code e código copiado', (
     tester,
   ) async {
     String? copied;
@@ -165,33 +165,50 @@ void main() {
     await openSettings(tester, info: _info);
     expect(find.text('Dados do apoio'), findsNothing);
     await tapRow(tester, 'Apoiar o Spendle');
-    expect(find.text('R\$ 5'), findsOneWidget);
+    // Sem valores sugeridos: quem apoia escolhe.
+    expect(find.text('R\$ 5'), findsNothing);
+    expect(find.text('R\$ 10'), findsNothing);
+    expect(find.text('Outro'), findsNothing);
     expect(find.text('Apoiar com cartão'), findsNothing);
-    await tester.tap(find.text('R\$ 25'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Apoiar com Pix'));
-    await tester.pumpAndSettle();
-    expect(find.text('R\$ 25,00'), findsOneWidget);
-    expect(find.byType(QrImageView), findsOneWidget);
-    expect(find.text('Obrigado pelo apoio!'), findsNothing);
-    await tester.tap(find.text('Copiar código Pix'));
-    await tester.pumpAndSettle();
-    expect(copied, contains('540525.00'));
-    expect(copied, contains(_key));
-    expect(find.text('Código copiado'), findsOneWidget);
-    expect(find.text('Obrigado pelo apoio!'), findsOneWidget);
-  });
-
-  testWidgets('valor "Outro" é digitado', (tester) async {
-    await openSettings(tester, info: _info);
-    await tapRow(tester, 'Apoiar o Spendle');
-    await tester.tap(find.text('Outro'));
-    await tester.pumpAndSettle();
     await tester.enterText(field('Valor em reais'), '1500');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Apoiar com Pix'));
     await tester.pumpAndSettle();
     expect(find.text('R\$ 15,00'), findsOneWidget);
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(find.text('Obrigado pelo apoio!'), findsNothing);
+    await tester.tap(find.text('Copiar código Pix'));
+    await tester.pumpAndSettle();
+    expect(copied, contains('540515.00'));
+    expect(copied, contains(_key));
+    expect(find.text('Código copiado'), findsOneWidget);
+    expect(find.text('Obrigado pelo apoio!'), findsOneWidget);
+  });
+
+  testWidgets('sem valor, o código Pix vai sem valor', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    await openSettings(tester, info: _info);
+    await tapRow(tester, 'Apoiar o Spendle');
+    await tester.tap(find.text('Apoiar com Pix'));
+    await tester.pumpAndSettle();
+    expect(find.text('Valor livre'), findsOneWidget);
+    expect(
+      find.text('Prefere digitar o valor? Copiar só a chave'),
+      findsNothing,
+    );
+    await tester.tap(find.text('Copiar código Pix'));
+    await tester.pumpAndSettle();
+    expect(copied, contains(_key));
+    expect(copied, isNot(contains('5303986540')));
   });
 
   testWidgets('dono preenche os Dados do apoio; chave que não é aleatória '

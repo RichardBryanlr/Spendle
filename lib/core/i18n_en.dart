@@ -1009,7 +1009,6 @@ const enStrings = <String, String>{
       'Support isn\'t open yet. Thanks for wanting to help!',
   'O link precisa começar com https://': 'The link must start with https://',
   'Obrigado pelo apoio!': 'Thanks for your support!',
-  'Outro': 'Other',
   'Preencha a chave Pix.': 'Fill in the Pix key.',
   'Preencha a cidade.': 'Fill in the city.',
   'Preencha o nome.': 'Fill in the name.',
@@ -1033,5 +1032,8 @@ const enStrings = <String, String>{
   'Use a chave aleatória. CPF e telefone ficariam visíveis.':
       'Use the random key. Your CPF or phone would be visible.',
   'Valor em reais': 'Amount in reais',
+  'Valor do apoio (opcional)': 'Support amount (optional)',
+  'Em branco, você escolhe o valor no app do banco.': 'Leave it blank to choose the amount in your bank app.',
+  'Valor livre': 'Any amount',
   'Voltar aos Ajustes': 'Back to Settings',
 };
