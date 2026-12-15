@@ -31,6 +31,7 @@ const _settingsHints = <String, String>{
   'Alterar Tema': 'Cores do app, claras ou escuras',
   'Financiamentos': 'Casa, carro e parcelas que faltam',
   'Gerenciar Vales': 'Vale-refeição, alimentação e saldos',
+  'Empresas': 'Contas de cada empresa, longe das suas',
   'Casas compartilhadas': 'Divida as contas com quem mora com você',
   'Resumo do mês': 'Para onde foi o dinheiro este mês',
 };

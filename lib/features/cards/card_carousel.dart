@@ -39,7 +39,10 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
   double _page = 0;
 
   int _initialPage() {
-    final cards = ref.read(cardsProvider).value ?? const [];
+    final company = ref.read(activeCompanyProvider)?.id;
+    final cards = (ref.read(cardsProvider).value ?? const <SpendleCard>[])
+        .where((c) => c.companyId == company)
+        .toList();
     final selected = ref.read(selectedCardProvider);
     final i = cards.indexWhere((c) => c.id == selected);
     return i < 0 ? 0 : i + 1;
@@ -70,7 +73,10 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
   Widget build(BuildContext context) {
     final data = ref.watch(spendleDataProvider).value;
     final month = ref.watch(selectedMonthProvider);
-    final cards = data?.cards ?? const <SpendleCard>[];
+    // Na empresa aberta aparecem só os cartões dela; no pessoal, só os
+    // pessoais.
+    final company = ref.watch(activeCompanyProvider);
+    final cards = data?.cardsFor(company?.id) ?? const <SpendleCard>[];
     final selected = ref.watch(selectedCardProvider);
 
     // Cartão apagado em outro aparelho: volta para "Todos".
@@ -110,14 +116,23 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
             final Widget face;
             if (i == 0) {
               face = CardFace.all(
-                amountCents: data?.personalSummary(month).billTotal ?? 0,
+                amountCents:
+                    (company != null
+                            ? data?.companySummary(company, month)
+                            : data?.personalSummary(month))
+                        ?.billTotal ??
+                    0,
                 count: cards.length,
               );
             } else if (i <= cards.length) {
               final card = cards[i - 1];
               face = CardFace(
                 card: card,
-                amountCents: data?.cardSummary(month, card.id).billTotal ?? 0,
+                amountCents:
+                    data
+                        ?.cardSummary(month, card.id, company: company)
+                        .billTotal ??
+                    0,
               );
             } else {
               face = const _NewCardTile();
@@ -133,7 +148,12 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
                       if (i > 0 && i <= cards.length) {
                         showCardEditor(context, ref, card: cards[i - 1]);
                       } else if (i == count - 1) {
-                        showCardEditor(context, ref, position: cards.length);
+                        showCardEditor(
+                          context,
+                          ref,
+                          position: cards.length,
+                          companyId: company?.id,
+                        );
                       }
                     },
                     child: face,
@@ -407,9 +427,14 @@ Future<void> showCardEditor(
   WidgetRef ref, {
   SpendleCard? card,
   int position = 0,
+  String? companyId,
 }) async {
   final repo = ref.read(repositoryProvider);
-  final defaultClosing = ref.read(settingsProvider).value?.closingDay ?? 1;
+  // Cartão novo de uma empresa começa com o fechamento dela.
+  final defaultClosing =
+      ref.read(spendleDataProvider).value?.companyById(companyId)?.closingDay ??
+      ref.read(settingsProvider).value?.closingDay ??
+      1;
   final name = TextEditingController(text: card?.name ?? '');
   final closing = TextEditingController(
     text: '${card?.closingDay ?? defaultClosing}',
@@ -465,11 +490,18 @@ Future<void> showCardEditor(
     return;
   }
 
-  final saved = (card ?? SpendleCard(id: newId(), name: '', position: position))
-      .copyWith(
-        name: text.isEmpty ? tr('Meu cartão') : text,
-        color: color,
-        closingDay: day.clamp(1, 31),
-      );
+  final saved =
+      (card ??
+              SpendleCard(
+                id: newId(),
+                name: '',
+                position: position,
+                companyId: companyId,
+              ))
+          .copyWith(
+            name: text.isEmpty ? tr('Meu cartão') : text,
+            color: color,
+            closingDay: day.clamp(1, 31),
+          );
   await runGuarded(context, () => repo.cards.upsert(saved));
 }

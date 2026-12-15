@@ -39,6 +39,7 @@ enum SpendleIcons {
   addMoney('add_money'),
   barcode('barcode'),
   book('book'),
+  briefcase('briefcase'),
   brush('brush'),
   card('card'),
   check('check'),

@@ -21,6 +21,7 @@ enum SpendleArt {
   longPress,
   receipt,
   update,
+  companies,
 }
 
 const _blob =
@@ -115,6 +116,16 @@ const _art = <SpendleArt, String>{
       '<path stroke="#M" stroke-width="4" stroke-linecap="round" d="M58 30h44M58 42h30"/>'
       '<rect x="61.5" y="57.5" width="9" height="9" rx="1.5" fill="none" stroke="#M" stroke-width="3"/><rect x="64" y="60" width="4" height="4" fill="#M"/><rect x="89.5" y="57.5" width="9" height="9" rx="1.5" fill="none" stroke="#M" stroke-width="3"/><rect x="92" y="60" width="4" height="4" fill="#M"/><rect x="61.5" y="85.5" width="9" height="9" rx="1.5" fill="none" stroke="#M" stroke-width="3"/><rect x="64" y="88" width="4" height="4" fill="#M"/>'
       '<path fill="#M" d="M76 56h4v4h-4zM80 56h4v4h-4zM76 60h4v4h-4zM84 60h4v4h-4zM80 64h4v4h-4zM60 72h4v4h-4zM68 72h4v4h-4zM76 72h4v4h-4zM80 72h4v4h-4zM88 72h4v4h-4zM96 72h4v4h-4zM64 76h4v4h-4zM72 76h4v4h-4zM84 76h4v4h-4zM92 76h4v4h-4zM76 80h4v4h-4zM80 80h4v4h-4zM88 80h4v4h-4zM96 80h4v4h-4zM76 84h4v4h-4zM84 84h4v4h-4zM92 84h4v4h-4zM80 88h4v4h-4zM88 88h4v4h-4zM96 88h4v4h-4zM76 92h4v4h-4zM84 92h4v4h-4zM92 92h4v4h-4zM96 92h4v4h-4z"/>',
+  // 13. Prédio com maleta (empresas).
+  SpendleArt.companies:
+      '$_blob$_sparkles'
+      '<rect x="30" y="22" width="58" height="82" rx="5" fill="#W" stroke="#M" stroke-width="4"/>'
+      '<path fill="#A" d="M40 34h12v10H40zM66 34h12v10H66zM40 52h12v10H40zM66 52h12v10H66zM40 70h12v10H40z"/>'
+      '<rect x="52" y="86" width="14" height="18" rx="2" fill="#M"/>'
+      '<path fill="none" stroke="#M" stroke-width="4.5" stroke-linejoin="round" d="M100 62v-8a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v8"/>'
+      '<rect x="84" y="62" width="56" height="40" rx="8" fill="#M"/>'
+      '<path stroke="#W" stroke-width="4" stroke-linecap="round" d="M86 78h52"/>'
+      '<rect x="106" y="73" width="12" height="10" rx="3" fill="#A" stroke="#W" stroke-width="2.5"/>',
   // 12. Atualização.
   SpendleArt.update:
       '$_blob$_sparkles'

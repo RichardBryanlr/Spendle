@@ -96,9 +96,15 @@ final extraIncomesProvider = StreamProvider<List<ExtraIncome>>(
   (ref) => ref.watch(repositoryProvider).extraIncomes.watchAll(),
 );
 
-/// Id fixo da receita extra de um mês para o usuário atual.
-String extraIncomeId(String userId, YearMonth month) =>
-    _uuid.v5(Namespace.url.value, 'spendle:extra:$userId:${month.toKey()}');
+/// Id fixo da receita extra de um mês para o usuário atual (ou para uma
+/// das empresas dele).
+String extraIncomeId(String userId, YearMonth month, {String? companyId}) =>
+    _uuid.v5(
+      Namespace.url.value,
+      companyId == null
+          ? 'spendle:extra:$userId:${month.toKey()}'
+          : 'spendle:extra:$userId:company:$companyId:${month.toKey()}',
+    );
 
 /// Id fixo de um produto (por código de barras ou nome), para que dois
 /// aparelhos atualizem o mesmo registro.
@@ -165,6 +171,33 @@ class _Flag extends Notifier<bool> {
 /// true quando a tabela de financiamentos não pôde ser lida.
 final financingsUnavailableProvider = NotifierProvider<_Flag, bool>(_Flag.new);
 
+/// Empresas do usuário. Se a tabela ainda não existe no banco (migração 0006
+/// não aplicada), a lista fica vazia e o resto do app continua igual.
+final companiesProvider = StreamProvider<List<Company>>((ref) {
+  return ref
+      .watch(repositoryProvider)
+      .companies
+      .watchAll()
+      .map(
+        (list) => [...list]
+          ..sort((a, b) {
+            final p = a.position.compareTo(b.position);
+            return p != 0 ? p : a.name.compareTo(b.name);
+          }),
+      )
+      .transform(
+        StreamTransformer<List<Company>, List<Company>>.fromHandlers(
+          handleError: (error, stack, sink) {
+            ref.read(companiesUnavailableProvider.notifier).set(true);
+            sink.add(const []);
+          },
+        ),
+      );
+});
+
+/// true quando a tabela de empresas não pôde ser lida.
+final companiesUnavailableProvider = NotifierProvider<_Flag, bool>(_Flag.new);
+
 // ---------------------------------------------------------------------------
 // Espaço (pessoal ou casa) e cartão selecionados
 // ---------------------------------------------------------------------------
@@ -176,7 +209,8 @@ class _Selection extends Notifier<String?> {
   void select(String? id) => state = id;
 }
 
-/// Casa aberta na tela inicial (null = finanças pessoais).
+/// Espaço aberto na tela inicial: o id de uma casa ou de uma empresa
+/// (null = finanças pessoais).
 final selectedSpaceProvider = NotifierProvider<_Selection, String?>(
   _Selection.new,
 );
@@ -194,6 +228,18 @@ final activeHouseholdProvider = Provider<Household?>((ref) {
       .watch(householdsProvider)
       .value
       ?.where((h) => h.id == id)
+      .firstOrNull;
+});
+
+/// Empresa aberta, se ainda existir (pode ter sido excluída em outro
+/// aparelho).
+final activeCompanyProvider = Provider<Company?>((ref) {
+  final id = ref.watch(selectedSpaceProvider);
+  if (id == null) return null;
+  return ref
+      .watch(companiesProvider)
+      .value
+      ?.where((c) => c.id == id)
       .firstOrNull;
 });
 
@@ -216,6 +262,7 @@ class SpendleData {
     required this.members,
     required this.products,
     this.financings = const [],
+    this.companies = const [],
   });
 
   final String userId;
@@ -230,11 +277,32 @@ class SpendleData {
   final List<HouseholdMember> members;
   final List<Product> products;
   final List<Financing> financings;
+  final List<Company> companies;
 
-  List<Expense> get personalExpenses =>
-      expenses.where((e) => e.householdId == null).toList();
-  List<OneOffExpense> get personalOneOffs =>
-      oneOffs.where((e) => e.householdId == null).toList();
+  /// Despesas mensais pessoais ([companyId] null) ou de uma empresa.
+  List<Expense> expensesOf({String? companyId}) => expenses
+      .where((e) => e.householdId == null && e.companyId == companyId)
+      .toList();
+
+  /// Gastos avulsos pessoais ([companyId] null) ou de uma empresa.
+  List<OneOffExpense> oneOffsOf({String? companyId}) => oneOffs
+      .where((e) => e.householdId == null && e.companyId == companyId)
+      .toList();
+
+  /// Cartões pessoais ([companyId] null) ou de uma empresa.
+  List<SpendleCard> cardsFor(String? companyId) =>
+      cards.where((c) => c.companyId == companyId).toList();
+
+  /// Receitas extras pessoais ([companyId] null) ou de uma empresa.
+  List<ExtraIncome> extrasOf({String? companyId}) =>
+      extras.where((e) => e.companyId == companyId).toList();
+
+  List<Expense> get personalExpenses => expensesOf();
+  List<OneOffExpense> get personalOneOffs => oneOffsOf();
+  List<SpendleCard> get personalCards => cardsFor(null);
+
+  Company? companyById(String? id) =>
+      id == null ? null : companies.where((c) => c.id == id).firstOrNull;
 
   List<HouseholdMember> membersOf(String householdId) =>
       members.where((m) => m.householdId == householdId).toList();
@@ -270,20 +338,41 @@ class SpendleData {
     allOneOffs: personalOneOffs,
     vouchers: vouchers,
     allVoucherExpenses: voucherExpenses,
-    allExtraIncomes: extras,
+    allExtraIncomes: extrasOf(),
     householdShare: myHouseholdShare(month),
     allFinancings: financings,
   );
 
-  /// Só as despesas de um cartão (para o carrossel).
-  MonthSummary cardSummary(YearMonth month, String cardId) =>
+  /// Só as despesas de um cartão (para o carrossel), pessoal ou da
+  /// empresa [company].
+  MonthSummary cardSummary(
+    YearMonth month,
+    String cardId, {
+    Company? company,
+  }) => MonthSummary.compute(
+    month: month,
+    settings: company?.asSettings() ?? settings,
+    allExpenses: expensesOf(companyId: company?.id)
+        .where((e) => e.cardId == cardId)
+        .toList(),
+    allOneOffs: oneOffsOf(companyId: company?.id)
+        .where((e) => e.cardId == cardId)
+        .toList(),
+    vouchers: const [],
+    allVoucherExpenses: const [],
+  );
+
+  /// Resumo de uma empresa: receita no lugar do salário, sem vales, casas
+  /// nem financiamentos (esses continuam no pessoal).
+  MonthSummary companySummary(Company company, YearMonth month) =>
       MonthSummary.compute(
         month: month,
-        settings: settings,
-        allExpenses: personalExpenses.where((e) => e.cardId == cardId).toList(),
-        allOneOffs: personalOneOffs.where((e) => e.cardId == cardId).toList(),
+        settings: company.asSettings(),
+        allExpenses: expensesOf(companyId: company.id),
+        allOneOffs: oneOffsOf(companyId: company.id),
         vouchers: const [],
         allVoucherExpenses: const [],
+        allExtraIncomes: extrasOf(companyId: company.id),
       );
 
   /// Resumo de uma casa: renda = soma das rendas informadas.
@@ -299,9 +388,11 @@ class SpendleData {
             .fold<int>(0, (s, m) => s + m.incomeCents),
       );
 
-  /// Dia de fechamento que vale para uma despesa.
-  int closingDayFor(String? cardId) =>
+  /// Dia de fechamento que vale para uma despesa: o do cartão, senão o da
+  /// empresa (quando é de uma), senão o das configurações.
+  int closingDayFor(String? cardId, {String? companyId}) =>
       cards.where((c) => c.id == cardId).firstOrNull?.closingDay ??
+      companyById(companyId)?.closingDay ??
       settings.closingDay;
 }
 
@@ -319,6 +410,7 @@ final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
     ref.watch(membersProvider),
     ref.watch(productsProvider),
     ref.watch(financingsProvider),
+    ref.watch(companiesProvider),
   ];
   for (final value in values) {
     if (value.hasError) {
@@ -343,6 +435,7 @@ final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
       members: values[8].value as List<HouseholdMember>,
       products: values[9].value as List<Product>,
       financings: values[10].value as List<Financing>,
+      companies: values[11].value as List<Company>,
     ),
   );
 });
@@ -355,19 +448,32 @@ final monthSummaryProvider = Provider<AsyncValue<MonthSummary>>((ref) {
       .whenData((d) => d.personalSummary(month));
 });
 
-/// O que a lista da tela inicial mostra: a casa aberta, o cartão escolhido
-/// ou tudo.
+/// O que a lista da tela inicial mostra: a casa aberta, a empresa aberta, o
+/// cartão escolhido ou tudo.
 final visibleSummaryProvider = Provider<AsyncValue<MonthSummary>>((ref) {
   final month = ref.watch(selectedMonthProvider);
   final house = ref.watch(activeHouseholdProvider);
+  final company = ref.watch(activeCompanyProvider);
   final card = ref.watch(selectedCardProvider);
   return ref.watch(spendleDataProvider).whenData((d) {
     if (house != null) return d.householdSummary(house, month);
-    if (card != null && d.cards.any((c) => c.id == card)) {
-      return d.cardSummary(month, card);
+    if (card != null && d.cardsFor(company?.id).any((c) => c.id == card)) {
+      return d.cardSummary(month, card, company: company);
     }
+    if (company != null) return d.companySummary(company, month);
     return d.personalSummary(month);
   });
+});
+
+/// Resumo do espaço aberto sem filtro de cartão: o da empresa aberta ou o
+/// pessoal (o Saldo e a Reserva Livre do topo).
+final spaceSummaryProvider = Provider<AsyncValue<MonthSummary>>((ref) {
+  final company = ref.watch(activeCompanyProvider);
+  if (company == null) return ref.watch(monthSummaryProvider);
+  final month = ref.watch(selectedMonthProvider);
+  return ref
+      .watch(spendleDataProvider)
+      .whenData((d) => d.companySummary(company, month));
 });
 
 /// Dicas do mês selecionado.
@@ -382,7 +488,7 @@ final insightsProvider = Provider<AsyncValue<List<Insight>>>((ref) {
             today: DateTime.now(),
             summaryFor: d.personalSummary,
             personalExpenses: d.personalExpenses,
-            cards: d.cards,
+            cards: d.personalCards,
             products: d.products,
             householdShares: [
               for (final h in d.households)
@@ -400,11 +506,17 @@ final monthShoppingItemsProvider = Provider<AsyncValue<List<ShoppingItem>>>((
 ) {
   final month = ref.watch(selectedMonthProvider);
   final space = ref.watch(activeHouseholdProvider)?.id;
+  final company = ref.watch(activeCompanyProvider)?.id;
   return ref
       .watch(shoppingItemsProvider)
       .whenData(
         (items) => items
-            .where((i) => i.month == month && i.householdId == space)
+            .where(
+              (i) =>
+                  i.month == month &&
+                  i.householdId == space &&
+                  i.companyId == company,
+            )
             .toList(),
       );
 });

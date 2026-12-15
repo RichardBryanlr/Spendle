@@ -50,10 +50,12 @@ class ExpenseRow extends ConsumerWidget {
       final updated = await showInstallmentDialog(
         context,
         expense: expense,
-        closingDayFor: (cardId) => data?.closingDayFor(cardId) ?? 1,
-        // Despesas da casa não ficam em cartão pessoal.
+        closingDayFor: (cardId) =>
+            data?.closingDayFor(cardId, companyId: expense.companyId) ?? 1,
+        // Despesas da casa não ficam em cartão pessoal; as da empresa só
+        // nos cartões dela.
         cards: expense.householdId == null
-            ? (data?.cards ?? const [])
+            ? (data?.cardsFor(expense.companyId) ?? const [])
             : const [],
       );
       if (updated != null) await save(updated);
