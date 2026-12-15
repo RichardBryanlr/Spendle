@@ -7,6 +7,7 @@ import '../offline/supabase_remote_rows.dart';
 import 'goal_actions.dart';
 import 'household_actions.dart';
 import 'memory_table_repository.dart';
+import 'support_repository.dart';
 import 'supabase_table_repository.dart';
 import 'table_repository.dart';
 
@@ -33,8 +34,10 @@ class SpendleRepository {
     TableRepository<GoalContribution>? goalContributions,
     GoalActions? goalActions,
     TableRepository<SalaryBenefit>? salaryBenefits,
+    SupportRepository? support,
     this.offline,
-  }) : financings = financings ?? MemoryTableRepository(),
+  }) : support = support ?? MemorySupportRepository(),
+       financings = financings ?? MemoryTableRepository(),
        salaryBenefits = salaryBenefits ?? MemoryTableRepository(),
        companies = companies ?? MemoryTableRepository(),
        markets = markets ?? MemoryTableRepository(),
@@ -98,11 +101,12 @@ class SpendleRepository {
       salaryBenefits: table('salary_benefits', SalaryBenefit.fromMap),
       goalActions: SupabaseGoalActions(client),
       householdActions: SupabaseHouseholdActions(client),
+      support: SupabaseSupportRepository(client),
       offline: offline,
     );
   }
 
-  factory SpendleRepository.memory() {
+  factory SpendleRepository.memory({SupportRepository? support}) {
     final households = MemoryTableRepository<Household>();
     final members = MemoryTableRepository<HouseholdMember>();
     return SpendleRepository(
@@ -124,6 +128,7 @@ class SpendleRepository {
         households: households,
         members: members,
       ),
+      support: support,
     );
   }
 
@@ -153,6 +158,10 @@ class SpendleRepository {
   final TableRepository<GoalMember> goalMembers;
   final TableRepository<GoalContribution> goalContributions;
   late final GoalActions goalActions;
+
+  /// Dados do apoio por Pix (migração 0012). Fora da cópia offline: é uma
+  /// linha só, do dono do app, lida na hora.
+  final SupportRepository support;
 
   /// Fila e cópia offline (null no modo demonstração e nos testes).
   final OfflineSync? offline;

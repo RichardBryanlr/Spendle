@@ -1,0 +1,243 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:spendle/app.dart';
+import 'package:spendle/core/pix.dart';
+import 'package:spendle/data/repositories/spendle_repository.dart';
+import 'package:spendle/data/repositories/support_repository.dart';
+import 'package:spendle/state/providers.dart';
+
+// Valores inventados (o exemplo do manual do Pix do Banco Central).
+const _key = '123e4567-e12b-12d1-a456-426655440000';
+const _info = SupportInfo(
+  pixKey: _key,
+  pixName: 'Fulano de Tal',
+  pixCity: 'BRASILIA',
+);
+
+Future<MemorySupportRepository> openSettings(
+  WidgetTester tester, {
+  SupportInfo info = const SupportInfo(),
+  bool admin = false,
+}) async {
+  tester.view.physicalSize = const Size(390, 844) * 2;
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  final support = MemorySupportRepository(info: info, admin: admin);
+  final repo = SpendleRepository.memory(support: support);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [repositoryProvider.overrideWithValue(repo)],
+      child: const SpendleApp(),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Ajustes'));
+  await tester.pumpAndSettle();
+  return support;
+}
+
+Future<void> tapRow(WidgetTester tester, String label) async {
+  final item = find.text(label);
+  await tester.scrollUntilVisible(
+    item,
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.tap(item);
+  await tester.pumpAndSettle();
+}
+
+Finder field(String hint) => find.byWidgetPredicate(
+  (w) => w is TextField && w.decoration?.hintText == hint,
+);
+
+void main() {
+  setUpAll(() async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await initializeDateFormatting('pt_BR');
+  });
+
+  group('código Pix (BR Code)', () {
+    test('igual ao exemplo do manual do Banco Central', () {
+      expect(
+        pixPayload(key: _key, name: 'Fulano de Tal', city: 'BRASILIA'),
+        '00020126580014br.gov.bcb.pix0136$_key'
+        '52040000530398658'
+        '02BR5913Fulano de Tal6008BRASILIA62070503***63041D3D',
+      );
+    });
+
+    test('com valor: campo 54 e CRC conferido', () {
+      final code = pixPayload(
+        key: _key,
+        name: 'Fulano de Tal',
+        city: 'BRASILIA',
+        amountCents: 1000,
+      );
+      expect(code, contains('540510.00'));
+      final body = code.substring(0, code.length - 4);
+      expect(code.substring(code.length - 4), pixCrc16(body));
+      expect(
+        pixPayload(key: _key, name: 'A', city: 'B', amountCents: 123456),
+        contains('54071234.56'),
+      );
+    });
+
+    test('nome e cidade sem acentos e no tamanho do Pix', () {
+      expect(pixText('São José dos Campos', pixCityMax), 'Sao Jose dos Ca');
+      expect(pixText('  João   Ninguém  ', pixNameMax), 'Joao Ninguem');
+      expect(
+        pixText('Maria Aparecida de Souza Oliveira', pixNameMax).length,
+        lessThanOrEqualTo(25),
+      );
+    });
+
+    test('só aceita a chave aleatória', () {
+      expect(isRandomPixKey(_key), isTrue);
+      expect(isRandomPixKey(_key.toUpperCase()), isTrue);
+      expect(isRandomPixKey('12345678900'), isFalse);
+      expect(isRandomPixKey('alguem@exemplo.com'), isFalse);
+      expect(isRandomPixKey('+5511999999999'), isFalse);
+    });
+  });
+
+  test('só o dono grava os dados do apoio', () async {
+    final repo = MemorySupportRepository();
+    expect(() => repo.save(_info), throwsStateError);
+    repo.admin = true;
+    await repo.save(_info);
+    expect((await repo.load()).hasPix, isTrue);
+  });
+
+  testWidgets('Ajustes em grupos; sem dados do apoio, nada de apoio', (
+    tester,
+  ) async {
+    await openSettings(tester);
+    expect(find.text('Alterar Tema'), findsOneWidget);
+    expect(find.text('Apoiar o Spendle'), findsNothing);
+    expect(find.text('Dados do apoio'), findsNothing);
+    // Os grupos, na ordem da tela, e nada sumiu: os itens de antes
+    // continuam lá.
+    for (final label in [
+      'Preferências',
+      'Idioma',
+      'Moeda',
+      'Suas contas',
+      'Financiamentos',
+      'Gerenciar Vales',
+      'Empresas',
+      'Metas',
+      'Férias e 13º',
+      'Casas compartilhadas',
+      'Ferramentas',
+      'Importar fatura do banco',
+      'Resumo do mês',
+      'Ajuda',
+      'Ver o tutorial',
+    ]) {
+      await tester.scrollUntilVisible(
+        find.text(label),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+  });
+
+  testWidgets('apoiar com Pix: valor, QR Code e código copiado', (
+    tester,
+  ) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    await openSettings(tester, info: _info);
+    expect(find.text('Dados do apoio'), findsNothing);
+    await tapRow(tester, 'Apoiar o Spendle');
+    expect(find.text('R\$ 5'), findsOneWidget);
+    expect(find.text('Apoiar com cartão'), findsNothing);
+    await tester.tap(find.text('R\$ 25'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apoiar com Pix'));
+    await tester.pumpAndSettle();
+    expect(find.text('R\$ 25,00'), findsOneWidget);
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(find.text('Obrigado pelo apoio!'), findsNothing);
+    await tester.tap(find.text('Copiar código Pix'));
+    await tester.pumpAndSettle();
+    expect(copied, contains('540525.00'));
+    expect(copied, contains(_key));
+    expect(find.text('Código copiado'), findsOneWidget);
+    expect(find.text('Obrigado pelo apoio!'), findsOneWidget);
+  });
+
+  testWidgets('valor "Outro" é digitado', (tester) async {
+    await openSettings(tester, info: _info);
+    await tapRow(tester, 'Apoiar o Spendle');
+    await tester.tap(find.text('Outro'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field('Valor em reais'), '1500');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apoiar com Pix'));
+    await tester.pumpAndSettle();
+    expect(find.text('R\$ 15,00'), findsOneWidget);
+  });
+
+  testWidgets('dono preenche os Dados do apoio; chave que não é aleatória '
+      'é recusada', (tester) async {
+    final support = await openSettings(tester, admin: true);
+    // Sem dados, o dono vê o aviso de preencher.
+    await tapRow(tester, 'Apoiar o Spendle');
+    final notice = find.text(
+      'Preencha os Dados do apoio, em Ajustes, para abrir o apoio por Pix.',
+    );
+    expect(notice, findsOneWidget);
+    Navigator.of(tester.element(notice)).pop();
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Chave Pix e link de cartão'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Só para você'), findsOneWidget);
+    await tapRow(tester, 'Dados do apoio');
+    await tester.enterText(
+      field('Chave aleatória do seu banco'),
+      '12345678900',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Use a chave aleatória. CPF e telefone ficariam visíveis.'),
+      findsOneWidget,
+    );
+    await tester.enterText(field('Seu nome, até 25 letras'), 'Fulano de Tal');
+    await tester.enterText(field('Sua cidade'), 'Brasília');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(support.info.isEmpty, isTrue);
+
+    await tester.enterText(field('Chave aleatória do seu banco'), _key);
+    await tester.enterText(
+      field('Link de pagamento com cartão'),
+      'https://pagamento.exemplo.com/spendle',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(support.info.pixKey, _key);
+    expect(support.info.pixCity, 'Brasília');
+    expect(support.info.hasCard, isTrue);
+  });
+}
