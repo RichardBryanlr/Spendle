@@ -526,17 +526,45 @@ final marketsProvider = StreamProvider<List<Market>>((ref) {
 /// true quando a tabela de mercados não pôde ser lida.
 final marketsUnavailableProvider = NotifierProvider<_Flag, bool>(_Flag.new);
 
-/// Mercados do espaço aberto (pessoal ou casa), na ordem da barra.
-List<Market> marketsOfSpace(List<Market> all, String? householdId) =>
-    all.where((m) => m.householdId == householdId).toList()..sort(
-      (a, b) => a.position != b.position
-          ? a.position.compareTo(b.position)
-          : a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-    );
+/// Empresa cuja lista de compras está aberta (null no pessoal e nas casas).
+final shoppingCompanyIdProvider = Provider<String?>(
+  (ref) => ref.watch(activeHouseholdProvider) == null
+      ? ref.watch(activeCompanyProvider)?.id
+      : null,
+);
+
+/// Chave do espaço onde o mercado escolhido fica guardado: a casa, a
+/// empresa ou '' para o pessoal.
+String marketSpaceKey(String? householdId, String? companyId) =>
+    householdId ?? companyId ?? '';
+
+/// Mercados de um espaço (pessoal, uma casa ou uma empresa), na ordem da
+/// barra.
+List<Market> marketsOfSpace(
+  List<Market> all,
+  String? householdId, {
+  String? companyId,
+}) =>
+    all
+        .where(
+          (m) =>
+              m.householdId == householdId &&
+              m.companyId == (householdId == null ? companyId : null),
+        )
+        .toList()
+      ..sort(
+        (a, b) => a.position != b.position
+            ? a.position.compareTo(b.position)
+            : a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+      );
 
 final spaceMarketsProvider = Provider<List<Market>>((ref) {
   final space = ref.watch(activeHouseholdProvider)?.id;
-  return marketsOfSpace(ref.watch(marketsProvider).value ?? const [], space);
+  return marketsOfSpace(
+    ref.watch(marketsProvider).value ?? const [],
+    space,
+    companyId: ref.watch(shoppingCompanyIdProvider),
+  );
 });
 
 /// Em qual mercado o item aparece. Item sem mercado (de antes dos mercados,
@@ -546,7 +574,7 @@ String? effectiveMarketId(ShoppingItem item, List<Market> spaceMarkets) {
   return spaceMarkets.firstOrNull?.id;
 }
 
-/// Mercado escolhido em cada espaço (chave '' = pessoal). Fica guardado
+/// Mercado escolhido em cada espaço (chave em [marketSpaceKey]). Fica guardado
 /// neste aparelho, para a lista abrir no último mercado usado.
 class SelectedMarkets extends Notifier<Map<String, String>> {
   static const _prefix = 'shopping.market.';
@@ -572,8 +600,7 @@ class SelectedMarkets extends Notifier<Map<String, String>> {
     }
   }
 
-  void select(String? householdId, String marketId) {
-    final key = householdId ?? '';
+  void select(String key, String marketId) {
     state = {...state, key: marketId};
     SharedPreferences.getInstance()
         .then((p) => p.setString('$_prefix$key', marketId))
@@ -586,9 +613,12 @@ final selectedMarketsProvider =
 
 /// Mercado aberto na lista de compras (null = espaço ainda sem mercados).
 final activeMarketProvider = Provider<Market?>((ref) {
-  final space = ref.watch(activeHouseholdProvider)?.id;
+  final space = marketSpaceKey(
+    ref.watch(activeHouseholdProvider)?.id,
+    ref.watch(shoppingCompanyIdProvider),
+  );
   final markets = ref.watch(spaceMarketsProvider);
-  final chosen = ref.watch(selectedMarketsProvider)[space ?? ''];
+  final chosen = ref.watch(selectedMarketsProvider)[space];
   return markets.where((m) => m.id == chosen).firstOrNull ??
       markets.firstOrNull;
 });

@@ -24,6 +24,7 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
   final repo = ref.read(repositoryProvider);
   final month = ref.read(selectedMonthProvider);
   final house = ref.read(activeHouseholdProvider);
+  final company = house == null ? ref.read(activeCompanyProvider) : null;
   final messenger = ScaffoldMessenger.maybeOf(context);
   final products = ref.read(productsProvider).value ?? const <Product>[];
   final market = ref.read(activeMarketProvider)?.id;
@@ -81,6 +82,7 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
         priceCents: price,
         barcode: code,
         householdId: house?.id,
+        companyId: company?.id,
         marketId: market,
       ),
     ),
@@ -118,6 +120,8 @@ class ShoppingListScreen extends ConsumerWidget {
     final month = ref.watch(selectedMonthProvider);
     final repo = ref.read(repositoryProvider);
     final house = ref.watch(activeHouseholdProvider);
+    final company = ref.watch(activeCompanyProvider);
+    final space = house?.name ?? company?.name;
     final market = ref.watch(activeMarketProvider);
     final products = ref.watch(productsProvider).value ?? const <Product>[];
     final allItems =
@@ -125,9 +129,9 @@ class ShoppingListScreen extends ConsumerWidget {
     final c = SpendleColors.of(context);
 
     return SecondaryScreen(
-      title: house == null
+      title: space == null
           ? tr('Lista de compras')
-          : tr('Lista de compras · {0}', [house.name]),
+          : tr('Lista de compras · {0}', [space]),
       trailing: [
         CircleIconButton(
           icon: SpendleIcons.barcode,
@@ -327,6 +331,9 @@ class ShoppingListScreen extends ConsumerWidget {
                                       month: month,
                                       name: tr('Item de mercado'),
                                       householdId: house?.id,
+                                      companyId: house == null
+                                          ? company?.id
+                                          : null,
                                       marketId: market?.id,
                                     ),
                                   ),
@@ -395,6 +402,7 @@ Future<void> _showNewItemSheet(
     builder: (_) => _NewItemForm(
       month: ref.read(selectedMonthProvider),
       householdId: ref.read(activeHouseholdProvider)?.id,
+      companyId: ref.read(activeCompanyProvider)?.id,
       marketId: ref.read(activeMarketProvider)?.id,
       products: products,
       items: ref.read(shoppingItemsProvider).value ?? const [],
@@ -417,10 +425,12 @@ class _NewItemForm extends StatefulWidget {
     required this.marketId,
     required this.products,
     required this.items,
+    this.companyId,
   });
 
   final YearMonth month;
   final String? householdId;
+  final String? companyId;
   final String? marketId;
   final List<Product> products;
 
@@ -476,6 +486,7 @@ class _NewItemFormState extends State<_NewItemForm> {
         priceCents: parseCents(_price.text),
         quantity: q < 1 ? 1 : q,
         householdId: widget.householdId,
+        companyId: widget.householdId == null ? widget.companyId : null,
         marketId: widget.marketId,
       ),
     );

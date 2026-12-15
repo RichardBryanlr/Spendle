@@ -455,6 +455,7 @@ class ShoppingItem implements Entity {
 
   /// Empresa dona do registro (null = pessoal ou casa).
   final String? companyId;
+
   /// Mercado da lista ([Market]). null = item de antes dos mercados; ele
   /// aparece no primeiro mercado do espaço.
   final String? marketId;
@@ -505,6 +506,7 @@ class Market implements Entity {
     required this.name,
     this.position = 0,
     this.householdId,
+    this.companyId,
   });
 
   factory Market.fromMap(Map<String, dynamic> map) => Market(
@@ -512,6 +514,7 @@ class Market implements Entity {
     name: (map['name'] as String?) ?? '',
     position: _int(map['position']),
     householdId: map['household_id'] as String?,
+    companyId: map['company_id'] as String?,
   );
 
   @override
@@ -521,14 +524,18 @@ class Market implements Entity {
   /// Ordem dos mercados na barra (menor primeiro).
   final int position;
 
-  /// Mercado de uma casa (null = mercado pessoal).
+  /// Mercado de uma casa (null = mercado pessoal ou de empresa).
   final String? householdId;
+
+  /// Mercado de uma empresa (null = mercado pessoal ou de casa).
+  final String? companyId;
 
   Market copyWith({String? name, int? position}) => Market(
     id: id,
     name: name ?? this.name,
     position: position ?? this.position,
     householdId: householdId,
+    companyId: companyId,
   );
 
   @override
@@ -537,6 +544,8 @@ class Market implements Entity {
     'name': name,
     'position': position,
     'household_id': householdId,
+    // Só vai quando existe, para funcionar também em banco sem empresas.
+    'company_id': ?companyId,
   };
 }
 
