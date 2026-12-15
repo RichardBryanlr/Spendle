@@ -112,6 +112,66 @@ void main() {
         }
       }
     });
+
+    test('a área das despesas mensais é clara e lê bem em todos os temas', () {
+      for (final t in SpendleColors.all) {
+        final c = t.monthlyColors;
+        String why(String what) => '${t.id}: $what';
+        expect(c.brightness, Brightness.light, reason: why('claro'));
+        // Os temas claros ficam como já eram.
+        if (t.brightness == Brightness.light) {
+          expect(c, same(t));
+          continue;
+        }
+        expect(
+          SpendleColors.contrastOf(c.text, c.area),
+          greaterThanOrEqualTo(4.5),
+          reason: why('texto na área'),
+        );
+        expect(
+          SpendleColors.contrastOf(c.text, c.window),
+          greaterThanOrEqualTo(4.5),
+          reason: why('texto na janela'),
+        );
+        expect(
+          SpendleColors.contrastOf(c.icons1, c.mainButtons),
+          greaterThanOrEqualTo(4.5),
+          reason: why('ícone no botão principal'),
+        );
+        expect(
+          SpendleColors.contrastOf(c.onAccent, c.accent),
+          greaterThanOrEqualTo(4.5),
+          reason: why('texto no destaque'),
+        );
+        expect(
+          SpendleColors.contrastOf(c.icons2, c.area),
+          greaterThanOrEqualTo(3),
+          reason: why('círculo de pago'),
+        );
+      }
+    });
+
+    testWidgets('num tema escuro, a aba Despesas mensais fica clara', (
+      tester,
+    ) async {
+      final repo = await openPhone(tester);
+      await repo.settings.upsert(
+        const UserSettings(id: 'local', themeName: 'musgo_noturno'),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        SpendleColors.of(tester.element(find.text('Internet'))).brightness,
+        Brightness.light,
+      );
+      await tester.tap(find.text('Gastos Avulsos'));
+      await tester.pumpAndSettle();
+      expect(
+        SpendleColors.of(
+          tester.element(find.text('Nenhum gasto avulso neste mês')),
+        ).brightness,
+        Brightness.dark,
+      );
+    });
   });
 
   group('calendário', () {

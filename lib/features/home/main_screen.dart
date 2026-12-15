@@ -88,9 +88,19 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   /// Tema da área de Gastos Avulsos (escuro), guardado por tema.
   static final _oneOffThemes = <String, ThemeData>{};
   static ThemeData _oneOffTheme(SpendleColors c) => _oneOffThemes.putIfAbsent(
-    '${c.id}-${c.brightness.name}',
+    '${c.id}-${c.brightness.name}-avulsos',
     () => c.oneOffColors.toThemeData(),
   );
+
+  /// Tema da área de Despesas mensais (clara, no tom de cada tema). Nos
+  /// temas claros é o próprio tema da tela.
+  static ThemeData _monthlyTheme(BuildContext context, SpendleColors c) =>
+      c.brightness == Brightness.light
+      ? Theme.of(context)
+      : _oneOffThemes.putIfAbsent(
+          '${c.id}-${c.brightness.name}-mensais',
+          () => c.monthlyColors.toThemeData(),
+        );
 
   void _setTab(int i) => setState(() {
     _tab = i;
@@ -483,13 +493,21 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                   Positioned.fill(
                                     child: TabSlide(
                                       // Gastos Avulsos com fundo escuro, como no
-                                      // protótipo: a área ganha as cores escuras do tema.
+                                      // protótipo, e Despesas mensais com fundo
+                                      // claro, cada um no tom do tema.
                                       child: Theme(
                                         data: _tab == 1
                                             ? _oneOffTheme(c)
-                                            : Theme.of(context),
+                                            : _monthlyTheme(context, c),
                                         child: SquareArea(
-                                          glassOpacity: _tab == 1 ? 0.9 : null,
+                                          // Cor da área diferente da tela:
+                                          // menos vidro, para não misturar.
+                                          glassOpacity:
+                                              _tab == 1 ||
+                                                  c.brightness ==
+                                                      Brightness.dark
+                                              ? 0.9
+                                              : null,
                                           switchKey: (
                                             s.month,
                                             _tab,
