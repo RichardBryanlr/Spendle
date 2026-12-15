@@ -511,8 +511,7 @@ const enStrings = <String, String>{
   'Salário Mensal:': 'Monthly Salary:',
   'Salário {0} + extra {1}': 'Salary {0} + extra {1}',
   'Segure para selecionar': 'Hold to select',
-  'Segure uma linha para marcar várias de uma vez e renomear, marcar como pagas ou excluir todas juntas.':
-      'Hold a row to select several at once and rename them, mark them as paid or delete them together.',
+  'Segure uma linha para marcar várias de uma vez e renomear, marcar como pagas ou excluir todas juntas.': 'Hold a row to select several at once and rename them, mark them as paid or delete them together.',
   'Sem cartão definido': 'No card set',
   'Sem nome': 'No name',
   'Sem parcelamento': 'No installments',

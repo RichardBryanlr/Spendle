@@ -115,67 +115,65 @@ void main() {
     expect(find.text('Luz'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets(
-    'celular: marca várias como pagas de uma vez e depois desmarca',
-    (tester) async {
-      final repo = await openWithThreeExpenses(tester);
-      final now = YearMonth.now();
+  testWidgets('celular: marca várias como pagas de uma vez e depois desmarca', (
+    tester,
+  ) async {
+    final repo = await openWithThreeExpenses(tester);
+    final now = YearMonth.now();
 
-      await tester.longPress(find.text('Internet'));
-      await tester.pumpAndSettle();
-      expect(find.text('Marcar como paga'), findsOneWidget);
-      await tester.tap(find.text('Luz'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Marcar como pagas'));
-      await tester.pumpAndSettle();
+    await tester.longPress(find.text('Internet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Marcar como paga'), findsOneWidget);
+    await tester.tap(find.text('Luz'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Marcar como pagas'));
+    await tester.pumpAndSettle();
 
-      // Sai do modo de edição; só as duas marcadas ficam pagas neste mês.
-      expect(find.text('Cancelar'), findsNothing);
-      var byId = await expensesById(repo);
-      expect(byId['1']!.isPaidIn(now), isTrue);
-      expect(byId['2']!.isPaidIn(now), isFalse);
-      expect(byId['3']!.isPaidIn(now), isTrue);
-      expect(byId['1']!.isPaidIn(now.next), isFalse);
+    // Sai do modo de edição; só as duas marcadas ficam pagas neste mês.
+    expect(find.text('Cancelar'), findsNothing);
+    var byId = await expensesById(repo);
+    expect(byId['1']!.isPaidIn(now), isTrue);
+    expect(byId['2']!.isPaidIn(now), isFalse);
+    expect(byId['3']!.isPaidIn(now), isTrue);
+    expect(byId['1']!.isPaidIn(now.next), isFalse);
 
-      // Com as duas já pagas, o mesmo botão desmarca.
-      await tester.longPress(find.text('Internet'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Luz'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Marcar como não pagas'));
-      await tester.pumpAndSettle();
-      byId = await expensesById(repo);
-      expect(byId['1']!.isPaidIn(now), isFalse);
-      expect(byId['3']!.isPaidIn(now), isFalse);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.android),
-  );
+    // Com as duas já pagas, o mesmo botão desmarca.
+    await tester.longPress(find.text('Internet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Luz'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Marcar como não pagas'));
+    await tester.pumpAndSettle();
+    byId = await expensesById(repo);
+    expect(byId['1']!.isPaidIn(now), isFalse);
+    expect(byId['3']!.isPaidIn(now), isFalse);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
-  testWidgets(
-    'celular: renomeia várias de uma vez',
-    (tester) async {
-      final repo = await openWithThreeExpenses(tester);
+  testWidgets('celular: renomeia várias de uma vez', (tester) async {
+    final repo = await openWithThreeExpenses(tester);
 
-      await tester.longPress(find.text('Internet'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Luz'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Renomear'));
-      await tester.pumpAndSettle();
-      expect(find.text('Renomear 2 despesas'), findsOneWidget);
+    await tester.longPress(find.text('Internet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Luz'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Renomear'));
+    await tester.pumpAndSettle();
+    expect(find.text('Renomear 2 despesas'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField).last, 'Contas da casa');
-      await tester.tap(find.text('Salvar'));
-      await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Nome'),
+      'Contas da casa',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Cancelar'), findsNothing);
-      final byId = await expensesById(repo);
-      expect(byId['1']!.name, 'Contas da casa');
-      expect(byId['2']!.name, 'Academia');
-      expect(byId['3']!.name, 'Contas da casa');
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.android),
-  );
+    expect(find.text('Cancelar'), findsNothing);
+    final byId = await expensesById(repo);
+    expect(byId['1']!.name, 'Contas da casa');
+    expect(byId['2']!.name, 'Academia');
+    expect(byId['3']!.name, 'Contas da casa');
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   group('ações em massa', () {
     const month = YearMonth(2026, 12);
@@ -210,10 +208,9 @@ void main() {
       expect((await repo.oneOffs.watchAll().first).single.paid, isTrue);
 
       await setPaidAll(repo, expenses: [saved], month: month, paid: false);
-      expect(
-        (await repo.expenses.watchAll().first).single.paidMonths,
-        {'2026-11'},
-      );
+      expect((await repo.expenses.watchAll().first).single.paidMonths, {
+        '2026-11',
+      });
     });
 
     test('renomear dá o mesmo nome a todas', () async {

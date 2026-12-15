@@ -9,7 +9,6 @@ import '../../data/models/models.dart';
 import '../../data/repositories/spendle_repository.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
-import '../../ui/widgets/rename_focus.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
 

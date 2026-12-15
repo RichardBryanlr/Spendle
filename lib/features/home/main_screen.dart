@@ -705,8 +705,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                                       return EditModeBar(
                                                         count: sel.length,
                                                         allSelected: all,
-                                                        allPaid:
-                                                            _markedAllPaid(s),
+                                                        allPaid: _markedAllPaid(
+                                                          s,
+                                                        ),
                                                         feminine: _tab == 0,
                                                         onRename: () =>
                                                             _renameSelected(s),
