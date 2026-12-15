@@ -3,6 +3,8 @@
 #   - APK Android numa Release do GitHub; o link fixo
 #     .../releases/latest/download/spendle.apk sempre aponta para o mais novo
 #   - <site>/version.json, que o app Android lê para se atualizar sozinho
+#   - versão Windows (spendle-windows.zip) na mesma Release; o link fixo
+#     .../releases/latest/download/spendle-windows.zip aponta para a mais nova
 #
 # Segredos necessários (Settings > Secrets and variables > Actions):
 #   SUPABASE_URL, SUPABASE_ANON_KEY
@@ -150,3 +152,64 @@ jobs:
           echo "### Spendle publicado (build ${{ github.run_number }})" >> "$GITHUB_STEP_SUMMARY"
           echo "- Site: $SITE_URL" >> "$GITHUB_STEP_SUMMARY"
           echo "- APK: $APK_URL" >> "$GITHUB_STEP_SUMMARY"
+
+  windows:
+    # Compila o app desktop do Windows e anexa o .zip à Release criada acima.
+    needs: publicar
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Verificar segredos
+        id: segredos
+        env:
+          S1: ${{ secrets.SUPABASE_URL }}
+          S2: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$S1" ] || [ -z "$S2" ]; then
+            echo "::warning::Versão Windows pulada: faltam SUPABASE_URL/SUPABASE_ANON_KEY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: subosito/flutter-action@v2
+        if: steps.segredos.outputs.ok == 'true'
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Compilar Windows
+        if: steps.segredos.outputs.ok == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          python - <<'PY2'
+          import json, os
+          json.dump({k: os.environ.get(k, "") for k in
+                     ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SITE_URL", "APK_URL"]},
+                    open("ci-env.json", "w"))
+          PY2
+          flutter pub get
+          flutter build windows --release \
+            --build-number=${{ github.run_number }} \
+            --dart-define-from-file=ci-env.json
+          rm -f ci-env.json
+          version=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          mv build/windows/x64/runner/Release build/windows/x64/runner/Spendle
+          (cd build/windows/x64/runner && 7z a -tzip ../../../spendle-windows.zip Spendle > /dev/null)
+
+      - name: Anexar à Release
+        if: steps.segredos.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${VERSION}-build.${{ github.run_number }}"
+          gh release upload "$tag" build/spendle-windows.zip --clobber
