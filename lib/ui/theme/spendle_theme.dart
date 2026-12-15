@@ -79,6 +79,29 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
   Color get labelColor =>
       brightness == Brightness.dark ? (accentColor ?? text) : mainButtons;
 
+  /// Cor forte do tema que aparece sobre o fundo claro da janela. Nos temas
+  /// com botões claros (lima) é o texto escuro; nos escuros, o destaque.
+  Color get strong {
+    if (brightness == Brightness.dark) return accentColor ?? text;
+    return mainButtons.computeLuminance() > 0.4 ? text : mainButtons;
+  }
+
+  /// Fundo das pílulas e campos secundários (Reserva Livre, No carrinho,
+  /// Cancelar, campos de texto). Antes era o cinza da área, que some no
+  /// vidro: agora leva um pouco da cor do tema, para se destacar do fundo.
+  Color get fieldFill => Color.alphaBlend(
+    strong.withValues(alpha: brightness == Brightness.dark ? 0.16 : 0.10),
+    brightness == Brightness.dark ? Color.alphaBlend(area, window) : window,
+  );
+
+  /// Borda dessas pílulas: fina, na cor forte do tema.
+  Color get fieldBorder =>
+      strong.withValues(alpha: brightness == Brightness.dark ? 0.55 : 0.45);
+
+  /// Texto sobre [fieldFill]: o texto do tema, ou a cor forte quando o
+  /// texto for claro demais.
+  Color get onField => text;
+
   /// Texto de meses passados (só leitura).
   Color get muted => const Color(0xFF858585);
   static const danger = Color(0xFFFF0048);

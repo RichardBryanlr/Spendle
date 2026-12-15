@@ -103,7 +103,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) checkForUpdate(context);
+      if (mounted) UpdateController.instance.start();
     });
   }
 

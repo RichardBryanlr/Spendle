@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../update/update_checker.dart';
 import 'settings_menu.dart';
 
 /// Versão instalada, como "Versão 1.0.0 · build 19". O número do build é o
@@ -46,18 +47,8 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
           ],
-          if (version != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                version,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: c.text.withValues(alpha: 0.6),
-                  fontSize: 12,
-                ),
-              ),
-            ),
+          const SizedBox(height: 8),
+          UpdateSettingsCard(version: version),
         ],
       ),
     );

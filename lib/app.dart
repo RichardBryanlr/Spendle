@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'features/home/home_shell.dart';
+import 'features/update/update_checker.dart';
 import 'state/providers.dart';
 import 'ui/theme/spendle_theme.dart';
 import 'ui/widgets/sheet.dart';
@@ -24,7 +25,19 @@ class SpendleApp extends ConsumerWidget {
       locale: _locales.first,
       supportedLocales: _locales,
       localizationsDelegates: _delegates,
-      builder: (context, child) => SheetHost(child: child!),
+      navigatorKey: updateNavigatorKey,
+      // A faixa da atualização fica por cima de todas as telas.
+      builder: (context, child) => SheetHost(
+        child: Stack(
+          children: [
+            child!,
+            const Material(
+              type: MaterialType.transparency,
+              child: UpdateBanner(),
+            ),
+          ],
+        ),
+      ),
       home: const HomeShell(),
     );
   }

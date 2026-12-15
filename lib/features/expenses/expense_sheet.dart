@@ -523,8 +523,9 @@ class _PaidToggle extends StatelessWidget {
           height: h,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: value ? c.mainButtons : c.area,
+            color: value ? c.mainButtons : c.fieldFill,
             borderRadius: BorderRadius.circular(h / 2),
+            border: value ? null : Border.all(color: c.fieldBorder, width: 1.2),
           ),
           child: Row(
             children: [
@@ -602,8 +603,11 @@ class _OptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     return Material(
-      color: c.area,
-      borderRadius: BorderRadius.circular(22),
+      color: c.fieldFill,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: c.fieldBorder, width: 1.2),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,

@@ -301,7 +301,7 @@ class _FocusCard extends StatelessWidget {
                   hintText: hint,
                   hintStyle: TextStyle(color: c.text.withValues(alpha: 0.4)),
                   filled: true,
-                  fillColor: c.area.withValues(alpha: 0.7),
+                  fillColor: c.fieldFill,
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -309,7 +309,15 @@ class _FocusCard extends StatelessWidget {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
+                    borderSide: BorderSide(color: c.fieldBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: c.fieldBorder, width: 1.2),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide(color: c.strong, width: 2),
                   ),
                 ),
               ),
