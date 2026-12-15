@@ -67,17 +67,25 @@ class _FadeIndexedStackState extends State<FadeIndexedStack>
 /// de leve). Usado na troca de mês e de
 /// aba das listas.
 class SlideSwitcher extends StatelessWidget {
-  const SlideSwitcher({super.key, required this.child, this.direction = 0});
+  const SlideSwitcher({
+    super.key,
+    required this.child,
+    this.direction = 0,
+    this.instant = false,
+  });
 
   /// Precisa de uma chave diferente a cada troca.
   final Widget child;
   final int direction;
 
+  /// Troca sem animar (quando quem está em volta já anima a troca).
+  final bool instant;
+
   @override
   Widget build(BuildContext context) => ClipRect(
     child: AnimatedSwitcher(
-      duration: Motion.medium,
-      reverseDuration: Motion.fast,
+      duration: instant ? Duration.zero : Motion.medium,
+      reverseDuration: instant ? Duration.zero : Motion.fast,
       switchInCurve: Motion.curve,
       switchOutCurve: Curves.easeIn,
       layoutBuilder: (current, previous) =>
