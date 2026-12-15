@@ -940,6 +940,13 @@ const enStrings = <String, String>{
   'Marcar como não pagas': 'Mark as unpaid',
   'Marcar como não pago': 'Mark as unpaid',
   'Marcar como não pagos': 'Mark as unpaid',
+  'Muitas notas em pouco tempo. Tente de novo mais tarde.':
+      'Too many receipts in a short time. Try again later.',
+  'A Sefaz demorou para responder. Tente de novo.':
+      "The tax office site took too long to answer. Try again.",
+  'A Sefaz não mandou a página da nota. Tente de novo mais tarde.':
+      "The tax office site didn't send the receipt page. Try again later.",
+  'A leitura de nota pela web está indisponível agora. Use o app no celular.': "Reading receipts on the web is unavailable right now. Use the phone app.",
   'Ex.: K7MQ2XRP4D': 'E.g. K7MQ2XRP4D',
   'Faça login primeiro': 'Sign in first',
   'Muitos códigos errados. Tente de novo daqui a uma hora.':

@@ -934,6 +934,12 @@ const esStrings = <String, String>{
   'Marcar como não pagas': 'Marcar como no pagadas',
   'Marcar como não pago': 'Marcar como no pagado',
   'Marcar como não pagos': 'Marcar como no pagados',
+  'Muitas notas em pouco tempo. Tente de novo mais tarde.':
+      'Demasiados recibos en poco tiempo. Vuelve a intentarlo más tarde.',
+  'A Sefaz demorou para responder. Tente de novo.':
+      "El sitio de Hacienda tardó en responder. Inténtalo de nuevo.",
+  'A Sefaz não mandou a página da nota. Tente de novo mais tarde.': "El sitio de Hacienda no envió la página del recibo. Inténtalo más tarde.",
+  'A leitura de nota pela web está indisponível agora. Use o app no celular.': "La lectura de recibos en la web no está disponible ahora. Usa la app del móvil.",
   'Ex.: K7MQ2XRP4D': 'Ej.: K7MQ2XRP4D',
   'Faça login primeiro': 'Inicia sesión primero',
   'Muitos códigos errados. Tente de novo daqui a uma hora.':
