@@ -243,6 +243,7 @@ class OneOffExpense implements Entity {
     this.householdId,
     this.companyId,
     this.createdBy,
+    this.spentOn,
   });
 
   factory OneOffExpense.fromMap(Map<String, dynamic> map) => OneOffExpense(
@@ -255,6 +256,7 @@ class OneOffExpense implements Entity {
     householdId: map['household_id'] as String?,
     companyId: map['company_id'] as String?,
     createdBy: map['user_id'] as String?,
+    spentOn: _parseDate(map['spent_on']),
   );
 
   @override
@@ -263,6 +265,10 @@ class OneOffExpense implements Entity {
   final String name;
   final int amountCents;
   final bool paid;
+
+  /// Dia em que foi lançado (migração 0010; o banco preenche sozinho). Null
+  /// nos gastos antigos ou sem a migração.
+  final DateTime? spentOn;
   final String? cardId;
   final String? householdId;
 
@@ -286,12 +292,16 @@ class OneOffExpense implements Entity {
     householdId: householdId,
     companyId: companyId,
     createdBy: createdBy,
+    spentOn: spentOn,
   );
 
   @override
   Map<String, dynamic> toMap() => {
     'id': id,
     'month': month.toKey(),
+    // Só manda o dia que veio do banco: sem a migração 0010 a coluna não
+    // existe, e o gasto novo ganha o dia pelo valor padrão dela.
+    if (spentOn != null) 'spent_on': _formatDate(spentOn),
     'name': name,
     'amount_cents': amountCents,
     'paid': paid,

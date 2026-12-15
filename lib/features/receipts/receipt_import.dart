@@ -85,6 +85,9 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
   final house = ref.read(activeHouseholdProvider);
   final company = house == null ? ref.read(activeCompanyProvider) : null;
   final date = receipt.date ?? DateTime.now();
+  if (house == null) {
+    ref.read(lastCardsProvider.notifier).remember(company?.id, choice.cardId);
+  }
 
   await runGuarded(context, () async {
     if (choice.target == _Target.oneOff) {
@@ -228,7 +231,7 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
   );
   final _installments = TextEditingController(text: '1');
   _Target _target = _Target.oneOff;
-  late String? _cardId = ref.read(selectedCardProvider);
+  late String? _cardId = ref.read(newExpenseCardProvider);
   bool _updatePrices = true;
   bool _checkList = true;
 

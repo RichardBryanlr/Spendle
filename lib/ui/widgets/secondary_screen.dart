@@ -25,49 +25,50 @@ class SecondaryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
+    // Telas com o seletor de mês: arrastar sobre a data do topo troca o mês
+    // (como na tela inicial), e o conteúdo anda junto com o dedo.
+    final months = center is MonthNavigator;
+    final content = Padding(
+      padding: EdgeInsets.all(isPhoneLayout(context) ? 16 : 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MonthSwipeHandle(
+            child: WindowHeader(
+              // Numa aba do celular (tela de baixo da pilha) não há para
+              // onde voltar.
+              leading: [
+                if (Navigator.of(context).canPop())
+                  CircleIconButton(
+                    icon: SpendleIcons.leftArrow,
+                    tooltip: tr('Voltar'),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+              ],
+              center: center,
+              trailing: trailing,
+              showClose: false,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Text(
+            tr(title),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: c.text,
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Expanded(child: months ? MonthSlide(peek: true, child: body) : body),
+        ],
+      ),
+    );
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SpendleFrame(
-        child: Padding(
-          padding: EdgeInsets.all(isPhoneLayout(context) ? 16 : 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              WindowHeader(
-                // Numa aba do celular (tela de baixo da pilha) não há para
-                // onde voltar.
-                leading: [
-                  if (Navigator.of(context).canPop())
-                    CircleIconButton(
-                      icon: SpendleIcons.leftArrow,
-                      tooltip: tr('Voltar'),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                ],
-                center: center,
-                trailing: trailing,
-                showClose: false,
-              ),
-              const SizedBox(height: 18),
-              Text(
-                tr(title),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: c.text,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 18),
-              // Telas com o seletor de mês: arrastar para os lados troca o mês.
-              Expanded(
-                child: center is MonthNavigator
-                    ? MonthSwipe(child: MonthSlide(peek: true, child: body))
-                    : body,
-              ),
-            ],
-          ),
-        ),
+        child: months ? MonthSwipe(anywhere: false, child: content) : content,
       ),
     );
   }

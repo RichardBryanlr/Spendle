@@ -58,7 +58,13 @@ class ExpenseRow extends ConsumerWidget {
             ? (data?.cardsFor(expense.companyId) ?? const [])
             : const [],
       );
-      if (updated != null) await save(updated);
+      if (updated == null) return;
+      if (updated.householdId == null && updated.cardId != expense.cardId) {
+        ref
+            .read(lastCardsProvider.notifier)
+            .remember(updated.companyId, updated.cardId);
+      }
+      await save(updated);
     }
 
     final installment = expense.installmentLabel(month);

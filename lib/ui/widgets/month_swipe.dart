@@ -22,10 +22,14 @@ import 'motion.dart';
 /// Área onde arrastar para os lados troca o mês: para a esquerda vai para o
 /// próximo, para a direita volta. O que deve andar junto com o dedo fica
 /// dentro de um [MonthSlide].
+///
+/// Com [anywhere] false, só arrastar sobre um [MonthSwipeHandle] (a data do
+/// topo) troca o mês; o resto da tela fica livre para outros arrastos.
 class MonthSwipe extends ConsumerStatefulWidget {
-  const MonthSwipe({super.key, required this.child});
+  const MonthSwipe({super.key, required this.child, this.anywhere = true});
 
   final Widget child;
+  final bool anywhere;
 
   /// Velocidade mínima (px/s) para um arrasto rápido trocar o mês.
   static const minVelocity = 250.0;
@@ -147,6 +151,22 @@ class _MonthSwipeState extends ConsumerState<MonthSwipe>
     _offset.animateTo(0, duration: Motion.medium, curve: Motion.curve);
   }
 
+  /// Arrastos que trocam o mês sobre [child].
+  Widget _gestures(Widget child) => GestureDetector(
+    behavior: HitTestBehavior.translucent,
+    // No computador o mouse fica de fora (arrastar com ele é para
+    // selecionar texto e mover a janela); tela de toque e touchpad com
+    // dois dedos trocam o mês.
+    supportedDevices: swipeDevices,
+    onHorizontalDragStart: _start,
+    onHorizontalDragUpdate: _update,
+    onHorizontalDragEnd: _end,
+    onHorizontalDragCancel: () {
+      if (_dragging) _cancel();
+    },
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     ref.listen(selectedMonthProvider, (prev, next) {
@@ -156,45 +176,55 @@ class _MonthSwipeState extends ConsumerState<MonthSwipe>
       builder: (context, constraints) {
         final w = constraints.maxWidth;
         _width = w.isFinite && w > 0 ? w : MediaQuery.sizeOf(context).width;
-        return GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          // No computador o mouse fica de fora (arrastar com ele é para
-          // selecionar texto e mover a janela); tela de toque e touchpad com
-          // dois dedos trocam o mês.
-          supportedDevices: isMobileDevice
-              ? null
-              : const {
-                  PointerDeviceKind.touch,
-                  PointerDeviceKind.stylus,
-                  PointerDeviceKind.invertedStylus,
-                  PointerDeviceKind.trackpad,
-                },
-          onHorizontalDragStart: _start,
-          onHorizontalDragUpdate: _update,
-          onHorizontalDragEnd: _end,
-          onHorizontalDragCancel: () {
-            if (_dragging) _cancel();
-          },
-          child: _MonthSwipeScope(
-            offset: _offset,
-            target: _target,
-            width: _width,
-            child: widget.child,
-          ),
+        final scope = _MonthSwipeScope(
+          state: this,
+          offset: _offset,
+          target: _target,
+          width: _width,
+          child: widget.child,
         );
+        return widget.anywhere ? _gestures(scope) : scope;
       },
     );
   }
 }
 
+/// Aparelhos cujo arrasto para os lados troca o mês ou a aba: no celular
+/// todos; no computador o mouse fica de fora.
+Set<PointerDeviceKind>? get swipeDevices => isMobileDevice
+    ? null
+    : const {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.invertedStylus,
+        PointerDeviceKind.trackpad,
+      };
+
+/// Parte da tela onde arrastar para os lados troca o mês, dentro de um
+/// [MonthSwipe] com `anywhere: false` (na tela inicial, a data do topo).
+class MonthSwipeHandle extends StatelessWidget {
+  const MonthSwipeHandle({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = _MonthSwipeScope.maybeOf(context);
+    if (scope == null || scope.state.widget.anywhere) return child;
+    return scope.state._gestures(child);
+  }
+}
+
 class _MonthSwipeScope extends InheritedWidget {
   const _MonthSwipeScope({
+    required this.state,
     required this.offset,
     required this.target,
     required this.width,
     required super.child,
   });
 
+  final _MonthSwipeState state;
   final Animation<double> offset;
   final ValueListenable<YearMonth?> target;
   final double width;
@@ -204,7 +234,10 @@ class _MonthSwipeScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_MonthSwipeScope old) =>
-      old.offset != offset || old.target != target || old.width != width;
+      old.state != state ||
+      old.offset != offset ||
+      old.target != target ||
+      old.width != width;
 }
 
 /// Parte da tela que anda junto com o dedo ao trocar de mês (lista, saldo).

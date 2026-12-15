@@ -14,11 +14,14 @@ import '../../core/i18n.dart';
 
 /// Dicas que aparecem uma vez, na tela a que se referem.
 enum SpendleTip {
-  monthSwipe(
+  // Nome novo de propósito: quem já viu a dica antiga (deslizar troca o
+  // mês) vê esta uma vez, porque o gesto mudou.
+  swipeTabs(
     SpendleArt.swipe,
-    'Troque de mês deslizando',
-    'Deslize a lista para o lado, ou use as setas do mês, para ver os meses '
-        'anteriores e os próximos.',
+    'Deslize para trocar de aba',
+    'Deslize a lista para o lado para ir de despesas mensais para gastos '
+        'avulsos. Para trocar de mês, deslize o mês no topo; tocar nele abre '
+        'o calendário.',
   ),
   longPress(
     SpendleArt.longPress,
@@ -28,8 +31,8 @@ enum SpendleTip {
   expenses(
     SpendleArt.emptyExpenses,
     'Despesas mensais e gastos avulsos',
-    'Arraste o botão de trilho para trocar. Despesas mensais se repetem todo '
-        'mês; gastos avulsos acontecem uma vez só.',
+    'Deslize a lista ou o botão de trilho para trocar. Despesas mensais se '
+        'repetem todo mês; gastos avulsos acontecem uma vez só.',
   ),
   cards(
     SpendleArt.cards,
@@ -284,8 +287,8 @@ const welcomePages = <(SpendleArt, String, String)>[
   (
     SpendleArt.emptyExpenses,
     'Despesas e gastos avulsos',
-    'Toque no + para lançar uma conta. Arraste o botão de trilho para trocar '
-        'entre despesas mensais e gastos avulsos.',
+    'Toque no + para lançar uma conta. Deslize a lista para trocar entre '
+        'despesas mensais e gastos avulsos.',
   ),
   (
     SpendleArt.cards,
@@ -296,8 +299,8 @@ const welcomePages = <(SpendleArt, String, String)>[
   (
     SpendleArt.swipe,
     'Troque de mês e selecione',
-    'Deslize para ver outros meses. Segure uma linha para marcar várias e '
-        'excluir de uma vez.',
+    'Deslize o mês no topo para ver outros meses, ou toque nele para abrir o '
+        'calendário. Segure uma linha para marcar várias e excluir de uma vez.',
   ),
   (
     SpendleArt.emptyCart,

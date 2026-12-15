@@ -8,6 +8,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
+import 'installment_value.dart';
 
 /// "Janela de parcelas" (engrenagem da linha da despesa).
 ///
@@ -55,6 +56,20 @@ class _InstallmentDialogState extends State<_InstallmentDialog> {
   );
   late String? _cardId = widget.expense.cardId;
 
+  /// Valor que a pessoa digita aqui: o da parcela ou o total da dívida.
+  late final _value = TextEditingController(
+    text: widget.expense.amountCents > 0
+        ? formatCents(widget.expense.amountCents)
+        : '',
+  );
+  bool _byTotal = false;
+
+  /// Valor de cada parcela, vindo do total quando for o caso.
+  int get _parcelCents {
+    final cents = parseCents(_value.text);
+    return _byTotal && _n != null ? installmentFromTotal(cents, _n!) : cents;
+  }
+
   int get _closingDay => widget.closingDayFor(_cardId);
 
   int? get _n => int.tryParse(_count.text.trim());
@@ -62,14 +77,14 @@ class _InstallmentDialogState extends State<_InstallmentDialog> {
   bool get _wantsInstallments => (_n ?? 1) > 1;
   bool get _countValid => _n != null && _n! >= 1 && _n! <= 420;
   bool get _dateValid => !_wantsInstallments || _purchase != null;
-  bool get _amountValid =>
-      !_wantsInstallments || widget.expense.amountCents > 0;
+  bool get _amountValid => !_wantsInstallments || _parcelCents > 0;
   bool get _valid => _countValid && _dateValid && _amountValid;
 
   @override
   void dispose() {
     _count.dispose();
     _date.dispose();
+    _value.dispose();
     super.dispose();
   }
 
@@ -77,16 +92,26 @@ class _InstallmentDialogState extends State<_InstallmentDialog> {
     if (!_countValid) return tr('Informe um número de parcelas válido');
     if (!_wantsInstallments) return tr('Sem parcelamento');
     if (!_amountValid) {
-      return tr('Informe um valor na despesa antes de parcelar');
+      return _byTotal
+          ? tr('Informe o valor total da dívida')
+          : tr('Informe o valor de cada parcela');
     }
     final date = _purchase;
     if (date == null) return tr('Informe a data da compra (dd/mm/aaaa)');
     final first = billMonthFor(date, _closingDay);
     final last = lastBill(first, _n!);
+    if (_byTotal) {
+      return tr('1ª parcela: {0}\nÚltima: {1}\n{2}x de {3}', [
+        first.longLabel(),
+        last.longLabel(),
+        _n!,
+        formatCents(_parcelCents),
+      ]);
+    }
     return tr('1ª parcela: {0}\nÚltima: {1}\nTotal: {2}', [
       first.longLabel(),
       last.longLabel(),
-      formatCents(widget.expense.amountCents * _n!),
+      formatCents(_parcelCents * _n!),
     ]);
   }
 
@@ -102,6 +127,7 @@ class _InstallmentDialogState extends State<_InstallmentDialog> {
       final date = _purchase!;
       Navigator.of(context).pop(
         e.copyWith(
+          amountCents: _parcelCents,
           installments: _n,
           purchaseDate: date,
           startMonth: billMonthFor(date, _closingDay),
@@ -146,6 +172,26 @@ class _InstallmentDialogState extends State<_InstallmentDialog> {
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           onChanged: (_) => setState(() {}),
         ),
+        if (_wantsInstallments) ...[
+          const SizedBox(height: 20),
+          // Dá para digitar o valor de cada parcela ou o total da dívida; o
+          // outro aparece calculado no resumo.
+          PillTabs(
+            key: const ValueKey('valor-parcela-ou-total'),
+            labels: [tr('Valor da parcela'), tr('Valor total')],
+            index: _byTotal ? 1 : 0,
+            onChanged: (i) => setState(() => _byTotal = i == 1),
+          ),
+          const SizedBox(height: 10),
+          PillTextField(
+            key: const ValueKey('valor-do-parcelamento'),
+            controller: _value,
+            error: !_amountValid,
+            keyboardType: TextInputType.number,
+            inputFormatters: [MoneyInputFormatter()],
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
         const SizedBox(height: 20),
         DialogLabel(tr('Data da compra:')),
         PillTextField(

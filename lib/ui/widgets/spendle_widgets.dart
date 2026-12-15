@@ -1138,10 +1138,15 @@ class SquareArea extends StatelessWidget {
     this.direction = 0,
     this.instantSwitch = false,
     this.followMonthSwipe = false,
+    this.glassOpacity,
   });
 
   final List<Widget> rows;
   final Widget footer;
+
+  /// Quanto o fundo da área cobre o vidro; null = o padrão do tema. A aba
+  /// Gastos Avulsos usa um fundo escuro quase sólido.
+  final double? glassOpacity;
   final String? empty;
 
   /// Desenho e dica mostrados com [empty] quando a lista está vazia.
@@ -1190,7 +1195,7 @@ class SquareArea extends StatelessWidget {
     return Glass(
       radius: 22,
       color: c.area,
-      opacity: c.brightness == Brightness.dark ? 0.5 : 0.55,
+      opacity: glassOpacity ?? (c.brightness == Brightness.dark ? 0.5 : 0.55),
       blur: 16,
       child: Padding(
         // No celular a borda é mais fina, para sobrar espaço para as linhas.
@@ -1412,7 +1417,11 @@ class _PillTabsState extends State<PillTabs>
 /// passar pelos meses, o celular vibra quando chega no mês de hoje. Fora
 /// dele, tocar no nome do mês volta para hoje.
 class MonthNavigator extends ConsumerStatefulWidget {
-  const MonthNavigator({super.key});
+  const MonthNavigator({super.key, this.onOpenCalendar});
+
+  /// Tocar no mês abre o calendário (tela inicial). Sem ele, tocar no mês
+  /// volta para o mês atual.
+  final VoidCallback? onOpenCalendar;
 
   @override
   ConsumerState<MonthNavigator> createState() => _MonthNavigatorState();
@@ -1466,12 +1475,18 @@ class _MonthNavigatorState extends ConsumerState<MonthNavigator> {
         arrow(SpendleIcons.leftArrow, notifier.previous, tr('Mês anterior')),
         SizedBox(width: phone ? 0 : 8),
         Tooltip(
-          message: current ? tr('Mês atual') : tr('Voltar para o mês atual'),
+          message: widget.onOpenCalendar != null
+              ? tr('Abrir calendário')
+              : current
+              ? tr('Mês atual')
+              : tr('Voltar para o mês atual'),
           child: Semantics(
             selected: current,
+            button: true,
             child: InkWell(
+              key: const ValueKey('mes-do-topo'),
               borderRadius: BorderRadius.circular(16),
-              onTap: notifier.today,
+              onTap: widget.onOpenCalendar ?? notifier.today,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 padding: EdgeInsets.symmetric(
