@@ -155,7 +155,7 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
     ),
     SpendleColors(
       id: 'default',
-      label: 'Roxo original',
+      label: 'Roxo',
       mainButtons: Color(0xFF6200EE),
       mainButtonsHover: Color(0xFF9147FF),
       window: Color(0xFFFFFFFF),
