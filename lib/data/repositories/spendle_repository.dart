@@ -54,9 +54,11 @@ class SpendleRepository {
   factory SpendleRepository.supabase(
     SupabaseClient client, {
     OfflineSync? offline,
+    String? userId,
   }) {
     // Tabelas em que toda linha é de uma pessoa só (sem casa nem meta).
-    final ownerId = client.auth.currentUser?.id;
+    // Sem a conta, a escuta fica sem filtro (o RLS continua valendo).
+    final ownerId = userId ?? client.auth.currentUser?.id;
     const personal = {
       'user_settings',
       'extra_incomes',

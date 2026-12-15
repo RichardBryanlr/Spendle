@@ -80,6 +80,7 @@ class _AuthGateState extends State<_AuthGate> {
       _repository = SpendleRepository.supabase(
         widget.client,
         offline: _offline,
+        userId: userId,
       );
     }
     return _repository!;

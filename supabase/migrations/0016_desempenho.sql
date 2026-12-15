@@ -1,5 +1,8 @@
 -- Spendle: o banco continua rápido com muita gente usando.
--- Rode depois da 0013. Pode rodar de novo sem problema.
+-- Rode depois da 0013. Pode rodar de novo sem problema. Se rodar de novo
+-- qualquer migração anterior (a 0013, por exemplo), rode esta de novo em
+-- seguida: as antigas trazem de volta as regras lentas (quem vê o quê não
+-- muda, só a velocidade).
 --
 -- 1. As regras de acesso das casas e metas chamavam is_household_member()
 --    e is_goal_member() linha por linha. Cada vez que alguém abria o app, o
@@ -50,6 +53,32 @@ grant execute on function public.my_household_ids() to authenticated;
 grant execute on function public.my_goal_ids() to authenticated;
 
 -- 2. Regras de acesso -------------------------------------------------------
+-- Antes de mudar qualquer regra, confere que todas existem, para não parar
+-- no meio.
+
+do $$
+declare
+  r record;
+begin
+  for r in select * from (values
+      ('households', 'members read'), ('households', 'members update'),
+      ('households', 'creator delete'), ('household_members', 'members read'),
+      ('goals', 'members read'), ('goals', 'members update'),
+      ('goals', 'creator delete'), ('goal_members', 'members read'),
+      ('goal_contributions', 'members read'), ('goal_contributions', 'own insert'),
+      ('goal_contributions', 'own update'), ('goal_contributions', 'own delete'),
+      ('expenses', 'own or household rows'), ('one_off_expenses', 'own or household rows'),
+      ('shopping_items', 'own or household rows'), ('vouchers', 'own or household rows'),
+      ('voucher_expenses', 'own or household rows')) v(tbl, pol)
+  loop
+    if not exists (select 1 from pg_policies
+                    where schemaname = 'public' and tablename = r.tbl
+                      and policyname = r.pol) then
+      raise exception 'Falta a regra "%" em %. Rode as migrações anteriores antes.',
+        r.pol, r.tbl;
+    end if;
+  end loop;
+end $$;
 -- "(select ...)::uuid[]" faz o banco calcular a lista uma vez por consulta.
 
 do $$
@@ -60,6 +89,9 @@ declare
 begin
   foreach t in array array['expenses', 'one_off_expenses', 'shopping_items',
                            'markets', 'vouchers', 'voucher_expenses'] loop
+    if to_regclass('public.' || t) is null then
+      continue;
+    end if;
     execute format('alter policy "own or household rows" on public.%I
                       using (%s) with check (%s)', t, rule, rule);
   end loop;

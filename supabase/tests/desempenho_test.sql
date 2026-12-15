@@ -113,9 +113,24 @@ exception when others then
   if sqlerrm like 'FALHOU%' then raise; end if;
 end $$;
 
+select public.t_ok(public.t_as(:lia, format($$with r as (update public.households set name = 'x' where id = %L returning 1) select count(*)::text from r$$, :'h')) = '0',
+  'Lia não muda o nome da casa dos outros');
+select public.t_ok(public.t_as(:lia, format($$with r as (delete from public.households where id = %L returning 1) select count(*)::text from r$$, :'h')) = '0',
+  'Lia não apaga a casa dos outros');
+select public.t_ok(public.t_as(:kai, format($$with r as (delete from public.households where id = %L returning 1) select count(*)::text from r$$, :'h')) = '0',
+  'Kai é membro mas não criou a casa, então não apaga');
+select public.t_ok(public.t_as(:jade, $$with r as (update public.goal_contributions set amount_cents = 1 returning 1) select count(*)::text from r$$) = '0',
+  'Jade não altera a contribuição do Kai');
+select public.t_ok(public.t_as(:lia, $$with r as (delete from public.goal_contributions returning 1) select count(*)::text from r$$) = '0',
+  'Lia não apaga contribuições da meta');
+select public.t_ok(public.t_as(:kai, format($$with r as (update public.households set name = 'Casa nova' where id = %L returning 1) select count(*)::text from r$$, :'h')) = '1',
+  'membro muda o nome da casa');
+
 -- Kai sai da casa: deixa de ver a despesa dela.
 select public.t_as(:kai, format($$delete from public.household_members where household_id = %L and user_id = %L returning 1$$, :'h', :kai));
 select public.t_ok(public.t_as(:kai, $$select count(*)::text from public.expenses$$) = '0', 'quem saiu da casa não vê mais as despesas');
+select public.t_ok(public.t_as(:jade, $$select count(*)::text from public.expenses where household_id is not null$$) = '1',
+  'quem ficou continua vendo a despesa da casa');
 
 drop function public.t_ok(boolean, text);
 drop function public.t_as(uuid, text);
