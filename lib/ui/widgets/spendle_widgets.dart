@@ -21,6 +21,8 @@ import '../../state/providers.dart';
 import '../platform/desktop_window.dart';
 import '../platform/device_kind.dart';
 import '../theme/spendle_theme.dart';
+import 'desktop_scope.dart';
+import 'desktop_title_bar.dart';
 import 'glass.dart';
 import 'illustrations.dart';
 import 'month_swipe.dart';
@@ -126,7 +128,10 @@ Future<T?> pushScreen<T>(BuildContext context, Widget screen) {
     return Navigator.of(context)
         .push<T>(MaterialPageRoute(builder: (_) => screen));
   }
-  return Navigator.of(context).push<T>(
+  // Tela larga do computador: a tela nova abre à direita do menu lateral,
+  // que continua à mostra (também quando ela é aberta pelo próprio menu).
+  final desktop = DesktopScope.maybeOf(context)?.navigator.currentState;
+  return (desktop ?? Navigator.of(context)).push<T>(
     PageRouteBuilder(
       pageBuilder: (_, _, _) => screen,
       transitionsBuilder: (_, anim, _, child) =>
@@ -1557,9 +1562,21 @@ class _MonthNavigatorState extends ConsumerState<MonthNavigator> {
 /// Moldura da janela: em telas largas (desktop/web) é o cartão branco
 /// arredondado de ~480 px do protótipo, centralizado; no celular ocupa a tela.
 class SpendleFrame extends StatelessWidget {
-  const SpendleFrame({super.key, required this.child});
+  const SpendleFrame({
+    super.key,
+    required this.child,
+    this.fillDesktop = false,
+  });
 
   final Widget child;
+
+  /// Na tela larga do computador, ocupar toda a área ao lado do menu (a
+  /// tela inicial, em duas colunas). As outras telas ficam numa coluna de
+  /// largura confortável para ler, no meio da área.
+  final bool fillDesktop;
+
+  /// Largura das telas comuns na tela larga do computador.
+  static const desktopColumnWidth = 760.0;
 
   static const width = 480.0;
   static const height = 720.0;
@@ -1570,9 +1587,22 @@ class SpendleFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Ao lado do menu lateral, o vidro e o fundo já estão em volta.
+    if (isDesktopWide(context)) {
+      if (fillDesktop) return child;
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: desktopColumnWidth),
+          child: child,
+        ),
+      );
+    }
     final c = SpendleColors.of(context);
     final size = MediaQuery.sizeOf(context);
-    final framed = isFramed(size);
+    // No Windows a janela é o próprio app (com a barra de cima): sem o
+    // cartão no meio da tela, mesmo maximizada numa tela pequena demais
+    // para o menu lateral.
+    final framed = isFramed(size) && !desktopWindowIsFrameless;
     final dark = c.brightness == Brightness.dark;
     // O vidro da moldura não desfoca (blur: 0): atrás dele só há o fundo
     // ambiente, que já é feito de manchas desfocadas, então desfocar de novo
@@ -1580,17 +1610,33 @@ class SpendleFrame extends StatelessWidget {
     if (!framed) {
       // No Windows a própria janela tem os cantos arredondados; o vidro
       // acompanha esse recorte com uma borda fina, para a beira ficar lisa.
-      final windowRadius = desktopWindowRadius;
+      // A barra de cima (arrastar, minimizar, maximizar e fechar) fica
+      // dentro do vidro, no alto da janela.
+      // Maximizada, a janela fica sem cantos.
       return Stack(
         fit: StackFit.expand,
         children: [
           const AmbientBackground(),
-          Glass(
-            radius: windowRadius,
-            border: windowRadius > 0,
-            opacity: dark ? 0.62 : 0.42,
-            blur: 0,
-            child: SafeArea(child: child),
+          ValueListenableBuilder<bool>(
+            valueListenable: desktopWindowMaximized,
+            builder: (context, _, inner) {
+              final windowRadius = desktopWindowRadius;
+              return Glass(
+                radius: windowRadius,
+                border: windowRadius > 0,
+                opacity: dark ? 0.62 : 0.42,
+                blur: 0,
+                child: inner!,
+              );
+            },
+            child: desktopWindowIsFrameless
+                ? Column(
+                    children: [
+                      const DesktopTitleBar(),
+                      Expanded(child: child),
+                    ],
+                  )
+                : SafeArea(child: child),
           ),
         ],
       );

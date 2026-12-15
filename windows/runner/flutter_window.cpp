@@ -59,8 +59,33 @@ void FlutterWindow::SetUpWindowChannel() {
           // Responde antes: o Windows só devolve o controle quando o botão
           // do mouse é solto.
           result->Success();
+          if (IsZoomed(window)) {
+            // Como na barra de título do Windows: arrastar a janela
+            // maximizada a restaura, com o mouse no mesmo ponto da barra.
+            POINT cursor;
+            RECT maximized;
+            GetCursorPos(&cursor);
+            GetWindowRect(window, &maximized);
+            const double across =
+                static_cast<double>(cursor.x - maximized.left) /
+                (maximized.right - maximized.left);
+            const int below = cursor.y - maximized.top;
+            ShowWindow(window, SW_RESTORE);
+            RECT restored;
+            GetWindowRect(window, &restored);
+            const int width = restored.right - restored.left;
+            SetWindowPos(window, nullptr,
+                         cursor.x - static_cast<int>(width * across),
+                         cursor.y - below, 0, 0,
+                         SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+          }
           ReleaseCapture();
           SendMessage(window, WM_SYSCOMMAND, SC_MOVE | HTCAPTION, 0);
+        } else if (method == "toggleMaximize") {
+          result->Success();
+          ShowWindow(window, IsZoomed(window) ? SW_RESTORE : SW_MAXIMIZE);
+        } else if (method == "isMaximized") {
+          result->Success(flutter::EncodableValue(IsZoomed(window) != 0));
         } else if (method == "minimize") {
           result->Success();
           ShowWindow(window, SW_MINIMIZE);
@@ -71,6 +96,16 @@ void FlutterWindow::SetUpWindowChannel() {
           result->NotImplemented();
         }
       });
+}
+
+void FlutterWindow::NotifyMaximized(bool maximized) {
+  if (!window_channel_ || maximized == maximized_) {
+    return;
+  }
+  maximized_ = maximized;
+  window_channel_->InvokeMethod(
+      "maximizedChanged",
+      std::make_unique<flutter::EncodableValue>(maximized));
 }
 
 void FlutterWindow::OnDestroy() {
@@ -99,6 +134,13 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   switch (message) {
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
+      break;
+    case WM_SIZE:
+      // Avisa o app quando a janela é maximizada ou restaurada (pelo botão,
+      // por dois cliques na barra, pelo Windows + seta ou arrastando).
+      if (wparam != SIZE_MINIMIZED) {
+        NotifyMaximized(wparam == SIZE_MAXIMIZED);
+      }
       break;
   }
 

@@ -204,6 +204,11 @@ const enStrings = <String, String>{
   'Fechamento da fatura: dia {0}': 'Bill closes on day {0}',
   'Fechar': 'Close',
   'Minimizar': 'Minimize',
+  'Maximizar': 'Maximize',
+  'Restaurar': 'Restore',
+  'Planejar': 'Plan',
+  'Dividir': 'Share',
+  'Perfil': 'Profile',
   'Financiamento': 'Financing',
   'Financiamento: parcela atual / total':
       'Financing: current installment / total',
