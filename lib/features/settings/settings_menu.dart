@@ -117,18 +117,35 @@ Future<String?> _showThemeDialog(BuildContext context, String current) {
                         CircleAvatar(radius: 8, backgroundColor: t.accent),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              tr(t.label),
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: t.text,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  tr(t.label),
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: t.text,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
                               ),
-                            ),
+                              // O tema padrão do Spendle é o musgo e lima.
+                              if (t.id == SpendleColors.defaultId)
+                                Text(
+                                  tr('Padrão'),
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: t.text.withValues(alpha: 0.75),
+                                    fontSize: 10.5,
+                                    height: 1.1,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                         const SizedBox(width: 8),
