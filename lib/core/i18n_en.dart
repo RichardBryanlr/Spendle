@@ -592,6 +592,52 @@ const enStrings = <String, String>{
   'Ler as notificações de compra?': 'Read purchase notifications?',
   'O Android vai pedir para você dar ao Spendle o acesso às notificações. Com ele, o Spendle lê só as notificações de compra dos apps de banco da lista, guarda a loja, o valor, a data e o final do cartão, e apaga o texto da notificação. Nada sai deste celular até você adicionar a compra.': 'Android will ask you to give Spendle notification access. With it, Spendle reads only purchase notifications from the bank apps on the list, keeps the store, amount, date and card ending, and deletes the notification text. Nothing leaves this phone until you add the purchase.',
   'Ligar': 'Turn on',
+  // Importar a fatura do banco (CSV/OFX).
+  '1 compra da fatura entrou no Spendle.':
+      '1 purchase from the bill was added to Spendle.',
+  'A parcela tem que estar entre 1 e o total.':
+      'The installment must be between 1 and the total.',
+  'Adicionar 1 compra ({0})': 'Add 1 purchase ({0})',
+  'Adicionar {0} compras ({1})': 'Add {0} purchases ({1})',
+  'Baixe a fatura em CSV ou OFX no app ou no site do banco e escolha o arquivo aqui.': 'Download the bill as CSV or OFX from your bank\'s app or website and choose the file here.',
+  'Cada parcela: {0}. Total: {1}.': 'Each installment: {0}. Total: {1}.',
+  'Cartão: {0}': 'Card: {0}',
+  'Compras da fatura': 'Purchases on the bill',
+  'Compras da fatura (1 parece já estar no Spendle)':
+      'Purchases on the bill (1 seems to be in Spendle already)',
+  'Compras da fatura ({0} parecem já estar no Spendle)':
+      'Purchases on the bill ({0} seem to be in Spendle already)',
+  'Escolha o cartão desta fatura': 'Choose the card for this bill',
+  'Escolher arquivo': 'Choose file',
+  'Fatura anterior': 'Previous bill',
+  'Fatura de {0}': 'Bill for {0}',
+  'Ficam de fora (pagamentos e créditos)': 'Left out (payments and credits)',
+  'Importar fatura': 'Import bill',
+  'Importar fatura do banco': 'Import bank bill',
+  'Marque o que vai entrar': 'Tick what should be added',
+  'No app do banco, abra a fatura, toque em compartilhar e escolha CSV ou OFX. Mande para o Spendle ou salve e escolha o arquivo aqui.': 'In your bank\'s app, open the bill, tap share and pick CSV or OFX. Send it to Spendle, or save it and choose the file here.',
+  'Não deu para ler este arquivo como uma fatura.':
+      'This file could not be read as a bill.',
+  'O arquivo é grande demais para uma fatura.':
+      'This file is too big to be a bill.',
+  'Próxima fatura': 'Next bill',
+  'Qual parcela é esta?': 'Which installment is this?',
+  'Traga a fatura do banco': 'Bring in your bank bill',
+  'Trocar arquivo': 'Change file',
+  'Use o arquivo CSV ou OFX que o banco gera da fatura.':
+      'Use the CSV or OFX file your bank makes for the bill.',
+  'de': 'of',
+  '{0} compras da fatura entraram no Spendle.':
+      '{0} purchases from the bill were added to Spendle.',
+  '{0} compras no arquivo, {1}': '{0} purchases in the file, {1}',
+  '{0} · faltam {1}, até {2}': '{0} · {1} left, until {2}',
+  '{0} · parece ser "{1}", já no Spendle':
+      '{0} · looks like "{1}", already in Spendle',
+  '{0} · última parcela': '{0} · last installment',
+  'Nenhuma compra achada no arquivo.': 'No purchases found in the file.',
+  'O arquivo está vazio.': 'The file is empty.',
+  'Não achei as colunas de data e valor neste arquivo.':
+      'Could not find the date and amount columns in this file.',
   'Compras pelas notificações': 'Purchases from notifications',
   'Despesas montadas a partir dos avisos do banco':
       'Expenses built from your bank\'s alerts',

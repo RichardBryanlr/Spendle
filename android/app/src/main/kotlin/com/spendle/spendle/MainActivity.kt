@@ -1,13 +1,37 @@
 package com.spendle.spendle
 
+import android.content.Intent
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 class MainActivity : FlutterActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Só na primeira vez: ao girar a tela o Android recria a tela com o
+        // mesmo intent, e a fatura já tinha sido entregue.
+        if (savedInstanceState == null) SharedBillFile.receive(this, intent, deliverNow = false)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        SharedBillFile.receive(this, intent, deliverNow = true)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Fatura do banco mandada pelo "Compartilhar" ou "Abrir com".
+        val shared = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SharedBillFile.CHANNEL)
+        SharedBillFile.channel = shared
+        shared.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "take" -> result.success(SharedBillFile.take())
+                else -> result.notImplemented()
+            }
+        }
         val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UpdateInstaller.CHANNEL)
         UpdateInstaller.channel = channel
         channel.setMethodCallHandler { call, result ->
@@ -67,6 +91,7 @@ class MainActivity : FlutterActivity() {
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         UpdateInstaller.channel = null
+        SharedBillFile.channel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

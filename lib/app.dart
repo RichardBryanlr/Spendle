@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/i18n.dart';
+import 'features/bill_import/shared_bill_watcher.dart';
 import 'features/home/home_shell.dart';
 import 'features/notifications/notification_watcher.dart';
 import 'features/update/update_checker.dart';
@@ -48,6 +49,8 @@ class SpendleApp extends ConsumerWidget {
                 type: MaterialType.transparency,
                 child: NotificationPurchasesWatcher(),
               ),
+              // Fatura do banco mandada pelo "Compartilhar" (só no Android).
+              const SharedBillWatcher(),
             ],
           ),
         ),
