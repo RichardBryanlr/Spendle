@@ -154,7 +154,7 @@ Future<void> joinGoal(BuildContext context, WidgetRef ref) async {
   final code = await showTextDialog(
     context,
     title: tr('Código da meta:'),
-    hint: tr('Ex.: 7F3A9C'),
+    hint: tr('Ex.: K7MQ2XRP4D'),
     okLabel: tr('Entrar'),
     upperCase: true,
   );
@@ -454,6 +454,64 @@ Future<void> _showGoalMenu(
         () => addContribution(context, ref, g, withdrawal: true),
       ),
       (tr('Convidar alguém'), SpendleIcons.people, () => _invite(context, g)),
+      // Só quem criou a meta troca o código e tira alguém (o banco confere).
+      if (g.createdBy == userId)
+        (
+          tr('Trocar código de convite'),
+          SpendleIcons.key,
+          () async {
+            final ok = await confirmAction(
+              context,
+              title: tr('Trocar o código de "{0}"?', [g.name]),
+              details: tr(
+                'O código atual deixa de valer. Quem já participa continua; para entrar alguém novo, mande o código novo.',
+              ),
+              okLabel: tr('Trocar código'),
+            );
+            if (!ok || !context.mounted) return;
+            final messenger = ScaffoldMessenger.maybeOf(context);
+            await runGuarded(context, () async {
+              final code = await repo.goalActions.rotateCode(g.id);
+              refreshGoals(ref);
+              messenger?.showSnackBar(
+                SnackBar(content: Text(tr('Código novo: {0}', [code]))),
+              );
+            });
+          },
+        ),
+      if (g.createdBy == userId && view.members.any((m) => m.userId != userId))
+        (
+          tr('Tirar alguém da meta'),
+          SpendleIcons.x,
+          () => showPillMenu(
+            context,
+            items: [
+              for (final m in view.members.where((m) => m.userId != userId))
+                (
+                  m.displayName.isEmpty ? tr('Sem nome') : m.displayName,
+                  SpendleIcons.user,
+                  () async {
+                    final who = m.displayName.isEmpty
+                        ? tr('Sem nome')
+                        : m.displayName;
+                    final ok = await confirmAction(
+                      context,
+                      title: tr('Tirar {0} da meta?', [who]),
+                      details: tr(
+                        'O que a pessoa guardou continua na meta. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.',
+                      ),
+                      okLabel: tr('Tirar'),
+                    );
+                    if (!ok || !context.mounted) return;
+                    await runGuarded(context, () async {
+                      await repo.goalActions.removeMember(g.id, m.userId);
+                      refreshGoals(ref);
+                    });
+                  },
+                ),
+            ],
+          ),
+        ),
       (
         tr('Editar meta'),
         SpendleIcons.pencil,

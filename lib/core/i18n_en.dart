@@ -182,7 +182,6 @@ const enStrings = <String, String>{
   'Este mês: {0}. Média recente: {1}.': 'This month: {0}. Recent average: {1}.',
   'Eu': 'Me',
   'Euro': 'Euro',
-  'Ex.: 7F3A9C': 'E.g. 7F3A9C',
   'Ex.: Apê, Casa da praia': 'E.g. Flat, Beach house',
   'Ex.: Arroz': 'E.g. Rice',
   'Ex.: Café Pilão 500g': 'E.g. Coffee 500g',
@@ -921,4 +920,33 @@ const enStrings = <String, String>{
   'Marcar como não pagas': 'Mark as unpaid',
   'Marcar como não pago': 'Mark as unpaid',
   'Marcar como não pagos': 'Mark as unpaid',
+  'Ex.: K7MQ2XRP4D': 'E.g. K7MQ2XRP4D',
+  'Faça login primeiro': 'Sign in first',
+  'Muitos códigos errados. Tente de novo daqui a uma hora.':
+      'Too many wrong codes. Try again in an hour.',
+  'Só quem criou a casa pode trocar o código.':
+      'Only the person who created the household can change the code.',
+  'Só quem criou a casa pode remover alguém.':
+      'Only the person who created the household can remove someone.',
+  'Para sair da casa, use "Sair da casa".':
+      'To leave the household, use "Leave home".',
+  'Só quem criou a meta pode trocar o código.':
+      'Only the person who created the goal can change the code.',
+  'Só quem criou a meta pode remover alguém.':
+      'Only the person who created the goal can remove someone.',
+  'Para sair da meta, use "Sair da meta".':
+      'To leave the goal, use "Leave goal".',
+  'Trocar código de convite': 'Change invite code',
+  'Trocar o código de "{0}"?': 'Change the code for "{0}"?',
+  'O código atual deixa de valer. Quem já está na casa continua; para entrar alguém novo, mande o código novo.': 'The current code stops working. Everyone already in the household stays; to add someone new, send them the new code.',
+  'Trocar código': 'Change code',
+  'Código novo: {0}': 'New code: {0}',
+  'Tirar da casa': 'Remove from household',
+  'Tirar {0} da casa?': 'Remove {0} from the household?',
+  'A pessoa deixa de ver as despesas da casa. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.': 'They will no longer see the household expenses. If they have the code they can join again; change the code if you don\'t want that.',
+  'Tirar': 'Remove',
+  'O código atual deixa de valer. Quem já participa continua; para entrar alguém novo, mande o código novo.': 'The current code stops working. Everyone already taking part stays; to add someone new, send them the new code.',
+  'Tirar alguém da meta': 'Remove someone from the goal',
+  'Tirar {0} da meta?': 'Remove {0} from the goal?',
+  'O que a pessoa guardou continua na meta. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.': 'What they saved stays in the goal. If they have the code they can join again; change the code if you don\'t want that.',
 };
