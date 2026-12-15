@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
 import '../../core/month_summary.dart';
+import '../../core/year_month.dart';
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
@@ -40,6 +41,23 @@ class MainScreen extends ConsumerStatefulWidget {
 
 class _MainScreenState extends ConsumerState<MainScreen> {
   int _tab = 0;
+
+  /// Para a lista deslizar para o lado certo ao trocar de mês ou de aba.
+  YearMonth? _shownMonth;
+  int _shownTab = 0;
+  int _direction = 0;
+
+  int _directionFor(YearMonth month) {
+    final prev = _shownMonth;
+    if (prev != null && prev != month) {
+      _direction = month.isAfter(prev) ? 1 : -1;
+    } else if (_shownTab != _tab) {
+      _direction = _tab > _shownTab ? 1 : -1;
+    }
+    _shownMonth = month;
+    _shownTab = _tab;
+    return _direction;
+  }
 
   /// Ids marcados para excluir; null = fora do modo de seleção.
   Set<String>? _selected;
@@ -340,6 +358,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                     Expanded(
                       key: const ValueKey('lista'),
                       child: SquareArea(
+                        switchKey: (s.month, _tab, _selected != null),
+                        direction: _directionFor(s.month),
                         empty: _tab == 0
                             ? 'Nenhuma despesa neste mês'
                             : 'Nenhum gasto avulso neste mês',
