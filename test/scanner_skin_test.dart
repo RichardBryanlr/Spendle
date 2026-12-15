@@ -56,7 +56,10 @@ void main() {
       final hint = tester.widget<Text>(
         find.text('Aponte para o código de barras do produto'),
       );
-      expect(hint.style!.color, theme.text);
+      expect(
+        hint.style!.color,
+        SpendleColors.readableOn(theme.text, theme.window),
+      );
       expect(
         find.ancestor(
           of: find.text('Aponte para o código de barras do produto'),
@@ -95,7 +98,6 @@ void main() {
           .where((p) => p.runtimeType.toString() == '_FramePainter');
       expect(frame, hasLength(1));
       expect((frame.single as dynamic).color, theme.strong);
-
     });
   }
 

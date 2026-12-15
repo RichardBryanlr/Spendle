@@ -184,7 +184,9 @@ class ScannerOverlay extends StatelessWidget {
             ),
           ),
           IgnorePointer(
-            child: CustomPaint(painter: _FramePainter(window, c.strong)),
+            child: CustomPaint(
+              painter: _FramePainter(window, c.strong, c.window),
+            ),
           ),
           // A dica e o botão de digitar ficam fora da janela de leitura: a
           // dica logo acima da moldura, o botão logo abaixo. As posições
@@ -232,7 +234,10 @@ class ScannerOverlay extends StatelessWidget {
                                         ),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    color: c.text,
+                                    color: SpendleColors.readableOn(
+                                      c.text,
+                                      c.window,
+                                    ),
                                     fontSize: 14,
                                     height: 1.35,
                                     fontWeight: FontWeight.w600,
@@ -273,7 +278,11 @@ class ScannerOverlay extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _RoundButton(
-                    icon: SpendleIcon(SpendleIcons.x, color: c.icons1, size: 18),
+                    icon: SpendleIcon(
+                      SpendleIcons.x,
+                      color: c.icons1,
+                      size: 28,
+                    ),
                     tooltip: tr('Fechar'),
                     onTap: onClose,
                   ),
@@ -355,25 +364,38 @@ RRect _windowRRect(Size screen, Size window) => RRect.fromRectAndRadius(
   const Radius.circular(22),
 );
 
-/// Moldura da janela de leitura, na cor forte do tema.
+/// Moldura da janela de leitura, na cor forte do tema, com um filete na
+/// cor da janela do lado de dentro: assim ela aparece tanto sobre um papel
+/// branco quanto sobre uma embalagem escura.
 class _FramePainter extends CustomPainter {
-  _FramePainter(this.window, this.color);
+  _FramePainter(this.window, this.color, this.edge);
 
   final Size window;
   final Color color;
+  final Color edge;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final rrect = _windowRRect(size, window);
     canvas.drawRRect(
-      _windowRRect(size, window),
+      rrect,
+      Paint()
+        ..color = edge
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 8,
+    );
+    canvas.drawRRect(
+      rrect,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3,
+        ..strokeWidth = 3.5,
     );
   }
 
   @override
   bool shouldRepaint(covariant _FramePainter oldDelegate) =>
-      oldDelegate.window != window || oldDelegate.color != color;
+      oldDelegate.window != window ||
+      oldDelegate.color != color ||
+      oldDelegate.edge != edge;
 }
