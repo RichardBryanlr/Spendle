@@ -161,6 +161,14 @@ delete from auth.users where id = :bia;
 select public.t_ok(user_id = :fabi, 'despesa da casa fica com quem ficou')
   from public.expenses where id = '22222222-0000-0000-0000-000000000002';
 
+-- Ninguém lança em nome de outra pessoa nem troca o autor de uma linha.
+select public.t_as(:fabi, format($$insert into public.expenses (id, name, start_month, household_id, user_id) values ('33333333-0000-0000-0000-000000000003', 'Água', '2026-12', %L, %L) returning id$$, :'h3', :davi));
+select public.t_ok(user_id = :fabi, 'quem lança fica como autor')
+  from public.expenses where id = '33333333-0000-0000-0000-000000000003';
+select public.t_as(:fabi, format($$update public.expenses set user_id = %L, name = 'Água e esgoto' where id = '33333333-0000-0000-0000-000000000003' returning name$$, :davi));
+select public.t_ok(user_id = :fabi and name = 'Água e esgoto', 'editar não troca o autor')
+  from public.expenses where id = '33333333-0000-0000-0000-000000000003';
+
 drop function public.t_ok(boolean, text);
 drop function public.t_fails(uuid, text, text, text);
 drop function public.t_as(uuid, text);
