@@ -25,7 +25,10 @@ class MarketBar extends ConsumerWidget {
     if (ref.watch(marketsUnavailableProvider)) return const SizedBox.shrink();
     final markets = ref.watch(spaceMarketsProvider);
     final active = ref.watch(activeMarketProvider);
-    final space = ref.watch(activeHouseholdProvider)?.id;
+    final space = marketSpaceKey(
+      ref.watch(activeHouseholdProvider)?.id,
+      ref.watch(shoppingCompanyIdProvider),
+    );
 
     // Espaço sem mercados: só o convite para cadastrar o primeiro.
     if (markets.isEmpty) {
@@ -210,11 +213,13 @@ Future<void> addMarket(BuildContext context, WidgetRef ref) async {
   if (name == null || name.trim().isEmpty || !context.mounted) return;
   final repo = ref.read(repositoryProvider);
   final space = ref.read(activeHouseholdProvider)?.id;
+  final company = ref.read(shoppingCompanyIdProvider);
   final markets = ref.read(spaceMarketsProvider);
   final market = Market(
     id: newId(),
     name: name.trim(),
     householdId: space,
+    companyId: company,
     position: markets.isEmpty
         ? 0
         : markets.map((m) => m.position).reduce((a, b) => a > b ? a : b) + 1,
@@ -223,14 +228,19 @@ Future<void> addMarket(BuildContext context, WidgetRef ref) async {
     await repo.markets.upsert(market);
     if (markets.isEmpty) {
       final loose = (ref.read(shoppingItemsProvider).value ?? const []).where(
-        (i) => i.householdId == space && i.marketId == null,
+        (i) =>
+            i.householdId == space &&
+            i.companyId == company &&
+            i.marketId == null,
       );
       for (final item in loose) {
         await repo.shoppingItems.upsert(item.copyWith(marketId: market.id));
       }
     }
   });
-  ref.read(selectedMarketsProvider.notifier).select(space, market.id);
+  ref
+      .read(selectedMarketsProvider.notifier)
+      .select(marketSpaceKey(space, company), market.id);
 }
 
 Future<void> renameMarket(
@@ -286,6 +296,7 @@ Future<void> deleteMarket(
       .where(
         (i) =>
             i.householdId == market.householdId &&
+            i.companyId == market.companyId &&
             effectiveMarketId(i, markets) == market.id,
       )
       .toList();

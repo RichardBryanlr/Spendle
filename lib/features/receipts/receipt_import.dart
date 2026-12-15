@@ -139,6 +139,7 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
       final markets = marketsOfSpace(
         ref.read(marketsProvider).value ?? const <Market>[],
         house?.id,
+        companyId: company?.id,
       );
       final market =
           marketForStore(markets, receipt.store)?.id ??

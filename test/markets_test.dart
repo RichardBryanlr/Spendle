@@ -11,6 +11,7 @@ import 'package:spendle/features/receipts/receipt_import.dart';
 import 'package:spendle/features/shopping/product_memory.dart';
 import 'package:spendle/state/providers.dart';
 
+import 'companies_test.dart' show pickProfile;
 import 'mobile_shell_test.dart' show field;
 import 'usability_test.dart' show openPhone;
 
@@ -35,6 +36,21 @@ void main() {
       final list = marketsOfSpace([carrefour, casa, atacadao], null);
       expect(list.map((m) => m.id), ['m1', 'm2']);
       expect(marketsOfSpace([carrefour, casa], 'h1').single.id, 'm3');
+    });
+
+    test('empresas têm mercados próprios, separados do pessoal', () {
+      const padaria = Market(id: 'm4', name: 'Makro', companyId: 'pj');
+      const casa = Market(id: 'm3', name: 'Feira', householdId: 'h1');
+      final all = [carrefour, casa, atacadao, padaria];
+      expect(marketsOfSpace(all, null).map((m) => m.id), ['m1', 'm2']);
+      expect(marketsOfSpace(all, null, companyId: 'pj').single.id, 'm4');
+      expect(marketsOfSpace(all, 'h1', companyId: 'pj').single.id, 'm3');
+      expect(marketSpaceKey(null, null), '');
+      expect(marketSpaceKey(null, 'pj'), 'pj');
+      expect(marketSpaceKey('h1', null), 'h1');
+      // company_id só vai para o banco quando o mercado é de uma empresa.
+      expect(atacadao.toMap().containsKey('company_id'), isFalse);
+      expect(Market.fromMap(padaria.toMap()).companyId, 'pj');
     });
 
     test('item sem mercado aparece no primeiro mercado do espaço', () {
@@ -266,5 +282,41 @@ void main() {
     await openShopping(tester);
     expect(find.text('Pão'), findsOneWidget);
     expect(find.byTooltip('Novo mercado'), findsNothing);
+  });
+
+  testWidgets('cada empresa tem os seus mercados e a sua lista', (
+    tester,
+  ) async {
+    final repo = await openPhone(tester);
+    await repo.companies.upsert(const Company(id: 'pj', name: 'Loja'));
+    await repo.markets.upsert(atacadao);
+    await repo.shoppingItems.upsert(
+      ShoppingItem(id: 'p1', month: now, name: 'Leite', marketId: 'm1'),
+    );
+    await repo.shoppingItems.upsert(
+      ShoppingItem(id: 'e1', month: now, name: 'Farinha', companyId: 'pj'),
+    );
+    await tester.pumpAndSettle();
+    await pickProfile(tester, 'Loja');
+    await openShopping(tester);
+
+    // A empresa não vê o mercado nem a lista do pessoal.
+    expect(find.text('Atacadão'), findsNothing);
+    expect(find.text('Leite'), findsNothing);
+    expect(find.text('Cadastrar mercado'), findsOneWidget);
+    expect(find.text('Farinha'), findsOneWidget);
+
+    await newMarket(tester, 'Makro');
+    final makro = (await repo.markets.watchAll().first).firstWhere(
+      (m) => m.name == 'Makro',
+    );
+    expect(makro.companyId, 'pj');
+    expect(makro.householdId, isNull);
+    final items = await repo.shoppingItems.watchAll().first;
+    expect(items.firstWhere((i) => i.id == 'e1').marketId, makro.id);
+    expect(items.firstWhere((i) => i.id == 'p1').marketId, 'm1');
+    expect(find.text('Farinha'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('shopping.market.pj'), makro.id);
   });
 }
