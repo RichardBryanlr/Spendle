@@ -81,6 +81,7 @@ class _SupportSheetState extends ConsumerState<SupportSheet> {
     final c = SpendleColors.of(context);
     final info = ref.watch(supportInfoProvider).value ?? const SupportInfo();
     final admin = ref.watch(isAppAdminProvider).value ?? false;
+    final inBrazil = I18n.instance.currency == AppCurrency.brl;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -120,25 +121,27 @@ class _SupportSheetState extends ConsumerState<SupportSheet> {
         if (info.isEmpty)
           _NotReady(admin: admin)
         else ...[
-          const FieldLabel('Valor do apoio (opcional)'),
-          PillTextField(
-            controller: _other,
-            hint: tr('Valor em reais'),
-            keyboardType: TextInputType.number,
-            inputFormatters: [MoneyInputFormatter()],
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            tr('Em branco, você escolhe o valor no app do banco.'),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: c.text.withValues(alpha: 0.8),
-              fontSize: 12.5,
+          // Quem usa o app em reais vê o Pix primeiro; quem usa outra
+          // moeda vê primeiro o Ko-fi (cartão ou PayPal, de qualquer país).
+          if (info.hasPix && (inBrazil || !info.hasKofi)) ...[
+            const FieldLabel('Valor do apoio (opcional)'),
+            PillTextField(
+              controller: _other,
+              hint: tr('Valor em reais'),
+              keyboardType: TextInputType.number,
+              inputFormatters: [MoneyInputFormatter()],
+              onChanged: (_) => setState(() {}),
             ),
-          ),
-          const SizedBox(height: 16),
-          if (info.hasPix)
+            const SizedBox(height: 6),
+            Text(
+              tr('Em branco, você escolhe o valor no app do banco.'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: c.text.withValues(alpha: 0.8),
+                fontSize: 12.5,
+              ),
+            ),
+            const SizedBox(height: 16),
             PillButton(
               label: 'Apoiar com Pix',
               icon: SpendleIcons.pix,
@@ -147,19 +150,42 @@ class _SupportSheetState extends ConsumerState<SupportSheet> {
               bold: true,
               onPressed: () => Navigator.of(context).pop((info, _cents)),
             ),
-          if (info.hasPix && info.hasCard) const SizedBox(height: 10),
-          if (info.hasCard)
-            PillButton(
-              label: 'Apoiar com cartão',
-              icon: SpendleIcons.card,
-              primary: false,
-              height: 46,
-              fontSize: 15,
-              onPressed: () => launchUrl(
-                Uri.parse(info.cardLink.trim()),
-                mode: LaunchMode.externalApplication,
+            if (info.hasKofi) ...[
+              const SizedBox(height: 10),
+              PillButton(
+                label: 'Apoiar de fora do Brasil',
+                icon: SpendleIcons.card,
+                primary: false,
+                height: 46,
+                fontSize: 15,
+                onPressed: () => _openKofi(info),
               ),
+              const SizedBox(height: 6),
+              _Caption(tr('Cartão ou PayPal, pelo Ko-fi.')),
+            ],
+          ] else ...[
+            PillButton(
+              label: 'Apoiar com cartão ou PayPal',
+              icon: SpendleIcons.card,
+              height: 46,
+              fontSize: 16,
+              bold: true,
+              onPressed: () => _openKofi(info),
             ),
+            const SizedBox(height: 6),
+            _Caption(tr('Pelo Ko-fi, de qualquer país.')),
+            if (info.hasPix) ...[
+              const SizedBox(height: 12),
+              PillButton(
+                label: 'Está no Brasil? Apoiar com Pix',
+                icon: SpendleIcons.pix,
+                primary: false,
+                height: 46,
+                fontSize: 15,
+                onPressed: () => Navigator.of(context).pop((info, null)),
+              ),
+            ],
+          ],
           const SizedBox(height: 14),
           Text(
             tr('Nada muda no app para quem não apoia.'),
@@ -172,6 +198,31 @@ class _SupportSheetState extends ConsumerState<SupportSheet> {
         ],
         const SizedBox(height: 4),
       ],
+    );
+  }
+}
+
+/// Abre a página do Ko-fi no navegador. Só abre um link do ko-fi.com.
+Future<void> _openKofi(SupportInfo info) async {
+  if (!info.hasKofi) return;
+  await launchUrl(
+    Uri.parse(info.cardLink.trim()),
+    mode: LaunchMode.externalApplication,
+  );
+}
+
+class _Caption extends StatelessWidget {
+  const _Caption(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Text(
+      text,
+      textAlign: TextAlign.center,
+      style: TextStyle(color: c.text.withValues(alpha: 0.8), fontSize: 12.5),
     );
   }
 }
@@ -430,8 +481,8 @@ class _SupportAdminState extends ConsumerState<SupportAdminScreen> {
 
   String? get _cardError {
     final link = _card.text.trim();
-    if (link.isEmpty || isSupportLink(link)) return null;
-    return 'O link precisa começar com https://';
+    if (link.isEmpty || isKofiLink(link)) return null;
+    return 'Use o link da sua página, que começa com https://ko-fi.com/';
   }
 
   bool get _valid =>
@@ -525,10 +576,10 @@ class _SupportAdminState extends ConsumerState<SupportAdminScreen> {
             onChanged: () => setState(() {}),
           ),
           const SizedBox(height: 14),
-          const FieldLabel('Link para cartão (opcional)'),
+          const FieldLabel('Link do Ko-fi, para quem apoia de fora (opcional)'),
           _Field(
             controller: _card,
-            hint: 'Link de pagamento com cartão',
+            hint: 'https://ko-fi.com/sua-pagina',
             keyboardType: TextInputType.url,
             error: _cardError,
             onChanged: () => setState(() {}),
