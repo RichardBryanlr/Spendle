@@ -183,7 +183,11 @@ class MonthSummary {
       voucherOverflows: overflows,
       billTotal: billTotal,
       balance: balance,
-      reserveRemaining: settings.reserveCents - oneOffTotal,
+      // Sem reserva preenchida não há o que descontar: a Reserva Livre fica
+      // em zero, e não negativa com o total dos avulsos.
+      reserveRemaining: settings.reserveCents > 0
+          ? settings.reserveCents - oneOffTotal
+          : 0,
       status: status,
       extraIncome: extra,
       householdShare: householdShare,
@@ -229,7 +233,7 @@ class MonthSummary {
   /// Tudo o que saiu no mês: fatura + parte nas casas.
   int get spentTotal => billTotal + householdShare;
 
-  /// Reserva - avulsos.
+  /// Reserva - avulsos. Zero quando a reserva não foi preenchida.
   final int reserveRemaining;
   final BillStatus status;
 
