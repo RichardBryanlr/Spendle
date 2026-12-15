@@ -11,17 +11,39 @@ import '../../data/models/models.dart';
 import '../notifications/purchase_parser.dart' show plainText;
 import 'bill_parser.dart';
 
-/// Fatura em que o arquivo cai: o mês mais comum entre as datas das
-/// compras, pelo dia de fechamento do cartão. Num empate, o mais recente.
+/// Fatura em que o arquivo cai.
+///
+/// Quando o arquivo diz o fechamento (como o Excel do Itaú), é o mês do
+/// último dia antes dele. Só com o vencimento, o mês de uma semana antes
+/// do vencimento (é a distância comum entre os dois). Sem nenhum dos dois,
+/// o mês mais comum entre as datas das compras, pelo dia de fechamento do
+/// cartão; num empate, o mais recente.
 ///
 /// Uma fatura aberta do Nubank vai do dia seguinte ao fechamento até hoje,
 /// então quase todas as datas caem no mesmo mês mesmo que o dia de
 /// fechamento cadastrado no Spendle esteja um dia diferente do banco.
-YearMonth? guessBillMonth(List<BillLine> lines, int closingDay) {
+///
+/// Parcelas só contam quando não há compras à vista: alguns bancos (como o
+/// Itaú) mostram a data da compra original, e aí a parcela 10/10 cai nove
+/// meses depois dela.
+YearMonth? guessBillMonth(
+  List<BillLine> lines,
+  int closingDay, {
+  DateTime? closingDate,
+  DateTime? dueDate,
+}) {
+  if (closingDate != null) {
+    return YearMonth.fromDate(closingDate.subtract(const Duration(days: 1)));
+  }
+  if (dueDate != null) {
+    return YearMonth.fromDate(dueDate.subtract(const Duration(days: 8)));
+  }
+  final charges = lines.where((l) => !l.credit).toList();
+  final single = charges.where((l) => !l.isInstallment).toList();
   final counts = <YearMonth, int>{};
-  for (final l in lines) {
-    if (l.credit) continue;
-    final m = billMonthFor(l.date, closingDay);
+  for (final l in single.isNotEmpty ? single : charges) {
+    var m = billMonthFor(l.date, closingDay);
+    if (single.isEmpty && l.isInstallment) m = m.addMonths(l.installment! - 1);
     counts[m] = (counts[m] ?? 0) + 1;
   }
   if (counts.isEmpty) return null;

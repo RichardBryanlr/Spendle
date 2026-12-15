@@ -33,7 +33,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Fatura do banco (CSV ou OFX) pelo "Compartilhar" e pelo
+            <!-- Fatura do banco (CSV, OFX, Excel ou PDF) pelo "Compartilhar" e pelo
                  "Abrir com" (SharedBillFile.kt). O OFX costuma vir como
                  application/octet-stream; o app avisa se não for uma fatura.
                  text/plain só no "Abrir com", para o Spendle não aparecer
@@ -48,6 +48,9 @@
                 <data android:mimeType="application/ofx"/>
                 <data android:mimeType="application/vnd.intu.qfx"/>
                 <data android:mimeType="application/x-qfx"/>
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>
+                <data android:mimeType="application/vnd.ms-excel"/>
+                <data android:mimeType="application/pdf"/>
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
             <intent-filter android:label="Importar fatura no Spendle">
@@ -62,6 +65,9 @@
                 <data android:mimeType="application/ofx"/>
                 <data android:mimeType="application/vnd.intu.qfx"/>
                 <data android:mimeType="application/x-qfx"/>
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>
+                <data android:mimeType="application/vnd.ms-excel"/>
+                <data android:mimeType="application/pdf"/>
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
         </activity>

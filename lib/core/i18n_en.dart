@@ -617,7 +617,7 @@ const enStrings = <String, String>{
       'The installment must be between 1 and the total.',
   'Adicionar 1 compra ({0})': 'Add 1 purchase ({0})',
   'Adicionar {0} compras ({1})': 'Add {0} purchases ({1})',
-  'Baixe a fatura em CSV ou OFX no app ou no site do banco e escolha o arquivo aqui.': 'Download the bill as CSV or OFX from your bank\'s app or website and choose the file here.',
+  'Baixe a fatura em CSV, OFX, Excel ou PDF no app ou no site do banco e escolha o arquivo aqui.': 'Download the bill as CSV, OFX, Excel or PDF from your bank\'s app or website and choose the file here.',
   'Cada parcela: {0}. Total: {1}.': 'Each installment: {0}. Total: {1}.',
   'Cartão: {0}': 'Card: {0}',
   'Compras da fatura': 'Purchases on the bill',
@@ -633,7 +633,7 @@ const enStrings = <String, String>{
   'Importar fatura': 'Import bill',
   'Importar fatura do banco': 'Import bank bill',
   'Marque o que vai entrar': 'Tick what should be added',
-  'No app do banco, abra a fatura, toque em compartilhar e escolha CSV ou OFX. Mande para o Spendle ou salve e escolha o arquivo aqui.': 'In your bank\'s app, open the bill, tap share and pick CSV or OFX. Send it to Spendle, or save it and choose the file here.',
+  'No app do banco, abra a fatura e compartilhe em CSV, OFX, Excel ou PDF. Mande para o Spendle ou salve e escolha o arquivo aqui.': 'In your bank\'s app, open the bill and share it as CSV, OFX, Excel or PDF. Send it to Spendle, or save it and choose the file here.',
   'Não deu para ler este arquivo como uma fatura.':
       'This file could not be read as a bill.',
   'O arquivo é grande demais para uma fatura.':
@@ -642,8 +642,8 @@ const enStrings = <String, String>{
   'Qual parcela é esta?': 'Which installment is this?',
   'Traga a fatura do banco': 'Bring in your bank bill',
   'Trocar arquivo': 'Change file',
-  'Use o arquivo CSV ou OFX que o banco gera da fatura.':
-      'Use the CSV or OFX file your bank makes for the bill.',
+  'Use o arquivo que o banco gera da fatura: CSV, OFX, Excel ou PDF.':
+      'Use the file your bank makes for the bill: CSV, OFX, Excel or PDF.',
   'de': 'of',
   '{0} compras da fatura entraram no Spendle.':
       '{0} purchases from the bill were added to Spendle.',
@@ -653,6 +653,12 @@ const enStrings = <String, String>{
       '{0} · looks like "{1}", already in Spendle',
   '{0} · última parcela': '{0} · last installment',
   'Nenhuma compra achada no arquivo.': 'No purchases found in the file.',
+  'Este é o formato antigo do Excel (.xls). Abra no Excel ou no Google Planilhas e salve como .xlsx, ou baixe a fatura em CSV.': 'This is the old Excel format (.xls). Open it in Excel or Google Sheets and save it as .xlsx, or download the bill as CSV.',
+  'Não consegui abrir esta planilha. Tente baixar a fatura de novo, ou em CSV.': 'Could not open this spreadsheet. Try downloading the bill again, or as CSV.',
+  'A planilha está vazia.': 'The spreadsheet is empty.',
+  'Este PDF está protegido por senha. Tente o Excel, o CSV ou o OFX do banco.': 'This PDF is password protected. Try your bank\'s Excel, CSV or OFX file.',
+  'Este PDF não tem texto para ler (parece uma imagem). Tente o Excel, o CSV ou o OFX do banco.': 'This PDF has no text to read (it looks like an image). Try your bank\'s Excel, CSV or OFX file.',
+  'Não consegui abrir este PDF.': 'Could not open this PDF.',
   'O arquivo está vazio.': 'The file is empty.',
   'Não achei as colunas de data e valor neste arquivo.':
       'Could not find the date and amount columns in this file.',

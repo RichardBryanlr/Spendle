@@ -34,7 +34,9 @@ Future<PickedFile?> pickBillFile() async {
       }.contains(defaultTargetPlatform);
   final file = await FilePicker.pickFile(
     type: filtered ? FileType.custom : FileType.any,
-    allowedExtensions: filtered ? const ['csv', 'ofx', 'qfx', 'txt'] : null,
+    allowedExtensions: filtered
+        ? const ['csv', 'ofx', 'qfx', 'txt', 'xlsx', 'xls', 'pdf']
+        : null,
   );
   if (file == null) return null;
   final size = await file.length();
