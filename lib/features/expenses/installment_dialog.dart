@@ -132,6 +132,7 @@ class _InstallmentDialogState extends State<_InstallmentDialog> {
               for (final x in widget.cards) (x.id, x.name),
             ],
             onSelected: (id) => setState(() => _cardId = id),
+            isSelected: (id) => id == _cardId,
             height: 40,
           ),
           const SizedBox(height: 20),

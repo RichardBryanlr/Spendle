@@ -29,7 +29,7 @@ class ProfileButton extends ConsumerWidget {
         label: tr('Trocar de perfil'),
         child: Material(
           color: c.mainButtons,
-          shape: const CircleBorder(),
+          shape: CircleBorder(side: c.edgeSide(c.mainButtons)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             key: const ValueKey('botao-perfil'),
@@ -148,7 +148,10 @@ class _ProfilePicker extends ConsumerWidget {
         child: Material(
           color: selected ? c.mainButtons : c.window.withValues(alpha: 0.55),
           shape: StadiumBorder(
-            side: BorderSide(color: c.mainButtons, width: selected ? 0 : 1),
+            side: BorderSide(
+              color: c.edgeFor(c.mainButtons) ?? c.mainButtons,
+              width: selected && c.edgeFor(c.mainButtons) == null ? 0 : 1,
+            ),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(

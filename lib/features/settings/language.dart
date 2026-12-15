@@ -134,7 +134,9 @@ class _ChoiceList<T> extends StatelessWidget {
                     color: v == current ? c.mainButtons : c.fieldFill,
                     shape: StadiumBorder(
                       side: BorderSide(
-                        color: v == current ? c.mainButtons : c.fieldBorder,
+                        color: v == current
+                            ? (c.edgeFor(c.mainButtons) ?? c.mainButtons)
+                            : c.fieldBorder,
                         width: 1.2,
                       ),
                     ),

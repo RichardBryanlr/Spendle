@@ -80,6 +80,9 @@ class _MissingTable<T extends Entity> implements TableRepository<T> {
   Future<void> upsert(T entity) async => throw UnimplementedError();
 
   @override
+  Future<void> update(T entity) async => throw UnimplementedError();
+
+  @override
   Future<void> delete(String id) async => throw UnimplementedError();
 }
 

@@ -170,6 +170,7 @@ class _NavItem extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: selected ? c.mainButtons : Colors.transparent,
                   borderRadius: BorderRadius.circular(15),
+                  border: selected ? c.edgeBorder(c.mainButtons) : null,
                 ),
                 alignment: Alignment.center,
                 child: SpendleIcon(

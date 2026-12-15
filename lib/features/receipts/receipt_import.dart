@@ -14,6 +14,7 @@ import '../scanner/scanner_screen.dart';
 import '../shopping/product_memory.dart';
 import 'nfce.dart';
 import '../../core/i18n.dart';
+import '../../data/friendly_error.dart';
 
 enum _Target { oneOff, card }
 
@@ -63,7 +64,7 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
     navigator.pop();
     messenger?.showSnackBar(
       SnackBar(
-        content: Text(e.toString()),
+        content: Text(e is ReceiptException ? e.message : friendlyError(e)),
         duration: const Duration(seconds: 6),
       ),
     );
@@ -331,6 +332,7 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
                     for (final x in cards) (x.id, x.name),
                   ],
                   onSelected: (id) => setState(() => _cardId = id),
+                  isSelected: (id) => id == _cardId,
                 ),
               ),
             ],

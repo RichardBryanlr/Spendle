@@ -384,6 +384,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
               for (final x in widget.cards) (x.id, x.name),
             ],
             onSelected: (id) => setState(() => _cardId = id),
+            isSelected: (id) => id == _cardId,
             height: 44,
           ),
         ],
@@ -497,6 +498,7 @@ class _Header extends StatelessWidget {
               decoration: BoxDecoration(
                 color: c.mainButtons,
                 borderRadius: BorderRadius.circular(14),
+                border: c.edgeBorder(c.mainButtons),
               ),
               child: Text(
                 tr('parcela {0}', [installment]),
@@ -542,7 +544,9 @@ class _PaidToggle extends StatelessWidget {
           decoration: BoxDecoration(
             color: value ? c.mainButtons : c.fieldFill,
             borderRadius: BorderRadius.circular(h / 2),
-            border: value ? null : Border.all(color: c.fieldBorder, width: 1.2),
+            border: value
+                ? c.edgeBorder(c.mainButtons)
+                : Border.all(color: c.fieldBorder, width: 1.2),
           ),
           child: Row(
             children: [
@@ -638,6 +642,7 @@ class _OptionTile extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: c.mainButtons,
                   shape: BoxShape.circle,
+                  border: c.edgeBorder(c.mainButtons),
                 ),
                 alignment: Alignment.center,
                 child: SpendleIcon(icon, color: c.icons1, size: 15),

@@ -13,6 +13,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import 'apk_installer.dart';
 import 'update_info.dart';
 import '../../core/i18n.dart';
+import '../../data/friendly_error.dart';
 
 /// Navegador do app, para o atualizador abrir os diálogos dele a partir da
 /// faixa de aviso (que fica fora das telas).
@@ -142,7 +143,10 @@ class UpdateController extends ChangeNotifier {
       );
       lastCheck = DateTime.now();
     } catch (e) {
-      _fail(tr('Não deu para procurar a versão nova ({0}).', [e]), retry: true);
+      _fail(
+        tr('Não deu para procurar a versão nova ({0}).', [friendlyError(e)]),
+        retry: true,
+      );
       return;
     }
 
@@ -273,7 +277,7 @@ class UpdateController extends ChangeNotifier {
       _fail(tr('O Android recusou a instalação: {0}', [error]));
     } catch (e) {
       _set(() => phase = UpdatePhase.ready);
-      _fail(tr('Não deu para instalar ({0}).', [e]));
+      _fail(tr('Não deu para instalar ({0}).', [friendlyError(e)]));
     }
   }
 
@@ -409,7 +413,10 @@ class _BannerBody extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
       child: Material(
         color: c.mainButtons,
-        borderRadius: BorderRadius.circular(24),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: c.edgeSide(c.mainButtons),
+        ),
         elevation: 6,
         shadowColor: c.mainButtons.withValues(alpha: 0.5),
         child: Padding(

@@ -133,7 +133,9 @@ class _MarketChip extends StatelessWidget {
             color: selected ? c.mainButtons : c.fieldFill,
             borderRadius: BorderRadius.circular(h / 2),
             border: Border.all(
-              color: selected ? c.mainButtons : c.fieldBorder,
+              color: selected
+                  ? (c.edgeFor(c.mainButtons) ?? c.mainButtons)
+                  : c.fieldBorder,
               width: 1.2,
             ),
             boxShadow: [

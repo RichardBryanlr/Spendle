@@ -240,6 +240,7 @@ class _NewVoucherExpenseFormState
         for (final v in widget.vouchers) (v.id, v.name),
       ],
       onSelected: (v) => setState(() => _voucherId = v),
+      isSelected: (v) => v == _voucherId,
     );
     final add = CircleIconButton(
       icon: SpendleIcons.plus,
@@ -532,6 +533,7 @@ class _VoucherExpenseRow extends ConsumerWidget {
                 onSelected: (v) => save(
                   expense.copyWith(voucherId: v, clearVoucher: v == null),
                 ),
+                isSelected: (v) => v == expense.voucherId,
               );
         return [
           SizedBox(

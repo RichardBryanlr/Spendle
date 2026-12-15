@@ -182,7 +182,7 @@ class _CompanyCard extends ConsumerWidget {
                 children: [
                   SpendleIcon(
                     SpendleIcons.briefcase,
-                    color: c.mainButtons,
+                    color: c.strong,
                     size: 20,
                   ),
                   const SizedBox(width: 8),
