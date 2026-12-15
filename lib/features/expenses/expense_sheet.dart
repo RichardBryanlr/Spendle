@@ -12,6 +12,7 @@ import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import 'bulk_delete.dart';
 import 'installment_dialog.dart';
+import '../tutorial/tutorial.dart';
 
 /// Painel do celular para adicionar uma despesa mensal ou um gasto avulso
 /// (o + da tela inicial): nome, valor, cartão e, nas mensais, parcelas.
@@ -344,6 +345,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         ),
         if (!_editing && !widget.oneOff) ...[
           const SizedBox(height: 14),
+          TipBubble.single(SpendleTip.installments),
           const FieldLabel(
             'Parcelas',
             icon: SpendleIcons.receipt,

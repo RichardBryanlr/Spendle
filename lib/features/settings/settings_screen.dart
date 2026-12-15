@@ -6,6 +6,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../update/update_checker.dart';
+import '../tutorial/tutorial.dart';
 import 'settings_menu.dart';
 
 /// Versão instalada, como "Versão 1.0.0 · build 19". O número do build é o
@@ -23,7 +24,17 @@ final appVersionProvider = FutureProvider<String?>((ref) async {
 String formatAppVersion(String version, String build) =>
     build.isEmpty ? 'Versão $version' : 'Versão $version · build $build';
 
-/// Aba "Ajustes" do celular: os itens do menu da engrenagem numa tela.
+/// Uma linha curta embaixo de cada item de Ajustes, para dizer o que tem lá.
+const _settingsHints = <String, String>{
+  'Alterar Tema': 'Cores do app, claras ou escuras',
+  'Financiamentos': 'Casa, carro e parcelas que faltam',
+  'Gerenciar Vales': 'Vale-refeição, alimentação e saldos',
+  'Casas compartilhadas': 'Divida as contas com quem mora com você',
+  'Resumo do mês': 'Para onde foi o dinheiro este mês',
+};
+
+/// Aba "Ajustes" do celular: os itens do menu da engrenagem numa tela, em
+/// linhas com ícone e uma explicação curta, mais o tutorial e a versão.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -32,24 +43,189 @@ class SettingsScreen extends ConsumerWidget {
     final c = SpendleColors.of(context);
     final items = settingsItems(context, ref, withVouchers: true);
     final version = ref.watch(appVersionProvider).value;
+    final main = items.where((i) => i.$1 != 'Sair da conta').toList();
+    final signOut = items.where((i) => i.$1 == 'Sair da conta').firstOrNull;
     return SecondaryScreen(
       title: 'Ajustes',
       center: Text('Spendle', style: TextStyle(color: c.text, fontSize: 14)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          for (final (label, icon, action) in items) ...[
-            PillButton(
-              label: label,
-              icon: icon,
-              primary: label != 'Sair da conta',
-              onPressed: action,
-            ),
-            const SizedBox(height: 12),
-          ],
-          const SizedBox(height: 8),
+          SettingsGroup(
+            children: [
+              for (final (label, icon, action) in main)
+                SettingsRow(
+                  label: label,
+                  hint: _settingsHints[label],
+                  icon: icon,
+                  onTap: action,
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const SettingsSection('Ajuda'),
+          SettingsGroup(
+            children: [
+              SettingsRow(
+                label: 'Ver o tutorial',
+                hint: 'A apresentação do começo, de novo',
+                icon: SpendleIcons.book,
+                onTap: () => showWelcomeTour(context),
+              ),
+              SettingsRow(
+                label: 'Mostrar as dicas de novo',
+                hint: 'As dicas voltam a aparecer em cada tela',
+                icon: SpendleIcons.sparkle,
+                onTap: () async {
+                  await Tutorial.instance.load();
+                  await Tutorial.instance.resetTips();
+                  if (context.mounted) {
+                    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                      const SnackBar(
+                        content: Text('As dicas vão aparecer de novo.'),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
           UpdateSettingsCard(version: version),
+          if (signOut != null) ...[
+            const SizedBox(height: 14),
+            PillButton(
+              label: signOut.$1,
+              icon: signOut.$2,
+              primary: false,
+              onPressed: signOut.$3,
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class SettingsSection extends StatelessWidget {
+  const SettingsSection(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 6, bottom: 6),
+    child: Text(
+      title,
+      style: TextStyle(
+        color: SpendleColors.of(context).text,
+        fontWeight: FontWeight.w700,
+        fontSize: 13,
+      ),
+    ),
+  );
+}
+
+/// Bloco arredondado com linhas separadas por um fio.
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Material(
+      color: c.fieldFill,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: c.fieldBorder, width: 1.2),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (final (i, child) in children.indexed) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                thickness: 1,
+                indent: 60,
+                color: c.fieldBorder.withValues(alpha: 0.5),
+              ),
+            child,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class SettingsRow extends StatelessWidget {
+  const SettingsRow({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.hint,
+    this.icon,
+  });
+
+  final String label;
+  final String? hint;
+  final SpendleIcons? icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: c.mainButtons,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: icon == null
+                  ? null
+                  : SpendleIcon(icon!, color: c.icons1, size: 18),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: c.onField,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                  ),
+                  if (hint != null)
+                    Text(
+                      hint!,
+                      style: TextStyle(
+                        color: c.onField.withValues(alpha: 0.85),
+                        fontSize: 12,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            SpendleIcon(
+              SpendleIcons.openRightArrow,
+              color: c.onField.withValues(alpha: 0.5),
+              size: 14,
+            ),
+          ],
+        ),
       ),
     );
   }

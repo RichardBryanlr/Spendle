@@ -3,6 +3,8 @@
 /// diálogos brancos com fundo desfocado e os ícones SVG originais.
 library;
 
+export 'illustrations.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
@@ -19,6 +21,7 @@ import '../../state/providers.dart';
 import '../platform/device_kind.dart';
 import '../theme/spendle_theme.dart';
 import 'glass.dart';
+import 'illustrations.dart';
 import 'motion.dart';
 import 'rename_focus.dart';
 import 'sheet.dart';
@@ -34,16 +37,21 @@ export 'sheet.dart' show SheetHost;
 enum SpendleIcons {
   addMoney('add_money'),
   barcode('barcode'),
+  book('book'),
   brush('brush'),
   card('card'),
   check('check'),
   downArrow('down_arrow'),
   gear('gear'),
+  globe('globe'),
   house('house'),
+  key('key'),
   leftArrow('left_arrow'),
+  logout('logout'),
   openDownArrow('open_down_arrow'),
   openRightArrow('open_right_arrow'),
   pencil('pencil'),
+  people('people'),
   plus('plus'),
   receipt('receipt'),
   rightArrow('right_arrow'),
@@ -1092,6 +1100,8 @@ class SquareArea extends StatelessWidget {
     required this.rows,
     required this.footer,
     this.empty,
+    this.emptyArt,
+    this.emptyHint,
     this.switchKey,
     this.direction = 0,
   });
@@ -1099,6 +1109,10 @@ class SquareArea extends StatelessWidget {
   final List<Widget> rows;
   final Widget footer;
   final String? empty;
+
+  /// Desenho e dica mostrados com [empty] quando a lista está vazia.
+  final SpendleArt? emptyArt;
+  final String? emptyHint;
 
   /// Quando muda (outro mês, outra aba), a lista nova entra deslizando para
   /// o lado de [direction] (ver [SlideSwitcher]).
@@ -1133,14 +1147,20 @@ class SquareArea extends StatelessWidget {
                   child: KeyedSubtree(
                     key: ValueKey((switchKey, rows.isEmpty && empty != null)),
                     child: rows.isEmpty && empty != null
-                        ? Center(
-                            child: Text(
-                              empty!,
-                              style: TextStyle(
-                                color: c.text.withValues(alpha: 0.6),
-                              ),
-                            ),
-                          )
+                        ? (emptyArt != null
+                              ? EmptyState(
+                                  art: emptyArt!,
+                                  title: empty!,
+                                  hint: emptyHint,
+                                )
+                              : Center(
+                                  child: Text(
+                                    empty!,
+                                    style: TextStyle(
+                                      color: c.text.withValues(alpha: 0.75),
+                                    ),
+                                  ),
+                                ))
                         : AnimatedRowList(
                             padding: const EdgeInsets.only(top: 12, bottom: 40),
                             children: rows,

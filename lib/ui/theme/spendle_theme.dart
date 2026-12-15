@@ -98,9 +98,29 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
   Color get fieldBorder =>
       strong.withValues(alpha: brightness == Brightness.dark ? 0.55 : 0.45);
 
-  /// Texto sobre [fieldFill]: o texto do tema, ou a cor forte quando o
-  /// texto for claro demais.
-  Color get onField => text;
+  /// Texto sobre [fieldFill]: a cor de texto do tema, escurecida (ou
+  /// clareada, nos temas escuros) só o necessário para ler bem, com
+  /// contraste de pelo menos 4,5:1. No Sakura, por exemplo, o rosa vira um
+  /// rosa mais fechado.
+  Color get onField => readableOn(text, fieldFill);
+
+  /// [fg] ajustado até ter contraste [min] sobre [bg], mantendo o tom.
+  static Color readableOn(Color fg, Color bg, {double min = 4.5}) {
+    double contrast(Color a) {
+      final la = a.computeLuminance();
+      final lb = bg.computeLuminance();
+      return ((la > lb ? la : lb) + 0.05) / ((la > lb ? lb : la) + 0.05);
+    }
+
+    if (contrast(fg) >= min) return fg;
+    final darken = bg.computeLuminance() > 0.4;
+    var hsl = HSLColor.fromColor(fg);
+    for (var i = 0; i < 25 && contrast(hsl.toColor()) < min; i++) {
+      final l = (hsl.lightness + (darken ? -0.04 : 0.04)).clamp(0.0, 1.0);
+      hsl = hsl.withLightness(l);
+    }
+    return hsl.toColor();
+  }
 
   /// Texto de meses passados (só leitura).
   Color get muted => const Color(0xFF858585);

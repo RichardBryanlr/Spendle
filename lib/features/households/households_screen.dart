@@ -136,7 +136,7 @@ class _EmptyHouses extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SpendleIcon(SpendleIcons.house, color: c.mainButtons, size: 44),
+            const SpendleIllustration(SpendleArt.houses, height: 120),
             const SizedBox(height: 14),
             Text(
               'Divida as despesas da casa',

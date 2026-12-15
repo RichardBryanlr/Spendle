@@ -6,6 +6,7 @@ import '../../data/models/models.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import 'card_carousel.dart';
+import '../tutorial/tutorial.dart';
 
 /// Formulário do cartão: prévia grande, bancos, apelido, fechamento e cor.
 class CardEditorForm extends StatefulWidget {
@@ -94,6 +95,7 @@ class _CardEditorFormState extends State<CardEditorForm> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (!widget.editing) TipBubble.single(SpendleTip.cards),
         Center(
           child: SizedBox(
             width: CardFace.width * 1.3,
