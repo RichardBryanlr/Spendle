@@ -201,6 +201,7 @@ class SettingsRow extends StatelessWidget {
               decoration: BoxDecoration(
                 color: c.mainButtons,
                 borderRadius: BorderRadius.circular(11),
+                border: c.edgeBorder(c.mainButtons),
               ),
               child: icon == null
                   ? null

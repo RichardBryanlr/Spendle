@@ -560,4 +560,18 @@ const enStrings = <String, String>{
       'Delete the store "{0}" and its list in every month?',
   'Nada anotado para {0}': 'Nothing on the list for {0}',
   'Cadastre cada mercado onde você compra: cada um tem a sua lista, com preços e quantidades próprios. Leia o código de barras ou a nota fiscal para preencher mais rápido.': 'Add each store where you shop: each one has its own list, with its own prices and quantities. Scan the barcode or the receipt to fill it in faster.',
+  'Os financiamentos ainda não foram ativados no servidor do Spendle.':
+      'Financing is not turned on on the Spendle server yet.',
+  'Esta parte do Spendle ainda não foi ativada no servidor.':
+      'This part of Spendle is not turned on on the server yet.',
+  'O servidor não deixou fazer essa alteração.':
+      'The server did not allow this change.',
+  'Já existe um item igual a esse.': 'An identical item already exists.',
+  'Sua sessão expirou. Entre de novo para continuar.':
+      'Your session has expired. Sign in again to continue.',
+  'O servidor recusou a alteração. Tente de novo.':
+      'The server rejected the change. Please try again.',
+  'Sem conexão com a internet. Tente de novo.':
+      'No internet connection. Please try again.',
+  'Algo deu errado. Tente de novo.': 'Something went wrong. Please try again.',
 };

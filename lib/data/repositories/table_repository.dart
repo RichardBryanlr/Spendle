@@ -11,5 +11,10 @@ abstract class TableRepository<T extends Entity> {
   /// Cria ou atualiza.
   Future<void> upsert(T entity);
 
+  /// Só atualiza uma linha que já existe. Use nas tabelas em que o app não
+  /// pode criar linhas direto (casas e membros: quem cria é o servidor), já
+  /// que [upsert] precisa da permissão de criar mesmo quando só altera.
+  Future<void> update(T entity) => upsert(entity);
+
   Future<void> delete(String id);
 }

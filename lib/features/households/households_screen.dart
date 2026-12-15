@@ -12,6 +12,7 @@ import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../auth/auth.dart';
 import '../../core/i18n.dart';
+import '../../data/friendly_error.dart';
 
 /// Casas compartilhadas: cada pessoa continua com as próprias finanças e,
 /// além disso, participa de casas cujas despesas todos os membros veem e
@@ -58,9 +59,7 @@ class HouseholdsScreen extends ConsumerWidget {
         SnackBar(content: Text(tr('Você entrou na casa!'))),
       );
     } catch (e) {
-      messenger?.showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
+      messenger?.showSnackBar(SnackBar(content: Text(friendlyError(e))));
     }
   }
 
@@ -191,9 +190,9 @@ class _HouseCard extends ConsumerWidget {
       ..sort((a, b) => a.userId == userId ? -1 : (b.userId == userId ? 1 : 0));
 
     Future<void> saveHouse(Household h) =>
-        runGuarded(context, () => repo.households.upsert(h));
+        runGuarded(context, () => repo.households.update(h));
     Future<void> saveMe(HouseholdMember m) =>
-        runGuarded(context, () => repo.members.upsert(m));
+        runGuarded(context, () => repo.members.update(m));
 
     final small = TextStyle(color: c.text.withValues(alpha: 0.7), fontSize: 12);
 
@@ -211,11 +210,7 @@ class _HouseCard extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  SpendleIcon(
-                    SpendleIcons.house,
-                    color: c.mainButtons,
-                    size: 20,
-                  ),
+                  SpendleIcon(SpendleIcons.house, color: c.strong, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Builder(
@@ -274,6 +269,7 @@ class _HouseCard extends ConsumerWidget {
                         decoration: BoxDecoration(
                           color: c.accent,
                           borderRadius: BorderRadius.circular(14),
+                          border: c.edgeBorder(c.accent),
                         ),
                         child: Text(
                           tr('Código {0}', [house.inviteCode]),
@@ -296,6 +292,7 @@ class _HouseCard extends ConsumerWidget {
                 label: house.splitMode.label,
                 items: [for (final m in SplitMode.values) (m, m.label)],
                 onSelected: (m) => saveHouse(house.copyWith(splitMode: m)),
+                isSelected: (m) => m == house.splitMode,
               ),
               const SizedBox(height: 6),
               Text(_modeHelp(house.splitMode), style: small),

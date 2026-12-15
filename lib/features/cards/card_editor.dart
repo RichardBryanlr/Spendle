@@ -39,6 +39,10 @@ class _CardEditorFormState extends State<CardEditorForm> {
   String? _autoName;
   bool _custom = false;
 
+  /// Banco escolhido nas opções prontas (ou reconhecido no apelido). Fica
+  /// marcado mesmo que a pessoa troque a cor do cartão.
+  late CardBrand? _bank = brandForNickname(widget.name.text);
+
   int get _color => widget.color.value;
   set _color(int v) => setState(() => widget.color.value = v);
 
@@ -49,11 +53,17 @@ class _CardEditorFormState extends State<CardEditorForm> {
 
   void _pickBank(CardBrand brand) {
     HapticFeedback.selectionClick();
-    final current = widget.name.text.trim();
-    if (current.isEmpty || current == _autoName) {
-      widget.name.text = brand.name;
-      _autoName = brand.name;
+    final next = nicknameForBank(
+      current: widget.name.text,
+      bank: brand,
+      previous: _bank,
+      autoName: _autoName,
+    );
+    if (next != null) {
+      widget.name.text = next;
+      if (next == brand.name) _autoName = next;
     }
+    _bank = brand;
     _colorPicked = false;
     _custom = false;
     _color = brand.color;
@@ -61,6 +71,7 @@ class _CardEditorFormState extends State<CardEditorForm> {
 
   void _onName(String text) {
     final brand = brandForNickname(text);
+    if (brand != null) _bank = brand;
     if (!_colorPicked && brand != null && brand.color != _color) {
       _color = brand.color;
     } else {
@@ -125,7 +136,7 @@ class _CardEditorFormState extends State<CardEditorForm> {
               final b = cardBrands[i];
               return _BankChip(
                 brand: b,
-                selected: brand?.name == b.name && _color == b.color,
+                selected: _bank?.name == b.name,
                 onTap: () => _pickBank(b),
               );
             },
@@ -225,6 +236,34 @@ class _CardEditorFormState extends State<CardEditorForm> {
   }
 }
 
+/// Apelido depois de tocar num banco pronto, ou `null` para manter o atual.
+///
+/// Troca quando o apelido está vazio, é o que o app preencheu ou é só o nome
+/// de um banco. Num apelido que leva o nome do banco anterior ("Nubank
+/// Black"), troca só o nome do banco ("Itaú Black"). Um apelido próprio
+/// ("Cartão da Ana") fica como está.
+String? nicknameForBank({
+  required String current,
+  required CardBrand bank,
+  CardBrand? previous,
+  String? autoName,
+}) {
+  final text = current.trim();
+  String plain(String v) => v.trim().toLowerCase();
+  if (text.isEmpty ||
+      text == autoName ||
+      cardBrands.any((b) => plain(b.name) == plain(text))) {
+    return bank.name;
+  }
+  if (previous != null && previous.name != bank.name) {
+    final at = text.toLowerCase().indexOf(previous.name.toLowerCase());
+    if (at >= 0) {
+      return text.replaceRange(at, at + previous.name.length, bank.name);
+    }
+  }
+  return null;
+}
+
 bool _isLightColor(Color c) => c.computeLuminance() > 0.45;
 
 class _BankChip extends StatelessWidget {
@@ -257,24 +296,29 @@ class _BankChip extends StatelessWidget {
             color: selected ? color : c.fieldFill,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
-              color: selected ? color : c.fieldBorder,
-              width: 1.2,
+              color: selected ? c.strong : c.fieldBorder,
+              width: selected ? 2.4 : 1.2,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
+              // Escolhido: a bolinha vira um visto.
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
                 width: 18,
                 height: 18,
                 decoration: BoxDecoration(
-                  color: color,
+                  color: selected ? fg : color,
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: selected ? fg : Colors.white,
                     width: 1.5,
                   ),
                 ),
+                child: selected
+                    ? Icon(Icons.check_rounded, size: 13, color: color)
+                    : null,
               ),
               const SizedBox(width: 8),
               Text(
@@ -309,7 +353,7 @@ class _DayStepper extends StatelessWidget {
       label: label,
       child: Material(
         color: c.mainButtons,
-        shape: const CircleBorder(),
+        shape: CircleBorder(side: c.edgeSide(c.mainButtons)),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: () => onStep(delta),

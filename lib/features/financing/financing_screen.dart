@@ -68,7 +68,20 @@ class FinancingScreen extends ConsumerWidget {
                     icon: SpendleIcons.plus,
                     size: 32,
                     tooltip: tr('Novo financiamento'),
-                    onPressed: () => editFinancing(context, ref, month: month),
+                    // Sem a tabela no servidor não dá para salvar: avisa em
+                    // vez de abrir o formulário e falhar no fim.
+                    onPressed: unavailable
+                        ? () => ScaffoldMessenger.maybeOf(context)
+                              ?.showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    tr(
+                                      'Os financiamentos ainda não foram ativados no servidor do Spendle.',
+                                    ),
+                                  ),
+                                ),
+                              )
+                        : () => editFinancing(context, ref, month: month),
                   ),
                 ),
               ],
@@ -532,6 +545,7 @@ class _FinancingFormState extends State<_FinancingForm> {
                 label: _period.label,
                 items: [for (final p in RatePeriod.values) (p, p.label)],
                 onSelected: (p) => setState(() => _period = p),
+                isSelected: (p) => p == _period,
                 height: 40,
               ),
             ),
@@ -581,6 +595,7 @@ class _FinancingFormState extends State<_FinancingForm> {
           label: _system.label,
           items: [for (final s in AmortizationSystem.values) (s, s.label)],
           onSelected: (s) => setState(() => _system = s),
+          isSelected: (s) => s == _system,
           height: 40,
         ),
         const SizedBox(height: 14),

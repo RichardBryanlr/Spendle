@@ -31,6 +31,10 @@ class SupabaseTableRepository<T extends Entity> implements TableRepository<T> {
       client.from(table).upsert(entity.toMap(), onConflict: primaryKey);
 
   @override
+  Future<void> update(T entity) =>
+      client.from(table).update(entity.toMap()).eq(primaryKey, entity.id);
+
+  @override
   Future<void> delete(String id) =>
       client.from(table).delete().eq(primaryKey, id);
 }

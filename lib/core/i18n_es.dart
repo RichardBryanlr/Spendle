@@ -554,4 +554,17 @@ const esStrings = <String, String>{
       '¿Eliminar el supermercado "{0}" y su lista en todos los meses?',
   'Nada anotado para {0}': 'Nada anotado para {0}',
   'Cadastre cada mercado onde você compra: cada um tem a sua lista, com preços e quantidades próprios. Leia o código de barras ou a nota fiscal para preencher mais rápido.': 'Agrega cada supermercado donde compras: cada uno tiene su lista, con precios y cantidades propios. Lee el código de barras o la factura para completarla más rápido.',
+  'Os financiamentos ainda não foram ativados no servidor do Spendle.': 'Los financiamientos todavía no están activados en el servidor de Spendle.',
+  'Esta parte do Spendle ainda não foi ativada no servidor.':
+      'Esta parte de Spendle todavía no está activada en el servidor.',
+  'O servidor não deixou fazer essa alteração.':
+      'El servidor no permitió hacer este cambio.',
+  'Já existe um item igual a esse.': 'Ya existe un elemento igual a este.',
+  'Sua sessão expirou. Entre de novo para continuar.':
+      'Tu sesión expiró. Inicia sesión de nuevo para continuar.',
+  'O servidor recusou a alteração. Tente de novo.':
+      'El servidor rechazó el cambio. Inténtalo de nuevo.',
+  'Sem conexão com a internet. Tente de novo.':
+      'Sin conexión a internet. Inténtalo de nuevo.',
+  'Algo deu errado. Tente de novo.': 'Algo salió mal. Inténtalo de nuevo.',
 };

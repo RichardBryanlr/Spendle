@@ -98,6 +98,41 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
   Color get fieldBorder =>
       strong.withValues(alpha: brightness == Brightness.dark ? 0.55 : 0.45);
 
+  /// Contraste entre duas cores, de 1 (iguais) a 21 (preto e branco).
+  static double contrastOf(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+    return ((la > lb ? la : lb) + 0.05) / ((la > lb ? lb : la) + 0.05);
+  }
+
+  /// Um tom mais escuro de [fill], para a borda de algo pintado nela.
+  static Color edgeTone(Color fill, {double by = 0.18}) {
+    final hsl = HSLColor.fromColor(fill);
+    return hsl.withLightness((hsl.lightness - by).clamp(0.0, 1.0)).toColor();
+  }
+
+  /// Borda de algo pintado em [fill] quando essa cor quase some no fundo
+  /// claro do tema (o lima, por exemplo): um tom mais escuro da própria
+  /// cor. Nula quando a cor já se destaca do fundo.
+  Color? edgeFor(Color fill) {
+    if (brightness == Brightness.dark) return null;
+    if (contrastOf(fill, window) >= 1.8) return null;
+    return edgeTone(fill);
+  }
+
+  /// [edgeFor] pronta para um [Border] ou um [ShapeBorder].
+  BorderSide edgeSide(Color fill, {double width = 1.2}) {
+    final color = edgeFor(fill);
+    return color == null
+        ? BorderSide.none
+        : BorderSide(color: color, width: width);
+  }
+
+  Border? edgeBorder(Color fill, {double width = 1.2}) {
+    final color = edgeFor(fill);
+    return color == null ? null : Border.all(color: color, width: width);
+  }
+
   /// Texto sobre [fieldFill]: a cor de texto do tema, escurecida (ou
   /// clareada, nos temas escuros) só o necessário para ler bem, com
   /// contraste de pelo menos 4,5:1. No Sakura, por exemplo, o rosa vira um

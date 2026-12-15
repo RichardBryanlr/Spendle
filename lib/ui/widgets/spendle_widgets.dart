@@ -27,6 +27,7 @@ import 'motion.dart';
 import 'rename_focus.dart';
 import 'sheet.dart';
 import '../../core/i18n.dart';
+import '../../data/friendly_error.dart';
 
 export 'rename_focus.dart';
 export 'motion.dart';
@@ -156,7 +157,7 @@ class CircleIconButton extends StatelessWidget {
     final side = phone ? math.max(size, phoneTapTarget) : size;
     final button = Material(
       color: c.mainButtons,
-      shape: const CircleBorder(),
+      shape: CircleBorder(side: c.edgeSide(c.mainButtons)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,
@@ -269,7 +270,7 @@ class PillButton extends StatelessWidget {
       shape: StadiumBorder(
         side: outlined
             ? BorderSide(color: c.fieldBorder, width: 1.2)
-            : BorderSide.none,
+            : (background == null ? c.edgeSide(bg) : BorderSide.none),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -352,15 +353,21 @@ class ValuePill extends StatelessWidget {
         ? Colors.red
         : (accent ? c.onAccent : (primary ? c.salaryText : c.onField));
     final h = pillHeight(context, height);
-    // A pílula de Saldo tem cor clara, perto da do fundo: uma borda escura
-    // dá o contraste. As secundárias (Reserva Livre, No carrinho) levam uma
-    // borda fina na cor do tema, pelo mesmo motivo.
+    // A pílula de Saldo tem cor clara, perto da do fundo: uma borda fina,
+    // num tom mais escuro da própria cor, dá o contraste sem pesar. As
+    // secundárias (Reserva Livre, No carrinho) levam uma borda fina na cor
+    // do tema, pelo mesmo motivo.
     final side = negative
         ? BorderSide.none
         : accent
-        ? BorderSide(color: c.mainButtons, width: 1.5)
+        ? BorderSide(
+            color: c.brightness == Brightness.dark
+                ? c.mainButtons
+                : SpendleColors.edgeTone(c.accent),
+            width: 1.2,
+          )
         : primary
-        ? BorderSide.none
+        ? c.edgeSide(bg)
         : BorderSide(color: c.fieldBorder, width: 1.2);
     return Material(
       color: bg,
@@ -1313,6 +1320,7 @@ class _PillTabsState extends State<PillTabs>
                           decoration: BoxDecoration(
                             color: c.mainButtons,
                             borderRadius: BorderRadius.circular(h / 2),
+                            border: c.edgeBorder(c.mainButtons),
                             boxShadow: [
                               BoxShadow(
                                 color: c.mainButtons.withValues(alpha: 0.3),
@@ -1920,7 +1928,9 @@ Future<void> runGuarded(
     await action();
   } catch (e) {
     messenger?.showSnackBar(
-      SnackBar(content: Text(tr('Não foi possível salvar: {0}', [e]))),
+      SnackBar(
+        content: Text(tr('Não foi possível salvar: {0}', [friendlyError(e)])),
+      ),
     );
   }
 }
@@ -1940,7 +1950,7 @@ class AsyncBody<T> extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Text(
-          tr('Erro ao carregar dados:\n{0}', [e]),
+          tr('Erro ao carregar dados:\n{0}', [friendlyError(e)]),
           textAlign: TextAlign.center,
         ),
       ),

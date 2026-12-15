@@ -32,6 +32,9 @@ class MemoryTableRepository<T extends Entity> implements TableRepository<T> {
   }
 
   @override
+  Future<void> update(T entity) => upsert(entity);
+
+  @override
   Future<void> delete(String id) async {
     _items.remove(id);
     _controller.add(_snapshot);
