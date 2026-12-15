@@ -394,20 +394,22 @@ class ValuePill extends StatelessWidget {
               children: [
                 if (dotColor != null)
                   Positioned(
-                    left: 8,
+                    left: 9,
                     child: Container(
-                      width: 12,
-                      height: 12,
+                      width: 10,
+                      height: 10,
                       decoration: BoxDecoration(
                         color: dotColor,
                         shape: BoxShape.circle,
-                        // Um aro num tom da própria pílula (mais escuro em
-                        // pílula clara, mais claro em escura) separa a
-                        // bolinha do fundo sem trazer outra cor.
-                        border: Border.all(
-                          color: SpendleColors.ringTone(bg),
-                          width: 2,
-                        ),
+                        // Um brilho suave na própria cor destaca a bolinha
+                        // do fundo em qualquer tema, sem trazer outra cor.
+                        boxShadow: [
+                          BoxShadow(
+                            color: dotColor!.withValues(alpha: 0.6),
+                            blurRadius: 5,
+                            spreadRadius: 1.5,
+                          ),
+                        ],
                       ),
                     ),
                   ),

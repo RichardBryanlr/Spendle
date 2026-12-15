@@ -111,15 +111,6 @@ class SpendleColors extends ThemeExtension<SpendleColors> {
     return hsl.withLightness((hsl.lightness - by).clamp(0.0, 1.0)).toColor();
   }
 
-  /// Um tom de [fill] para o aro de algo pintado nela: mais escuro quando
-  /// a cor é clara, mais claro quando é bem escura.
-  static Color ringTone(Color fill, {double by = 0.22}) {
-    final hsl = HSLColor.fromColor(fill);
-    final dark = fill.computeLuminance() <= 0.2;
-    final l = dark ? hsl.lightness + by : hsl.lightness - by;
-    return hsl.withLightness(l.clamp(0.0, 1.0)).toColor();
-  }
-
   /// Borda de algo pintado em [fill] quando essa cor quase some no fundo
   /// claro do tema (o lima, por exemplo): um tom mais escuro da própria
   /// cor. Nula quando a cor já se destaca do fundo.
