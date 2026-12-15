@@ -1,7 +1,8 @@
 import 'dart:async';
 
-import 'package:http/http.dart' show ClientException;
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../friendly_error.dart';
 
 /// Tipo de alteração guardada na fila.
 enum WriteKind { upsert, update, delete }
@@ -102,21 +103,9 @@ abstract class RemoteRows {
 
 /// true quando o erro é falta de conexão (e não o servidor recusando algo).
 /// Nesses casos o modo offline guarda a alteração e mostra os dados salvos.
+/// Usa a mesma regra da mensagem "sem internet" ([isConnectionError]).
 bool isOfflineError(Object error) {
-  if (error is ClientException ||
-      error is TimeoutException ||
-      error is RealtimeSubscribeException ||
-      error is AuthRetryableFetchException) {
-    return true;
-  }
-  // SocketException e HttpException são de dart:io, que não existe na web;
-  // por isso o tipo é conferido pelo nome.
-  final type = error.runtimeType.toString();
-  if (type == 'SocketException' ||
-      type == 'HttpException' ||
-      type == 'WebSocketChannelException') {
-    return true;
-  }
+  if (isConnectionError(error)) return true;
   if (error is PostgrestException) {
     // O postgrest às vezes embrulha a falha de rede numa PostgrestException
     // sem código.
