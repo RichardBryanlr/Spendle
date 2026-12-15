@@ -5,8 +5,8 @@
 set client_min_messages = warning;
 \o /dev/null
 
-insert into auth.users values ('e0000000-0000-0000-0000-000000000005', 'eva@x');
-select set_config('request.jwt.claim.sub', 'e0000000-0000-0000-0000-000000000005', false);
+insert into auth.users values ('a5000000-0000-0000-0000-000000000005', 'eva@x');
+select set_config('request.jwt.claim.sub', 'a5000000-0000-0000-0000-000000000005', false);
 set role authenticated;
 do $$
 declare n int;
@@ -22,8 +22,8 @@ end $$;
 reset role;
 -- Limite geral do app: 3000 por hora.
 insert into public.nfce_requests (user_id) select gen_random_uuid() from generate_series(1, 2939);
-insert into auth.users values ('f0000000-0000-0000-0000-000000000006', 'fabi@x');
-select set_config('request.jwt.claim.sub', 'f0000000-0000-0000-0000-000000000006', false);
+insert into auth.users values ('a6000000-0000-0000-0000-000000000006', 'fabi@x');
+select set_config('request.jwt.claim.sub', 'a6000000-0000-0000-0000-000000000006', false);
 set role authenticated;
 do $$
 begin
