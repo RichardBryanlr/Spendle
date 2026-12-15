@@ -113,13 +113,49 @@ void main() {
       }
     });
 
+    test('o quadro dos dois lados leva o tom do tema, não cinza', () {
+      // Roxo pegava a área cinza do Roxo escuro nos avulsos e a cinza clara
+      // dele mesmo nas mensais; o quadro destoava da tela toda roxa.
+      double hueGap(Color a, Color b) {
+        final d = (HSLColor.fromColor(a).hue - HSLColor.fromColor(b).hue).abs();
+        return d > 180 ? 360 - d : d;
+      }
+
+      for (final id in ['default', 'sakura', 'lima_claro']) {
+        final t = SpendleColors.byId(id);
+        for (final area in [t.oneOffColors.area, t.monthlyColors.area]) {
+          final hsl = HSLColor.fromColor(area);
+          expect(hsl.saturation, greaterThan(0.2), reason: '$id: não cinza');
+          expect(hueGap(area, t.mainButtons), lessThan(20), reason: id);
+        }
+      }
+      // O Roxo continua com os botões do Roxo escuro nos avulsos.
+      final roxo = SpendleColors.byId('default').oneOffColors;
+      expect(roxo.mainButtons, const Color(0xFF6200EE));
+      // Fundos já tingidos ficam como estavam.
+      expect(
+        SpendleColors.byId('musgo_lima').oneOffColors.area,
+        SpendleColors.byId('musgo_noturno').area,
+      );
+    });
+
     test('despesas mensais: um tom mais clara que avulsos e lê bem', () {
       for (final t in SpendleColors.all) {
         final c = t.monthlyColors;
         String why(String what) => '${t.id}: $what';
-        // Os temas claros ficam como já eram.
+        // Os temas claros ficam como já eram, só a área cinza ganha o tom
+        // do tema (Roxo, Sakura), e o texto continua lendo bem nela.
         if (t.brightness == Brightness.light) {
-          expect(c, same(t));
+          if (HSLColor.fromColor(t.area).saturation >= 0.12) {
+            expect(c, same(t), reason: why('igual ao tema'));
+          } else {
+            expect(c.area, isNot(t.area), reason: why('área no tom'));
+            expect(
+              SpendleColors.contrastOf(c.text, c.area),
+              greaterThanOrEqualTo(4.5),
+              reason: why('texto na área'),
+            );
+          }
           continue;
         }
         final mensal = c.area.computeLuminance();
