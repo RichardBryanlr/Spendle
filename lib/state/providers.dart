@@ -15,6 +15,7 @@ import '../core/household_split.dart';
 import '../core/insights.dart';
 import '../core/month_summary.dart';
 import '../core/year_month.dart';
+import '../data/friendly_error.dart';
 import '../data/models/models.dart';
 import '../data/repositories/spendle_repository.dart';
 
@@ -152,14 +153,7 @@ final financingsProvider = StreamProvider<List<Financing>>((ref) {
       .financings
       .watchAll()
       .map((list) => [...list]..sort((a, b) => a.name.compareTo(b.name)))
-      .transform(
-        StreamTransformer<List<Financing>, List<Financing>>.fromHandlers(
-          handleError: (error, stack, sink) {
-            ref.read(financingsUnavailableProvider.notifier).set(true);
-            sink.add(const []);
-          },
-        ),
-      );
+      .transform(_optionalTable(ref, financingsUnavailableProvider));
 });
 
 class _Flag extends Notifier<bool> {
@@ -168,6 +162,30 @@ class _Flag extends Notifier<bool> {
 
   void set(bool value) => state = value;
 }
+
+/// Tabela que veio numa migração mais nova (financiamentos, empresas,
+/// mercados). Se ela ainda não existe no servidor, a lista fica vazia e
+/// [flag] avisa a tela, sem travar o resto do app. Qualquer outro erro (uma
+/// queda de internet, por exemplo) segue como erro normal: a tela continua
+/// com os dados que já tinha e a tabela não é dada como "não ativada".
+/// Quando os dados voltam a chegar, o aviso some sozinho.
+StreamTransformer<List<T>, List<T>> _optionalTable<T>(
+  Ref ref,
+  NotifierProvider<_Flag, bool> flag,
+) => StreamTransformer<List<T>, List<T>>.fromHandlers(
+  handleData: (list, sink) {
+    if (ref.read(flag)) ref.read(flag.notifier).set(false);
+    sink.add(list);
+  },
+  handleError: (error, stack, sink) {
+    if (isMissingTableError(error)) {
+      if (!ref.read(flag)) ref.read(flag.notifier).set(true);
+      sink.add(const []);
+    } else {
+      sink.addError(error, stack);
+    }
+  },
+);
 
 /// true quando a tabela de financiamentos não pôde ser lida.
 final financingsUnavailableProvider = NotifierProvider<_Flag, bool>(_Flag.new);
@@ -186,14 +204,7 @@ final companiesProvider = StreamProvider<List<Company>>((ref) {
             return p != 0 ? p : a.name.compareTo(b.name);
           }),
       )
-      .transform(
-        StreamTransformer<List<Company>, List<Company>>.fromHandlers(
-          handleError: (error, stack, sink) {
-            ref.read(companiesUnavailableProvider.notifier).set(true);
-            sink.add(const []);
-          },
-        ),
-      );
+      .transform(_optionalTable(ref, companiesUnavailableProvider));
 });
 
 /// true quando a tabela de empresas não pôde ser lida.
@@ -397,6 +408,26 @@ class SpendleData {
       settings.closingDay;
 }
 
+/// Busca de novo todos os dados do servidor. Usado pelo botão "Tentar de
+/// novo" quando a tela não conseguiu carregar (sem internet ao abrir o app,
+/// por exemplo).
+void reloadAllData(WidgetRef ref) {
+  ref.invalidate(settingsProvider);
+  ref.invalidate(expensesProvider);
+  ref.invalidate(oneOffsProvider);
+  ref.invalidate(vouchersProvider);
+  ref.invalidate(voucherExpensesProvider);
+  ref.invalidate(extraIncomesProvider);
+  ref.invalidate(cardsProvider);
+  ref.invalidate(householdsProvider);
+  ref.invalidate(membersProvider);
+  ref.invalidate(productsProvider);
+  ref.invalidate(financingsProvider);
+  ref.invalidate(companiesProvider);
+  ref.invalidate(shoppingItemsProvider);
+  ref.invalidate(marketsProvider);
+}
+
 final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
   final userId = ref.watch(userIdProvider);
   final values = [
@@ -413,8 +444,11 @@ final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
     ref.watch(financingsProvider),
     ref.watch(companiesProvider),
   ];
+  // Um erro depois que os dados já chegaram (a internet caiu um instante)
+  // não apaga a tela: ela continua com o que já tinha e se atualiza quando a
+  // conexão volta. Só sem nenhum dado a tela mostra o erro.
   for (final value in values) {
-    if (value.hasError) {
+    if (value.hasError && !value.hasValue) {
       return AsyncValue.error(
         value.error!,
         value.stackTrace ?? StackTrace.current,
@@ -513,14 +547,7 @@ final marketsProvider = StreamProvider<List<Market>>((ref) {
       .watch(repositoryProvider)
       .markets
       .watchAll()
-      .transform(
-        StreamTransformer<List<Market>, List<Market>>.fromHandlers(
-          handleError: (error, stack, sink) {
-            ref.read(marketsUnavailableProvider.notifier).set(true);
-            sink.add(const []);
-          },
-        ),
-      );
+      .transform(_optionalTable(ref, marketsUnavailableProvider));
 });
 
 /// true quando a tabela de mercados não pôde ser lida.

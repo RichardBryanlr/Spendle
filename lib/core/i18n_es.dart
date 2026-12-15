@@ -153,6 +153,7 @@ const esStrings = <String, String>{
   'Entendi': 'Entendido',
   'Entrar': 'Entrar',
   'Entrar com código': 'Entrar con código',
+  'Tentar de novo': 'Intentar de nuevo',
   'Erro ao carregar dados:\n{0}': 'Error al cargar los datos:\n{0}',
   'Escolha o banco para usar a cor dele. O dia de fechamento decide em qual fatura cada compra entra.': 'Elige el banco para usar su color. El día de cierre decide en qué factura entra cada compra.',
   'Escolha o cartão e o número de parcelas. O Spendle lança cada parcela no mês certo da fatura.': 'Elige la tarjeta y el número de cuotas. Spendle registra cada cuota en el mes correcto de la factura.',

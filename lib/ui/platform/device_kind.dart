@@ -10,3 +10,12 @@ import 'package:flutter/foundation.dart';
 bool get isMobileDevice =>
     defaultTargetPlatform == TargetPlatform.android ||
     defaultTargetPlatform == TargetPlatform.iOS;
+
+/// Aparelhos em que a câmera lê código de barras e QR Code (o leitor usado
+/// pelo Spendle funciona no Android, iOS, macOS e no navegador). No app de
+/// Windows e de Linux não há câmera para isso: o código é digitado.
+bool get hasCameraScanner =>
+    kIsWeb ||
+    defaultTargetPlatform == TargetPlatform.android ||
+    defaultTargetPlatform == TargetPlatform.iOS ||
+    defaultTargetPlatform == TargetPlatform.macOS;

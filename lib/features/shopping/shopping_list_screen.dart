@@ -7,6 +7,7 @@ import '../../core/money.dart';
 import '../../core/year_month.dart';
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
+import '../../ui/platform/device_kind.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
@@ -135,13 +136,17 @@ class ShoppingListScreen extends ConsumerWidget {
       trailing: [
         CircleIconButton(
           icon: SpendleIcons.barcode,
-          tooltip: tr('Ler código de barras'),
+          tooltip: hasCameraScanner
+              ? tr('Ler código de barras')
+              : tr('Digitar o código'),
           onPressed: () => scanProductToList(context, ref),
         ),
         CircleIconButton(
           icon: SpendleIcons.receipt,
           iconSize: 15,
-          tooltip: tr('Ler nota fiscal e marcar itens'),
+          tooltip: hasCameraScanner
+              ? tr('Ler nota fiscal e marcar itens')
+              : tr('Colar o link da nota'),
           onPressed: () => importReceipt(context, ref),
         ),
       ],

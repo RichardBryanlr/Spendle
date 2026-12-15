@@ -196,6 +196,62 @@ void main() {
       expect(parse('Oi!', 'Aproveite o cashback nas compras'), isNull);
     });
 
+    test('lembretes, ofertas e avisos de limite não viram compra', () {
+      for (final (title, text) in [
+        // Lembretes reais do Nubank (sem valor).
+        (
+          'Lembrete de Apartamento',
+          'Você tem um lembrete para hoje e está na hora de realizar o pagamento.',
+        ),
+        (
+          'Lembrete de Internet',
+          'Você tem um lembrete para hoje e está na hora de realizar o pagamento.',
+        ),
+        // Avisos com "compra" e um valor, mas que não são compra feita.
+        (
+          'Limite disponível',
+          'Você tem R\$ 5.000,00 de limite disponível para suas compras.',
+        ),
+        (
+          'Seu limite aumentou!',
+          'Agora você tem R\$ 3.000,00 para fazer suas compras.',
+        ),
+        (
+          'Parcele sua compra',
+          'Parcele a compra de R\$ 299,90 em até 12x direto no app.',
+        ),
+        ('Que tal?', 'Ganhe R\$ 20,00 de desconto na sua próxima compra.'),
+        (
+          'Empréstimo',
+          'Você tem até R\$ 10.000,00 pré-aprovados. Use para suas compras.',
+        ),
+        (
+          'Fatura',
+          'Sua fatura de R\$ 1.234,56 vence amanhã. Pague e libere limite para compras.',
+        ),
+        ('Lembrete', 'Lembrete: sua compra de R\$ 80,00 na Loja X vence hoje.'),
+        (
+          'Cupom',
+          'Use o cupom e tenha R\$ 15,00 off na primeira compra no iFood.',
+        ),
+        // Fala de compra com valor, mas não diz que foi feita.
+        ('Nubank', 'Uma compra de R\$ 50,00 pode sair mais barata no Pix.'),
+      ]) {
+        expect(parse(title, text), isNull, reason: text);
+      }
+      // Compra de verdade com o limite no fim continua valendo.
+      final p = parse(
+        'Compra aprovada',
+        'Compra de R\$ 89,90 APROVADA em IFOOD para o cartão com final 1234. Limite disponível: R\$ 2.000,00.',
+      )!;
+      expect(p.totalCents, 8990);
+      expect(p.name, 'Ifood');
+      expect(
+        parse('Nubank', 'Você comprou R\$ 45,00 em POSTO SHELL.')!.totalCents,
+        4500,
+      );
+    });
+
     test('só lê apps de banco', () {
       expect(
         parse(
