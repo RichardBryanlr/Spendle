@@ -943,4 +943,61 @@ const esStrings = <String, String>{
   'O que a pessoa guardou continua na meta. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.': 'Lo que la persona ahorró sigue en la meta. Si tiene el código, puede volver a entrar; cambia el código si no quieres eso.',
   'Esse texto ficou grande demais. Encurte e tente de novo.':
       'Ese texto es demasiado largo. Acórtalo e inténtalo de nuevo.',
+  'Ajude a manter o app grátis': 'Ayuda a mantener la app gratis',
+  'Apoiar com Pix': 'Apoyar con Pix',
+  'Apoiar com cartão': 'Apoyar con tarjeta',
+  'Apoiar o Spendle': 'Apoyar a Spendle',
+  'Apoio': 'Apoyo',
+  'Chave Pix aleatória': 'Clave Pix aleatoria',
+  'Chave Pix copiada.': 'Clave Pix copiada.',
+  'Chave Pix e link de cartão': 'Clave Pix y enlace de tarjeta',
+  'Chave aleatória do seu banco': 'Clave aleatoria de tu banco',
+  'Cidade': 'Ciudad',
+  'Cole no app do seu banco para pagar.':
+      'Pégalo en la app de tu banco para pagar.',
+  'Copiar código Pix': 'Copiar código Pix',
+  'Código Pix copiado.': 'Código Pix copiado.',
+  'Código copiado': 'Código copiado',
+  'Dados do apoio': 'Datos del apoyo',
+  'Dados do apoio salvos.': 'Datos del apoyo guardados.',
+  'Ferramentas': 'Herramientas',
+  'Ficam no seu Supabase, não no código do app. Só você vê e altera esta tela.': 'Quedan en tu Supabase, no en el código de la app. Solo tú ves y cambias esta pantalla.',
+  'Isso ajuda o Spendle a continuar grátis.':
+      'Esto ayuda a que Spendle siga gratis.',
+  'Link de pagamento com cartão': 'Enlace de pago con tarjeta',
+  'Link para cartão (opcional)': 'Enlace de tarjeta (opcional)',
+  'Mais': 'Más',
+  'Nada muda no app para quem não apoia.':
+      'Nada cambia en la app para quien no apoya.',
+  'Nome que aparece no Pix': 'Nombre que aparece en el Pix',
+  'O Spendle é e continua grátis. Se ele te ajuda, qualquer valor ajuda a manter.': 'Spendle es y sigue siendo gratis. Si te ayuda, cualquier monto ayuda a mantenerlo.',
+  'O apoio ainda não está aberto. Obrigado pela vontade de ajudar!':
+      'El apoyo aún no está abierto. ¡Gracias por querer ayudar!',
+  'O link precisa começar com https://': 'El enlace debe empezar con https://',
+  'Obrigado pelo apoio!': '¡Gracias por tu apoyo!',
+  'Outro': 'Otro',
+  'Preencha a chave Pix.': 'Completa la clave Pix.',
+  'Preencha a cidade.': 'Completa la ciudad.',
+  'Preencha o nome.': 'Completa el nombre.',
+  'Preencha os Dados do apoio, em Ajustes, para abrir o apoio por Pix.':
+      'Completa los Datos del apoyo, en Ajustes, para abrir el apoyo por Pix.',
+  'Prefere digitar o valor? Copiar só a chave':
+      '¿Prefieres escribir el monto? Copiar solo la clave',
+  'Preferências': 'Preferencias',
+  'QR Code do Pix': 'Código QR del Pix',
+  'Quanto cai nas férias e no 13º': 'Cuánto recibes en vacaciones y aguinaldo',
+  'Quem apoia vê só o que todo Pix mostra: a chave, o nome e a cidade.': 'Quien apoya solo ve lo que todo Pix muestra: la clave, el nombre y la ciudad.',
+  'Salvando...': 'Guardando...',
+  'Seu nome, até 25 letras': 'Tu nombre, hasta 25 letras',
+  'Sua cidade': 'Tu ciudad',
+  'Suas contas': 'Tus cuentas',
+  'Só a conta do dono do app abre esta tela.':
+      'Solo la cuenta del dueño de la app abre esta pantalla.',
+  'Só para você': 'Solo para ti',
+  'Traga os gastos do arquivo do banco':
+      'Trae los gastos del archivo del banco',
+  'Use a chave aleatória. CPF e telefone ficariam visíveis.':
+      'Usa la clave aleatoria. El CPF y el teléfono quedarían visibles.',
+  'Valor em reais': 'Monto en reales',
+  'Voltar aos Ajustes': 'Volver a Ajustes',
 };
