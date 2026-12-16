@@ -65,6 +65,8 @@ void main() {
     await tester.enterText(field('360'), '12');
     await tester.pumpAndSettle();
     expect(find.textContaining('1ª parcela: ${formatCents(533093)}'), findsOne);
+    await tester.ensureVisible(find.text('OK'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
 
