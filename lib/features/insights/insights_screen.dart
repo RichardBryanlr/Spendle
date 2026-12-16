@@ -6,10 +6,12 @@ import '../../core/i18n.dart';
 import '../../core/insights.dart';
 import '../../core/money.dart';
 import '../../state/providers.dart';
+import '../../state/suggestions_providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import 'suggestions_view.dart';
 
 Color insightColor(InsightTone tone, SpendleColors c) => switch (tone) {
   InsightTone.good => SpendleColors.ok,
@@ -33,6 +35,7 @@ class InsightsScreen extends ConsumerWidget {
           children: [
             const _History(),
             const SizedBox(height: 14),
+            const SuggestionsSection(),
             if (list.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(24),
@@ -244,6 +247,7 @@ class InsightStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = SpendleColors.of(context);
     final first = ref.watch(insightsProvider).value?.firstOrNull;
+    final suggestions = ref.watch(suggestionsProvider).value?.length ?? 0;
     return GestureDetector(
       onTap: onTap,
       child: Glass(
@@ -282,7 +286,11 @@ class InsightStrip extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  tr('ver resumo'),
+                  suggestions == 0
+                      ? tr('ver resumo')
+                      : suggestions == 1
+                      ? tr('1 sugestão')
+                      : tr('{0} sugestões', [suggestions]),
                   style: TextStyle(
                     color: c.text.withValues(alpha: 0.6),
                     fontSize: 11,
