@@ -1004,7 +1004,6 @@ const esStrings = <String, String>{
       'El apoyo aún no está abierto. ¡Gracias por querer ayudar!',
   'O link precisa começar com https://': 'El enlace debe empezar con https://',
   'Obrigado pelo apoio!': '¡Gracias por tu apoyo!',
-  'Outro': 'Otro',
   'Preencha a chave Pix.': 'Completa la clave Pix.',
   'Preencha a cidade.': 'Completa la ciudad.',
   'Preencha o nome.': 'Completa el nombre.',
@@ -1028,5 +1027,8 @@ const esStrings = <String, String>{
   'Use a chave aleatória. CPF e telefone ficariam visíveis.':
       'Usa la clave aleatoria. El CPF y el teléfono quedarían visibles.',
   'Valor em reais': 'Monto en reales',
+  'Valor do apoio (opcional)': 'Monto del apoyo (opcional)',
+  'Em branco, você escolhe o valor no app do banco.': 'En blanco, eliges el monto en la app del banco.',
+  'Valor livre': 'Monto libre',
   'Voltar aos Ajustes': 'Volver a Ajustes',
 };
