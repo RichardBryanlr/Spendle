@@ -57,7 +57,20 @@ class SpendleRepository {
   factory SpendleRepository.supabase(
     SupabaseClient client, {
     OfflineSync? offline,
+    String? userId,
   }) {
+    // Tabelas em que toda linha é de uma pessoa só (sem casa nem meta).
+    // Sem a conta, a escuta fica sem filtro (o RLS continua valendo).
+    final ownerId = userId ?? client.auth.currentUser?.id;
+    const personal = {
+      'user_settings',
+      'extra_incomes',
+      'cards',
+      'products',
+      'financings',
+      'companies',
+      'salary_benefits',
+    };
     TableRepository<T> table<T extends Entity>(
       String name,
       T Function(Map<String, dynamic>) fromMap, {
@@ -68,12 +81,14 @@ class SpendleRepository {
             table: name,
             primaryKey: primaryKey,
             fromMap: fromMap,
+            ownerId: personal.contains(name) ? ownerId : null,
           )
         : OfflineTableRepository<T>(
             remote: SupabaseRemoteRows(
               client: client,
               table: name,
               primaryKey: primaryKey,
+              ownerId: personal.contains(name) ? ownerId : null,
             ),
             sync: offline,
             fromMap: fromMap,

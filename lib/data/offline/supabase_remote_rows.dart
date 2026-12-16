@@ -9,6 +9,7 @@ class SupabaseRemoteRows implements RemoteRows {
     required this.client,
     required this.table,
     this.primaryKey = 'id',
+    this.ownerId,
   });
 
   final SupabaseClient client;
@@ -17,9 +18,12 @@ class SupabaseRemoteRows implements RemoteRows {
   @override
   final String primaryKey;
 
+  /// Só nas tabelas pessoais: ver [watchTable].
+  final String? ownerId;
+
   @override
   Stream<List<Map<String, dynamic>>> watchRows() =>
-      client.from(table).stream(primaryKey: [primaryKey]);
+      watchTable(client, table, primaryKey, ownerId: ownerId);
 
   @override
   Future<RemoteWriteResult> apply(PendingWrite w) async {

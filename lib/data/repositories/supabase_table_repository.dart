@@ -6,25 +6,31 @@ import 'table_repository.dart';
 /// Implementação com Supabase + Realtime.
 ///
 /// As políticas RLS do banco garantem que cada usuário só lê e escreve as
-/// próprias linhas, então não é preciso filtrar por `user_id` aqui.
+/// próprias linhas. [ownerId] filtra também a escuta em tempo real das
+/// tabelas só pessoais, para o servidor mandar a cada aparelho só as mudanças
+/// da própria conta (ver [watchTable]).
 class SupabaseTableRepository<T extends Entity> implements TableRepository<T> {
   SupabaseTableRepository({
     required this.client,
     required this.table,
     required this.fromMap,
     this.primaryKey = 'id',
+    this.ownerId,
   });
 
   final SupabaseClient client;
   final String table;
   final String primaryKey;
+  final String? ownerId;
   final T Function(Map<String, dynamic>) fromMap;
 
   @override
-  Stream<List<T>> watchAll() => client
-      .from(table)
-      .stream(primaryKey: [primaryKey])
-      .map((rows) => rows.map(fromMap).toList());
+  Stream<List<T>> watchAll() => watchTable(
+    client,
+    table,
+    primaryKey,
+    ownerId: ownerId,
+  ).map((rows) => rows.map(fromMap).toList());
 
   @override
   Future<void> upsert(T entity) => _write(
@@ -71,4 +77,18 @@ class SupabaseTableRepository<T extends Entity> implements TableRepository<T> {
   @override
   Future<void> delete(String id) =>
       client.from(table).delete().eq(primaryKey, id);
+}
+
+/// Linhas de [table] em tempo real. Com [ownerId], só as da conta (coluna
+/// `user_id`): o resultado é o mesmo que o RLS já dá numa tabela pessoal,
+/// mas o servidor deixa de conferir cada mudança contra todas as pessoas
+/// conectadas.
+Stream<List<Map<String, dynamic>>> watchTable(
+  SupabaseClient client,
+  String table,
+  String primaryKey, {
+  String? ownerId,
+}) {
+  final stream = client.from(table).stream(primaryKey: [primaryKey]);
+  return ownerId == null ? stream : stream.eq('user_id', ownerId);
 }

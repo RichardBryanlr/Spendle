@@ -228,6 +228,54 @@ os celulares, então estas configurações valem mais que qualquer código:
   aparecem quando o app é compilado com `SITE_URL`. O endereço
   `.../excluir-conta.html` é o que o Google Play pede para exclusão de conta.
 
+## Muita gente usando (limites do Supabase)
+
+Conferido em dezembro de 2026 nas páginas de preços e de limites do Supabase.
+Os números mudam; confira antes de decidir.
+
+**Cadastro.** O app ainda não tem tela de cadastro: só entra quem tem conta
+criada no painel. Para abrir ao público é preciso um jeito de criar conta
+(e-mail e senha ou Google). Quando houver, configure um SMTP próprio em
+Authentication > Emails: o e-mail que vem com o Supabase manda só **2
+e-mails por hora** no projeto inteiro, em qualquer plano, e isso trava
+confirmação de cadastro e troca de senha.
+
+**O banco.** A migração 0016 (rode de novo se rodar alguma migração antiga
+depois dela) deixa as regras de acesso das casas e metas
+usarem índice. Num teste local com 20 mil contas e 1 milhão de despesas,
+abrir a lista de despesas caiu de 176 ms para menos de 1 ms por pessoa.
+Sem ela, o tempo cresce com o número total de pessoas em casas.
+
+**Tempo real.** Cada aparelho com o app aberto é uma conexão. O Supabase
+confere cada mudança contra cada pessoa que escuta aquela tabela, numa fila
+só. As tabelas só pessoais (cartões, empresas, receitas extras,
+financiamentos, produtos, benefícios e ajustes) agora são escutadas com
+filtro pela conta. As tabelas das casas (despesas, gastos, vales, compras,
+mercados) e das metas continuam sem filtro, porque juntam linhas de várias
+pessoas; ali a 0016 deixa cada conferência barata. O Supabase sugere trocar
+para Broadcast acima de umas 3.000 pessoas conectadas escutando as mesmas
+mudanças.
+
+**Tráfego.** Ao abrir, e cada vez que a conexão em tempo real cai e volta,
+o app baixa de novo todas as linhas da conta. O tráfego por mês fica perto
+de (aberturas e reconexões por mês) x (tamanho dos dados de uma conta).
+
+| | Grátis | Pro (a partir de US$ 25/mês) |
+|---|---|---|
+| Pausa por falta de uso | depois de 1 semana | não pausa |
+| Cópia de segurança | não tem | diária, guardada 7 dias |
+| Banco | 500 MB | 8 GB, depois US$ 0,125/GB |
+| Tráfego (egress) | 5 GB | 250 GB, depois US$ 0,09/GB |
+| Pessoas ativas no mês | 50 mil | 100 mil |
+| Conexões em tempo real ao mesmo tempo | 200 | 500 incluídas; até 10 mil com o limite de gastos desligado |
+| Mensagens em tempo real | 2 milhões/mês, 100/s | 5 milhões/mês; até 2.500/s com o limite de gastos desligado |
+| Chamadas de funções (nota fiscal na web) | 500 mil | 2 milhões |
+
+Para um lançamento aberto, o que mais pesa no plano grátis é não ter cópia
+de segurança e o limite de 200 aparelhos com o app aberto ao mesmo tempo.
+Acompanhe em Reports e em Database > Advisors (o Performance Advisor aponta
+consultas lentas e índices faltando).
+
 ## O que mudou em relação ao protótipo (PySide6)
 
 O protótipo era um único arquivo `Spendle.py` com ~5.500 linhas. Bugs corrigidos na reescrita:
