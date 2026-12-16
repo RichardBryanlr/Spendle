@@ -22,8 +22,21 @@ void main() {
   });
   // Sem a apresentação do começo por cima da tela.
   setUp(
-    () =>
-        SharedPreferences.setMockInitialValues({'tutorial.welcome_seen': true}),
+    () => SharedPreferences.setMockInitialValues({
+      'tutorial.welcome_seen': true,
+      'tutorial.intros_seen': [
+        'home',
+        'shopping',
+        'vouchers',
+        'settings',
+        'plan',
+        'goals',
+        'households',
+        'financing',
+        'cards',
+        'billImport',
+      ],
+    }),
   );
 
   final now = YearMonth.now();

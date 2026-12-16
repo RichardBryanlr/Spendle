@@ -20,6 +20,7 @@ import '../settings/settings_screen.dart';
 import '../shopping/shopping_list_screen.dart';
 import '../support/support.dart';
 import '../vouchers/voucher_expenses_screen.dart';
+import '../tutorial/tab_intro.dart';
 import 'main_screen.dart';
 import 'profile_button.dart';
 
@@ -128,7 +129,17 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       _page = page;
       _navigator = GlobalKey();
     });
+    // Primeira vez em Compras, Vales ou Ajustes: a apresentação deles.
+    final intro = _intros[page.id];
+    if (intro != null) showTabIntroIfNeeded(context, intro);
   }
+
+  static const _intros = {
+    'inicio': TabIntro.home,
+    'compras': TabIntro.shopping,
+    'vales': TabIntro.vouchers,
+    'ajustes': TabIntro.settings,
+  };
 
   @override
   Widget build(BuildContext context) {

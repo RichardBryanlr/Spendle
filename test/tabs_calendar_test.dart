@@ -23,7 +23,22 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
     await initializeDateFormatting('pt_BR');
   });
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'tutorial.intros_seen': [
+        'home',
+        'shopping',
+        'vouchers',
+        'settings',
+        'plan',
+        'goals',
+        'households',
+        'financing',
+        'cards',
+        'billImport',
+      ],
+    }),
+  );
 
   group('abas', () {
     testWidgets('o app abre em Gastos Avulsos', (tester) async {
@@ -327,6 +342,18 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({
         'expenses.lastCard.pessoal': 'n',
+        'tutorial.intros_seen': [
+          'home',
+          'shopping',
+          'vouchers',
+          'settings',
+          'plan',
+          'goals',
+          'households',
+          'financing',
+          'cards',
+          'billImport',
+        ],
       });
       final repo = await openPhone(tester);
       await repo.cards.upsert(const SpendleCard(id: 'n', name: 'Nubank'));

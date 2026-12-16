@@ -8,6 +8,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import '../settings/settings_screen.dart';
 import '../shopping/shopping_list_screen.dart';
 import '../vouchers/voucher_expenses_screen.dart';
+import '../tutorial/tab_intro.dart';
 import 'desktop_shell.dart';
 import 'main_screen.dart';
 import '../../core/i18n.dart';
@@ -88,6 +89,9 @@ class HomeShell extends ConsumerWidget {
                     onChanged: (i) {
                       if (i != index) HapticFeedback.selectionClick();
                       ref.read(homeTabProvider.notifier).select(i);
+                      // Primeira vez na aba: a apresentação dela.
+                      final intro = TabIntro.forTab(tabs[i].$2);
+                      if (intro != null) showTabIntroIfNeeded(context, intro);
                     },
                   ),
               ],

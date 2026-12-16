@@ -27,6 +27,7 @@ import '../settings/settings_screen.dart';
 import '../shopping/shopping_list_screen.dart';
 import '../vouchers/manage_vouchers_screen.dart';
 import '../vouchers/voucher_expenses_screen.dart';
+import '../tutorial/tab_intro.dart';
 import '../tutorial/tutorial.dart';
 import 'profile_button.dart';
 import 'home_info.dart';
@@ -219,11 +220,20 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       UpdateController.instance.start();
-      showWelcomeIfNeeded(context);
+      // Primeira vez: a apresentação animada do Início (o tour completo
+      // fica em Ajustes).
+      showTabIntroIfNeeded(context, TabIntro.home);
     });
   }
 
   void _open(Widget screen) => pushScreen(context, screen);
+
+  /// Janela estreita do computador: Compras, Vales e Ajustes abrem por
+  /// cima do Início, cada um com a sua apresentação na primeira vez.
+  void _openTab(Widget screen, TabIntro intro) {
+    _open(screen);
+    showTabIntroIfNeeded(context, intro);
+  }
 
   void _shopcartMenu() => showPillMenu(
     context,
@@ -231,9 +241,13 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       (
         tr('Compras Relacionadas a Vales'),
         null,
-        () => _open(const VoucherExpensesScreen()),
+        () => _openTab(const VoucherExpensesScreen(), TabIntro.vouchers),
       ),
-      (tr('Lista de compras'), null, () => _open(const ShoppingListScreen())),
+      (
+        tr('Lista de compras'),
+        null,
+        () => _openTab(const ShoppingListScreen(), TabIntro.shopping),
+      ),
       (tr('Gerenciar Vales'), null, () => _open(const ManageVouchersScreen())),
     ],
   );
@@ -514,7 +528,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                       icon: SpendleIcons.gear,
                       tooltip: tr('Configurações'),
                       // Abre Ajustes em grupos, como no celular.
-                      onPressed: () => _open(const SettingsScreen()),
+                      onPressed: () =>
+                          _openTab(const SettingsScreen(), TabIntro.settings),
                     ),
                     CircleIconButton(
                       icon: SpendleIcons.shopcart,
@@ -864,6 +879,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                     top: 8,
                     child: TipBubble(
                       padding: EdgeInsets.zero,
+                      paced: true,
                       tips: [
                         SpendleTip.freeToSpend,
                         SpendleTip.expenses,
