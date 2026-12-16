@@ -685,6 +685,39 @@ void main() {
       expect(find.text('Ifood'), findsOneWidget);
     });
 
+    testWidgets('busca de novo logo depois de abrir o app', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'tutorial.welcome_seen': true,
+        'notifications.enabled': true,
+      });
+      tester.view.physicalSize = const Size(390, 844) * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final repo = SpendleRepository.memory();
+      await repo.cards.upsert(const SpendleCard(id: 'nu', name: 'Nubank'));
+      final bridge = FakeBridge()
+        ..post('Compra aprovada', 'Compra de R\$ 89,90 APROVADA em IFOOD.');
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            repositoryProvider.overrideWithValue(repo),
+            notificationBridgeProvider.overrideWithValue(bridge),
+          ],
+          child: const SpendleApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('1 compra do celular para marcar'), findsOneWidget);
+      // O serviço religado lê a barra depois da primeira busca.
+      bridge.post(
+        'Compra no crédito aprovada',
+        'Compra de R\$ 58,00 APROVADA em VENTURE DAP COMERCIO D para o cartão com final 0034.',
+      );
+      await tester.pump(NotificationPurchasesWatcher.againAfter);
+      await tester.pumpAndSettle();
+      expect(find.text('2 compras do celular para marcar'), findsOneWidget);
+    });
+
     testWidgets('faixa aparece só com compras para marcar', (tester) async {
       var opened = 0;
       await tester.pumpWidget(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +18,9 @@ import 'notification_purchases.dart';
 class NotificationPurchasesWatcher extends ConsumerStatefulWidget {
   const NotificationPurchasesWatcher({super.key});
 
+  /// Espera da segunda busca, logo depois de abrir o app.
+  static const againAfter = Duration(seconds: 4);
+
   @override
   ConsumerState<NotificationPurchasesWatcher> createState() =>
       _NotificationPurchasesWatcherState();
@@ -26,6 +31,11 @@ class _NotificationPurchasesWatcherState
     with WidgetsBindingObserver {
   bool _hidden = false;
   bool _synced = false;
+
+  /// Segunda busca logo depois da primeira: se o Android tinha parado o
+  /// serviço que lê as notificações, o app o religa na primeira busca e ele
+  /// lê a barra em seguida.
+  Timer? _again;
 
   @override
   void initState() {
@@ -39,6 +49,7 @@ class _NotificationPurchasesWatcherState
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _again?.cancel();
     super.dispose();
   }
 
@@ -47,8 +58,14 @@ class _NotificationPurchasesWatcherState
     if (state == AppLifecycleState.resumed) _sync();
   }
 
-  Future<void> _sync() async {
+  Future<void> _sync({bool again = true}) async {
     if (!ref.read(notificationBridgeProvider).supported) return;
+    if (again) {
+      _again?.cancel();
+      _again = Timer(NotificationPurchasesWatcher.againAfter, () {
+        if (mounted) _sync(again: false);
+      });
+    }
     final before = ref.read(notificationPurchasesProvider).toMark;
     final now = await ref.read(notificationPurchasesProvider.notifier).sync();
     // Compras novas para marcar trazem a faixa de volta.
