@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spendle/app.dart';
 import 'package:spendle/core/emergency.dart';
+import 'package:spendle/core/i18n.dart';
 import 'package:spendle/core/i18n_en.dart';
 import 'package:spendle/core/i18n_es.dart';
 import 'package:spendle/core/money.dart';
@@ -13,17 +14,21 @@ import 'package:spendle/core/month_summary.dart';
 import 'package:spendle/core/year_month.dart';
 import 'package:spendle/data/models/models.dart';
 import 'package:spendle/data/repositories/spendle_repository.dart';
+import 'package:spendle/features/home/main_screen.dart';
+import 'package:spendle/features/tutorial/tab_intro.dart';
 import 'package:spendle/features/emergency/emergency_fund_card.dart';
 import 'package:spendle/features/emergency/emergency_screen.dart';
 import 'package:spendle/features/goals/goals_screen.dart';
 import 'package:spendle/features/tutorial/tutorial.dart';
 import 'package:spendle/state/providers.dart';
+import 'package:spendle/ui/theme/spendle_theme.dart';
 import 'package:spendle/ui/widgets/info_button.dart';
 
 /// Tudo visto: nenhuma apresentação nem dica atrapalha o teste.
 Map<String, Object> get _allSeen => {
   'tutorial.welcome_seen': true,
   'tutorial.tips_seen': [for (final t in SpendleTip.values) t.name],
+  'tutorial.intros_seen': [for (final i in TabIntro.values) i.name],
 };
 
 Future<SpendleRepository> _openHome(
@@ -115,6 +120,12 @@ void main() {
     final texts = [
       for (final t in SpendleTip.values) ...[t.title, t.text],
       for (final p in welcomePages) ...[p.title, p.text],
+      for (final i in TabIntro.values) ...[
+        i.title,
+        i.text,
+        for (final touch in [true, false])
+          for (final scene in introScenes(i, touch: touch)) scene.caption,
+      ],
     ];
     expect(texts.where((t) => !enStrings.containsKey(t)), isEmpty);
     expect(texts.where((t) => !esStrings.containsKey(t)), isEmpty);
@@ -123,7 +134,11 @@ void main() {
   testWidgets('o tour ensina o Livre para gastar e a reserva de emergência', (
     tester,
   ) async {
-    await _openHome(tester, prefs: {});
+    await _openHome(tester);
+    // O tour não abre mais sozinho: fica em Ajustes, "Ver o tutorial".
+    expect(find.text('Boas-vindas ao Spendle'), findsNothing);
+    showWelcomeTour(tester.element(find.byType(MainScreen)));
+    await tester.pumpAndSettle();
     expect(find.text('Boas-vindas ao Spendle'), findsOneWidget);
     final titles = <String>[];
     for (var i = 0; i < welcomePages.length; i++) {
@@ -181,8 +196,158 @@ void main() {
   testWidgets('a primeira dica da tela inicial é a do Livre para gastar', (
     tester,
   ) async {
-    await _openHome(tester, prefs: {'tutorial.welcome_seen': true});
+    // Quem já viu a apresentação do Início, numa abertura nova do app.
+    await _openHome(
+      tester,
+      prefs: {
+        'tutorial.intros_seen': [TabIntro.home.name],
+      },
+    );
     expect(find.textContaining('menos os gastos avulsos'), findsOneWidget);
+    // Uma dica por abertura: fechar esta não traz a próxima agora.
+    await tester.tap(find.text('Entendi'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('menos os gastos avulsos'), findsNothing);
+    expect(find.text('Despesas mensais e gastos avulsos'), findsNothing);
+  });
+
+  group('apresentação das abas', () {
+    testWidgets('primeira vez: só o Início se apresenta, com animação', (
+      tester,
+    ) async {
+      await _openHome(tester, prefs: {});
+      expect(find.byType(TabIntroPanel), findsOneWidget);
+      expect(find.byType(TabIntroAnimation), findsOneWidget);
+      expect(
+        find.text('O que entra, o que sai e quanto sobra no mês.'),
+        findsOneWidget,
+      );
+      // Nada do tour de várias telas nem das dicas ao mesmo tempo.
+      expect(find.text('Boas-vindas ao Spendle'), findsNothing);
+      expect(find.textContaining('menos os gastos avulsos'), findsNothing);
+
+      await tester.tap(find.text('Entendi'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TabIntroPanel), findsNothing);
+      expect(Tutorial.instance.shouldShowIntro(TabIntro.home), isFalse);
+      // A animação já mostrou o deslizar e o segurar: essas dicas não
+      // repetem, e nenhuma dica aparece nesta mesma abertura.
+      expect(Tutorial.instance.shouldShow(SpendleTip.swipeTabs), isFalse);
+      expect(Tutorial.instance.shouldShow(SpendleTip.longPress), isFalse);
+      expect(Tutorial.instance.shouldShow(SpendleTip.freeToSpend), isTrue);
+      expect(find.textContaining('menos os gastos avulsos'), findsNothing);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList('tutorial.intros_seen'), ['home']);
+    });
+
+    testWidgets('cada aba se apresenta na primeira visita, uma vez', (
+      tester,
+    ) async {
+      await _openHome(
+        tester,
+        prefs: {
+          'tutorial.intros_seen': [TabIntro.home.name],
+        },
+      );
+      expect(find.byType(TabIntroPanel), findsNothing);
+
+      await tester.tap(find.text('Compras'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Uma lista para cada mercado, com os preços de lá.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Entendi'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Vales'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('saem do saldo do vale'), findsOneWidget);
+      await tester.tap(find.text('Entendi'));
+      await tester.pumpAndSettle();
+
+      // Voltar a uma aba já vista não mostra de novo.
+      await tester.tap(find.text('Compras'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TabIntroPanel), findsNothing);
+
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('o tour completo ficam aqui'), findsOneWidget);
+      await tester.tap(find.text('Entendi'));
+      await tester.pumpAndSettle();
+      expect(Tutorial.instance.shouldShowIntro(TabIntro.settings), isFalse);
+    });
+
+    testWidgets('Mostrar as dicas de novo traz as apresentações de volta', (
+      tester,
+    ) async {
+      await _openHome(tester);
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Mostrar as dicas de novo'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      // Sobe mais um pouco, para a linha sair de trás da barra de baixo.
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -300));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mostrar as dicas de novo'));
+      await tester.pumpAndSettle();
+      for (final intro in TabIntro.values) {
+        expect(Tutorial.instance.shouldShowIntro(intro), isTrue);
+      }
+      await tester.tap(find.text('Início'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TabIntroPanel), findsOneWidget);
+    });
+
+    for (final touch in [true, false]) {
+      testWidgets('todas as simulações tocam até o fim sem erro '
+          '(${touch ? 'celular' : 'computador'})', (tester) async {
+        for (final intro in TabIntro.values) {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: SpendleColors.byId('default').toThemeData(),
+              home: Scaffold(
+                body: Center(
+                  child: SizedBox(
+                    width: 360,
+                    child: TabIntroPanel(intro: intro, touch: touch),
+                  ),
+                ),
+              ),
+            ),
+          );
+          // Passa por todas as cenas, quadro a quadro.
+          for (var i = 0; i < 400; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: intro.name);
+          expect(find.text(tr(intro.title)), findsWidgets);
+        }
+      });
+    }
+
+    test('no computador, a troca de aba é um clique e não há segurar', () {
+      final touch = introScenes(TabIntro.home, touch: true);
+      final mouse = introScenes(TabIntro.home, touch: false);
+      expect(touch.map((s) => s.caption), [
+        'Toque no + para lançar',
+        'Deslize para trocar de aba',
+        'Deslize o mês para trocar',
+        'Segure para marcar várias',
+        'Toque no (i) para ver a conta',
+      ]);
+      expect(mouse.map((s) => s.caption), [
+        'Toque no + para lançar',
+        'Toque na aba para trocar',
+        'Use as setas para trocar o mês',
+        'Toque no (i) para ver a conta',
+      ]);
+    });
   });
 
   testWidgets('reserva de emergência: definir, guardar e usar', (tester) async {

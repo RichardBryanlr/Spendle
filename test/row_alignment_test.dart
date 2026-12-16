@@ -125,6 +125,18 @@ void main() {
   setUp(
     () => SharedPreferences.setMockInitialValues({
       'tutorial.welcome_seen': true,
+      'tutorial.intros_seen': [
+        'home',
+        'shopping',
+        'vouchers',
+        'settings',
+        'plan',
+        'goals',
+        'households',
+        'financing',
+        'cards',
+        'billImport',
+      ],
       'tutorial.tips_seen': [
         'swipeTabs',
         'monthSwipe',

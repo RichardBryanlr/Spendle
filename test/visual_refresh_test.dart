@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:spendle/features/tutorial/tab_intro.dart';
 import 'package:spendle/app.dart';
 import 'package:spendle/core/card_brands.dart';
 import 'package:spendle/data/repositories/spendle_repository.dart';
@@ -302,7 +303,10 @@ void main() {
     tearDown(Tutorial.instance.resetForTest);
 
     testWidgets('dica some com Entendi e não volta', (tester) async {
-      SharedPreferences.setMockInitialValues({'tutorial.welcome_seen': true});
+      SharedPreferences.setMockInitialValues({
+        'tutorial.welcome_seen': true,
+        'tutorial.intros_seen': [TabIntro.cards.name],
+      });
       Tutorial.instance.resetForTest();
       await tester.pumpWidget(
         themed(SizedBox(width: 360, child: TipBubble.single(SpendleTip.cards))),
@@ -316,7 +320,9 @@ void main() {
       expect(prefs.getStringList('tutorial.tips_seen'), contains('cards'));
     });
 
-    testWidgets('primeira vez no app mostra as boas-vindas', (tester) async {
+    testWidgets('primeira vez no app: a apresentação do Início, sem tour', (
+      tester,
+    ) async {
       SharedPreferences.setMockInitialValues({});
       Tutorial.instance.resetForTest();
       tester.view.physicalSize = const Size(390, 844) * 2;
@@ -331,17 +337,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Boas-vindas ao Spendle'), findsOneWidget);
-      await tester.tap(find.text('Pular'));
-      await tester.pumpAndSettle();
       expect(find.text('Boas-vindas ao Spendle'), findsNothing);
-      expect(Tutorial.instance.welcomeSeen, isTrue);
-      // Depois das boas-vindas, a primeira dica da tela inicial explica o
-      // Livre para gastar.
-      expect(find.textContaining('menos os gastos avulsos'), findsOneWidget);
+      expect(find.byType(TabIntroPanel), findsOneWidget);
       await tester.tap(find.text('Entendi'));
       await tester.pumpAndSettle();
-      expect(find.text('Despesas mensais e gastos avulsos'), findsOneWidget);
+      expect(find.byType(TabIntroPanel), findsNothing);
+      // As dicas da tela inicial esperam a próxima abertura do app.
+      expect(find.textContaining('menos os gastos avulsos'), findsNothing);
     });
   });
 }

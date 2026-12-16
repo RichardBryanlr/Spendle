@@ -1,9 +1,15 @@
-/// Tutorial do Spendle: uma apresentação curta na primeira vez que o app
-/// abre (o que é cada valor da tela, com contas de exemplo) e dicas que
-/// aparecem uma vez em cada tela. Tudo pode ser pulado e
-/// aberto de novo em Ajustes.
+/// Tutorial do Spendle, em três partes:
 ///
-/// O que já foi visto fica guardado só neste aparelho.
+/// - a apresentação de cada aba ([TabIntro], em tab_intro.dart): na primeira
+///   vez que a pessoa entra numa aba, um painel com uma animação curta do
+///   gesto principal e uma frase. Uma de cada vez, só na aba aberta;
+/// - dicas que aparecem uma vez em cada tela ([TipBubble]). As da tela
+///   inicial vêm uma por vez, no máximo uma a cada abertura do app;
+/// - o tour completo (o que é cada valor da tela, com contas de exemplo),
+///   que fica em Ajustes, Ajuda, e não abre mais sozinho.
+///
+/// Tudo pode ser visto de novo em Ajustes. O que já foi visto fica guardado
+/// só neste aparelho.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +20,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
 import '../../core/money.dart';
 import '../../ui/widgets/info_button.dart';
+import 'tab_intro.dart' show showTabIntroIfNeeded;
 
 /// Dicas que aparecem uma vez, na tela a que se referem.
 enum SpendleTip {
@@ -106,6 +113,71 @@ enum SpendleTip {
   final String text;
 }
 
+/// As telas que ganham uma apresentação animada na primeira visita. As
+/// quatro primeiras são as abas, na ordem da barra de baixo do celular.
+enum TabIntro {
+  home('Início', 'O que entra, o que sai e quanto sobra no mês.'),
+  shopping('Compras', 'Uma lista para cada mercado, com os preços de lá.'),
+  vouchers(
+    'Vales',
+    'Gastos pagos com vale saem do saldo do vale, não do salário.',
+  ),
+  settings('Ajustes', 'Tema, idioma, casas e o tour completo ficam aqui.'),
+  // A aba Planejar, quando o app tem essa aba.
+  plan('Planejar', 'Metas, financiamentos, férias e 13º num lugar só.'),
+  // Daqui para baixo, telas que não são abas da barra de baixo.
+  goals('Metas', 'Guarde aos poucos para um objetivo ou para imprevistos.'),
+  households(
+    'Casas compartilhadas',
+    'Divida as contas da casa. A sua parte sai do seu Saldo.',
+  ),
+  financing(
+    'Financiamentos',
+    'A parcela de cada mês entra sozinha nas despesas.',
+  ),
+  cards('Seus cartões', 'Cada cartão com a cor do banco e a sua fatura.'),
+  billImport(
+    'Importar fatura',
+    'Traga as compras da fatura do banco de uma vez.',
+  );
+
+  const TabIntro(this.title, this.text);
+
+  /// As apresentações das abas da barra de baixo; as outras abrem sozinhas
+  /// na primeira vez que a tela delas aparece.
+  static const tabs = {home, shopping, vouchers, settings, plan};
+
+  /// A apresentação da aba com este nome na barra de baixo (o nome, e não a
+  /// posição, porque as abas podem mudar de lugar).
+  static TabIntro? forTab(String label) =>
+      tabs.where((i) => i.title == label).firstOrNull;
+
+  /// A apresentação de uma tela (fora das abas) que ensina uma destas dicas.
+  static TabIntro? forTips(Iterable<SpendleTip> tips) => values
+      .where((i) => !tabs.contains(i) && i.covers.any(tips.contains))
+      .firstOrNull;
+
+  /// As dicas que a animação já ensina: não aparecem depois dela.
+  List<SpendleTip> get covers => switch (this) {
+    home => const [
+      SpendleTip.expenses,
+      SpendleTip.swipeTabs,
+      SpendleTip.longPress,
+    ],
+    shopping => const [SpendleTip.shoppingList],
+    vouchers => const [SpendleTip.vouchers],
+    settings || plan => const [],
+    goals => const [SpendleTip.goals],
+    households => const [SpendleTip.households],
+    financing => const [SpendleTip.financing],
+    cards => const [SpendleTip.cards],
+    billImport => const [SpendleTip.billImport],
+  };
+
+  final String title;
+  final String text;
+}
+
 /// Guarda o que já foi visto. Se o armazenamento não estiver disponível
 /// (testes, computador sem suporte), age como se tudo já tivesse sido visto,
 /// para nunca atrapalhar.
@@ -116,17 +188,32 @@ class Tutorial extends ChangeNotifier {
 
   static const _welcomeKey = 'tutorial.welcome_seen';
   static const _tipsKey = 'tutorial.tips_seen';
+  static const _introsKey = 'tutorial.intros_seen';
 
   SharedPreferences? _prefs;
   Future<void>? _loading;
   bool _loaded = false;
   bool _welcomeSeen = true;
   Set<String> _tipsSeen = {};
+  Set<String> _introsSeen = {};
+
+  /// Nesta abertura do app a pessoa já viu uma apresentação ou fechou uma
+  /// dica: as dicas da tela inicial esperam a próxima abertura, para não
+  /// virem uma atrás da outra.
+  bool _quiet = false;
 
   bool get loaded => _loaded;
   bool get welcomeSeen => _welcomeSeen;
 
   bool shouldShow(SpendleTip tip) => _loaded && !_tipsSeen.contains(tip.name);
+
+  bool shouldShowIntro(TabIntro intro) =>
+      _loaded && !_introsSeen.contains(intro.name);
+
+  /// Uma dica da tela inicial pode aparecer agora: a apresentação do Início
+  /// já foi vista (em outra abertura) e nenhuma dica foi fechada nesta.
+  bool get pacedTipsAllowed =>
+      _loaded && !_quiet && _introsSeen.contains(TabIntro.home.name);
 
   Future<void> load() => _loading ??= _load();
 
@@ -136,6 +223,7 @@ class Tutorial extends ChangeNotifier {
       _prefs = prefs;
       _welcomeSeen = prefs.getBool(_welcomeKey) ?? false;
       _tipsSeen = (prefs.getStringList(_tipsKey) ?? const []).toSet();
+      _introsSeen = (prefs.getStringList(_introsKey) ?? const []).toSet();
       _loaded = true;
     } catch (_) {
       _prefs = null;
@@ -152,16 +240,44 @@ class Tutorial extends ChangeNotifier {
   }
 
   Future<void> markSeen(SpendleTip tip) async {
+    _quiet = true;
     if (!_tipsSeen.add(tip.name)) return;
     notifyListeners();
     await _prefs?.setStringList(_tipsKey, _tipsSeen.toList());
   }
 
-  /// "Mostrar as dicas de novo" em Ajustes.
+  /// A apresentação de uma aba abriu: as dicas da tela inicial ficam para a
+  /// próxima abertura do app.
+  void noteIntroShown() {
+    if (_quiet) return;
+    _quiet = true;
+    notifyListeners();
+  }
+
+  /// Marca a apresentação como vista. A do Início já mostra o + , o deslizar
+  /// entre as abas e o segurar para marcar: as dicas escritas sobre isso não
+  /// precisam aparecer depois.
+  Future<void> markIntroSeen(TabIntro intro) async {
+    _quiet = true;
+    final covered = intro.covers;
+    final before = _tipsSeen.length;
+    _tipsSeen.addAll(covered.map((t) => t.name));
+    final changed = _introsSeen.add(intro.name) | (_tipsSeen.length != before);
+    if (!changed) return;
+    notifyListeners();
+    await _prefs?.setStringList(_introsKey, _introsSeen.toList());
+    await _prefs?.setStringList(_tipsKey, _tipsSeen.toList());
+  }
+
+  /// "Mostrar as dicas de novo" em Ajustes: as dicas e as apresentações das
+  /// abas voltam.
   Future<void> resetTips() async {
     _tipsSeen = {};
+    _introsSeen = {};
+    _quiet = false;
     notifyListeners();
     await _prefs?.remove(_tipsKey);
+    await _prefs?.remove(_introsKey);
   }
 
   /// Só para testes: volta ao estado de quem nunca abriu o app.
@@ -172,19 +288,30 @@ class Tutorial extends ChangeNotifier {
     _loaded = false;
     _welcomeSeen = true;
     _tipsSeen = {};
+    _introsSeen = {};
+    _quiet = false;
   }
 }
 
 /// Uma dica dentro da tela. Some com "Entendi" e não volta mais (até que a
 /// pessoa peça em Ajustes). Mostra a primeira de [tips] ainda não vista.
 class TipBubble extends StatefulWidget {
-  const TipBubble({super.key, required this.tips, this.padding});
+  const TipBubble({
+    super.key,
+    required this.tips,
+    this.padding,
+    this.paced = false,
+  });
 
   TipBubble.single(SpendleTip tip, {Key? key, EdgeInsets? padding})
     : this(key: key, tips: [tip], padding: padding);
 
   final List<SpendleTip> tips;
   final EdgeInsets? padding;
+
+  /// Dicas da tela inicial: só depois da apresentação do Início e no máximo
+  /// uma por abertura do app ([Tutorial.pacedTipsAllowed]).
+  final bool paced;
 
   @override
   State<TipBubble> createState() => _TipBubbleState();
@@ -198,6 +325,13 @@ class _TipBubbleState extends State<TipBubble> {
     super.initState();
     _tutorial.addListener(_changed);
     _tutorial.load();
+    // Primeira vez nesta tela: a animação dela, que já ensina a dica.
+    final intro = TabIntro.forTips(widget.tips);
+    if (intro != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showTabIntroIfNeeded(context, intro);
+      });
+    }
   }
 
   @override
@@ -212,8 +346,7 @@ class _TipBubbleState extends State<TipBubble> {
 
   @override
   Widget build(BuildContext context) {
-    // A apresentação de boas-vindas vem antes das dicas.
-    final tip = _tutorial.welcomeSeen
+    final tip = !widget.paced || _tutorial.pacedTipsAllowed
         ? widget.tips.where(_tutorial.shouldShow).firstOrNull
         : null;
     return AnimatedSize(
@@ -560,15 +693,9 @@ class _FeaturesVisual extends StatelessWidget {
   }
 }
 
-/// Mostra a apresentação se ela ainda não foi vista neste aparelho.
-Future<void> showWelcomeIfNeeded(BuildContext context) async {
-  final tutorial = Tutorial.instance;
-  await tutorial.load();
-  if (!tutorial.loaded || tutorial.welcomeSeen || !context.mounted) return;
-  await showWelcomeTour(context);
-}
-
-/// Abre a apresentação (também pelo botão "Ver o tutorial" em Ajustes).
+/// Abre o tour completo, pelo botão "Ver o tutorial" em Ajustes. Ele não
+/// abre mais sozinho: na primeira vez, cada aba se apresenta quando a
+/// pessoa entra nela ([TabIntro]).
 Future<void> showWelcomeTour(BuildContext context) async {
   await Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
