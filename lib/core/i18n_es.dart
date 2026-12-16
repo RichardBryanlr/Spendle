@@ -496,6 +496,7 @@ const esStrings = <String, String>{
   'Real brasileiro': 'Real brasileño',
   'Receita extra de {0}:': 'Ingreso extra de {0}:',
   'Receita extra do mês': 'Ingreso extra del mes',
+  'Receita extra': 'Ingreso extra',
   'Reduzir a parcela': 'Reducir la cuota',
   'Reduzir o prazo': 'Reducir el plazo',
   'Remover amortização': 'Quitar amortización',

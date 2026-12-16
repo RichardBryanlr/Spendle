@@ -995,9 +995,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     required double gap,
     required Widget Function(Widget) tabSwipe,
   }) {
-    final main = Column(
+    Widget main({required bool withHeader}) => Column(
       children: [
-        header,
+        if (withHeader) header,
         SizedBox(height: gap),
         summary,
         if (cards != null) ...[SizedBox(height: gap - 2), cards],
@@ -1022,16 +1022,24 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       ],
     );
     if (MainScreen.desktopLayout != DesktopHomeLayout.cardsOnTopWithCalendar) {
-      return main;
+      return main(withHeader: true);
     }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: main),
-        const SizedBox(width: 24),
-        // Da altura toda: começa na linha do mês.
-        const SizedBox(width: 340, child: DesktopCalendarPanel()),
-      ],
+    // Janela estreita demais para o calendário e a lista lado a lado: fica
+    // só a lista, com a linha do mês em cima.
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth < 1060
+          ? main(withHeader: true)
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // O mês e o ano se trocam em cima do calendário, que fica
+                // sempre aberto: a linha do mês sai do topo da lista.
+                Expanded(child: main(withHeader: false)),
+                const SizedBox(width: 24),
+                // Da altura toda: começa na linha do mês.
+                const SizedBox(width: 340, child: DesktopCalendarPanel()),
+              ],
+            ),
     );
   }
 
@@ -1043,49 +1051,70 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     UserSettings? settings,
     SpendleColors c,
     Company? company,
-  ) => Row(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      SizedBox(width: 370, child: _personalTop(s, settings, c, company)),
-      const SizedBox(width: 28),
-      Tooltip(
-        message: tr('Receita extra do mês'),
-        child: Labeled(
-          label: tr('Receita extra'),
-          child: ValuePill(
-            cents: s.extraIncome,
-            primary: false,
-            width: 136,
-            onTap: () => _extraIncome(s),
+  ) {
+    const fieldsWidth = 370.0 + 28 + 136;
+    final fields = Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        SizedBox(width: 370, child: _personalTop(s, settings, c, company)),
+        const SizedBox(width: 28),
+        Tooltip(
+          message: tr('Receita extra do mês'),
+          child: Labeled(
+            label: tr('Receita extra'),
+            child: ValuePill(
+              cents: s.extraIncome,
+              primary: false,
+              width: 136,
+              onTap: () => _extraIncome(s),
+            ),
           ),
         ),
-      ),
-      const SizedBox(width: 28),
-      if (company == null)
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: Text(
-                  tr('Sugestões'),
-                  style: TextStyle(
-                    color: c.text,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 4),
-              InsightStrip(onTap: () => _open(const InsightsScreen())),
-            ],
+      ],
+    );
+    if (company != null) {
+      return Align(alignment: Alignment.centerLeft, child: fields);
+    }
+    final tips = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Text(
+            tr('Sugestões'),
+            style: TextStyle(
+              color: c.text,
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+            ),
           ),
-        )
-      else
-        const Spacer(),
-    ],
-  );
+        ),
+        const SizedBox(height: 4),
+        InsightStrip(onTap: () => _open(const InsightsScreen())),
+      ],
+    );
+    // Sem espaço para a sugestão na mesma linha: ela desce para a de baixo.
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth >= fieldsWidth + 28 + 300
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                fields,
+                const SizedBox(width: 28),
+                Expanded(child: tips),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(alignment: Alignment.centerLeft, child: fields),
+                const SizedBox(height: 10),
+                tips,
+              ],
+            ),
+    );
+  }
 
   /// Topo do pessoal (Salário e Livre para gastar) ou de uma empresa
   /// (Receita e Livre para gastar da empresa).

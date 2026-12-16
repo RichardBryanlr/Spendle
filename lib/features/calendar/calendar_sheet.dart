@@ -472,7 +472,8 @@ class _DayList extends StatelessWidget {
                   ),
                 ),
               ),
-              if (entries.isNotEmpty)
+              if (entries.isNotEmpty) ...[
+                const SizedBox(width: 10),
                 Text(
                   formatCents(total),
                   style: TextStyle(
@@ -481,6 +482,7 @@ class _DayList extends StatelessWidget {
                     fontSize: 14,
                   ),
                 ),
+              ],
             ],
           ),
           const SizedBox(height: 6),
@@ -603,11 +605,25 @@ class _DesktopCalendarPanelState extends ConsumerState<DesktopCalendarPanel> {
         : entries.where((e) => e.date.day == _day).toList();
     final locale = currentIntlLocale;
     String cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
-    final monthName = cap(
-      DateFormat.MMMM(locale).format(DateTime(2000, month.month)),
+    final years = [
+      for (var y = _today.year - 6; y <= _today.year + 4; y++) y,
+      if (month.year < _today.year - 6 || month.year > _today.year + 4)
+        month.year,
+    ]..sort();
+    void go(YearMonth m) {
+      if (m == month) return;
+      HapticFeedback.selectionClick();
+      ref.read(selectedMonthProvider.notifier).goTo(m);
+    }
+
+    Widget arrow(IconData icon, YearMonth to, String tip) => IconButton(
+      tooltip: tr(tip),
+      visualDensity: VisualDensity.compact,
+      onPressed: () => go(to),
+      icon: Icon(icon, color: c.strong),
     );
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
       decoration: BoxDecoration(
         color: c.window.withValues(
           alpha: c.brightness == Brightness.dark ? 0.45 : 0.55,
@@ -618,25 +634,39 @@ class _DesktopCalendarPanelState extends ConsumerState<DesktopCalendarPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Troca de mês da tela inicial: as setas e o mês e o ano ficam
+          // aqui, em cima do calendário, em vez de no topo da lista.
           Row(
             children: [
+              arrow(Icons.chevron_left_rounded, month.previous, 'Mês anterior'),
               Expanded(
-                child: Text(
-                  tr('Calendário'),
-                  style: TextStyle(
-                    color: c.text,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                child: PillDropdown<int>(
+                  key: const ValueKey('painel-mes'),
+                  height: 38,
+                  label: cap(
+                    DateFormat.MMMM(locale).format(DateTime(2000, month.month)),
                   ),
+                  items: [
+                    for (var m = 1; m <= 12; m++)
+                      (
+                        m,
+                        cap(DateFormat.MMMM(locale).format(DateTime(2000, m))),
+                      ),
+                  ],
+                  isSelected: (m) => m == month.month,
+                  onSelected: (m) => go(YearMonth(month.year, m)),
                 ),
               ),
-              Text(
-                '$monthName ${month.year}',
-                style: TextStyle(
-                  color: c.text.withValues(alpha: 0.7),
-                  fontSize: 12.5,
-                ),
+              const SizedBox(width: 8),
+              PillDropdown<int>(
+                key: const ValueKey('painel-ano'),
+                height: 38,
+                label: '${month.year}',
+                items: [for (final y in years) (y, '$y')],
+                isSelected: (y) => y == month.year,
+                onSelected: (y) => go(YearMonth(y, month.month)),
               ),
+              arrow(Icons.chevron_right_rounded, month.next, 'Próximo mês'),
             ],
           ),
           const SizedBox(height: 12),

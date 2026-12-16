@@ -500,6 +500,7 @@ const enStrings = <String, String>{
   'Real brasileiro': 'Brazilian real',
   'Receita extra de {0}:': 'Extra income for {0}:',
   'Receita extra do mês': 'Extra income this month',
+  'Receita extra': 'Extra income',
   'Reduzir a parcela': 'Lower the installment',
   'Reduzir o prazo': 'Shorten the term',
   'Remover amortização': 'Remove extra payment',
