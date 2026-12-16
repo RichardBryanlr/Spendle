@@ -160,6 +160,21 @@ const esStrings = <String, String>{
   'Entendi': 'Entendido',
   'Entrar': 'Entrar',
   'Entrar com código': 'Entrar con código',
+  // Login com Google (features/auth).
+  'Entrar com Google': 'Entrar con Google',
+  'Ou entre com e-mail e senha:': 'O entra con correo y contraseña:',
+  'Termine o login no navegador que abriu.':
+      'Termina de iniciar sesión en el navegador que se abrió.',
+  'Esta conta ainda não tem acesso ao Spendle. Peça a quem te convidou para liberar o seu e-mail.': 'Esta cuenta todavía no tiene acceso a Spendle. Pide a quien te invitó que habilite tu correo.',
+  'Não deu para esperar a volta do Google: outro programa está usando a porta do login. Feche as outras janelas do Spendle e tente de novo.': 'No se pudo esperar la respuesta de Google: otro programa está usando el puerto del inicio de sesión. Cierra las otras ventanas de Spendle e inténtalo de nuevo.',
+  'O login com Google demorou demais. Tente de novo.':
+      'El inicio de sesión con Google tardó demasiado. Inténtalo de nuevo.',
+  'Não deu para abrir o navegador.': 'No se pudo abrir el navegador.',
+  'O Google não confirmou o login.': 'Google no confirmó el inicio de sesión.',
+  'Pronto! Pode voltar ao Spendle.': '¡Listo! Puedes volver a Spendle.',
+  'O login não terminou.': 'El inicio de sesión no terminó.',
+  'Esta aba já pode ser fechada.': 'Ya puedes cerrar esta pestaña.',
+  'Volte ao Spendle e tente de novo.': 'Vuelve a Spendle e inténtalo de nuevo.',
   'Enviando 1 alteração…': 'Enviando 1 cambio…',
   'Enviando {0} alterações…': 'Enviando {0} cambios…',
   '{0} foi apagado em outro aparelho enquanto você estava sem internet. Sua mudança nele não foi salva.': '{0} se borró en otro dispositivo mientras estabas sin internet. Tu cambio no se guardó.',

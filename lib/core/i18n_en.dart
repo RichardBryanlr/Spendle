@@ -161,6 +161,21 @@ const enStrings = <String, String>{
   'Entendi': 'Got it',
   'Entrar': 'Sign in',
   'Entrar com código': 'Join with a code',
+  // Login com Google (features/auth).
+  'Entrar com Google': 'Sign in with Google',
+  'Ou entre com e-mail e senha:': 'Or sign in with email and password:',
+  'Termine o login no navegador que abriu.':
+      'Finish signing in in the browser that opened.',
+  'Esta conta ainda não tem acesso ao Spendle. Peça a quem te convidou para liberar o seu e-mail.': 'This account doesn\'t have access to Spendle yet. Ask whoever invited you to add your email.',
+  'Não deu para esperar a volta do Google: outro programa está usando a porta do login. Feche as outras janelas do Spendle e tente de novo.': 'Couldn\'t wait for Google to come back: another program is using the sign-in port. Close other Spendle windows and try again.',
+  'O login com Google demorou demais. Tente de novo.':
+      'Signing in with Google took too long. Try again.',
+  'Não deu para abrir o navegador.': 'Couldn\'t open the browser.',
+  'O Google não confirmou o login.': 'Google didn\'t confirm the sign-in.',
+  'Pronto! Pode voltar ao Spendle.': 'Done! You can go back to Spendle.',
+  'O login não terminou.': 'Sign-in didn\'t finish.',
+  'Esta aba já pode ser fechada.': 'You can close this tab now.',
+  'Volte ao Spendle e tente de novo.': 'Go back to Spendle and try again.',
   'Enviando 1 alteração…': 'Sending 1 change…',
   'Enviando {0} alterações…': 'Sending {0} changes…',
   '{0} foi apagado em outro aparelho enquanto você estava sem internet. Sua mudança nele não foi salva.': '{0} was deleted on another device while you were offline. Your change to it was not saved.',

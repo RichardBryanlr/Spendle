@@ -52,7 +52,9 @@ object SharedBillFile {
     private fun read(activity: Activity, intent: Intent): Map<String, Any>? {
         val uri: Uri? = when (intent.action) {
             Intent.ACTION_SEND -> streamOf(intent)
-            Intent.ACTION_VIEW -> intent.data
+            // Só arquivos (content://). O link da volta do login com Google
+            // também chega como VIEW e não é uma fatura.
+            Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "content" }
             else -> null
         }
         if (uri == null) return null
