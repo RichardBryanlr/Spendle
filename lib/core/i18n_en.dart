@@ -1275,6 +1275,10 @@ const enStrings = <String, String>{
       'This month, {0} went back from here to the Balance.',
   'Guardado na reserva de emergência': 'Saved in the emergency fund',
   'Usado da reserva de emergência': 'Used from the emergency fund',
+  'Seus dados e a conta': 'Your data and account',
+  'Baixar os dados, as regras do app e excluir a conta':
+      'Download your data, app rules and delete the account',
+  'Baixar os dados e as regras do app': 'Download your data and app rules',
   'A pessoa deixa de ver as despesas da casa e leva uma cópia das parcelas e contas com fim que lançou e que ainda estão rolando. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.': 'They stop seeing the household expenses and take a copy of the installments and bills with an end date that they added and that are still running. If they have the code, they can join again; change the code if you don\'t want that.',
   'outra pessoa': 'someone else',
   '{0} por mês, até {1}': '{0} a month, until {1}',

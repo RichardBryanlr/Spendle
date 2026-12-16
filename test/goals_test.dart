@@ -47,7 +47,7 @@ Future<void> openApp(
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Ajustes'));
+  await tester.tap(find.text('Planejar'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Metas'));
   await tester.pumpAndSettle();
