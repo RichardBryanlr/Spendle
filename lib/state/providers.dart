@@ -20,6 +20,7 @@ import '../core/year_month.dart';
 import '../data/friendly_error.dart';
 import '../data/models/models.dart';
 import '../data/repositories/spendle_repository.dart';
+import 'goals_providers.dart';
 
 /// Substituído em `main.dart` pelo repositório real (Supabase) ou em memória.
 final repositoryProvider = Provider<SpendleRepository>(
@@ -587,6 +588,7 @@ void reloadAllData(WidgetRef ref) {
   ref.invalidate(salaryBenefitsProvider);
   ref.invalidate(emergencyFundProvider);
   ref.invalidate(emergencyMovesProvider);
+  refreshGoals(ref);
 }
 
 final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {

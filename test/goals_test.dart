@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -20,6 +22,37 @@ class _MissingTable<T extends Entity> implements TableRepository<T> {
   @override
   Stream<List<T>> watchAll() =>
       Stream.error(Exception('relation "public.goals" does not exist'));
+
+  @override
+  Future<void> upsert(T entity) async => throw UnimplementedError();
+
+  @override
+  Future<void> update(T entity) async => throw UnimplementedError();
+
+  @override
+  Future<void> delete(String id) async => throw UnimplementedError();
+}
+
+/// Tabela que existe, mas cuja leitura falha uma vez por outro motivo (a
+/// conexão em tempo real caiu, por exemplo) e depois volta a mandar dados.
+class _FlakyTable<T extends Entity> implements TableRepository<T> {
+  _FlakyTable(this.rows);
+
+  final List<T> rows;
+  final controller = StreamController<List<T>>.broadcast();
+
+  var _failed = false;
+
+  @override
+  Stream<List<T>> watchAll() {
+    if (!_failed) {
+      _failed = true;
+      scheduleMicrotask(
+        () => controller.addError(Exception('Realtime channel timed out')),
+      );
+    }
+    return controller.stream;
+  }
 
   @override
   Future<void> upsert(T entity) async => throw UnimplementedError();
@@ -484,6 +517,46 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Quanto quer juntar:'), findsNothing);
+    });
+
+    testWidgets('um erro que não é de tabela faltando não diz que as metas '
+        'não foram ativadas', (tester) async {
+      final mem = SpendleRepository.memory();
+      final goals = _FlakyTable<Goal>(const [
+        Goal(id: 'g', name: 'Apê', targetCents: 100000, inviteCode: 'ABC'),
+      ]);
+      final members = _FlakyTable<GoalMember>(const [
+        GoalMember(id: 'm', goalId: 'g', userId: 'local', displayName: 'Eu'),
+      ]);
+      final contributions = _FlakyTable<GoalContribution>(const []);
+      final repo = SpendleRepository(
+        settings: mem.settings,
+        expenses: mem.expenses,
+        oneOffs: mem.oneOffs,
+        vouchers: mem.vouchers,
+        voucherExpenses: mem.voucherExpenses,
+        shoppingItems: mem.shoppingItems,
+        extraIncomes: mem.extraIncomes,
+        cards: mem.cards,
+        households: mem.households,
+        members: mem.members,
+        products: mem.products,
+        financings: MemoryTableRepository(),
+        householdActions: mem.householdActions,
+        goals: goals,
+        goalMembers: members,
+        goalContributions: contributions,
+      );
+      await openApp(tester, repo);
+      expect(find.text('Metas ainda não ativadas'), findsNothing);
+      expect(find.text('Tentar de novo'), findsOneWidget);
+
+      goals.controller.add(goals.rows);
+      members.controller.add(members.rows);
+      contributions.controller.add(contributions.rows);
+      await tester.pumpAndSettle();
+      expect(find.text('Metas ainda não ativadas'), findsNothing);
+      expect(find.text('Apê'), findsOneWidget);
     });
 
     test('a visão da meta junta participantes e valores', () {
