@@ -271,11 +271,13 @@ void main() {
     for (final name in ['privacidade', 'termos', 'excluir-conta']) {
       final html = File('web/$name.html').readAsStringSync();
       expect(html, contains('lang="pt-BR"'), reason: name);
-      // Rascunho até o dono do app revisar e preencher.
-      expect(html, contains('RASCUNHO'), reason: name);
+      // Publicadas: sem aviso de rascunho, sem lacunas entre colchetes e
+      // abertas aos buscadores.
+      expect(html, isNot(contains('RASCUNHO')), reason: name);
+      expect(html, isNot(contains('noindex')), reason: name);
+      expect(html, isNot(matches(RegExp(r'\[[A-ZÀ-Ú ,]+'))), reason: name);
     }
     final policy = File('web/privacidade.html').readAsStringSync();
-    expect(policy, contains('[SEU E-MAIL DE CONTATO]'));
     expect(policy, contains('sa-east-1'));
     expect(policy, contains('href="termos.html"'));
     expect(
