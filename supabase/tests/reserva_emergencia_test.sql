@@ -1,4 +1,4 @@
--- Testes da migração 0017 (reserva de emergência).
+-- Testes da migração 0018 (reserva de emergência).
 -- Rode com supabase/tests/run_tests.sh.
 \set ON_ERROR_STOP 1
 \set QUIET 1

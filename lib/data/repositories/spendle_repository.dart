@@ -175,7 +175,7 @@ class SpendleRepository {
   /// Férias e 13º (tabela da migração 0011).
   final TableRepository<SalaryBenefit> salaryBenefits;
 
-  /// Reserva de emergência (tabela da migração 0017).
+  /// Reserva de emergência (tabela da migração 0018).
   final TableRepository<EmergencyFund> emergencyFunds;
 
   /// Empresas do usuário (tabela da migração 0006).

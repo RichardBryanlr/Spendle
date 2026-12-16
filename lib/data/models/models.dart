@@ -80,7 +80,7 @@ class UserSettings implements Entity {
 }
 
 /// Reserva de emergência: dinheiro guardado para imprevistos, separado do
-/// que se gasta no mês (migração 0017). Uma linha por pessoa; o id é o
+/// que se gasta no mês (migração 0018). Uma linha por pessoa; o id é o
 /// próprio `user_id`, como em [UserSettings].
 class EmergencyFund implements Entity {
   const EmergencyFund({

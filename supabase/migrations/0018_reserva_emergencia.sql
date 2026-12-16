@@ -2,7 +2,7 @@
 -- separado do dinheiro do dia a dia: uma meta (quanto quer ter) e quanto já
 -- tem guardado. Uma linha por pessoa, só dela.
 --
--- Rode depois de 0001 a 0016. Pode rodar de novo sem problema: só cria o
+-- Rode depois de 0001 a 0017. Pode rodar de novo sem problema: só cria o
 -- que ainda falta.
 
 create table if not exists public.emergency_funds (

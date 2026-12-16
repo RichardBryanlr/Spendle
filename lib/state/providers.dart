@@ -207,7 +207,7 @@ final salaryBenefitsUnavailableProvider = NotifierProvider<_Flag, bool>(
   _Flag.new,
 );
 
-/// Reserva de emergência da pessoa (uma linha só). Sem a migração 0017 no
+/// Reserva de emergência da pessoa (uma linha só). Sem a migração 0018 no
 /// servidor fica vazia e [emergencyFundUnavailableProvider] avisa a tela.
 final emergencyFundProvider = StreamProvider<EmergencyFund>((ref) {
   final userId = ref.watch(userIdProvider);
