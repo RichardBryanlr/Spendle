@@ -140,10 +140,12 @@ class SpendleRepository {
   factory SpendleRepository.memory({SupportRepository? support}) {
     final households = MemoryTableRepository<Household>();
     final members = MemoryTableRepository<HouseholdMember>();
+    final expenses = MemoryTableRepository<Expense>();
+    final oneOffs = MemoryTableRepository<OneOffExpense>();
     return SpendleRepository(
       settings: MemoryTableRepository(),
-      expenses: MemoryTableRepository(),
-      oneOffs: MemoryTableRepository(),
+      expenses: expenses,
+      oneOffs: oneOffs,
       vouchers: MemoryTableRepository(),
       voucherExpenses: MemoryTableRepository(),
       shoppingItems: MemoryTableRepository(),
@@ -158,6 +160,8 @@ class SpendleRepository {
       householdActions: MemoryHouseholdActions(
         households: households,
         members: members,
+        expenses: expenses,
+        oneOffs: oneOffs,
       ),
       support: support,
     );
