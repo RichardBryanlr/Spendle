@@ -2076,12 +2076,14 @@ Future<bool> confirmDelete(BuildContext context, String what) async {
 }
 
 /// Confirmação com título, explicação curta e botão de perigo (tirar alguém
-/// de uma casa, trocar o código de convite...).
+/// de uma casa, trocar o código de convite...). Com [danger] false o botão
+/// é o comum (compartilhar algo com a casa).
 Future<bool> confirmAction(
   BuildContext context, {
   required String title,
   required String details,
   required String okLabel,
+  bool danger = true,
 }) async {
   final result = await showSpendleDialog<bool>(
     context,
@@ -2097,7 +2099,7 @@ Future<bool> confirmAction(
         ),
         DialogActions(
           okLabel: okLabel,
-          danger: true,
+          danger: danger,
           onOk: () => Navigator.of(ctx).pop(true),
         ),
       ],

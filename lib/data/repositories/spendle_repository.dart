@@ -7,6 +7,7 @@ import '../offline/supabase_remote_rows.dart';
 import 'account_repository.dart';
 import 'goal_actions.dart';
 import 'household_actions.dart';
+import 'household_sharing.dart';
 import 'memory_table_repository.dart';
 import 'support_repository.dart';
 import 'supabase_table_repository.dart';
@@ -34,6 +35,7 @@ class SpendleRepository {
     TableRepository<GoalMember>? goalMembers,
     TableRepository<GoalContribution>? goalContributions,
     GoalActions? goalActions,
+    HouseholdSharing? sharing,
     TableRepository<SalaryBenefit>? salaryBenefits,
     TableRepository<EmergencyFund>? emergencyFunds,
     TableRepository<EmergencyMove>? emergencyMoves,
@@ -54,6 +56,19 @@ class SpendleRepository {
         goalActions ??
         MemoryGoalActions(goals: this.goals, members: this.goalMembers);
     this.account = account ?? MemoryAccountRepository(_exportFromTables);
+    final actions = householdActions;
+    this.sharing =
+        sharing ??
+        MemoryHouseholdSharing(
+          vouchers: vouchers,
+          voucherExpenses: voucherExpenses,
+          markets: this.markets,
+          shoppingItems: shoppingItems,
+          expenses: expenses,
+          oneOffs: oneOffs,
+          userId: () =>
+              actions is MemoryHouseholdActions ? actions.userId : 'local',
+        );
   }
 
   /// Com [offline], cada tabela abre com a última cópia salva no aparelho e
@@ -131,6 +146,7 @@ class SpendleRepository {
       emergencyMoves: table('emergency_moves', EmergencyMove.fromMap),
       goalActions: SupabaseGoalActions(client),
       householdActions: SupabaseHouseholdActions(client),
+      sharing: SupabaseHouseholdSharing(client),
       support: SupabaseSupportRepository(client),
       account: SupabaseAccountRepository(client),
       offline: offline,
@@ -200,6 +216,9 @@ class SpendleRepository {
   final TableRepository<GoalMember> goalMembers;
   final TableRepository<GoalContribution> goalContributions;
   late final GoalActions goalActions;
+
+  /// O que cada pessoa leva para uma casa e traz de volta (migração 0021).
+  late final HouseholdSharing sharing;
 
   /// Dados do apoio por Pix (migração 0012). Fora da cópia offline: é uma
   /// linha só, do dono do app, lida na hora.

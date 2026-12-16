@@ -48,5 +48,13 @@ String serverMessage(String message) => switch (message) {
   'Para sair da meta, use "Sair da meta".' => tr(
     'Para sair da meta, use "Sair da meta".',
   ),
+  'Item não encontrado' => tr('Item não encontrado'),
+  'Só quem lançou pode mudar onde isso fica.' => tr(
+    'Só quem lançou pode mudar onde isso fica.',
+  ),
+  'Itens de empresa não vão para casas.' => tr(
+    'Itens de empresa não vão para casas.',
+  ),
+  'Você não faz parte dessa casa.' => tr('Você não faz parte dessa casa.'),
   _ => message,
 };

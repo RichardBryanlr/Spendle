@@ -14,6 +14,7 @@ import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../auth/auth.dart';
 import '../tutorial/tutorial.dart';
+import 'house_sharing_screen.dart';
 import '../../core/i18n.dart';
 import '../../data/friendly_error.dart';
 
@@ -464,6 +465,17 @@ class _HouseCard extends ConsumerWidget {
                   ),
                 ),
               const SizedBox(height: 12),
+              PillButton(
+                label: tr('O que a casa vê'),
+                icon: SpendleIcons.people,
+                primary: false,
+                height: 36,
+                onPressed: () => pushScreen(
+                  context,
+                  HouseSharingScreen(householdId: house.id),
+                ),
+              ),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
