@@ -36,6 +36,7 @@ class SpendleRepository {
     GoalActions? goalActions,
     TableRepository<SalaryBenefit>? salaryBenefits,
     TableRepository<EmergencyFund>? emergencyFunds,
+    TableRepository<EmergencyMove>? emergencyMoves,
     SupportRepository? support,
     AccountRepository? account,
     this.offline,
@@ -43,6 +44,7 @@ class SpendleRepository {
        financings = financings ?? MemoryTableRepository(),
        salaryBenefits = salaryBenefits ?? MemoryTableRepository(),
        emergencyFunds = emergencyFunds ?? MemoryTableRepository(),
+       emergencyMoves = emergencyMoves ?? MemoryTableRepository(),
        companies = companies ?? MemoryTableRepository(),
        markets = markets ?? MemoryTableRepository(),
        goals = goals ?? MemoryTableRepository(),
@@ -73,6 +75,7 @@ class SpendleRepository {
       'companies',
       'salary_benefits',
       'emergency_funds',
+      'emergency_moves',
     };
     TableRepository<T> table<T extends Entity>(
       String name,
@@ -125,6 +128,7 @@ class SpendleRepository {
         EmergencyFund.fromMap,
         primaryKey: 'user_id',
       ),
+      emergencyMoves: table('emergency_moves', EmergencyMove.fromMap),
       goalActions: SupabaseGoalActions(client),
       householdActions: SupabaseHouseholdActions(client),
       support: SupabaseSupportRepository(client),
@@ -178,6 +182,10 @@ class SpendleRepository {
   /// Reserva de emergência (tabela da migração 0018).
   final TableRepository<EmergencyFund> emergencyFunds;
 
+  /// O que entrou e saiu da reserva de emergência, mês a mês (migração
+  /// 0018).
+  final TableRepository<EmergencyMove> emergencyMoves;
+
   /// Empresas do usuário (tabela da migração 0006).
   final TableRepository<Company> companies;
   final TableRepository<Market> markets;
@@ -223,6 +231,7 @@ class SpendleRepository {
       'salary_benefits': await rows(salaryBenefits),
       'goal_contributions': await rows(goalContributions),
       'emergency_funds': await rows(emergencyFunds),
+      'emergency_moves': await rows(emergencyMoves),
     };
   }
 }

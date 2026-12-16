@@ -198,9 +198,10 @@ void main() {
     expect(find.textContaining('13.800,00'), findsWidgets);
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    var fund = (await repo.emergencyFunds.watchAll().first).single;
+    final fund = (await repo.emergencyFunds.watchAll().first).single;
     expect(fund.targetCents, 1380000);
-    expect(fund.savedCents, 0);
+    Future<List<EmergencyMove>> moves() => repo.emergencyMoves.watchAll().first;
+    expect(await moves(), isEmpty);
 
     Future<void> move(String button, String value) async {
       await tester.tap(find.text(button));
@@ -214,13 +215,51 @@ void main() {
     }
 
     await move('Guardar', '690000');
-    fund = (await repo.emergencyFunds.watchAll().first).single;
-    expect(fund.savedCents, 690000);
+    expect((await moves()).single.amountCents, 690000);
+    expect((await moves()).single.month, YearMonth.now());
     expect(find.text('50%'), findsOneWidget);
     expect(find.text('Cobre 3 meses das suas contas'), findsOneWidget);
+    expect(find.textContaining('saiu do Saldo para cá'), findsOneWidget);
 
+    // Usar mais do que tem só tira o que tem.
     await move('Usar', '1000000');
-    fund = (await repo.emergencyFunds.watchAll().first).single;
-    expect(fund.savedCents, 0);
+    final all = await moves();
+    expect(all.map((m) => m.amountCents), containsAll([690000, -690000]));
+    expect(all.fold<int>(0, (s, m) => s + m.amountCents), 0);
+  });
+
+  testWidgets('o que vai para a reserva sai do Saldo do mês', (tester) async {
+    final repo = await _openHome(tester);
+    final now = YearMonth.now();
+    await repo.emergencyMoves.upsert(
+      EmergencyMove(id: 'm1', month: now, amountCents: 30000),
+    );
+    // Outro mês não mexe neste.
+    await repo.emergencyMoves.upsert(
+      EmergencyMove(id: 'm2', month: now.addMonths(-1), amountCents: 99900),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(InfoButton).last);
+    await tester.pumpAndSettle();
+    expect(find.text('Guardado na reserva de emergência'), findsOneWidget);
+    // 4.000 - 2.300 - 150 - 300 = 1.250
+    expect(find.textContaining('1.250,00'), findsWidgets);
+  });
+
+  test('usar da reserva devolve ao Saldo do mês', () {
+    final month = YearMonth(2026, 12);
+    MonthSummary at(int saved) => MonthSummary.compute(
+      month: month,
+      settings: const UserSettings(id: 'u', salaryCents: 400000),
+      allExpenses: const [],
+      allOneOffs: const [],
+      vouchers: const [],
+      allVoucherExpenses: const [],
+      emergencySaved: saved,
+    );
+    expect(at(0).balance, 400000);
+    expect(at(50000).balance, 350000);
+    expect(at(-20000).balance, 420000);
+    expect(at(50000).emergencySaved, 50000);
   });
 }

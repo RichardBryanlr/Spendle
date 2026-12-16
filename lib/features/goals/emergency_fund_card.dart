@@ -1,5 +1,6 @@
 /// Reserva de emergência: um valor guardado para imprevistos, separado do
-/// dinheiro do dia a dia (o "Livre para gastar"). Fica no topo de Metas.
+/// dinheiro do dia a dia (o "Livre para gastar"). Fica no topo de Metas. O que
+/// a pessoa guarda num mês sai do Saldo desse mês; o que usa volta para ele.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,9 +37,12 @@ class EmergencyFundCard extends ConsumerWidget {
     final unavailable = ref.watch(emergencyFundUnavailableProvider);
     final costs = ref.watch(_monthlyCostsProvider);
     final suggestion = costs * emergencyMonths;
-    final empty = fund.targetCents == 0 && fund.savedCents == 0;
-    final percent = emergencyPercent(fund.savedCents, fund.targetCents);
-    final covered = monthsCovered(fund.savedCents, costs);
+    final data = ref.watch(spendleDataProvider).value;
+    final saved = data?.emergencyBalance ?? 0;
+    final thisMonth = data?.emergencySavedIn(YearMonth.now()) ?? 0;
+    final empty = fund.targetCents == 0 && saved == 0;
+    final percent = emergencyPercent(saved, fund.targetCents);
+    final covered = monthsCovered(saved, costs);
     final muted = TextStyle(
       color: c.text.withValues(alpha: 0.75),
       fontSize: 13,
@@ -67,10 +71,21 @@ class EmergencyFundCard extends ConsumerWidget {
         cents: 0,
       );
       if (v == null || v <= 0 || !context.mounted) return;
-      await save(
-        fund.copyWith(
-          savedCents: emergencyAfter(fund.savedCents, add ? v : -v),
-        ),
+      // Não dá para usar mais do que tem guardado.
+      final delta = emergencyAfter(saved, add ? v : -v) - saved;
+      if (delta == 0) return;
+      await runGuarded(
+        context,
+        () => ref
+            .read(repositoryProvider)
+            .emergencyMoves
+            .upsert(
+              EmergencyMove(
+                id: newId(),
+                month: YearMonth.now(),
+                amountCents: delta,
+              ),
+            ),
       );
     }
 
@@ -157,7 +172,7 @@ class EmergencyFundCard extends ConsumerWidget {
                         TextSpan(
                           children: [
                             TextSpan(
-                              text: formatCents(fund.savedCents),
+                              text: formatCents(saved),
                               style: TextStyle(
                                 color: c.text,
                                 fontWeight: FontWeight.bold,
@@ -198,6 +213,19 @@ class EmergencyFundCard extends ConsumerWidget {
                     style: muted,
                   ),
                 ],
+                if (thisMonth != 0) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    thisMonth > 0
+                        ? tr('Neste mês, {0} saiu do Saldo para cá.', [
+                            formatCents(thisMonth),
+                          ])
+                        : tr('Neste mês, {0} voltou daqui para o Saldo.', [
+                            formatCents(-thisMonth),
+                          ]),
+                    style: muted,
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -215,7 +243,7 @@ class EmergencyFundCard extends ConsumerWidget {
                       child: PillButton(
                         label: tr('Usar'),
                         primary: false,
-                        onPressed: unavailable || fund.savedCents == 0
+                        onPressed: unavailable || saved == 0
                             ? (unavailable ? notActive : null)
                             : () => move(add: false),
                       ),
@@ -285,8 +313,8 @@ Widget emergencyInfo() => Column(
     ),
     InfoNote(
       tr(
-        'Ela não entra no Saldo nem no Livre para gastar: o dinheiro fica '
-        'onde você guarda, como a poupança.',
+        'O que você guarda num mês sai do Saldo desse mês. O que você usa '
+        'volta para o Saldo do mês em que usou.',
       ),
     ),
   ],

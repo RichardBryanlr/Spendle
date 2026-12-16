@@ -1119,7 +1119,6 @@ const enStrings = <String, String>{
   'Dinheiro guardado só para imprevistos.':
       'Money set aside only for the unexpected.',
   'Dinheiro para imprevistos, como uma conta de saúde, um conserto ou ficar sem renda. Não é para o dia a dia.': 'Money for the unexpected, like a medical bill, a repair or losing your income. It\'s not for everyday spending.',
-  'Ela não entra no Saldo nem no Livre para gastar: o dinheiro fica onde você guarda, como a poupança.': 'It doesn\'t count in the Balance or in Free to spend: the money stays where you keep it, like a savings account.',
   'Gastos avulsos': 'One-off spending',
   'Guardar': 'Save',
   'Livre para gastar': 'Free to spend',
@@ -1162,12 +1161,18 @@ const enStrings = <String, String>{
       'Tap + to add. Swipe the list to switch tabs.',
   'Separe um valor para o dia a dia. Cada gasto avulso desconta dele.': 'Set aside an amount for everyday spending. Each one-off expense comes out of it.',
   'O que sobra do mês. Toque no (i) ao lado dos valores para ver a sua conta.': 'What\'s left this month. Tap (i) next to the amounts to see your own math.',
-  'Guarde para imprevistos, longe do dinheiro do dia a dia. Fica em Metas.':
-      'Save for the unexpected, apart from everyday money. It\'s in Goals.',
   'E tem mais': 'And there\'s more',
   'Encontre tudo na tela inicial e em Ajustes. Este tour fica em Ajustes, Ajuda.': 'Find everything on the home screen and in Settings. This tour is in Settings, Help.',
   'Aluguel, internet. Repetem todo mês.': 'Rent, internet. Repeat every month.',
   'Lanche, farmácia. Acontecem uma vez.': 'Snack, pharmacy. Happen once.',
   'Casas': 'Homes',
   'Funciona sem internet': 'Works offline',
+  'O que você guarda num mês sai do Saldo desse mês. O que você usa volta para o Saldo do mês em que usou.': 'What you save in a month comes out of that month\'s Balance. What you use goes back into the Balance of the month you used it.',
+  'Guarde para imprevistos, em Metas. O que você guarda sai do Saldo do mês.': 'Save for the unexpected, in Goals. What you save comes out of the month\'s Balance.',
+  'Neste mês, {0} saiu do Saldo para cá.':
+      'This month, {0} came out of the Balance into here.',
+  'Neste mês, {0} voltou daqui para o Saldo.':
+      'This month, {0} went back from here to the Balance.',
+  'Guardado na reserva de emergência': 'Saved in the emergency fund',
+  'Usado da reserva de emergência': 'Used from the emergency fund',
 };

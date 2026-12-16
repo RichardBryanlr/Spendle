@@ -351,14 +351,16 @@ final welcomePages = <TourPage>[
         InfoLine(tr('Renda do mês'), 400000),
         InfoLine(tr('Despesas mensais'), 230000, minus: true),
         InfoLine(tr('Gastos avulsos'), 15000, minus: true),
+        InfoLine(tr('Guardado na reserva de emergência'), 30000, minus: true),
       ],
       resultLabel: tr('Saldo'),
-      result: 155000,
+      result: 125000,
     ),
   ),
   TourPage(
     'Reserva de emergência',
-    'Guarde para imprevistos, longe do dinheiro do dia a dia. Fica em Metas.',
+    'Guarde para imprevistos, em Metas. O que você guarda sai do Saldo do '
+        'mês.',
     visual: (context, _) => const _EmergencyVisual(),
   ),
   TourPage(

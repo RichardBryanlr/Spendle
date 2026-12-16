@@ -1115,7 +1115,6 @@ const esStrings = <String, String>{
   'Dinheiro guardado só para imprevistos.':
       'Dinero guardado solo para imprevistos.',
   'Dinheiro para imprevistos, como uma conta de saúde, um conserto ou ficar sem renda. Não é para o dia a dia.': 'Dinero para imprevistos, como una cuenta médica, una reparación o quedarte sin ingresos. No es para el día a día.',
-  'Ela não entra no Saldo nem no Livre para gastar: o dinheiro fica onde você guarda, como a poupança.': 'No entra en el Saldo ni en Libre para gastar: el dinero queda donde lo guardas, como una cuenta de ahorro.',
   'Gastos avulsos': 'Gastos sueltos',
   'Guardar': 'Guardar',
   'Livre para gastar': 'Libre para gastar',
@@ -1159,8 +1158,6 @@ const esStrings = <String, String>{
   'Separe um valor para o dia a dia. Cada gasto avulso desconta dele.': 'Separa un valor para el día a día. Cada gasto suelto se descuenta de él.',
   'O que sobra do mês. Toque no (i) ao lado dos valores para ver a sua conta.':
       'Lo que sobra del mes. Toca (i) junto a los valores para ver tu cuenta.',
-  'Guarde para imprevistos, longe do dinheiro do dia a dia. Fica em Metas.':
-      'Guarda para imprevistos, lejos del dinero del día a día. Está en Metas.',
   'E tem mais': 'Y hay más',
   'Encontre tudo na tela inicial e em Ajustes. Este tour fica em Ajustes, Ajuda.': 'Encuentra todo en la pantalla de inicio y en Ajustes. Este tour está en Ajustes, Ayuda.',
   'Aluguel, internet. Repetem todo mês.':
@@ -1168,4 +1165,12 @@ const esStrings = <String, String>{
   'Lanche, farmácia. Acontecem uma vez.': 'Comida, farmacia. Pasan una vez.',
   'Casas': 'Casas',
   'Funciona sem internet': 'Funciona sin internet',
+  'O que você guarda num mês sai do Saldo desse mês. O que você usa volta para o Saldo do mês em que usou.': 'Lo que guardas en un mes sale del Saldo de ese mes. Lo que usas vuelve al Saldo del mes en que lo usaste.',
+  'Guarde para imprevistos, em Metas. O que você guarda sai do Saldo do mês.': 'Guarda para imprevistos, en Metas. Lo que guardas sale del Saldo del mes.',
+  'Neste mês, {0} saiu do Saldo para cá.':
+      'Este mes, {0} salió del Saldo hacia aquí.',
+  'Neste mês, {0} voltou daqui para o Saldo.':
+      'Este mes, {0} volvió de aquí al Saldo.',
+  'Guardado na reserva de emergência': 'Guardado en la reserva de emergencia',
+  'Usado da reserva de emergência': 'Usado de la reserva de emergencia',
 };

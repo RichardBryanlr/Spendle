@@ -72,6 +72,14 @@ Widget balanceInfo(MonthSummary s, {bool company = false}) {
             ),
           if (s.householdShare > 0)
             InfoLine(tr('Sua parte nas casas'), s.householdShare, minus: true),
+          if (s.emergencySaved > 0)
+            InfoLine(
+              tr('Guardado na reserva de emergência'),
+              s.emergencySaved,
+              minus: true,
+            ),
+          if (s.emergencySaved < 0)
+            InfoLine(tr('Usado da reserva de emergência'), -s.emergencySaved),
         ],
         resultLabel: tr('Saldo'),
         result: s.balance,

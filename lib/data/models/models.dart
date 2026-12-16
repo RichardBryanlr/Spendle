@@ -79,20 +79,16 @@ class UserSettings implements Entity {
   };
 }
 
-/// Reserva de emergência: dinheiro guardado para imprevistos, separado do
-/// que se gasta no mês (migração 0018). Uma linha por pessoa; o id é o
-/// próprio `user_id`, como em [UserSettings].
+/// Reserva de emergência: a meta de quanto a pessoa quer ter guardado para
+/// imprevistos (migração 0018). Uma linha por pessoa; o id é o próprio
+/// `user_id`, como em [UserSettings]. Quanto já tem é a soma dos
+/// [EmergencyMove].
 class EmergencyFund implements Entity {
-  const EmergencyFund({
-    required this.id,
-    this.targetCents = 0,
-    this.savedCents = 0,
-  });
+  const EmergencyFund({required this.id, this.targetCents = 0});
 
   factory EmergencyFund.fromMap(Map<String, dynamic> map) => EmergencyFund(
     id: map['user_id'] as String,
     targetCents: _int(map['target_cents']),
-    savedCents: _int(map['saved_cents']),
   );
 
   @override
@@ -101,20 +97,41 @@ class EmergencyFund implements Entity {
   /// Quanto a pessoa quer ter guardado (zero = ainda não definiu).
   final int targetCents;
 
-  /// Quanto já tem guardado. Nunca fica negativo.
-  final int savedCents;
+  EmergencyFund copyWith({int? targetCents}) =>
+      EmergencyFund(id: id, targetCents: targetCents ?? this.targetCents);
 
-  EmergencyFund copyWith({int? targetCents, int? savedCents}) => EmergencyFund(
-    id: id,
-    targetCents: targetCents ?? this.targetCents,
-    savedCents: savedCents ?? this.savedCents,
+  @override
+  Map<String, dynamic> toMap() => {'user_id': id, 'target_cents': targetCents};
+}
+
+/// Um valor posto na reserva de emergência (positivo) ou tirado dela
+/// (negativo) num mês (migração 0018). O que entra sai do Saldo daquele mês;
+/// o que sai volta para ele.
+class EmergencyMove implements Entity {
+  const EmergencyMove({
+    required this.id,
+    required this.month,
+    required this.amountCents,
+  });
+
+  factory EmergencyMove.fromMap(Map<String, dynamic> map) => EmergencyMove(
+    id: map['id'] as String,
+    month: YearMonth.parse(map['month'] as String),
+    amountCents: _int(map['amount_cents']),
   );
 
   @override
+  final String id;
+  final YearMonth month;
+
+  /// Positivo: guardou. Negativo: usou.
+  final int amountCents;
+
+  @override
   Map<String, dynamic> toMap() => {
-    'user_id': id,
-    'target_cents': targetCents,
-    'saved_cents': savedCents,
+    'id': id,
+    'month': month.toKey(),
+    'amount_cents': amountCents,
   };
 }
 

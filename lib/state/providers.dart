@@ -219,6 +219,16 @@ final emergencyFundProvider = StreamProvider<EmergencyFund>((ref) {
       .map((rows) => rows.isEmpty ? EmergencyFund(id: userId) : rows.first);
 });
 
+/// O que entrou e saiu da reserva de emergência. Sem a migração 0018 fica
+/// vazia, como a reserva.
+final emergencyMovesProvider = StreamProvider<List<EmergencyMove>>((ref) {
+  return ref
+      .watch(repositoryProvider)
+      .emergencyMoves
+      .watchAll()
+      .transform(_optionalTable(ref, emergencyFundUnavailableProvider));
+});
+
 /// true quando a tabela da reserva de emergência não pôde ser lida.
 final emergencyFundUnavailableProvider = NotifierProvider<_Flag, bool>(
   _Flag.new,
@@ -371,6 +381,7 @@ class SpendleData {
     this.financings = const [],
     this.companies = const [],
     this.salaryBenefits = const [],
+    this.emergencyMoves = const [],
   });
 
   final String userId;
@@ -389,6 +400,18 @@ class SpendleData {
 
   /// Férias e 13º que o usuário lançou (só no pessoal).
   final List<SalaryBenefit> salaryBenefits;
+
+  /// O que entrou e saiu da reserva de emergência (só a pessoa).
+  final List<EmergencyMove> emergencyMoves;
+
+  /// Quanto entrou na reserva menos quanto saiu, no mês.
+  int emergencySavedIn(YearMonth month) => emergencyMoves
+      .where((m) => m.month == month)
+      .fold<int>(0, (s, m) => s + m.amountCents);
+
+  /// Quanto tem na reserva hoje (soma de tudo que entrou e saiu).
+  int get emergencyBalance =>
+      emergencyMoves.fold<int>(0, (s, m) => s + m.amountCents);
 
   /// Despesas mensais pessoais ([companyId] null) ou de uma empresa.
   List<Expense> expensesOf({String? companyId}) => expenses
@@ -487,6 +510,7 @@ class SpendleData {
     householdShare: myHouseholdShare(month),
     allFinancings: financings,
     benefitPayments: benefitPayments(salaryBenefits),
+    emergencySaved: emergencySavedIn(month),
   );
 
   /// Só as despesas de um cartão (para o carrossel), pessoal ou da
@@ -562,6 +586,7 @@ void reloadAllData(WidgetRef ref) {
   ref.invalidate(marketsProvider);
   ref.invalidate(salaryBenefitsProvider);
   ref.invalidate(emergencyFundProvider);
+  ref.invalidate(emergencyMovesProvider);
 }
 
 final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
@@ -580,6 +605,7 @@ final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
     ref.watch(financingsProvider),
     ref.watch(companiesProvider),
     ref.watch(salaryBenefitsProvider),
+    ref.watch(emergencyMovesProvider),
   ];
   // Um erro depois que os dados já chegaram (a internet caiu um instante)
   // não apaga a tela: ela continua com o que já tinha e se atualiza quando a
@@ -609,6 +635,7 @@ final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
       financings: values[10].value as List<Financing>,
       companies: values[11].value as List<Company>,
       salaryBenefits: values[12].value as List<SalaryBenefit>,
+      emergencyMoves: values[13].value as List<EmergencyMove>,
     ),
   );
 });

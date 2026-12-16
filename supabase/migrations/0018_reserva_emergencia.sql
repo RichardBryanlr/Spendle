@@ -1,19 +1,36 @@
 -- Spendle: reserva de emergência. Um valor guardado para imprevistos,
--- separado do dinheiro do dia a dia: uma meta (quanto quer ter) e quanto já
--- tem guardado. Uma linha por pessoa, só dela.
+-- separado do dinheiro do dia a dia: uma meta (quanto quer ter) e o que
+-- entrou e saiu dela, mês a mês. O que entra num mês sai do Saldo desse mês;
+-- o que sai volta para ele. Tudo só da própria pessoa.
 --
 -- Rode depois de 0001 a 0017. Pode rodar de novo sem problema: só cria o
 -- que ainda falta.
 
+-- A meta: uma linha por pessoa.
 create table if not exists public.emergency_funds (
   user_id       uuid primary key default auth.uid() references auth.users on delete cascade,
   target_cents  bigint not null default 0 check (target_cents >= 0 and target_cents <= 100000000000),
-  saved_cents   bigint not null default 0 check (saved_cents >= 0 and saved_cents <= 100000000000),
   updated_at    timestamptz not null default now()
 );
 
+-- O que entrou (positivo) e saiu (negativo) da reserva em cada mês.
+create table if not exists public.emergency_moves (
+  id            uuid primary key,
+  user_id       uuid not null default auth.uid() references auth.users on delete cascade,
+  month         text not null check (month ~ '^\d{4}-\d{2}$'),
+  amount_cents  bigint not null check (amount_cents <> 0 and abs(amount_cents) <= 100000000000),
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+create index if not exists emergency_moves_user_month
+  on public.emergency_moves (user_id, month);
+
 drop trigger if exists touch_updated_at on public.emergency_funds;
 create trigger touch_updated_at before update on public.emergency_funds
+  for each row execute function public.touch_updated_at();
+drop trigger if exists touch_updated_at on public.emergency_moves;
+create trigger touch_updated_at before update on public.emergency_moves
   for each row execute function public.touch_updated_at();
 
 -- Cada pessoa só vê e muda a própria reserva.
@@ -23,22 +40,34 @@ create policy "own rows" on public.emergency_funds for all to authenticated
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
+alter table public.emergency_moves enable row level security;
+drop policy if exists "own rows" on public.emergency_moves;
+create policy "own rows" on public.emergency_moves for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
 revoke all on public.emergency_funds from anon;
 grant select, insert, update, delete on public.emergency_funds to authenticated;
+revoke all on public.emergency_moves from anon;
+grant select, insert, update, delete on public.emergency_moves to authenticated;
 
 alter table public.emergency_funds replica identity full;
+alter table public.emergency_moves replica identity full;
 do $$
+declare t text;
 begin
-  if not exists (
-    select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'emergency_funds'
-  ) then
-    alter publication supabase_realtime add table public.emergency_funds;
-  end if;
+  foreach t in array array['emergency_funds', 'emergency_moves'] loop
+    if not exists (
+      select 1 from pg_publication_tables
+      where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t
+    ) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
 end $$;
 
 -- "Baixar meus dados" (0015) passa a levar a reserva de emergência também.
--- É a mesma função, só com a tabela nova na lista.
+-- É a mesma função, só com as tabelas novas na lista.
 create or replace function public.export_my_data()
 returns jsonb
 language plpgsql
@@ -76,7 +105,7 @@ begin
     'user_settings', 'expenses', 'one_off_expenses', 'vouchers',
     'voucher_expenses', 'shopping_items', 'extra_incomes', 'cards',
     'products', 'financings', 'companies', 'markets', 'salary_benefits',
-    'goal_contributions', 'emergency_funds']
+    'goal_contributions', 'emergency_funds', 'emergency_moves']
   loop
     if to_regclass('public.' || t) is null then
       continue;
