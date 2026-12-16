@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/household_split.dart';
 import '../../core/money.dart';
+import '../../core/year_month.dart';
 import '../../data/models/models.dart';
+import '../../data/repositories/household_actions.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/glass.dart';
@@ -395,7 +397,7 @@ class _HouseCard extends ConsumerWidget {
                             context,
                             title: tr('Tirar {0} da casa?', [who]),
                             details: tr(
-                              'A pessoa deixa de ver as despesas da casa. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.',
+                              'A pessoa deixa de ver as despesas da casa e leva uma cópia das parcelas e contas com fim que lançou e que ainda estão rolando. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.',
                             ),
                             okLabel: tr('Tirar'),
                           );
@@ -483,17 +485,27 @@ class _HouseCard extends ConsumerWidget {
                       primary: false,
                       height: 36,
                       onPressed: () async {
-                        if (!await confirmLeave(context, house.name) ||
-                            !context.mounted) {
-                          return;
-                        }
+                        final data = ref.read(spendleDataProvider).value;
+                        if (data == null) return;
+                        final choices = await chooseLeaveHouse(
+                          context,
+                          house: house,
+                          data: data,
+                        );
+                        if (choices == null || !context.mounted) return;
                         if (ref.read(selectedSpaceProvider) == house.id) {
                           ref.read(selectedSpaceProvider.notifier).select(null);
                         }
-                        await runGuarded(
-                          context,
-                          () => repo.householdActions.leave(house.id),
-                        );
+                        await runGuarded(context, () async {
+                          await repo.householdActions.leave(
+                            house.id,
+                            choices: choices,
+                          );
+                          // As contas que a pessoa levou chegam como
+                          // pessoais; as da casa ela não vê mais.
+                          ref.invalidate(expensesProvider);
+                          ref.invalidate(oneOffsProvider);
+                        });
                       },
                     ),
                   ),
@@ -517,28 +529,181 @@ class _HouseCard extends ConsumerWidget {
   };
 }
 
-Future<bool> confirmLeave(BuildContext context, String name) async {
-  final result = await showSpendleDialog<bool>(
-    context,
-    builder: (ctx) => Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        DialogLabel(tr('Sair da casa "{0}"?', [name])),
-        Text(
-          tr(
-            'As despesas da casa continuam para os outros membros. Para voltar, você vai precisar do código de convite.',
+/// Uma conta da casa na escolha de quem sai.
+class _LeaveRow {
+  _LeaveRow({
+    required this.id,
+    required this.name,
+    required this.details,
+    required this.mine,
+    required this.choice,
+  });
+
+  final String id;
+  final String name;
+  final String details;
+  final bool mine;
+  LeaveChoice choice;
+}
+
+/// Pergunta se a pessoa quer mesmo sair e o que acontece com cada conta da
+/// casa que ainda vai cair. Devolve as escolhas (pelo id da conta), ou null
+/// se a pessoa desistiu.
+///
+/// Cada um fica com as próprias contas: as que a pessoa lançou ela pode
+/// levar só para ela, levar uma cópia ou deixar na casa; as dos outros ela
+/// só pode copiar, nunca tirar da casa.
+Future<Map<String, LeaveChoice>?> chooseLeaveHouse(
+  BuildContext context, {
+  required Household house,
+  required SpendleData data,
+  YearMonth? now,
+}) {
+  final month = now ?? YearMonth.now();
+  final myCards = {for (final c in data.cards) c.id};
+  bool isMine(String? author) => author == null || author == data.userId;
+  String who(String? author) =>
+      data.memberName(house.id, author) ?? tr('outra pessoa');
+
+  final rows = <_LeaveRow>[
+    for (final e in data.expenses)
+      if (e.householdId == house.id && householdExpenseStillRunning(e, month))
+        _LeaveRow(
+          id: e.id,
+          name: e.name.isEmpty ? tr('Sem nome') : e.name,
+          details: [
+            e.lastMonth == null
+                ? tr('{0} por mês, sem fim', [formatCents(e.amountCents)])
+                : tr('{0} por mês, até {1}', [
+                    formatCents(e.amountCents),
+                    e.lastMonth!.longLabel(),
+                  ]),
+            if (!isMine(e.createdBy)) tr('lançada por {0}', [who(e.createdBy)]),
+          ].join(' · '),
+          mine: isMine(e.createdBy),
+          choice: defaultLeaveChoice(
+            mine: isMine(e.createdBy),
+            onMyCard: e.cardId != null && myCards.contains(e.cardId),
+            hasEnd: e.lastMonth != null,
           ),
-          textAlign: TextAlign.center,
-          style: TextStyle(color: SpendleColors.of(ctx).muted, fontSize: 12),
         ),
-        DialogActions(
-          okLabel: tr('Sair'),
-          danger: true,
-          onOk: () => Navigator.of(ctx).pop(true),
+    for (final o in data.oneOffs)
+      if (o.householdId == house.id && !o.month.isBefore(month))
+        _LeaveRow(
+          id: o.id,
+          name: o.name.isEmpty ? tr('Sem nome') : o.name,
+          details: [
+            tr('{0} em {1}', [formatCents(o.amountCents), o.month.longLabel()]),
+            if (!isMine(o.createdBy)) tr('lançada por {0}', [who(o.createdBy)]),
+          ].join(' · '),
+          mine: isMine(o.createdBy),
+          choice: defaultLeaveChoice(
+            mine: isMine(o.createdBy),
+            onMyCard: o.cardId != null && myCards.contains(o.cardId),
+            hasEnd: true,
+          ),
         ),
-      ],
+  ];
+  final mine = rows.where((r) => r.mine).toList();
+  final others = rows.where((r) => !r.mine).toList();
+
+  return showSpendleDialog<Map<String, LeaveChoice>>(
+    context,
+    width: 460,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) {
+        final c = SpendleColors.of(ctx);
+        final small = TextStyle(color: c.muted, fontSize: 12, height: 1.4);
+
+        Widget section(String title, List<_LeaveRow> list) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 12),
+            FieldLabel(title),
+            for (final r in list)
+              Padding(
+                key: ValueKey('leave-${r.id}'),
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            r.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: c.text, fontSize: 14),
+                          ),
+                          Text(r.details, style: small),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    PillDropdown<LeaveChoice>(
+                      label: _choiceLabel(r.choice, mine: r.mine),
+                      items: [
+                        for (final choice
+                            in r.mine
+                                ? LeaveChoice.values
+                                : const [LeaveChoice.both, LeaveChoice.house])
+                          (choice, _choiceLabel(choice, mine: r.mine)),
+                      ],
+                      isSelected: (v) => v == r.choice,
+                      onSelected: (v) => setState(() => r.choice = v),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DialogLabel(tr('Sair da casa "{0}"?', [house.name])),
+            Text(
+              rows.isEmpty
+                  ? tr(
+                      'Nenhuma conta da casa está rolando. O histórico fica com a casa. Para voltar, você vai precisar do código de convite.',
+                    )
+                  : tr(
+                      'Escolha o que acontece com cada conta que ainda vai cair. O que você levar fica nas suas finanças pessoais; o que ficar na casa continua com quem fica.',
+                    ),
+              textAlign: TextAlign.center,
+              style: small,
+            ),
+            if (mine.isNotEmpty) section(tr('Contas que você lançou'), mine),
+            if (others.isNotEmpty) section(tr('Contas dos outros'), others),
+            if (rows.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  tr(
+                    '"Nós dois": você leva uma cópia e a casa continua com a conta. Ninguém consegue tirar da casa a conta de outra pessoa. Contas que já terminaram ficam no histórico da casa.',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: small,
+                ),
+              ),
+            DialogActions(
+              okLabel: tr('Sair'),
+              danger: true,
+              onOk: () =>
+                  Navigator.of(ctx).pop({for (final r in rows) r.id: r.choice}),
+            ),
+          ],
+        );
+      },
     ),
   );
-  return result ?? false;
 }
+
+String _choiceLabel(LeaveChoice choice, {required bool mine}) =>
+    switch (choice) {
+      LeaveChoice.mine => tr('Só comigo'),
+      LeaveChoice.both => mine ? tr('Nós dois') : tr('Copiar para mim'),
+      LeaveChoice.house => tr('Fica na casa'),
+    };
