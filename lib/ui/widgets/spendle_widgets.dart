@@ -965,7 +965,8 @@ class _RowCardState extends State<RowCard> {
                   c,
                   tint,
                 ).withValues(alpha: widget.dimmed ? 0.35 : (dark ? 0.6 : 0.75)),
-                width: 1.4,
+                // Mesma espessura da borda das linhas comuns: uma borda mais
+                // grossa empurraria o conteúdo e tiraria as colunas do lugar.
               ),
       ),
       child: _RowCardScope(

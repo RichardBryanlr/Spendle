@@ -655,6 +655,18 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                                         const FinancingScreen(),
                                                       ),
                                                     ),
+                                                ]
+                                              : [
+                                                  for (final o in s.oneOffs)
+                                                    LongPressToSelect(
+                                                      key: ValueKey(o.id),
+                                                      onLongPress:
+                                                          _selectOnLongPress(
+                                                            o.id,
+                                                            readOnly,
+                                                          ),
+                                                      child: OneOffRow(item: o),
+                                                    ),
                                                   // O que passou dos vales: só
                                                   // leitura, já somado na fatura.
                                                   for (final o
@@ -667,18 +679,6 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                                       onOpen: () => _open(
                                                         const VoucherExpensesScreen(),
                                                       ),
-                                                    ),
-                                                ]
-                                              : [
-                                                  for (final o in s.oneOffs)
-                                                    LongPressToSelect(
-                                                      key: ValueKey(o.id),
-                                                      onLongPress:
-                                                          _selectOnLongPress(
-                                                            o.id,
-                                                            readOnly,
-                                                          ),
-                                                      child: OneOffRow(item: o),
                                                     ),
                                                 ],
                                           footer: SwapIn(

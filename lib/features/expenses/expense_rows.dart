@@ -291,6 +291,32 @@ class OneOffRow extends ConsumerWidget {
   }
 }
 
+/// Largura da coluna do valor, a mesma da linha de despesa em cada layout
+/// (no app do celular, a de [PlainAmount]).
+double amountColumnWidth(BuildContext context) => isMobileApp(context)
+    ? 112
+    : isPhoneLayout(context)
+    ? 104
+    : (isCompactWidth(context) ? 80 : 92);
+
+/// Espaço vazio do tamanho de um botão da linha (ou do círculo de pago,
+/// com [check]), para as linhas sem esse botão ficarem alinhadas às outras.
+class EmptyActionSlot extends StatelessWidget {
+  const EmptyActionSlot({super.key, this.check = false});
+
+  final bool check;
+
+  @override
+  Widget build(BuildContext context) {
+    final double width = isPhoneLayout(context)
+        ? phoneTapTarget
+        : check
+        ? 20
+        : (isCompactWidth(context) ? 26 : 30);
+    return SizedBox(width: width);
+  }
+}
+
 /// Cor da bolha das parcelas de financiamento: a cor forte do tema.
 Color financingTint(SpendleColors c) => c.strong;
 
@@ -341,7 +367,7 @@ class BadgedName extends StatelessWidget {
   }
 }
 
-/// O que passou de um vale no mês, nas despesas mensais, numa bolha âmbar.
+/// O que passou de um vale no mês, nos gastos avulsos, numa bolha âmbar.
 /// Não é um gasto salvo: vem da conta dos vales (já está na fatura) e some
 /// sozinha quando os gastos voltam a caber no vale. Tocar abre os gastos
 /// com vale.
@@ -367,6 +393,7 @@ class VoucherOverflowRow extends ConsumerWidget {
     final phone = isPhoneLayout(context);
     final label = labelFor(overflow);
     final tint = voucherOverflowTint(c);
+    final mobile = isMobileApp(context);
     return Tooltip(
       message: tr(
         'Passou do valor do vale e já entrou na fatura. Some se os gastos voltarem a caber nele.',
@@ -407,11 +434,18 @@ class VoucherOverflowRow extends ConsumerWidget {
           ),
           if (!phone) SizedBox(width: compact ? 4 : 6),
         ],
+        // Mesmas colunas da linha de gasto avulso: o botão do cartão fica
+        // no lugar da lixeira (no app do celular, no lugar do círculo).
         actions: [
+          if (!mobile) ...[
+            const EmptyActionSlot(check: true),
+            if (!phone) SizedBox(width: compact ? 4 : 6),
+          ],
           GhostIconButton(
             icon: SpendleIcons.card,
             tooltip: tr('Gastos com vales'),
-            size: compact ? 26 : 30,
+            // Mesmo tamanho da lixeira dos avulsos.
+            size: 30,
             onPressed: onOpen,
           ),
         ],
@@ -472,7 +506,7 @@ class FinancingRow extends ConsumerWidget {
       ),
       details: (phone) => [
         SizedBox(
-          width: phone ? 104 : (compact ? 80 : 92),
+          width: amountColumnWidth(context),
           child: Padding(
             padding: phone ? phoneDetailPadding : InlineField.defaultPadding,
             child: Text(
@@ -486,8 +520,6 @@ class FinancingRow extends ConsumerWidget {
             ),
           ),
         ),
-        // Pago marcado sem internet: a nuvem mostra que ainda vai subir.
-        PendingMark(table: 'financings', id: f.id),
         if (phone)
           Flexible(
             child: FittedBox(
@@ -507,8 +539,11 @@ class FinancingRow extends ConsumerWidget {
               ),
             ),
           ),
-          SizedBox(width: compact ? 4 : 6),
         ],
+        // Pago marcado sem internet: a nuvem mostra que ainda vai subir.
+        // Mesmo lugar da nuvem nas despesas.
+        PendingMark(table: 'financings', id: f.id),
+        if (!phone) SizedBox(width: compact ? 4 : 6),
       ],
       actions: [
         RoundCheck(
@@ -532,6 +567,9 @@ class FinancingRow extends ConsumerWidget {
             size: compact ? 26 : 30,
             onPressed: onOpen,
           ),
+        // A parcela se apaga na tela de financiamentos; o espaço da lixeira
+        // fica vazio para as colunas baterem com as despesas.
+        if (!mobile) const EmptyActionSlot(),
       ],
     );
   }

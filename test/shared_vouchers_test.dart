@@ -380,18 +380,17 @@ void main() {
       expect(feira.householdId, 'h1');
     });
 
-    testWidgets('o que passou do vale aparece nas despesas mensais, numa bolha '
-        'própria, e some depois', (tester) async {
+    testWidgets('o que passou do vale aparece nos avulsos, numa bolha própria, '
+        'e some depois', (tester) async {
       final repo = await openWithHouse(tester);
       // VR pessoal: R\$ 500,00, com R\$ 200,00 já gastos na padaria.
       await repo.voucherExpenses.upsert(
         gasto('e9', 'Feira grande', 54200, voucherId: 'v1'),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Gastos Avulsos'));
-      await tester.pumpAndSettle();
+      // Nas despesas mensais não aparece: fica só nos avulsos.
       expect(find.text('Excedeu o VR pessoal'), findsNothing);
-      await tester.tap(find.text('Despesas mensais'));
+      await tester.tap(find.text('Gastos Avulsos'));
       await tester.pumpAndSettle();
       expect(find.text('Excedeu o VR pessoal'), findsOneWidget);
       expect(find.text(formatCents(24200)), findsWidgets);
