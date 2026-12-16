@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:http/http.dart' as http;
+
+import 'update_info.dart';
 
 /// Baixa [uri] para [target], continuando de onde parou.
 ///
@@ -68,4 +71,18 @@ Future<File> downloadResumable(
   } finally {
     if (own) c.close();
   }
+}
+
+/// SHA-256 do arquivo, em hexadecimal minúsculo, lendo aos pedaços.
+Future<String> sha256OfFile(File file) async =>
+    (await crypto.sha256.bind(file.openRead()).first).toString();
+
+/// Confere [file] com [expected]. Se não bater, apaga o arquivo (para o
+/// próximo download começar do zero) e lança [ApkChecksumException]. Sem
+/// [expected] não há o que conferir.
+Future<void> verifyApk(File file, String? expected) async {
+  if (expected == null) return;
+  if (await sha256OfFile(file) == expected) return;
+  if (await file.exists()) await file.delete();
+  throw const ApkChecksumException();
 }

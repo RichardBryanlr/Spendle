@@ -415,6 +415,7 @@ const esStrings = <String, String>{
   'O Spendle precisa de permissão para usar a câmera.\nLibere nas configurações do aparelho ou digite o código.': 'Spendle necesita permiso para usar la cámara.\nPermítelo en la configuración del dispositivo o escribe el código.',
   'O Spendle procura versões novas sozinho.':
       'Spendle busca versiones nuevas solo.',
+  'O arquivo da versão {0} veio diferente do publicado e foi descartado. Toque em Procurar atualização para baixar de novo.': 'El archivo de la versión {0} no coincidía con el publicado y se descartó. Toca Buscar actualización para descargarlo de nuevo.',
   'O download da versão {0} parou ({1}). Continua de onde parou na próxima tentativa.': 'La descarga de la versión {0} se detuvo ({1}). Sigue donde quedó en el próximo intento.',
   'O excedente foi somado à fatura.': 'El excedente se sumó a la factura.',
   'O financiamento fica quitado': 'El financiamiento queda saldado',

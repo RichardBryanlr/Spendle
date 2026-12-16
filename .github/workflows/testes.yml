@@ -1,0 +1,35 @@
+# Roda a análise e os testes do app em cada pull request, antes do merge.
+# Na regra da main (Settings > Rules > Rulesets), marque o check "testes"
+# como obrigatório: assim nada entra sem passar.
+#
+# Roda com permissão só de leitura e sem segredos: pull requests de outras
+# pessoas (forks) não veem as chaves do Supabase nem a chave do APK.
+name: Testes
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze
+      - run: flutter test
