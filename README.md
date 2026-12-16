@@ -27,7 +27,7 @@ sem moldura, e na web aparece centralizado.
 | **Cartões** | Carrossel de cartões com banco, cor e dia de fechamento; a fatura e a lista filtram pelo cartão escolhido. |
 | **Perfis** | Botão redondo no canto superior esquerdo: *Pessoal*, cada **empresa** e cada **casa compartilhada**. |
 | **Empresas** | Receita, despesas, avulsos, cartões e lista de compras separados das finanças pessoais (Ajustes › Empresas). |
-| **Casas compartilhadas** | Despesas da casa vistas por todos os membros, com código de convite e divisão igual, proporcional à renda ou por sobra. |
+| **Casas compartilhadas** | Despesas da casa vistas por todos os membros, com código de convite e divisão igual, proporcional à renda ou por sobra. Quem sai escolhe o destino de cada conta que ainda rola (só para si, cópia para os dois ou fica na casa), e ninguém apaga nem leva embora a conta lançada por outra pessoa (migração 0019). |
 | **Vales** | Vale-refeição e vale-alimentação, gastos por data e o que passa do vale entra na fatura. |
 | **Lista de compras** | Um ou mais **mercados** por perfil, preço sugerido por mercado, leitor de código de barras (nome do produto pela Open Food Facts) e leitura da **nota fiscal (NFC-e)** para marcar o que foi comprado. |
 | **Financiamentos** | Casa, carro etc., em SAC ou Price, com amortização; a parcela entra na fatura do mês. |
