@@ -1025,45 +1025,68 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     );
   }
 
-  /// Topo da versão larga: a sugestão do mês centralizada em cima e, na
-  /// linha de baixo, Salário, Livre para gastar e o botão de Receita extra
-  /// (que abre o mesmo menu de sempre).
+  /// Topo da versão larga: na primeira linha a sugestão do mês
+  /// centralizada e o botão de Receita extra na direita; na de baixo,
+  /// Salário na esquerda e Livre para gastar na direita.
   Widget _wideSummary(
     MonthSummary s,
     UserSettings? settings,
     SpendleColors c,
     Company? company,
   ) {
-    final fields = Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        SizedBox(width: 370, child: _personalTop(s, settings, c, company)),
-        const SizedBox(width: 28),
-        Labeled(
-          label: tr('Receita extra'),
-          child: CircleIconButton(
+    // Mesma largura dos dois lados, para a sugestão ficar no centro. O
+    // rótulo fica ao lado do botão para a linha não crescer.
+    const side = 150.0;
+    final extra = SizedBox(
+      width: side,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Flexible(
+            child: Text(
+              tr('Receita extra'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: c.text,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          CircleIconButton(
             icon: SpendleIcons.addMoney,
             size: 32,
             tooltip: tr('Receita extra do mês'),
             onPressed: () => _extraIncome(s),
           ),
-        ),
-      ],
+        ],
+      ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (company == null) ...[
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: InsightStrip(onTap: () => _open(const InsightsScreen())),
+        Row(
+          children: [
+            const SizedBox(width: side),
+            Expanded(
+              child: company != null
+                  ? const SizedBox.shrink()
+                  : Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: InsightStrip(
+                          onTap: () => _open(const InsightsScreen()),
+                        ),
+                      ),
+                    ),
             ),
-          ),
-          const SizedBox(height: 12),
-        ],
-        Align(alignment: Alignment.centerLeft, child: fields),
+            extra,
+          ],
+        ),
+        const SizedBox(height: 12),
+        _personalTop(s, settings, c, company),
       ],
     );
   }
