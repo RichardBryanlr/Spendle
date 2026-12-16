@@ -27,15 +27,10 @@ Future<SpendleRepository> open(WidgetTester tester) async {
 }
 
 Future<void> openBenefits(WidgetTester tester) async {
-  await tester.tap(find.text('Ajustes'));
+  // Férias e 13º ficam no botão "Receita extra do mês" da tela inicial.
+  await tester.tap(find.byTooltip('Receita extra do mês'));
   await tester.pumpAndSettle();
-  final item = find.text('Férias e 13º');
-  await tester.scrollUntilVisible(
-    item,
-    200,
-    scrollable: find.byType(Scrollable).first,
-  );
-  await tester.tap(item);
+  await tester.tap(find.text('Ver férias e 13º'));
   await tester.pumpAndSettle();
 }
 
@@ -83,7 +78,9 @@ void main() {
     ).reserve();
     expect(reserve.needed, isTrue);
     expect(
-      find.textContaining('Guarde ${formatCents(reserve.cents)} para'),
+      find.textContaining(
+        'Sugestão: guardar ${formatCents(reserve.cents)} para',
+      ),
       findsOneWidget,
     );
     await tester.ensureVisible(find.text('OK'));
@@ -92,12 +89,15 @@ void main() {
     await tester.pumpAndSettle();
 
     // Depois de salvar, o aviso diz quanto guardar e para quando.
-    expect(find.text('Quanto guardar para a volta'), findsOneWidget);
+    expect(find.text('Sugestão: quanto guardar para a volta'), findsOneWidget);
     expect(find.text(formatCents(reserve.cents)), findsWidgets);
     await tester.tap(find.text('Entendi'));
     await tester.pumpAndSettle();
-    expect(find.text('Quanto guardar para a volta'), findsNothing);
-    expect(find.text('Guarde para ${now.next.longLabel()}'), findsOneWidget);
+    expect(find.text('Sugestão: quanto guardar para a volta'), findsNothing);
+    expect(
+      find.text('Sugestão: guardar para ${now.next.longLabel()}'),
+      findsOneWidget,
+    );
 
     final saved = (await repo.salaryBenefits.watchAll().first).single;
     expect(saved.kind, SalaryBenefitKind.vacation);
@@ -180,31 +180,50 @@ void main() {
     expect(saved.firstInstallmentCents, 140000);
   });
 
-  testWidgets('férias simples: só salário e data; o resto em Mais opções', (
+  testWidgets('férias pelo botão de receita extra, com explicações no (i)', (
     tester,
   ) async {
     final repo = await open(tester);
     await repo.settings.upsert(
       const UserSettings(id: 'local', salaryCents: 270000),
     );
-    await openBenefits(tester);
-    await tester.tap(find.byTooltip('Lançar férias ou 13º'));
+    // Férias e 13º saíram de Ajustes e ficam na receita extra do mês.
+    await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Férias').last);
+    expect(find.text('Férias e 13º'), findsNothing);
+    await tester.tap(find.text('Início'));
     await tester.pumpAndSettle();
-    // Campos difíceis ficam escondidos, com uma explicação do que tem lá.
-    expect(find.text('Dependentes no Imposto de Renda:'), findsNothing);
-    expect(
-      find.text('Pedi a 1ª parcela do 13º junto com as férias'),
-      findsNothing,
-    );
-    expect(find.textContaining('pode pular'), findsOneWidget);
+    await tester.tap(find.byTooltip('Receita extra do mês'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Receita extra de'), findsOneWidget);
+    expect(find.text('13º salário'), findsOneWidget);
+    await tester.tap(find.text('Férias'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lançar férias'), findsOneWidget);
+
+    // Sem textos de ajuda na tela: a explicação abre só no (i).
+    expect(find.textContaining('salário base'), findsNothing);
+    await tester.tap(find.byTooltip('O que é isso?').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Salário bruto'), findsOneWidget);
     expect(find.textContaining('salário base'), findsOneWidget);
+    await tester.tap(find.text('Entendi'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('salário base'), findsNothing);
+
+    // Campos difíceis ficam em "Mais opções", cada um com o seu (i).
+    expect(find.text('Dependentes no IR:'), findsNothing);
+    expect(find.text('Receber o adiantamento do 13º junto'), findsNothing);
     await tester.tap(find.text('Mais opções'));
     await tester.pumpAndSettle();
-    expect(find.text('Dependentes no Imposto de Renda:'), findsOneWidget);
-    expect(find.textContaining('Na dúvida, deixe 0'), findsOneWidget);
+    expect(find.text('Dependentes no IR:'), findsOneWidget);
+    expect(find.text('Receber o adiantamento do 13º junto'), findsOneWidget);
+    expect(find.textContaining('Na dúvida'), findsNothing);
+    await tester.tap(find.byTooltip('O que é isso?').last);
+    await tester.pumpAndSettle();
     expect(find.textContaining('Na dúvida, deixe desmarcado'), findsOneWidget);
+    await tester.tap(find.text('Entendi'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Menos opções'));
     await tester.pumpAndSettle();
 
@@ -218,18 +237,29 @@ void main() {
     await tester.pumpAndSettle();
     final r = const YearMonth(2027, 1);
     expect(
-      find.text('Guarde ${formatCents(162000)} para ${r.longLabel()}'),
+      find.text(
+        'Sugestão: guardar ${formatCents(162000)} para ${r.longLabel()}',
+      ),
       findsOneWidget,
     );
     await tester.ensureVisible(find.text('OK'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
-    expect(find.text('Quanto guardar para a volta'), findsOneWidget);
+    expect(find.text('Sugestão: quanto guardar para a volta'), findsOneWidget);
     expect(find.text(formatCents(162000)), findsWidgets);
     expect(find.textContaining('18 dias desse mês'), findsOneWidget);
+    expect(find.textContaining('É só uma sugestão'), findsOneWidget);
     await tester.tap(find.text('Entendi'));
     await tester.pumpAndSettle();
+
+    // Depois de fechar o aviso, a sugestão continua no cartão das férias.
+    await openBenefits(tester);
+    expect(
+      find.text('Sugestão: guardar para ${r.longLabel()}'),
+      findsOneWidget,
+    );
+    expect(find.text(formatCents(162000)), findsOneWidget);
     final saved = (await repo.salaryBenefits.watchAll().first).single;
     expect(saved.dependents, 0);
     expect(saved.variableAvgCents, 0);

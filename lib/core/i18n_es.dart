@@ -1070,4 +1070,26 @@ const esStrings = <String, String>{
   'Tipo de parcela:': 'Tipo de cuota:',
   'Se todas as parcelas têm o mesmo valor, é Price (comum em carros). Se a parcela começa maior e cai um pouco todo mês, é SAC (comum em imóveis). Está no contrato como "sistema de amortização".': 'Si todas las cuotas valen lo mismo, es Price (común en autos). Si la cuota empieza más alta y baja un poco cada mes, es SAC (común en inmuebles). Está en el contrato como "sistema de amortización".',
   'Menos opções': 'Menos opciones',
+  'Se você recebe todo mês horas extras, comissões ou adicionais, informe a média desses valores nos últimos meses. Eles também entram nas férias e no 13º. Se não recebe, deixe 0.': 'Si recibes cada mes horas extras, comisiones o adicionales, indica el promedio de esos valores en los últimos meses. También cuentan para las vacaciones y el aguinaldo. Si no recibes, deja 0.',
+  'Se você trocou parte das férias por dinheiro (o "abono", no máximo 10 dias), quantos dias. Se não vendeu, deixe 0.': 'Si cambiaste parte de las vacaciones por dinero (como máximo 10 días), cuántos días. Si no vendiste, deja 0.',
+  'Marque só se você pediu à empresa para receber a 1ª parcela do 13º junto com as férias (o pedido é feito em janeiro). Assim metade do 13º vem com as férias, em vez de novembro. Na dúvida, deixe desmarcado.': 'Marca solo si pediste a la empresa recibir la 1ª cuota del aguinaldo junto con las vacaciones (se pide en enero). Así la mitad del aguinaldo llega con las vacaciones, en vez de noviembre. Si tienes dudas, déjalo sin marcar.',
+  'Admissão:': 'Fecha de ingreso:',
+  'Só se você entrou na empresa neste ano. Com a data, o app conta sozinho os meses trabalhados.': 'Solo si entraste a la empresa este año. Con la fecha, la app cuenta sola los meses trabajados.',
+  '1ª parcela recebida:': '1ª cuota recibida:',
+  'Se a 1ª parcela já caiu, informe o valor exato do holerite. Em branco, o app calcula metade do 13º.': 'Si la 1ª cuota ya llegó, indica el valor exacto del recibo de sueldo. En blanco, la app calcula la mitad del aguinaldo.',
+  'O salário da carteira, antes dos descontos de INSS e Imposto de Renda. No holerite aparece como "salário base".': 'El sueldo del contrato, antes de los descuentos de seguridad social e impuesto a la renta. En el recibo aparece como "sueldo base".',
+  'Quantas parcelas no total. Por exemplo, 30 anos são 360 meses.':
+      'Cuántas cuotas en total. Por ejemplo, 30 años son 360 meses.',
+  'O mês em que vence a primeira parcela.':
+      'El mes en que vence la primera cuota.',
+  'Se todas as parcelas têm o mesmo valor, é Price (comum em carros). Se a parcela começa maior e cai um pouco todo mês, é SAC (comum em imóveis). Está no contrato como "sistema de amortização". Na dúvida, deixe parcela fixa.': 'Si todas las cuotas tienen el mismo valor, es Price (común en autos). Si la cuota empieza más alta y baja un poco cada mes, es SAC (común en inmuebles). Está en el contrato como "sistema de amortización". Si tienes dudas, deja cuota fija.',
+  'Receita extra de {0}': 'Ingreso extra de {0}',
+  'Ver férias e 13º': 'Ver vacaciones y 13º',
+  'O que é isso?': '¿Qué es esto?',
+  'Sugestão: guardar para {0}': 'Sugerencia: guardar para {0}',
+  'Sugestão de quanto guardar': 'Sugerencia de cuánto guardar',
+  'Sugestão: quanto guardar para a volta':
+      'Sugerencia: cuánto guardar para la vuelta',
+  'Sugestão: guardar {0} para {1}': 'Sugerencia: guardar {0} para {1}',
+  'É só uma sugestão. Você vê de novo no cartão das férias, em Receita extra do mês > Ver férias e 13º.': 'Es solo una sugerencia. La ves de nuevo en la tarjeta de las vacaciones, en Ingreso extra del mes > Ver vacaciones y 13º.',
 };

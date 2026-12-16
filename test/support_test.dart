@@ -132,7 +132,6 @@ void main() {
       'Gerenciar Vales',
       'Empresas',
       'Metas',
-      'Férias e 13º',
       'Casas compartilhadas',
       'Ferramentas',
       'Importar fatura do banco',

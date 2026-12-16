@@ -9,6 +9,7 @@ import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../../ui/widgets/tab_swipe.dart';
+import '../benefits/benefits_screen.dart';
 import '../calendar/calendar_sheet.dart';
 import '../cards/card_carousel.dart';
 import '../financing/financing_screen.dart';
@@ -234,7 +235,51 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     ],
   );
 
+  /// Botão "Receita extra do mês": no modo pessoal abre um menu com a
+  /// receita extra avulsa, as férias e o 13º. Numa empresa vai direto ao
+  /// valor.
   Future<void> _extraIncome(MonthSummary s) async {
+    if (ref.read(activeCompanyProvider) != null) return _extraIncomeValue(s);
+    final unavailable = ref.read(salaryBenefitsUnavailableProvider);
+    final all = ref.read(salaryBenefitsProvider).value ?? const [];
+    await showPillMenu(
+      context,
+      items: [
+        (
+          tr('Receita extra de {0}', [s.month.longLabel()]),
+          null,
+          () => _extraIncomeValue(s),
+        ),
+        if (!unavailable) ...[
+          (
+            tr('Férias'),
+            null,
+            () => editBenefit(
+              context,
+              ref,
+              kind: SalaryBenefitKind.vacation,
+              month: s.month,
+              all: all,
+            ),
+          ),
+          (
+            tr('13º salário'),
+            null,
+            () => editBenefit(
+              context,
+              ref,
+              kind: SalaryBenefitKind.thirteenth,
+              month: s.month,
+              all: all,
+            ),
+          ),
+        ],
+        (tr('Ver férias e 13º'), null, () => _open(const BenefitsScreen())),
+      ],
+    );
+  }
+
+  Future<void> _extraIncomeValue(MonthSummary s) async {
     final userId = ref.read(userIdProvider);
     final v = await showMoneyDialog(
       context,

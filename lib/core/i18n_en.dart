@@ -1074,4 +1074,26 @@ const enStrings = <String, String>{
   'Tipo de parcela:': 'Installment type:',
   'Se todas as parcelas têm o mesmo valor, é Price (comum em carros). Se a parcela começa maior e cai um pouco todo mês, é SAC (comum em imóveis). Está no contrato como "sistema de amortização".': 'If every installment is the same, it\'s Price (common for cars). If it starts higher and drops a little every month, it\'s SAC (common for homes). The contract calls it the "amortization system".',
   'Menos opções': 'Fewer options',
+  'Se você recebe todo mês horas extras, comissões ou adicionais, informe a média desses valores nos últimos meses. Eles também entram nas férias e no 13º. Se não recebe, deixe 0.': 'If you get overtime, commissions or bonuses every month, enter the average of those amounts over the last few months. They also count toward your vacation and 13th salary. If you don\'t get any, leave it at 0.',
+  'Se você trocou parte das férias por dinheiro (o "abono", no máximo 10 dias), quantos dias. Se não vendeu, deixe 0.': 'If you traded part of your vacation for money (up to 10 days), how many days. If you didn\'t, leave it at 0.',
+  'Marque só se você pediu à empresa para receber a 1ª parcela do 13º junto com as férias (o pedido é feito em janeiro). Assim metade do 13º vem com as férias, em vez de novembro. Na dúvida, deixe desmarcado.': 'Tick this only if you asked your employer to pay the 1st installment of the 13th salary with your vacation (you ask in January). Then half of the 13th comes with your vacation instead of in November. If unsure, leave it unticked.',
+  'Admissão:': 'Hire date:',
+  'Só se você entrou na empresa neste ano. Com a data, o app conta sozinho os meses trabalhados.': 'Only if you joined the company this year. With the date, the app counts the months worked for you.',
+  '1ª parcela recebida:': '1st installment received:',
+  'Se a 1ª parcela já caiu, informe o valor exato do holerite. Em branco, o app calcula metade do 13º.': 'If the 1st installment has already been paid, enter the exact amount from your payslip. If blank, the app uses half of the 13th.',
+  'O salário da carteira, antes dos descontos de INSS e Imposto de Renda. No holerite aparece como "salário base".': 'Your contract salary, before social security and income tax deductions. On your payslip it shows as "base salary".',
+  'Quantas parcelas no total. Por exemplo, 30 anos são 360 meses.':
+      'How many installments in total. For example, 30 years is 360 months.',
+  'O mês em que vence a primeira parcela.':
+      'The month the first installment is due.',
+  'Se todas as parcelas têm o mesmo valor, é Price (comum em carros). Se a parcela começa maior e cai um pouco todo mês, é SAC (comum em imóveis). Está no contrato como "sistema de amortização". Na dúvida, deixe parcela fixa.': 'If every installment is the same amount, it\'s Price (common for cars). If the installment starts higher and drops a little each month, it\'s SAC (common for homes). The contract calls it the "amortization system". If unsure, leave fixed installment.',
+  'Receita extra de {0}': 'Extra income for {0}',
+  'Ver férias e 13º': 'See vacation and 13th',
+  'O que é isso?': 'What is this?',
+  'Sugestão: guardar para {0}': 'Suggestion: set aside for {0}',
+  'Sugestão de quanto guardar': 'Suggested amount to set aside',
+  'Sugestão: quanto guardar para a volta':
+      'Suggestion: how much to set aside for your return',
+  'Sugestão: guardar {0} para {1}': 'Suggestion: set aside {0} for {1}',
+  'É só uma sugestão. Você vê de novo no cartão das férias, em Receita extra do mês > Ver férias e 13º.': 'It\'s only a suggestion. You can see it again on the vacation card, under Extra income this month > See vacation and 13th.',
 };

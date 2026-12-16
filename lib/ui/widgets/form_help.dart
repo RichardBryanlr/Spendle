@@ -4,26 +4,99 @@ import '../../core/i18n.dart';
 import '../theme/spendle_theme.dart';
 import 'spendle_widgets.dart';
 
-/// Explicação curta, em palavras simples, logo abaixo de um campo de
-/// formulário ("O salário da carteira, antes dos descontos.").
-class FieldHint extends StatelessWidget {
-  const FieldHint(this.text, {super.key});
+/// Abre a explicação de um campo, em palavras simples, só quando a pessoa
+/// pede (botão "i" ao lado do rótulo).
+Future<void> showFieldInfo(
+  BuildContext context, {
+  required String title,
+  required String text,
+}) {
+  return showSpendleDialog<void>(
+    context,
+    builder: (ctx) {
+      final c = SpendleColors.of(ctx);
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DialogLabel(title),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: c.text.withValues(alpha: 0.8),
+              fontSize: 14,
+              height: 1.45,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: PillButton(
+              label: tr('Entendi'),
+              onPressed: () => Navigator.of(ctx).pop(),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
 
-  final String text;
+/// Botão pequeno "i" que abre a explicação de um campo.
+class InfoButton extends StatelessWidget {
+  const InfoButton({super.key, required this.title, required this.info});
+
+  /// Nome do campo, sem os dois-pontos, para o título da explicação.
+  final String title;
+  final String info;
 
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 6, left: 8, right: 8),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: c.text.withValues(alpha: 0.65),
-          fontSize: 12,
-          height: 1.35,
+    return Tooltip(
+      message: tr('O que é isso?'),
+      child: InkResponse(
+        radius: 18,
+        onTap: () => showFieldInfo(context, title: title, text: info),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Icon(Icons.info_outline, color: c.labelColor, size: 18),
         ),
+      ),
+    );
+  }
+}
+
+/// Rótulo de campo centralizado, como nos outros diálogos, com o botão "i"
+/// ao lado quando há [info].
+class InfoLabel extends StatelessWidget {
+  const InfoLabel(this.text, {super.key, this.info});
+
+  final String text;
+  final String? info;
+
+  @override
+  Widget build(BuildContext context) {
+    if (info == null) return DialogLabel(text, size: 14);
+    final c = SpendleColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Flexible(
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.text, fontSize: 14),
+            ),
+          ),
+          const SizedBox(width: 2),
+          InfoButton(
+            title: text.replaceFirst(RegExp(r':\s*$'), ''),
+            info: info!,
+          ),
+        ],
       ),
     );
   }
@@ -37,14 +110,10 @@ class MoreOptions extends StatefulWidget {
     super.key,
     required this.children,
     this.initiallyOpen = false,
-    this.summary,
   });
 
   final List<Widget> children;
   final bool initiallyOpen;
-
-  /// Uma linha sob o botão, enquanto fechado, dizendo o que tem dentro.
-  final String? summary;
 
   @override
   State<MoreOptions> createState() => _MoreOptionsState();
@@ -80,16 +149,6 @@ class _MoreOptionsState extends State<MoreOptions> {
             ),
           ),
         ),
-        if (!_open && widget.summary != null)
-          Text(
-            widget.summary!,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: c.text.withValues(alpha: 0.6),
-              fontSize: 12,
-              height: 1.35,
-            ),
-          ),
         if (_open) ...[const SizedBox(height: 6), ...widget.children],
       ],
     );

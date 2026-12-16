@@ -224,7 +224,7 @@ class BenefitCard extends ConsumerWidget {
               'Os dias de férias são pagos antes, então o salário que cobre esses dias vem menor.',
             )
           : reserve != null && reserve.needed
-          ? reserveExplanation(reserve)
+          ? null
           : tr(
               'Esses dias já vêm nas férias, então o salário vem menor em {0}.',
               [
@@ -236,8 +236,10 @@ class BenefitCard extends ConsumerWidget {
               ],
             );
       if (v != null && !v.tables.isExactFor(v.year)) {
-        note =
-            '$note ${tr('Conta feita com as tabelas de {0}.', [v.tables.year])}';
+        final tables = tr('Conta feita com as tabelas de {0}.', [
+          v.tables.year,
+        ]);
+        note = note == null ? tables : '$note $tables';
       }
     } else {
       final t = thirteenthCalcOf(b, all);
@@ -344,7 +346,7 @@ class BenefitCard extends ConsumerWidget {
                           children: [
                             Expanded(
                               child: Text(
-                                tr('Guarde para {0}', [
+                                tr('Sugestão: guardar para {0}', [
                                   reserveMonthsLabel(reserve),
                                 ]),
                                 style: TextStyle(
@@ -361,6 +363,11 @@ class BenefitCard extends ConsumerWidget {
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
                               ),
+                            ),
+                            const SizedBox(width: 2),
+                            InfoButton(
+                              title: tr('Sugestão de quanto guardar'),
+                              info: reserveExplanation(reserve),
                             ),
                           ],
                         ),
@@ -455,7 +462,7 @@ Future<void> showVacationReserve(
         children: [
           DialogLabel(
             reserve.needed
-                ? tr('Quanto guardar para a volta')
+                ? tr('Sugestão: quanto guardar para a volta')
                 : tr('Nada a guardar'),
           ),
           if (reserve.needed) ...[
@@ -484,6 +491,19 @@ Future<void> showVacationReserve(
               style: TextStyle(
                 color: c.text.withValues(alpha: 0.75),
                 fontSize: 13,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              tr(
+                'É só uma sugestão. Você vê de novo no cartão das férias, em Receita extra do mês > Ver férias e 13º.',
+              ),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: c.labelColor,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
                 height: 1.4,
               ),
             ),
@@ -711,12 +731,13 @@ class _BenefitFormState extends State<BenefitForm> {
     TextEditingController controller, {
     required bool error,
     String? hint,
+    String? info,
     List<TextInputFormatter>? formatters,
     ValueChanged<String>? onChanged,
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      DialogLabel(label, size: 14),
+      InfoLabel(label, info: info),
       PillTextField(
         controller: controller,
         hint: hint,
@@ -742,13 +763,13 @@ class _BenefitFormState extends State<BenefitForm> {
   Widget _money(
     String label,
     TextEditingController controller, {
-    required String help,
+    String? info,
     bool error = false,
     String? hint,
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      DialogLabel(label, size: 14),
+      InfoLabel(label, info: info),
       PillTextField(
         controller: controller,
         hint: hint,
@@ -757,14 +778,37 @@ class _BenefitFormState extends State<BenefitForm> {
         inputFormatters: [MoneyInputFormatter()],
         onChanged: (_) => setState(() {}),
       ),
-      FieldHint(help),
     ],
   );
 
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
-    const gap = SizedBox(height: 16);
+    const gap = SizedBox(height: 14);
+    Widget pair(Widget a, Widget b) => Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(child: a),
+        const SizedBox(width: 10),
+        Expanded(child: b),
+      ],
+    );
+    final extras = _money(
+      tr('Média de extras:'),
+      _variable,
+      info: tr(
+        'Se você recebe todo mês horas extras, comissões ou adicionais, informe a média desses valores nos últimos meses. Eles também entram nas férias e no 13º. Se não recebe, deixe 0.',
+      ),
+    );
+    final dependents = _numberField(
+      tr('Dependentes no IR:'),
+      _dependents,
+      error: _deps == null,
+      hint: '0',
+      info: tr(
+        'Filhos ou outras pessoas que você declara como dependentes no Imposto de Renda. Cada um diminui um pouco o imposto. Na dúvida, deixe 0.',
+      ),
+    );
     final advanced = <Widget>[
       if (_vacation) ...[
         _numberField(
@@ -772,70 +816,12 @@ class _BenefitFormState extends State<BenefitForm> {
           _sold,
           error: _soldDays == null,
           hint: '0',
-        ),
-        FieldHint(
-          tr(
-            'Se você trocou parte das férias por dinheiro (no máximo 10 dias). Se não vendeu, deixe 0.',
+          info: tr(
+            'Se você trocou parte das férias por dinheiro (o "abono", no máximo 10 dias), quantos dias. Se não vendeu, deixe 0.',
           ),
         ),
         gap,
-      ] else ...[
-        _numberField(
-          tr('Data de admissão:'),
-          _admission,
-          error: !_admissionOk,
-          hint: 'dd/mm/aaaa',
-          formatters: [DateInputFormatter()],
-          onChanged: _admissionChanged,
-        ),
-        FieldHint(
-          tr(
-            'Só se você entrou na empresa neste ano: o app conta os meses trabalhados sozinho.',
-          ),
-        ),
-        gap,
-        _numberField(
-          tr('Meses trabalhados no ano:'),
-          _months,
-          error: _monthsValue == null,
-          hint: '12',
-        ),
-        FieldHint(
-          tr(
-            'Quem trabalhou o ano todo recebe 12/12. Conta o mês em que trabalhou 15 dias ou mais.',
-          ),
-        ),
-        gap,
-        _money(
-          tr('1ª parcela que você já recebeu:'),
-          _first,
-          hint: tr('o app calcula'),
-          help: tr(
-            'Se a 1ª parcela já caiu, o valor exato do holerite. Em branco, o app calcula metade do 13º.',
-          ),
-        ),
-        gap,
-      ],
-      _money(
-        tr('Horas extras e comissões (média por mês):'),
-        _variable,
-        help: tr(
-          'Se você recebe todo mês horas extras, comissões ou adicionais, a média dos últimos meses. Se não recebe, deixe 0.',
-        ),
-      ),
-      gap,
-      _numberField(
-        tr('Dependentes no Imposto de Renda:'),
-        _dependents,
-        error: _deps == null,
-        hint: '0',
-      ),
-      FieldHint(
-        tr(
-          'Filhos ou outras pessoas que você declara como dependentes no Imposto de Renda. Cada um diminui um pouco o imposto. Na dúvida, deixe 0.',
-        ),
-      ),
-      if (_vacation) ...[
+        pair(extras, dependents),
         gap,
         Row(
           children: [
@@ -846,17 +832,52 @@ class _BenefitFormState extends State<BenefitForm> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                tr('Pedi a 1ª parcela do 13º junto com as férias'),
+                tr('Receber o adiantamento do 13º junto'),
                 style: TextStyle(color: c.text, fontSize: 14),
+              ),
+            ),
+            InfoButton(
+              title: tr('Adiantamento do 13º'),
+              info: tr(
+                'Marque só se você pediu à empresa para receber a 1ª parcela do 13º junto com as férias (o pedido é feito em janeiro). Assim metade do 13º vem com as férias, em vez de novembro. Na dúvida, deixe desmarcado.',
               ),
             ),
           ],
         ),
-        FieldHint(
-          tr(
-            'Marque só se você pediu isso à empresa (o pedido é feito em janeiro). Assim metade do 13º vem com as férias, em vez de novembro. Na dúvida, deixe desmarcado.',
+      ] else ...[
+        pair(
+          _numberField(
+            tr('Admissão:'),
+            _admission,
+            error: !_admissionOk,
+            hint: 'dd/mm/aaaa',
+            formatters: [DateInputFormatter()],
+            onChanged: _admissionChanged,
+            info: tr(
+              'Só se você entrou na empresa neste ano. Com a data, o app conta sozinho os meses trabalhados.',
+            ),
+          ),
+          _numberField(
+            tr('Meses no ano:'),
+            _months,
+            error: _monthsValue == null,
+            hint: '12',
+            info: tr(
+              'Quem trabalhou o ano todo recebe 12/12. Conta o mês em que trabalhou 15 dias ou mais.',
+            ),
           ),
         ),
+        gap,
+        _money(
+          tr('1ª parcela recebida:'),
+          _first,
+          hint: tr('o app calcula'),
+          info: tr(
+            'Se a 1ª parcela já caiu, informe o valor exato do holerite. Em branco, o app calcula metade do 13º.',
+          ),
+        ),
+        gap,
+        pair(extras, dependents),
       ],
     ];
     final reserve = _reserveLine();
@@ -878,53 +899,42 @@ class _BenefitFormState extends State<BenefitForm> {
           tr('Salário bruto:'),
           _salary,
           error: _salaryCents <= 0,
-          help: tr(
-            'O salário da carteira, antes dos descontos. No holerite aparece como "salário base".',
+          info: tr(
+            'O salário da carteira, antes dos descontos de INSS e Imposto de Renda. No holerite aparece como "salário base".',
           ),
         ),
         gap,
         if (_vacation) ...[
-          _numberField(
-            tr('Primeiro dia de férias:'),
-            _start,
-            error: _startDate == null,
-            hint: 'dd/mm/aaaa',
-            formatters: [DateInputFormatter()],
-          ),
-          gap,
-          _numberField(
-            tr('Dias de descanso:'),
-            _days,
-            error: _restDays == null,
-            hint: '30',
-          ),
-          FieldHint(
-            tr(
-              'Quantos dias você vai ficar de folga. O normal são 30 (ou 20, se vendeu 10).',
+          pair(
+            _numberField(
+              tr('Início das férias:'),
+              _start,
+              error: _startDate == null,
+              hint: 'dd/mm/aaaa',
+              formatters: [DateInputFormatter()],
+            ),
+            _numberField(
+              tr('Dias de descanso:'),
+              _days,
+              error: _restDays == null,
+              hint: '30',
+              info: tr(
+                'Quantos dias você vai ficar de folga. O normal são 30 (ou 20, se vendeu 10).',
+              ),
             ),
           ),
         ] else ...[
           _numberField(
-            tr('Ano do 13º:'),
+            tr('Ano:'),
             _year,
             error: _yearValue == null,
             hint: '${widget.month.year}',
             onChanged: _admissionChanged,
           ),
         ],
-        const SizedBox(height: 8),
-        MoreOptions(
-          initiallyOpen: _advancedInUse,
-          summary: _vacation
-              ? tr(
-                  'Dias vendidos, horas extras, dependentes e 13º junto. Se nada disso vale para você, pode pular.',
-                )
-              : tr(
-                  'Admissão no ano, 1ª parcela recebida, horas extras e dependentes. Se nada disso vale para você, pode pular.',
-                ),
-          children: advanced,
-        ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 4),
+        MoreOptions(initiallyOpen: _advancedInUse, children: advanced),
+        const SizedBox(height: 10),
         Text(
           _info(),
           textAlign: TextAlign.center,
@@ -936,7 +946,7 @@ class _BenefitFormState extends State<BenefitForm> {
         ),
         if (reserve != null)
           Padding(
-            padding: const EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.only(top: 4),
             child: Text(
               reserve,
               textAlign: TextAlign.center,
@@ -948,11 +958,6 @@ class _BenefitFormState extends State<BenefitForm> {
               ),
             ),
           ),
-        Text(
-          tr('Estimativa com as tabelas de INSS e IR do ano.'),
-          textAlign: TextAlign.center,
-          style: TextStyle(color: c.text.withValues(alpha: 0.6), fontSize: 12),
-        ),
         DialogActions(onOk: _ok, okEnabled: _valid),
       ],
     );
@@ -965,7 +970,7 @@ class _BenefitFormState extends State<BenefitForm> {
     if (v == null) return null;
     final r = v.reserve(netSalaryCents: widget.netSalaryCents);
     if (!r.needed) return null;
-    return tr('Guarde {0} para {1}', [
+    return tr('Sugestão: guardar {0} para {1}', [
       formatCents(r.cents),
       reserveMonthsLabel(r),
     ]);
