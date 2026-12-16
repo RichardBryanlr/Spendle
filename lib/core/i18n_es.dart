@@ -1389,5 +1389,19 @@ const esStrings = <String, String>{
       'Ocurre una sola vez. Ej.: supermercado, un bocadillo, un regalo.',
   'Dinheiro emprestado com juros, que o Spendle divide em parcelas. Ex.: carro, apartamento, FIES.': 'Dinero prestado con intereses, que Spendle divide en cuotas. Ej.: auto, departamento, crédito estudiantil.',
   'Na dúvida: paga juros sobre um valor emprestado? Financiamento. Senão, se repete todo mês? Despesa mensal.': '¿Dudas? ¿Pagas intereses sobre dinero prestado? Financiamiento. Si no, ¿se repite cada mes? Gasto mensual.',
+  // Compras achadas nas notificações (botões por compra).
+  '"{0}" descartada.': '"{0}" descartada.',
+  '"{0}" entrou no Spendle.': '"{0}" entró en Spendle.',
+  '1 compra do celular para adicionar': '1 compra del celular para agregar',
+  '{0} compras do celular para adicionar':
+      '{0} compras del celular para agregar',
+  'Descartar': 'Descartar',
+  'Desfazer': 'Deshacer',
+  'Em {0}x': 'En {0}x',
+  'Mudar parcelas': 'Cambiar cuotas',
+  'Tirar "{0}" do Spendle?': '¿Quitar "{0}" de Spendle?',
+  'Tirar do Spendle': 'Quitar de Spendle',
+  'Ver': 'Ver',
+  '{0} · {1}x de {2}': '{0} · {1}x de {2}',
   'Mercado {0}': 'Supermercado {0}',
 };

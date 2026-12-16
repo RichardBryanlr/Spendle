@@ -578,7 +578,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('revisão: segurar seleciona, marca avulso e exclui', (
+    testWidgets('revisão: cada compra tem À vista, Parcelado e descartar', (
       tester,
     ) async {
       final (repo, bridge) = await open(
@@ -589,61 +589,58 @@ void main() {
       await seed(tester, bridge);
 
       expect(find.text('Padaria'), findsOneWidget);
-      expect(find.text('Marcar'), findsNWidgets(2));
-      expect(
-        find.text('Marque se cada compra foi avulsa ou parcelada.'),
-        findsOneWidget,
-      );
+      expect(find.text('Para adicionar (2)'), findsOneWidget);
+      expect(find.text('À vista'), findsNWidgets(2));
+      expect(find.text('Parcelado'), findsNWidgets(2));
+      // Sem seleção, sem check no topo e sem botão geral embaixo.
+      expect(find.byTooltip('Selecionar'), findsNothing);
+      expect(find.textContaining('Adicionar'), findsNothing);
 
-      await tester.longPress(find.text('Padaria'));
+      // À vista: um toque e a compra já entra.
+      // A mais recente vem primeiro: o Cafe.
+      await tester.tap(find.text('À vista').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Cafe'));
-      await tester.pumpAndSettle();
-      expect(find.text('2 compras marcadas'), findsOneWidget);
-
-      await tester.tap(find.text('Avulso'));
-      await tester.pumpAndSettle();
-      expect(find.text('Marcar'), findsNothing);
-
-      // Sai da seleção e adiciona as duas.
-      await tester.tap(find.byTooltip('Sair da seleção'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Adicionar 2 compras ao Spendle'));
-      await tester.pumpAndSettle();
-      expect(await repo.oneOffs.watchAll().first, hasLength(2));
+      expect((await repo.oneOffs.watchAll().first).single.name, 'Cafe');
       expect(find.text('Já no Spendle (últimos 30 dias)'), findsOneWidget);
+      expect(find.text('Para adicionar (1)'), findsOneWidget);
+      expect(find.textContaining('entrou no Spendle'), findsOneWidget);
 
-      // Excluir uma que já entrou tira do Spendle.
-      await tester.longPress(find.text('Cafe'));
+      // Descartar sai na hora e dá para desfazer.
+      await tester.tap(find.byTooltip('Descartar'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Excluir'));
+      expect(find.text('Para adicionar (1)'), findsNothing);
+      expect(find.textContaining('descartada'), findsOneWidget);
+      await tester.tap(find.text('Desfazer'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('1 já estava no Spendle e sai de lá também.'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Excluir').last);
+      expect(find.text('Padaria'), findsOneWidget);
+      expect(find.text('Para adicionar (1)'), findsOneWidget);
+
+      // Tirar uma que já entrou pede confirmação e apaga do Spendle.
+      await tester.tap(find.byTooltip('Tirar do Spendle'));
       await tester.pumpAndSettle();
-      expect((await repo.oneOffs.watchAll().first).single.name, 'Padaria');
-      expect(find.text('Cafe'), findsNothing);
+      await tester.tap(find.text('Tirar').last);
+      await tester.pumpAndSettle();
+      expect(await repo.oneOffs.watchAll().first, isEmpty);
+      expect(find.text('Já no Spendle (últimos 30 dias)'), findsNothing);
     });
 
-    testWidgets('revisão: parcelar uma compra pelo chip', (tester) async {
+    testWidgets('revisão: Parcelado pergunta as parcelas e adiciona', (
+      tester,
+    ) async {
       final (repo, bridge) = await open(
         tester,
         const DetectedPurchasesScreen(),
       );
       await seed(tester, bridge);
-      await tester.tap(find.text('Marcar').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Parcelado'));
+      await tester.tap(find.text('Parcelado').first);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(EditableText).last, '4');
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
-      expect(find.text('4x'), findsOneWidget);
+      final expenses = await repo.expenses.watchAll().first;
+      expect(expenses, hasLength(1));
       expect(find.textContaining('4x de'), findsOneWidget);
-      expect(repo, isNotNull);
+      expect(find.text('Para adicionar (1)'), findsOneWidget);
     });
 
     testWidgets('ativar: pede confirmação e abre o Android sem acesso', (
@@ -715,8 +712,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('2 compras do celular para marcar'), findsOneWidget);
-      await tester.tap(find.text('Marcar'));
+      expect(find.text('2 compras do celular para adicionar'), findsOneWidget);
+      await tester.tap(find.text('Ver'));
       await tester.pumpAndSettle();
       expect(find.byType(DetectedPurchasesScreen), findsOneWidget);
       expect(find.text('Ifood'), findsOneWidget);
@@ -756,7 +753,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('1 compra do celular para marcar'), findsOneWidget);
+      expect(find.text('1 compra do celular para adicionar'), findsOneWidget);
       // O serviço religado lê a barra depois da primeira busca.
       bridge.post(
         'Compra no crédito aprovada',
@@ -764,10 +761,10 @@ void main() {
       );
       await tester.pump(NotificationPurchasesWatcher.againAfter);
       await tester.pumpAndSettle();
-      expect(find.text('2 compras do celular para marcar'), findsOneWidget);
+      expect(find.text('2 compras do celular para adicionar'), findsOneWidget);
     });
 
-    testWidgets('faixa aparece só com compras para marcar', (tester) async {
+    testWidgets('faixa aparece só com compras para adicionar', (tester) async {
       var opened = 0;
       await tester.pumpWidget(
         MaterialApp(
@@ -780,8 +777,8 @@ void main() {
           ),
         ),
       );
-      expect(find.text('3 compras do celular para marcar'), findsOneWidget);
-      await tester.tap(find.text('Marcar'));
+      expect(find.text('3 compras do celular para adicionar'), findsOneWidget);
+      await tester.tap(find.text('Ver'));
       expect(opened, 1);
       await tester.pumpWidget(
         MaterialApp(
@@ -795,7 +792,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('para marcar'), findsNothing);
+      expect(find.textContaining('para adicionar'), findsNothing);
     });
   });
 }

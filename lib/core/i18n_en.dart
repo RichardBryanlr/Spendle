@@ -1393,5 +1393,18 @@ const enStrings = <String, String>{
       'Happens once. E.g.: groceries, a snack, a gift.',
   'Dinheiro emprestado com juros, que o Spendle divide em parcelas. Ex.: carro, apartamento, FIES.': 'Borrowed money with interest, which Spendle splits into installments. E.g.: car, apartment, student loan.',
   'Na dúvida: paga juros sobre um valor emprestado? Financiamento. Senão, se repete todo mês? Despesa mensal.': 'Not sure? Paying interest on borrowed money? Financing. If not, does it repeat every month? Monthly expense.',
+  // Compras achadas nas notificações (botões por compra).
+  '"{0}" descartada.': '"{0}" discarded.',
+  '"{0}" entrou no Spendle.': '"{0}" was added to Spendle.',
+  '1 compra do celular para adicionar': '1 phone purchase to add',
+  '{0} compras do celular para adicionar': '{0} phone purchases to add',
+  'Descartar': 'Discard',
+  'Desfazer': 'Undo',
+  'Em {0}x': 'In {0}x',
+  'Mudar parcelas': 'Change installments',
+  'Tirar "{0}" do Spendle?': 'Remove "{0}" from Spendle?',
+  'Tirar do Spendle': 'Remove from Spendle',
+  'Ver': 'View',
+  '{0} · {1}x de {2}': '{0} · {1}x of {2}',
   'Mercado {0}': 'Store {0}',
 };
