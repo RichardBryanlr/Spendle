@@ -202,6 +202,11 @@ const esStrings = <String, String>{
   'Fechamento da fatura: dia {0}': 'Cierre de la factura: día {0}',
   'Fechar': 'Cerrar',
   'Minimizar': 'Minimizar',
+  'Maximizar': 'Maximizar',
+  'Restaurar': 'Restaurar',
+  'Planejar': 'Planificar',
+  'Dividir': 'Compartir',
+  'Perfil': 'Perfil',
   'Financiamento': 'Financiamiento',
   'Financiamento: parcela atual / total':
       'Financiamiento: cuota actual / total',
