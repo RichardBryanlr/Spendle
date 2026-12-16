@@ -369,8 +369,9 @@ class BadgedName extends StatelessWidget {
 
 /// O que passou de um vale no mês, nos gastos avulsos, numa bolha âmbar.
 /// Não é um gasto salvo: vem da conta dos vales (já está na fatura) e some
-/// sozinha quando os gastos voltam a caber no vale. Tocar abre os gastos
-/// com vale.
+/// sozinha quando os gastos voltam a caber no vale. O círculo marca como
+/// pago no mês (guardado no vale, migração 0017); tocar na linha abre os
+/// gastos com vale.
 class VoucherOverflowRow extends ConsumerWidget {
   const VoucherOverflowRow({
     super.key,
@@ -394,11 +395,22 @@ class VoucherOverflowRow extends ConsumerWidget {
     final label = labelFor(overflow);
     final tint = voucherOverflowTint(c);
     final mobile = isMobileApp(context);
+    final voucher = overflow.voucher;
+    final month = ref.watch(selectedMonthProvider);
+    final paid = voucher?.isPaidIn(month) ?? false;
+    final card = GhostIconButton(
+      icon: SpendleIcons.card,
+      tooltip: tr('Gastos com vales'),
+      // Mesmo tamanho da lixeira dos avulsos.
+      size: 30,
+      onPressed: onOpen,
+    );
     return Tooltip(
       message: tr(
         'Passou do valor do vale e já entrou na fatura. Some se os gastos voltarem a caber nele.',
       ),
       child: ItemRow(
+        done: paid,
         onTap: onOpen,
         tint: tint,
         name: GestureDetector(
@@ -432,22 +444,32 @@ class VoucherOverflowRow extends ConsumerWidget {
               ),
             ),
           ),
+          // Pago marcado sem internet: a nuvem mostra que ainda vai subir.
+          if (voucher != null) PendingMark(table: 'vouchers', id: voucher.id),
           if (!phone) SizedBox(width: compact ? 4 : 6),
         ],
-        // Mesmas colunas da linha de gasto avulso: o botão do cartão fica
-        // no lugar da lixeira (no app do celular, no lugar do círculo).
+        // Mesmas colunas da linha de gasto avulso: o círculo de pago no lugar
+        // do círculo e o botão do cartão no lugar da lixeira (no app do
+        // celular só fica o círculo; tocar na linha abre os gastos com vale).
         actions: [
-          if (!mobile) ...[
-            const EmptyActionSlot(check: true),
-            if (!phone) SizedBox(width: compact ? 4 : 6),
-          ],
-          GhostIconButton(
-            icon: SpendleIcons.card,
-            tooltip: tr('Gastos com vales'),
-            // Mesmo tamanho da lixeira dos avulsos.
-            size: 30,
-            onPressed: onOpen,
-          ),
+          if (voucher == null)
+            // O que passou dos gastos sem vale não tem onde guardar a marca.
+            if (mobile) card else const EmptyActionSlot(check: true)
+          else
+            RoundCheck(
+              value: paid,
+              tooltip: tr('Pago'),
+              onChanged: readOnly
+                  ? null
+                  : (_) => runGuarded(
+                      context,
+                      () => ref
+                          .read(repositoryProvider)
+                          .vouchers
+                          .upsert(voucher.togglePaid(month)),
+                    ),
+            ),
+          if (!mobile) ...[if (!phone) SizedBox(width: compact ? 4 : 6), card],
         ],
       ),
     );

@@ -8,6 +8,7 @@ import 'package:spendle/core/year_month.dart';
 import 'package:spendle/data/models/models.dart';
 import 'package:spendle/data/repositories/spendle_repository.dart';
 import 'package:spendle/features/expenses/expense_rows.dart';
+import 'package:spendle/features/tutorial/tutorial.dart';
 import 'package:spendle/state/providers.dart';
 import 'package:spendle/ui/theme/spendle_theme.dart';
 import 'package:spendle/ui/widgets/spendle_widgets.dart';
@@ -287,6 +288,15 @@ void main() {
       expect(doBanco.reloadDay, 5);
       // Voltar para o dia 1 também precisa chegar ao banco.
       expect(doBanco.copyWith(reloadDay: 1).toMap()['reload_day'], 1);
+
+      // Pago do excedente: antes da migração 0017 o vale salva sem a coluna.
+      expect(padrao.toMap().containsKey('paid_months'), isFalse);
+      const m = YearMonth(2026, 12);
+      expect(padrao.togglePaid(m).toMap()['paid_months'], ['2026-12']);
+      expect(padrao.togglePaid(m).togglePaid(m).isPaidIn(m), isFalse);
+      final comColuna = Voucher.fromMap({...padrao.toMap(), 'paid_months': []});
+      expect(comColuna.toMap()['paid_months'], isEmpty);
+      expect(comColuna.copyWith(name: 'VA').toMap()['paid_months'], isEmpty);
     });
   });
 
@@ -410,6 +420,29 @@ void main() {
       );
       expect(card.tint, SpendleColors.warning);
       expect(await repo.oneOffs.watchAll().first, isEmpty);
+
+      // O círculo marca como pago no mês, e a bolha fica apagada.
+      for (final t in SpendleTip.values) {
+        await Tutorial.instance.markSeen(t);
+      }
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: row, matching: find.byType(RoundCheck)),
+      );
+      await tester.pumpAndSettle();
+      final vr = (await repo.vouchers.watchAll().first).firstWhere(
+        (v) => v.id == 'v1',
+      );
+      expect(vr.isPaidIn(YearMonth.now()), isTrue);
+      expect(vr.toMap()['paid_months'], [YearMonth.now().toKey()]);
+      expect(
+        tester
+            .widget<RowCard>(
+              find.descendant(of: row, matching: find.byType(RowCard)),
+            )
+            .dimmed,
+        isTrue,
+      );
 
       await repo.voucherExpenses.upsert(
         gasto('e9', 'Feira grande', 30000, voucherId: 'v1'),

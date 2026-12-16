@@ -93,8 +93,8 @@ void expectFinancingAligned(WidgetTester tester) {
   expectSameAmountColumn(tester, expense, financing);
 }
 
-/// Excedente do vale nos avulsos, nas colunas do gasto avulso: o botão do
-/// cartão fica no lugar da lixeira (no app do celular, no do círculo).
+/// Excedente do vale nos avulsos, nas colunas do gasto avulso: o círculo no
+/// lugar do círculo e o botão do cartão no lugar da lixeira.
 Future<void> expectOverflowAligned(
   WidgetTester tester, {
   required bool mobile,
@@ -107,10 +107,13 @@ Future<void> expectOverflowAligned(
   expect(overflow, findsOneWidget);
   expectSameAmountColumn(tester, oneOff, overflow);
   expect(
+    centerX(tester, overflow, find.byType(RoundCheck)),
+    centerX(tester, oneOff, find.byType(RoundCheck)),
+  );
+  if (mobile) return;
+  expect(
     centerX(tester, overflow, find.byTooltip('Gastos com vales')),
-    mobile
-        ? centerX(tester, oneOff, find.byType(RoundCheck))
-        : centerX(tester, oneOff, find.byTooltip('Excluir')),
+    centerX(tester, oneOff, find.byTooltip('Excluir')),
   );
 }
 
