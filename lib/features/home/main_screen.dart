@@ -1043,76 +1043,46 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     );
   }
 
-  /// Linha do topo na versão larga: Salário, Livre para gastar e Receita
-  /// extra lado a lado e, no resto da linha, a sugestão do mês, todos com o
-  /// rótulo em cima e a pílula na mesma altura.
+  /// Topo da versão larga: a sugestão do mês centralizada em cima e, na
+  /// linha de baixo, Salário, Livre para gastar e o botão de Receita extra
+  /// (que abre o mesmo menu de sempre).
   Widget _wideSummary(
     MonthSummary s,
     UserSettings? settings,
     SpendleColors c,
     Company? company,
   ) {
-    const fieldsWidth = 370.0 + 28 + 136;
     final fields = Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         SizedBox(width: 370, child: _personalTop(s, settings, c, company)),
         const SizedBox(width: 28),
-        Tooltip(
-          message: tr('Receita extra do mês'),
-          child: Labeled(
-            label: tr('Receita extra'),
-            child: ValuePill(
-              cents: s.extraIncome,
-              primary: false,
-              width: 136,
-              onTap: () => _extraIncome(s),
-            ),
+        Labeled(
+          label: tr('Receita extra'),
+          child: CircleIconButton(
+            icon: SpendleIcons.addMoney,
+            size: 32,
+            tooltip: tr('Receita extra do mês'),
+            onPressed: () => _extraIncome(s),
           ),
         ),
       ],
     );
-    if (company != null) {
-      return Align(alignment: Alignment.centerLeft, child: fields);
-    }
-    final tips = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4),
-          child: Text(
-            tr('Sugestões'),
-            style: TextStyle(
-              color: c.text,
-              fontWeight: FontWeight.bold,
-              fontSize: 14,
+        if (company == null) ...[
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: InsightStrip(onTap: () => _open(const InsightsScreen())),
             ),
           ),
-        ),
-        const SizedBox(height: 4),
-        InsightStrip(onTap: () => _open(const InsightsScreen())),
+          const SizedBox(height: 12),
+        ],
+        Align(alignment: Alignment.centerLeft, child: fields),
       ],
-    );
-    // Sem espaço para a sugestão na mesma linha: ela desce para a de baixo.
-    return LayoutBuilder(
-      builder: (context, box) => box.maxWidth >= fieldsWidth + 28 + 300
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                fields,
-                const SizedBox(width: 28),
-                Expanded(child: tips),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(alignment: Alignment.centerLeft, child: fields),
-                const SizedBox(height: 10),
-                tips,
-              ],
-            ),
     );
   }
 
