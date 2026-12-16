@@ -5,7 +5,6 @@ import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../auth/auth.dart';
-import '../benefits/benefits_screen.dart';
 import '../bill_import/bill_import_screen.dart';
 import '../companies/companies_screen.dart';
 import '../financing/financing_screen.dart';
@@ -76,11 +75,6 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
       'Metas',
       SpendleIcons.addMoney,
       () => pushScreen(context, const GoalsScreen()),
-    ),
-    (
-      'Férias e 13º',
-      SpendleIcons.addMoney,
-      () => pushScreen(context, const BenefitsScreen()),
     ),
     (
       'Casas compartilhadas',

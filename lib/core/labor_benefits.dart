@@ -334,6 +334,76 @@ class VacationCalc {
 
   /// O que cai na conta: férias + 1/3 + abono - INSS - IR + adiantamento.
   int get netCents => grossCents - inssCents - irrfCents + advance13thCents;
+
+  /// Líquido só dos dias de descanso (sem o 1/3, o abono e o adiantamento):
+  /// o INSS e o IR são divididos entre férias e 1/3 na proporção de cada um.
+  int get restDaysNetCents {
+    final taxed = vacationCents + thirdCents;
+    if (taxed <= 0) return 0;
+    final taxes = inssCents + irrfCents;
+    final v = vacationCents - (taxes * vacationCents / taxed).round();
+    return v < 0 ? 0 : v;
+  }
+
+  /// Quanto guardar das férias para os meses depois do pagamento.
+  ///
+  /// As férias são pagas antes e já trazem os dias de descanso dos meses
+  /// seguintes; por isso o salário desses meses vem menor. Guardando a parte
+  /// das férias que é desses meses, cada um fica parecido com um mês normal.
+  ///
+  /// [netSalaryCents] é o salário líquido de um mês normal (o que o app usa
+  /// para tirar os dias do salário); sem ele, usa o líquido dos próprios dias
+  /// de férias.
+  VacationReserve reserve({int netSalaryCents = 0}) {
+    final paid = paymentMonth;
+    final byMonth = <YearMonth, int>{};
+    final daysAfter = <YearMonth, int>{};
+    final perRestDay = days <= 0 ? 0.0 : restDaysNetCents / days;
+    for (final MapEntry(key: m, value: d) in daysByMonth.entries) {
+      if (!m.isAfter(paid)) continue;
+      daysAfter[m] = d;
+      byMonth[m] = netSalaryCents > 0
+          ? (netSalaryCents * d / 30).round()
+          : (perRestDay * d).round();
+    }
+    var total = byMonth.values.fold(0, (s, v) => s + v);
+    // Nunca mais do que as férias pagaram (sem o adiantamento do 13º).
+    final received = netCents - advance13thCents;
+    if (total > received) total = received < 0 ? 0 : received;
+    return VacationReserve(
+      cents: total,
+      byMonth: byMonth,
+      daysByMonth: daysAfter,
+    );
+  }
+}
+
+/// Sugestão de quanto guardar das férias (ver [VacationCalc.reserve]).
+class VacationReserve {
+  const VacationReserve({
+    required this.cents,
+    required this.byMonth,
+    required this.daysByMonth,
+  });
+
+  /// Total a guardar.
+  final int cents;
+
+  /// Quanto de [cents] é de cada mês depois do pagamento.
+  final Map<YearMonth, int> byMonth;
+
+  /// Dias de descanso de cada um desses meses (o salário vem com esses dias
+  /// a menos).
+  final Map<YearMonth, int> daysByMonth;
+
+  /// false quando as férias caem todas no mês do pagamento: nada a guardar.
+  bool get needed => cents > 0;
+
+  /// Meses que pedem a reserva, em ordem.
+  List<YearMonth> get months => byMonth.keys.toList()..sort();
+
+  /// Dias a menos no salário, somando os meses.
+  int get days => daysByMonth.values.fold(0, (s, d) => s + d);
 }
 
 /// Conta do 13º de um ano.

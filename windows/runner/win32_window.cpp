@@ -221,11 +221,13 @@ bool Win32Window::Create(const std::wstring& title,
   double scale_factor = dpi / 96.0;
 
   // Janela flutuante como no protótipo: sem barra de título nem borda do
-  // Windows (WS_POPUP). O app desenha o próprio cabeçalho, que arrasta a
-  // janela, e os botões de minimizar e fechar. WS_MINIMIZEBOX e
+  // Windows (WS_POPUP). O app desenha a própria barra de cima, que arrasta a
+  // janela, e os botões de minimizar, maximizar e fechar. WS_MINIMIZEBOX e
   // WS_SYSMENU mantêm o botão da barra de tarefas minimizando e
   // restaurando a janela, e o menu de Alt+Espaço.
-  const DWORD style = WS_POPUP | WS_MINIMIZEBOX | WS_SYSMENU;
+  // WS_MAXIMIZEBOX deixa maximizar pelo botão do app, pelo Windows + seta
+  // e arrastando a janela até o alto da tela.
+  const DWORD style = WS_POPUP | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
   const int client_width = Scale(size.width, scale_factor);
   const int client_height = Scale(size.height, scale_factor);
 
@@ -300,11 +302,27 @@ Win32Window::MessageHandler(HWND hwnd,
       const SIZE frame = NonClientSize(hwnd);
       info->ptMinTrackSize.x = Scale(kMinClientWidth, scale_factor) + frame.cx;
       info->ptMinTrackSize.y = Scale(kMinClientHeight, scale_factor) + frame.cy;
+      // Maximizada, a janela sem moldura ocupa a área de trabalho do
+      // monitor (a tela sem a barra de tarefas), e não a tela inteira.
+      MONITORINFO monitor = {};
+      monitor.cbSize = sizeof(monitor);
+      if (GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
+                         &monitor)) {
+        const RECT work = monitor.rcWork;
+        const RECT full = monitor.rcMonitor;
+        info->ptMaxPosition.x = work.left - full.left;
+        info->ptMaxPosition.y = work.top - full.top;
+        info->ptMaxSize.x = work.right - work.left;
+        info->ptMaxSize.y = work.bottom - work.top;
+      }
       return 0;
     }
     case WM_SIZE: {
       // O tamanho mudou (troca de escala ou de monitor): refaz os cantos.
-      if (wparam != SIZE_MINIMIZED) {
+      // Maximizada, a janela encosta nas bordas da tela e fica sem cantos.
+      if (wparam == SIZE_MAXIMIZED) {
+        SetWindowRgn(hwnd, nullptr, TRUE);
+      } else if (wparam != SIZE_MINIMIZED) {
         ApplyRoundedRegion(hwnd);
       }
       RECT rect = GetClientArea();

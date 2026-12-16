@@ -27,15 +27,10 @@ Future<SpendleRepository> open(WidgetTester tester) async {
 }
 
 Future<void> openBenefits(WidgetTester tester) async {
-  await tester.tap(find.text('Ajustes'));
+  // Férias e 13º ficam no botão "Receita extra do mês" da tela inicial.
+  await tester.tap(find.byTooltip('Receita extra do mês'));
   await tester.pumpAndSettle();
-  final item = find.text('Férias e 13º');
-  await tester.scrollUntilVisible(
-    item,
-    200,
-    scrollable: find.byType(Scrollable).first,
-  );
-  await tester.tap(item);
+  await tester.tap(find.text('Ver férias e 13º'));
   await tester.pumpAndSettle();
 }
 
@@ -76,8 +71,33 @@ void main() {
     await tester.enterText(field('dd/mm/aaaa'), d);
     await tester.pumpAndSettle();
     expect(find.textContaining(formatCents(363142)), findsOneWidget);
+    // Os dias do mês seguinte já vêm nas férias: sugere quanto guardar.
+    final reserve = VacationCalc.compute(
+      monthlyCents: 300000,
+      start: start,
+    ).reserve();
+    expect(reserve.needed, isTrue);
+    expect(
+      find.textContaining(
+        'Sugestão: guardar ${formatCents(reserve.cents)} para',
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('OK'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
+
+    // Depois de salvar, o aviso diz quanto guardar e para quando.
+    expect(find.text('Sugestão: quanto guardar para a volta'), findsOneWidget);
+    expect(find.text(formatCents(reserve.cents)), findsWidgets);
+    await tester.tap(find.text('Entendi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sugestão: quanto guardar para a volta'), findsNothing);
+    expect(
+      find.text('Sugestão: guardar para ${now.next.longLabel()}'),
+      findsOneWidget,
+    );
 
     final saved = (await repo.salaryBenefits.watchAll().first).single;
     expect(saved.kind, SalaryBenefitKind.vacation);
@@ -116,9 +136,15 @@ void main() {
       '${formatCents(0)}360000',
     );
     await tester.enterText(field('${YearMonth.now().year}'), '2026');
+    // Admissão fica em "Mais opções", fechado por padrão.
+    expect(field('dd/mm/aaaa'), findsNothing);
+    await tester.tap(find.text('Mais opções'));
+    await tester.pumpAndSettle();
     await tester.enterText(field('dd/mm/aaaa'), '20032026');
     await tester.pumpAndSettle();
     expect(field('9'), findsOneWidget);
+    await tester.ensureVisible(find.text('OK'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     final saved = (await repo.salaryBenefits.watchAll().first).single;
@@ -140,13 +166,104 @@ void main() {
       '${formatCents(0)}300000',
     );
     await tester.enterText(field('${YearMonth.now().year}'), '2026');
+    await tester.tap(find.text('Mais opções'));
+    await tester.pumpAndSettle();
     await tester.enterText(field('o app calcula'), '${formatCents(0)}140000');
     await tester.pumpAndSettle();
     // 3.000 - 1.400 - INSS 248,58
     expect(find.textContaining(formatCents(135142)), findsOneWidget);
+    await tester.ensureVisible(find.text('OK'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     final saved = (await repo.salaryBenefits.watchAll().first).single;
     expect(saved.firstInstallmentCents, 140000);
+  });
+
+  testWidgets('férias pelo botão de receita extra, com explicações no (i)', (
+    tester,
+  ) async {
+    final repo = await open(tester);
+    await repo.settings.upsert(
+      const UserSettings(id: 'local', salaryCents: 270000),
+    );
+    // Férias e 13º saíram de Ajustes e ficam na receita extra do mês.
+    await tester.tap(find.text('Ajustes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Férias e 13º'), findsNothing);
+    await tester.tap(find.text('Início'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Receita extra do mês'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Receita extra de'), findsOneWidget);
+    expect(find.text('13º salário'), findsOneWidget);
+    await tester.tap(find.text('Férias'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lançar férias'), findsOneWidget);
+
+    // Sem textos de ajuda na tela: a explicação abre só no (i).
+    expect(find.textContaining('salário base'), findsNothing);
+    await tester.tap(find.byTooltip('O que é isso?').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Salário bruto'), findsOneWidget);
+    expect(find.textContaining('salário base'), findsOneWidget);
+    await tester.tap(find.text('Entendi'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('salário base'), findsNothing);
+
+    // Campos difíceis ficam em "Mais opções", cada um com o seu (i).
+    expect(find.text('Dependentes no IR:'), findsNothing);
+    expect(find.text('Receber o adiantamento do 13º junto'), findsNothing);
+    await tester.tap(find.text('Mais opções'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dependentes no IR:'), findsOneWidget);
+    expect(find.text('Receber o adiantamento do 13º junto'), findsOneWidget);
+    expect(find.textContaining('Na dúvida'), findsNothing);
+    await tester.tap(find.byTooltip('O que é isso?').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Na dúvida, deixe desmarcado'), findsOneWidget);
+    await tester.tap(find.text('Entendi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Menos opções'));
+    await tester.pumpAndSettle();
+
+    // Férias de fim de ano: 20/12 a 18/01. Janeiro vem com 18 dias a menos,
+    // então guarda 18/30 do salário líquido de Ajustes.
+    await tester.enterText(
+      field(formatCents(0)).first,
+      '${formatCents(0)}300000',
+    );
+    await tester.enterText(field('dd/mm/aaaa'), '20122026');
+    await tester.pumpAndSettle();
+    final r = const YearMonth(2027, 1);
+    expect(
+      find.text(
+        'Sugestão: guardar ${formatCents(162000)} para ${r.longLabel()}',
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sugestão: quanto guardar para a volta'), findsOneWidget);
+    expect(find.text(formatCents(162000)), findsWidgets);
+    expect(find.textContaining('18 dias desse mês'), findsOneWidget);
+    expect(find.textContaining('É só uma sugestão'), findsOneWidget);
+    await tester.tap(find.text('Entendi'));
+    await tester.pumpAndSettle();
+
+    // Depois de fechar o aviso, a sugestão continua no cartão das férias.
+    await openBenefits(tester);
+    expect(
+      find.text('Sugestão: guardar para ${r.longLabel()}'),
+      findsOneWidget,
+    );
+    expect(find.text(formatCents(162000)), findsOneWidget);
+    final saved = (await repo.salaryBenefits.watchAll().first).single;
+    expect(saved.dependents, 0);
+    expect(saved.variableAvgCents, 0);
+    expect(saved.soldDays, 0);
+    expect(saved.advance13th, isFalse);
   });
 }
