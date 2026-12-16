@@ -179,6 +179,23 @@ Os segredos ficam ocultos mesmo com o repositório público.
 **Guarde a pasta `Documentos/Spendle-chave-android`**: sem a mesma chave, os
 celulares não instalam as próximas versões por cima da atual.
 
+## Privacidade e LGPD
+
+- **Ajustes › Privacidade** tem *Baixar meus dados* (um arquivo JSON com tudo
+  o que a conta lançou, mais as compras das notificações guardadas no
+  aparelho) e *Excluir a conta*, que pede para digitar EXCLUIR.
+- As duas usam a `0015_conta_e_dados.sql`, que precisa da `0013` rodada antes:
+  é ela que deixa na casa compartilhada o que a pessoa lançou ali, em vez de
+  apagar junto com a conta.
+- Sair da conta apaga do aparelho a cópia offline e as compras lidas das
+  notificações.
+- `web/privacidade.html`, `web/termos.html` e `web/excluir-conta.html` são
+  **rascunhos**: troque o que está entre colchetes (e-mail de contato,
+  nome, cidade, prazos; a região já diz São Paulo, sa-east-1), tire o aviso amarelo e a linha `noindex`,
+  e publique. Eles vão para o site junto com o app, e os links em Ajustes só
+  aparecem quando o app é compilado com `SITE_URL`. O endereço
+  `.../excluir-conta.html` é o que o Google Play pede para exclusão de conta.
+
 ## O que mudou em relação ao protótipo (PySide6)
 
 O protótipo era um único arquivo `Spendle.py` com ~5.500 linhas. Bugs corrigidos na reescrita:

@@ -111,8 +111,12 @@ class _AndroidBridge implements NotificationBridge {
   }
 }
 
+/// A ponte deste aparelho, também fora do Riverpod (ao trocar de conta).
+NotificationBridge platformNotificationBridge() =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+    ? const _AndroidBridge()
+    : const _UnsupportedBridge();
+
 final notificationBridgeProvider = Provider<NotificationBridge>(
-  (ref) => !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-      ? const _AndroidBridge()
-      : const _UnsupportedBridge(),
+  (ref) => platformNotificationBridge(),
 );
