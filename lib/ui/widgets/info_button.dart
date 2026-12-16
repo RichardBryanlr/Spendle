@@ -39,8 +39,7 @@ class InfoButton extends StatelessWidget {
         // Área de toque maior que o ícone, sem empurrar o rótulo.
         child: Padding(
           padding: const EdgeInsets.all(6),
-          child: Icon(
-            Icons.info_outline_rounded,
+          child: _InfoGlyph(
             size: size,
             color: color ?? c.text.withValues(alpha: 0.7),
           ),
@@ -48,6 +47,35 @@ class InfoButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Um "i" num círculo, desenhado aqui para não depender da fonte de ícones.
+class _InfoGlyph extends StatelessWidget {
+  const _InfoGlyph({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: color, width: size / 11),
+    ),
+    child: Text(
+      'i',
+      textScaler: TextScaler.noScaling,
+      style: TextStyle(
+        color: color,
+        fontSize: size * 0.62,
+        height: 1,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
 }
 
 /// Abre a explicação (painel no celular, diálogo no computador).

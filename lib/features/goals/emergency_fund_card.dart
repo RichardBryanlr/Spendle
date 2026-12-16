@@ -97,7 +97,7 @@ class EmergencyFundCard extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.shield_outlined, color: c.strong, size: 20),
+                  SpendleIcon(SpendleIcons.shield, color: c.strong, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
