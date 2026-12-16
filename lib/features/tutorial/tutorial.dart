@@ -77,9 +77,15 @@ enum SpendleTip {
   ),
   goals(
     SpendleArt.goals,
-    'Metas e emergência',
-    'Guarde para um objetivo ou para imprevistos. Toque em Guardar sempre '
-        'que separar dinheiro.',
+    'Metas',
+    'Guarde para um objetivo, como uma viagem. Toque em Guardar sempre que '
+        'separar dinheiro.',
+  ),
+  emergency(
+    SpendleArt.goals,
+    'Reserva de emergência',
+    'Dinheiro só para imprevistos. O que você guarda aqui sai do Saldo do '
+        'mês; o que usa volta para ele.',
   ),
   households(
     SpendleArt.houses,
@@ -116,7 +122,7 @@ enum TabIntro {
     'Vales',
     'Gastos pagos com vale saem do saldo do vale, não do salário.',
   ),
-  settings('Ajustes', 'Tema, vales, casas e o tour completo ficam aqui.'),
+  settings('Ajustes', 'Tema, idioma, casas e o tour completo ficam aqui.'),
   // A aba Planejar, quando o app tem essa aba.
   plan('Planejar', 'Metas, financiamentos, férias e 13º num lugar só.'),
   // Daqui para baixo, telas que não são abas da barra de baixo.
@@ -492,8 +498,8 @@ final welcomePages = <TourPage>[
   ),
   TourPage(
     'Reserva de emergência',
-    'Guarde para imprevistos, em Metas. O que você guarda sai do Saldo do '
-        'mês.',
+    'Guarde para imprevistos, numa tela só dela, ao lado de Metas. O que '
+        'você guarda sai do Saldo do mês.',
     visual: (context, _) => const _EmergencyVisual(),
   ),
   TourPage(
@@ -643,6 +649,7 @@ const _features = <(SpendleIcons, String)>[
   (SpendleIcons.shoppingBasket, 'Vales'),
   (SpendleIcons.people, 'Casas'),
   (SpendleIcons.wishList, 'Metas'),
+  (SpendleIcons.shield, 'Reserva de emergência'),
   (SpendleIcons.key, 'Financiamentos'),
   (SpendleIcons.addMoney, 'Férias e 13º'),
   (SpendleIcons.globe, 'Funciona sem internet'),

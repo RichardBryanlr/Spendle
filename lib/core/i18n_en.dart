@@ -1251,8 +1251,11 @@ const enStrings = <String, String>{
   '{0} de {1}': '{0} of {1}',
   '{0} por dia para gastar': '{0} a day to spend',
   'O valor que você separou para o mês, menos os gastos avulsos. Toque no (i) para ver a conta.': 'The amount you set aside for the month, minus one-off expenses. Tap (i) to see the math.',
-  'Metas e emergência': 'Goals and emergencies',
-  'Guarde para um objetivo ou para imprevistos. Toque em Guardar sempre que separar dinheiro.': 'Save for a goal or for the unexpected. Tap Save whenever you put money aside.',
+  'Guarde para um objetivo, como uma viagem. Toque em Guardar sempre que separar dinheiro.':
+      'Save for a goal, like a trip. Tap Save whenever you put money aside.',
+  'Dinheiro só para imprevistos. O que você guarda aqui sai do Saldo do mês; o que usa volta para ele.': 'Money just for the unexpected. What you save here comes out of the month\'s Balance; what you use goes back to it.',
+  'Dinheiro só para imprevistos': 'Money just for the unexpected',
+  'Sua reserva': 'Your fund',
   'Divida as contas com quem mora com você. A sua parte sai do seu Saldo.': 'Split the bills with the people you live with. Your share comes out of your Balance.',
   'Escolha o arquivo da fatura do banco. O Spendle mostra as compras para você conferir antes de lançar.': 'Pick your bank statement file. Spendle shows the purchases for you to check before adding them.',
   'Veja quanto entra, quanto sai e quanto sobra no mês. Leva um minuto.': 'See how much comes in, goes out and is left this month. It takes a minute.',
@@ -1268,7 +1271,7 @@ const enStrings = <String, String>{
   'Casas': 'Homes',
   'Funciona sem internet': 'Works offline',
   'O que você guarda num mês sai do Saldo desse mês. O que você usa volta para o Saldo do mês em que usou.': 'What you save in a month comes out of that month\'s Balance. What you use goes back into the Balance of the month you used it.',
-  'Guarde para imprevistos, em Metas. O que você guarda sai do Saldo do mês.': 'Save for the unexpected, in Goals. What you save comes out of the month\'s Balance.',
+  'Guarde para imprevistos, numa tela só dela, ao lado de Metas. O que você guarda sai do Saldo do mês.': 'Save for the unexpected, on its own screen next to Goals. What you save comes out of the month\'s Balance.',
   'Neste mês, {0} saiu do Saldo para cá.':
       'This month, {0} came out of the Balance into here.',
   'Neste mês, {0} voltou daqui para o Saldo.':
@@ -1299,7 +1302,6 @@ const enStrings = <String, String>{
   'Café': 'Coffee',
   'Arroz': 'Rice',
   '2 pessoas': '2 people',
-  'Aparência': 'Appearance',
   'Arquivos': 'Files',
   'Carro': 'Car',
   'Cinema': 'Movies',
@@ -1339,8 +1341,8 @@ const enStrings = <String, String>{
   'O fechamento decide a fatura': 'The closing day decides the bill',
   'O gasto sai do saldo do vale':
       'The spending comes out of the voucher\'s balance',
-  'Tema, vales, casas e o tour completo ficam aqui.':
-      'Theme, vouchers, households and the full tour are here.',
+  'Tema, idioma, casas e o tour completo ficam aqui.':
+      'Theme, language, households and the full tour are here.',
   'Toque em Guardar': 'Tap Save',
   'Toque no (i) para ver a conta': 'Tap the (i) to see the math',
   'Traga as compras da fatura do banco de uma vez.':
@@ -1350,6 +1352,10 @@ const enStrings = <String, String>{
   'Use as setas para trocar o mês': 'Use the arrows to change the month',
   'Valor, juros e prazo': 'Amount, interest and term',
   'A apresentação do começo, de novo': 'The intro from the start, again',
+  'Seus dados e a conta': 'Your data and account',
+  'Baixar os dados, as regras do app e excluir a conta':
+      'Download your data, app rules and delete the account',
+  'Baixar os dados e as regras do app': 'Download your data and app rules',
   'A pessoa deixa de ver as despesas da casa e leva uma cópia das parcelas e contas com fim que lançou e que ainda estão rolando. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.': 'They stop seeing the household expenses and take a copy of the installments and bills with an end date that they added and that are still running. If they have the code, they can join again; change the code if you don\'t want that.',
   'outra pessoa': 'someone else',
   '{0} por mês, até {1}': '{0} a month, until {1}',

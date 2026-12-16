@@ -2132,14 +2132,14 @@ Widget _voucherSpend(BuildContext context, double t) {
 
 const _settingsGroups = [
   (
-    'Aparência',
+    'Preferências',
     [(SpendleIcons.brush, 'Alterar Tema'), (SpendleIcons.globe, 'Idioma')],
   ),
   (
     'Suas contas',
     [
-      (SpendleIcons.card, 'Gerenciar Vales'),
       (SpendleIcons.people, 'Casas compartilhadas'),
+      (SpendleIcons.briefcase, 'Empresas'),
     ],
   ),
   (
@@ -2315,6 +2315,7 @@ Widget _settingsTour(BuildContext context, double t) {
 
 const _planPlaces = [
   (SpendleIcons.wishList, 'Metas'),
+  (SpendleIcons.shield, 'Reserva de emergência'),
   (SpendleIcons.key, 'Financiamentos'),
   (SpendleIcons.addMoney, 'Férias e 13º'),
   (SpendleIcons.sparkle, 'Resumo do mês'),

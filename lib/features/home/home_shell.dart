@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../plan/plan_screen.dart';
 import '../settings/settings_screen.dart';
 import '../shopping/shopping_list_screen.dart';
 import '../vouchers/voucher_expenses_screen.dart';
@@ -24,7 +25,7 @@ class HomeTab extends Notifier<int> {
 final homeTabProvider = NotifierProvider<HomeTab, int>(HomeTab.new);
 
 /// Começo do app. No celular: as telas principais em abas, com uma barra
-/// fixa embaixo (Início, Compras, Vales, Ajustes). No computador com a
+/// fixa embaixo (Início, Compras, Vales, Planejar, Ajustes). No computador com a
 /// janela larga (maximizada): menu lateral ([DesktopShell]). Na janela
 /// estreita do computador e no tablet: a janela de sempre, com os botões
 /// redondos no topo.
@@ -35,6 +36,7 @@ class HomeShell extends ConsumerWidget {
     (SpendleIcons.house, 'Início'),
     (SpendleIcons.shopcart, 'Compras'),
     (SpendleIcons.card, 'Vales'),
+    (SpendleIcons.wishList, 'Planejar'),
     (SpendleIcons.gear, 'Ajustes'),
   ];
 
@@ -77,6 +79,7 @@ class HomeShell extends ConsumerWidget {
                         MainScreen(),
                         ShoppingListScreen(),
                         VoucherExpensesScreen(),
+                        PlanScreen(),
                         SettingsScreen(),
                       ],
                     ),

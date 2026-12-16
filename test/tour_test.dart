@@ -16,6 +16,9 @@ import 'package:spendle/data/models/models.dart';
 import 'package:spendle/data/repositories/spendle_repository.dart';
 import 'package:spendle/features/home/main_screen.dart';
 import 'package:spendle/features/tutorial/tab_intro.dart';
+import 'package:spendle/features/emergency/emergency_fund_card.dart';
+import 'package:spendle/features/emergency/emergency_screen.dart';
+import 'package:spendle/features/goals/goals_screen.dart';
 import 'package:spendle/features/tutorial/tutorial.dart';
 import 'package:spendle/state/providers.dart';
 import 'package:spendle/ui/theme/spendle_theme.dart';
@@ -349,11 +352,13 @@ void main() {
 
   testWidgets('reserva de emergência: definir, guardar e usar', (tester) async {
     final repo = await _openHome(tester);
-    await tester.tap(find.text('Ajustes'));
+    await tester.tap(find.text('Planejar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Metas'));
+    await tester.tap(find.text('Reserva de emergência'));
     await tester.pumpAndSettle();
-    expect(find.text('Reserva de emergência'), findsOneWidget);
+    // Tela própria, fora de Metas.
+    expect(find.byType(EmergencyFundScreen), findsOneWidget);
+    expect(find.text('Sua reserva'), findsOneWidget);
     // 6 meses de R$ 2.300,00
     expect(find.textContaining('13.800,00'), findsOneWidget);
 
@@ -391,6 +396,39 @@ void main() {
     final all = await moves();
     expect(all.map((m) => m.amountCents), containsAll([690000, -690000]));
     expect(all.fold<int>(0, (s, m) => s + m.amountCents), 0);
+  });
+
+  testWidgets('Metas não mostra mais a reserva de emergência', (tester) async {
+    await _openHome(tester);
+    await tester.tap(find.text('Planejar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Metas'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GoalsScreen), findsOneWidget);
+    expect(find.byType(EmergencyFundCard), findsNothing);
+    expect(find.text('Definir meta'), findsNothing);
+  });
+
+  testWidgets('o valor guardado aparece na tela da reserva', (tester) async {
+    final repo = await _openHome(tester);
+    final now = YearMonth.now();
+    // Guardado antes da mudança, em dois meses: nada se perde.
+    await repo.emergencyFunds.upsert(
+      EmergencyFund(id: 'u', targetCents: 1380000),
+    );
+    await repo.emergencyMoves.upsert(
+      EmergencyMove(id: 'a', month: now.addMonths(-1), amountCents: 400000),
+    );
+    await repo.emergencyMoves.upsert(
+      EmergencyMove(id: 'b', month: now, amountCents: 290000),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Planejar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reserva de emergência'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('6.900,00'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
   });
 
   testWidgets('o que vai para a reserva sai do Saldo do mês', (tester) async {
