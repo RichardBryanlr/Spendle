@@ -77,10 +77,10 @@ class SecondaryScreen extends StatelessWidget {
 /// Seletor em pílula cinza com seta (combos "Tipo" e "Vales" do protótipo).
 ///
 /// A lista abre logo abaixo do campo, ou logo acima quando o campo está
-/// no fim da tela e ela não cabe embaixo. Se o teclado estiver aberto (num
-/// painel que subiu com ele), o seletor primeiro fecha o teclado e espera o
-/// painel voltar ao lugar; antes a lista abria onde o campo estava com o
-/// teclado e ficava solta no alto da tela.
+/// no fim da tela e ela não cabe embaixo. Se o teclado estiver aberto, o
+/// seletor primeiro fecha o teclado e espera o campo parar de se mexer (num
+/// painel, o painel fica no lugar; numa tela, ela pode descer); antes a
+/// lista abria onde o campo estava com o teclado e ficava solta na tela.
 class PillDropdown<T> extends StatelessWidget {
   const PillDropdown({
     super.key,

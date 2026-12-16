@@ -26,6 +26,13 @@ class SupabaseRemoteRows implements RemoteRows {
       watchTable(client, table, primaryKey, ownerId: ownerId);
 
   @override
+  Future<List<Map<String, dynamic>>> fetchRows() {
+    final query = client.from(table).select();
+    final owner = ownerId;
+    return owner == null ? query : query.eq('user_id', owner);
+  }
+
+  @override
   Future<RemoteWriteResult> apply(PendingWrite w) async {
     final base = w.baseUpdatedAt;
     switch (w.kind) {

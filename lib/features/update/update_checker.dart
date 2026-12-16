@@ -12,6 +12,9 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import 'apk_installer.dart';
 import 'update_info.dart';
+import '../../ui/platform/desktop_window.dart';
+import '../../ui/platform/device_kind.dart';
+import '../../ui/widgets/desktop_title_bar.dart';
 import '../../core/i18n.dart';
 import '../../data/friendly_error.dart';
 
@@ -28,6 +31,9 @@ enum UpdatePhase {
 
   /// APK baixado inteiro, esperando instalar.
   ready,
+
+  /// Windows: versão nova publicada, para baixar pelo navegador.
+  available,
   installing,
   failed,
 }
@@ -50,6 +56,10 @@ class UpdateController extends ChangeNotifier {
   UpdateController._();
 
   static final instance = UpdateController._();
+
+  /// Um atualizador separado do app, para os testes.
+  @visibleForTesting
+  factory UpdateController.test() => UpdateController._();
 
   UpdatePhase phase = UpdatePhase.idle;
 
@@ -79,11 +89,40 @@ class UpdateController extends ChangeNotifier {
   Timer? _retry;
   AppLifecycleListener? _lifecycle;
 
-  /// O atualizador só existe no app Android publicado.
+  /// O atualizador que baixa e instala sozinho só existe no app Android
+  /// publicado.
   static bool get supported =>
       !kIsWeb &&
       defaultTargetPlatform == TargetPlatform.android &&
       AppConfig.siteUrl.isNotEmpty;
+
+  /// Windows publicado: o app não se troca sozinho, mas avisa quando sai
+  /// uma versão nova e abre o download no navegador.
+  static bool get notifyOnly =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.windows &&
+      AppConfig.siteUrl.isNotEmpty;
+
+  /// Procura versões novas (Android ou Windows).
+  static bool get checks => supported || notifyOnly;
+
+  /// Com o app aberto por dias no computador, procura também de hora em
+  /// hora, além de cada vez que a janela volta para a frente.
+  Timer? _periodic;
+
+  /// Confere se o .zip da versão nova já está na Release. Ele sobe alguns
+  /// minutos depois do site, e antes disso o link daria erro.
+  @visibleForTesting
+  Future<bool> Function(Uri uri) zipPublished = _answersOk;
+
+  static Future<bool> _answersOk(Uri uri) async {
+    try {
+      final res = await http.head(uri).timeout(const Duration(seconds: 10));
+      return res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
 
   void hideBanner() => _set(() => bannerHidden = true);
 
@@ -95,10 +134,13 @@ class UpdateController extends ChangeNotifier {
   /// Chamado quando a tela inicial aparece. Procura já e depois a cada volta
   /// do app para a tela.
   Future<void> start() async {
-    if (!supported || _started) return;
+    if (!checks || _started) return;
     _started = true;
-    await _loadNotes();
+    if (supported) await _loadNotes();
     _lifecycle = AppLifecycleListener(onResume: () => check());
+    if (notifyOnly) {
+      _periodic = Timer.periodic(const Duration(hours: 1), (_) => check());
+    }
     await check(coldStart: true);
   }
 
@@ -106,6 +148,7 @@ class UpdateController extends ChangeNotifier {
   void dispose() {
     _lifecycle?.dispose();
     _retry?.cancel();
+    _periodic?.cancel();
     super.dispose();
   }
 
@@ -119,7 +162,7 @@ class UpdateController extends ChangeNotifier {
     bool userAsked = false,
   }) async {
     if (userAsked) _badApk = null;
-    if (!supported || _busy) return;
+    if (!checks || _busy) return;
     if (phase == UpdatePhase.installing) return;
     if (!manual && !shouldCheckAgain(lastCheck, DateTime.now())) return;
     _busy = true;
@@ -132,7 +175,9 @@ class UpdateController extends ChangeNotifier {
 
   Future<void> _check({required bool coldStart, required bool manual}) async {
     _retry?.cancel();
-    if (phase != UpdatePhase.ready && phase != UpdatePhase.downloading) {
+    if (phase != UpdatePhase.ready &&
+        phase != UpdatePhase.downloading &&
+        phase != UpdatePhase.available) {
       _set(() => phase = UpdatePhase.checking);
     }
     final UpdateInfo? found;
@@ -160,6 +205,11 @@ class UpdateController extends ChangeNotifier {
         tr('Não deu para procurar a versão nova ({0}).', [friendlyError(e)]),
         retry: true,
       );
+      return;
+    }
+
+    if (notifyOnly) {
+      await offerDownload(found);
       return;
     }
 
@@ -248,6 +298,33 @@ class UpdateController extends ChangeNotifier {
     }
   }
 
+  /// Windows: mostra a versão nova [found] com o botão de baixar, quando o
+  /// .zip dela já está publicado. Sem versão nova (ou com o .zip ainda
+  /// subindo), fica como a mais nova até a próxima procura.
+  @visibleForTesting
+  Future<void> offerDownload(UpdateInfo? found) async {
+    final zip = found?.windowsZipUri;
+    if (found == null ||
+        zip == null ||
+        (installedBuild ?? 0) <= 0 ||
+        !await zipPublished(zip)) {
+      _set(() {
+        phase = UpdatePhase.upToDate;
+        update = null;
+        lastError = null;
+        _attempt = 0;
+      });
+      return;
+    }
+    _set(() {
+      if (update?.build != found.build) bannerHidden = false;
+      update = found;
+      phase = UpdatePhase.available;
+      lastError = null;
+      _attempt = 0;
+    });
+  }
+
   String _mismatchMessage(int build) => tr(
     'O arquivo da versão {0} veio diferente do publicado e foi descartado. Toque em Procurar atualização para baixar de novo.',
     [build],
@@ -256,9 +333,11 @@ class UpdateController extends ChangeNotifier {
   void _fail(String message, {bool retry = false}) {
     _set(() {
       lastError = message;
-      if (phase != UpdatePhase.ready) phase = UpdatePhase.failed;
+      if (phase != UpdatePhase.ready && phase != UpdatePhase.available) {
+        phase = UpdatePhase.failed;
+      }
     });
-    unawaited(_saveNotes());
+    if (supported) unawaited(_saveNotes());
     if (retry && _attempt < 4) {
       _attempt++;
       _retry = Timer(retryDelay(_attempt), () => check(manual: true));
@@ -310,9 +389,13 @@ class UpdateController extends ChangeNotifier {
     }
   }
 
-  /// Último recurso: baixar o APK pelo navegador, como antes.
+  /// Último recurso: baixar o APK pelo navegador, como antes. No Windows,
+  /// é o jeito de atualizar: baixa o .zip da versão nova.
   Future<void> openInBrowser() async {
-    final uri = update?.apkUri ?? Uri.tryParse(AppConfig.apkUrl);
+    final apk = update?.apkUri ?? Uri.tryParse(AppConfig.apkUrl);
+    final uri = notifyOnly
+        ? (update?.windowsZipUri ?? (apk == null ? null : windowsZipFor(apk)))
+        : apk;
     if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -404,10 +487,15 @@ class UpdateBanner extends StatelessWidget {
             u.update != null &&
             (u.phase == UpdatePhase.downloading ||
                 u.phase == UpdatePhase.ready ||
+                u.phase == UpdatePhase.available ||
                 u.phase == UpdatePhase.installing);
+        // No Windows a faixa fica abaixo da barra de cima da janela, sem
+        // cobrir os botões de minimizar e fechar.
+        final titleBar = desktopWindowIsFrameless ? desktopTitleBarHeight : 0.0;
         return Align(
           alignment: Alignment.topCenter,
           child: SafeArea(
+            minimum: EdgeInsets.only(top: titleBar),
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 250),
               transitionBuilder: (child, anim) => SizeTransition(
@@ -436,11 +524,12 @@ class _BannerBody extends StatelessWidget {
     final c = SpendleColors.of(context);
     final u = controller;
     final ready = u.phase == UpdatePhase.ready;
+    final available = u.phase == UpdatePhase.available;
     final installing = u.phase == UpdatePhase.installing;
     final percent = u.progress == null
         ? ''
         : ' ${(u.progress! * 100).round()}%';
-    return Padding(
+    final body = Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
       child: Material(
         color: c.mainButtons,
@@ -457,7 +546,7 @@ class _BannerBody extends StatelessWidget {
               SizedBox(
                 width: 22,
                 height: 22,
-                child: ready
+                child: ready || available
                     ? Icon(Icons.system_update, color: c.icons1, size: 20)
                     : CircularProgressIndicator(
                         value: installing ? null : u.progress,
@@ -471,6 +560,8 @@ class _BannerBody extends StatelessWidget {
                 child: Text(
                   installing
                       ? tr('Atualizando o Spendle…')
+                      : available
+                      ? tr('Saiu uma versão nova do Spendle')
                       : ready
                       ? tr('Versão nova pronta')
                       : tr('Baixando a versão nova{0}', [percent]),
@@ -482,9 +573,9 @@ class _BannerBody extends StatelessWidget {
                   ),
                 ),
               ),
-              if (ready)
+              if (ready || available)
                 TextButton(
-                  onPressed: u.install,
+                  onPressed: available ? u.openInBrowser : u.install,
                   style: TextButton.styleFrom(
                     backgroundColor: c.icons1,
                     foregroundColor: c.mainButtons,
@@ -493,7 +584,7 @@ class _BannerBody extends StatelessWidget {
                     minimumSize: const Size(0, 36),
                   ),
                   child: Text(
-                    tr('Atualizar'),
+                    available ? tr('Baixar') : tr('Atualizar'),
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -507,6 +598,13 @@ class _BannerBody extends StatelessWidget {
         ),
       ),
     );
+    // No computador a faixa não atravessa a janela inteira.
+    return isMobileDevice
+        ? body
+        : ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: body,
+          );
   }
 }
 
@@ -533,6 +631,9 @@ class UpdateSettingsCard extends StatelessWidget {
             u.progress == null ? '' : ' (${(u.progress! * 100).round()}%)',
           ]),
           UpdatePhase.ready => tr('Versão {0} pronta para instalar.', [
+            updateVersionLabel(u.update!),
+          ]),
+          UpdatePhase.available => tr('Saiu a versão {0}.', [
             updateVersionLabel(u.update!),
           ]),
           UpdatePhase.installing => tr('Instalando…'),
@@ -583,7 +684,20 @@ class UpdateSettingsCard extends StatelessWidget {
                   ),
                 ),
               ],
-              if (UpdateController.supported) ...[
+              if (u.phase == UpdatePhase.available) ...[
+                const SizedBox(height: 6),
+                Text(
+                  tr(
+                    'Depois de baixar, feche o Spendle, descompacte o arquivo e troque a pasta antiga pela nova. Seus dados continuam na conta.',
+                  ),
+                  style: TextStyle(
+                    color: c.onField.withValues(alpha: 0.75),
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+              if (UpdateController.checks ||
+                  u.phase == UpdatePhase.available) ...[
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -591,10 +705,14 @@ class UpdateSettingsCard extends StatelessWidget {
                       child: PillButton(
                         label: u.phase == UpdatePhase.ready
                             ? tr('Atualizar agora')
+                            : u.phase == UpdatePhase.available
+                            ? tr('Baixar a versão nova')
                             : tr('Procurar atualização'),
                         icon: SpendleIcons.rightArrow,
                         onPressed: u.phase == UpdatePhase.ready
                             ? u.install
+                            : u.phase == UpdatePhase.available
+                            ? u.openInBrowser
                             : () => u.check(manual: true, userAsked: true),
                       ),
                     ),
