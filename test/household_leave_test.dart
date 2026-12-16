@@ -211,6 +211,13 @@ void main() {
       100,
       scrollable: find.byType(Scrollable).first,
     );
+    // Traz a linha para o meio: na beirada de baixo ela fica atrás da
+    // barra de abas.
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Casas compartilhadas')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Casas compartilhadas'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
