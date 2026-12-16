@@ -1275,4 +1275,9 @@ const esStrings = <String, String>{
       'Este mes, {0} volvió de aquí al Saldo.',
   'Guardado na reserva de emergência': 'Guardado en la reserva de emergencia',
   'Usado da reserva de emergência': 'Usado de la reserva de emergencia',
+  'Seus dados e a conta': 'Tus datos y la cuenta',
+  'Baixar os dados, as regras do app e excluir a conta':
+      'Descargar tus datos, las reglas de la app y eliminar la cuenta',
+  'Baixar os dados e as regras do app':
+      'Descargar tus datos y las reglas de la app',
 };

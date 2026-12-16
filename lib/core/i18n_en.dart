@@ -1277,4 +1277,8 @@ const enStrings = <String, String>{
       'This month, {0} went back from here to the Balance.',
   'Guardado na reserva de emergência': 'Saved in the emergency fund',
   'Usado da reserva de emergência': 'Used from the emergency fund',
+  'Seus dados e a conta': 'Your data and account',
+  'Baixar os dados, as regras do app e excluir a conta':
+      'Download your data, app rules and delete the account',
+  'Baixar os dados e as regras do app': 'Download your data and app rules',
 };

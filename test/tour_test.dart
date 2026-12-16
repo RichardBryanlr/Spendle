@@ -184,7 +184,7 @@ void main() {
 
   testWidgets('reserva de emergência: definir, guardar e usar', (tester) async {
     final repo = await _openHome(tester);
-    await tester.tap(find.text('Ajustes'));
+    await tester.tap(find.text('Planejar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Metas'));
     await tester.pumpAndSettle();

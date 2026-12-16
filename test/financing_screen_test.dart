@@ -30,7 +30,7 @@ Future<SpendleRepository> open(WidgetTester tester) async {
 
 Future<void> openFinancings(WidgetTester tester) async {
   // No app do celular os ajustes ficam na barra de baixo.
-  await tester.tap(find.text('Ajustes'));
+  await tester.tap(find.text('Planejar'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Financiamentos'));
   await tester.pumpAndSettle();
