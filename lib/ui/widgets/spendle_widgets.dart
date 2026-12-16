@@ -908,6 +908,7 @@ class RowCard extends StatefulWidget {
     required this.children,
     this.height = 40,
     this.dimmed = false,
+    this.tint,
   });
 
   final List<Widget> children;
@@ -915,6 +916,11 @@ class RowCard extends StatefulWidget {
 
   /// Item já resolvido (ex.: despesa paga): fundo mais transparente.
   final bool dimmed;
+
+  /// Bolha de outra cor, para linhas que não são uma despesa comum
+  /// (parcela de financiamento, o que passou do vale): fundo levemente
+  /// pintado e borda nessa cor.
+  final Color? tint;
 
   @override
   State<RowCard> createState() => _RowCardState();
@@ -929,6 +935,13 @@ class _RowCardState extends State<RowCard> {
     final phone = isPhoneLayout(context);
     final minHeight = phone ? math.max(widget.height, 56.0) : widget.height;
     final side = isCompactWidth(context) ? 8.0 : 12.0;
+    final dark = c.brightness == Brightness.dark;
+    final base = c.window.withValues(
+      alpha: dark
+          ? (widget.dimmed ? 0.25 : 0.55)
+          : (widget.dimmed ? 0.35 : 0.78),
+    );
+    final tint = widget.tint;
     return Container(
       key: _box,
       constraints: BoxConstraints(minHeight: minHeight),
@@ -937,21 +950,75 @@ class _RowCardState extends State<RowCard> {
       // funciona como margem; por isso o lado direito tem menos espaço.
       padding: EdgeInsets.fromLTRB(phone ? 16 : side, 2, phone ? 4 : side, 2),
       decoration: BoxDecoration(
-        color: c.window.withValues(
-          alpha: c.brightness == Brightness.dark
-              ? (widget.dimmed ? 0.25 : 0.55)
-              : (widget.dimmed ? 0.35 : 0.78),
-        ),
+        color: tint == null
+            ? base
+            : Color.alphaBlend(
+                tint.withValues(
+                  alpha: (dark ? 0.20 : 0.13) * (widget.dimmed ? 0.6 : 1),
+                ),
+                base,
+              ),
         borderRadius: BorderRadius.circular(phone ? 24 : widget.height / 2),
-        border: Border.all(
-          color: c.brightness == Brightness.dark
-              ? Colors.white.withValues(alpha: 0.06)
-              : Colors.white.withValues(alpha: 0.9),
-        ),
+        border: tint == null
+            ? Border.all(
+                color: dark
+                    ? Colors.white.withValues(alpha: 0.06)
+                    : Colors.white.withValues(alpha: 0.9),
+              )
+            : Border.all(
+                color: rowTintEdge(
+                  c,
+                  tint,
+                ).withValues(alpha: widget.dimmed ? 0.35 : (dark ? 0.6 : 0.75)),
+                // Mesma espessura da borda das linhas comuns: uma borda mais
+                // grossa empurraria o conteúdo e tiraria as colunas do lugar.
+              ),
       ),
       child: _RowCardScope(
         box: _box,
         child: Row(children: widget.children),
+      ),
+    );
+  }
+}
+
+/// Borda de uma linha pintada com [tint]: a própria cor, ou um tom mais
+/// escuro dela quando ela quase some no fundo claro (âmbar, lima).
+Color rowTintEdge(SpendleColors c, Color tint) => c.edgeFor(tint) ?? tint;
+
+/// Etiqueta pequena numa linha pintada (ex.: "Financiamento", "Vale"),
+/// na cor da bolha e com texto legível em todos os temas.
+class RowBadge extends StatelessWidget {
+  const RowBadge({super.key, required this.text, required this.tint});
+
+  final String text;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final dark = c.brightness == Brightness.dark;
+    final bg = Color.alphaBlend(
+      tint.withValues(alpha: dark ? 0.28 : 0.22),
+      dark ? Color.alphaBlend(c.area, c.window) : c.window,
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: rowTintEdge(c, tint), width: 1),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        style: TextStyle(
+          color: SpendleColors.readableOn(dark ? tint : c.text, bg),
+          fontSize: 11,
+          height: 1.3,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -994,10 +1061,14 @@ class ItemRow extends StatelessWidget {
     this.nameFlex = 1,
     this.done = false,
     this.onTap,
+    this.tint,
   });
 
   /// Tocar na linha (fora dos botões). No celular abre o painel do item.
   final VoidCallback? onTap;
+
+  /// Bolha de outra cor (ver [RowCard.tint]).
+  final Color? tint;
 
   /// Item resolvido (pago): nome, detalhes e botões ficam apagados, como
   /// desativados. Só o primeiro botão de [actions] (o círculo de pago) fica
@@ -1021,6 +1092,7 @@ class ItemRow extends StatelessWidget {
     Widget dim(Widget w) => done ? Opacity(opacity: doneOpacity, child: w) : w;
     final card = RowCard(
       dimmed: done,
+      tint: tint,
       children: [
         if (leading != null) ...[leading!, const SizedBox(width: 10)],
         if (phone)

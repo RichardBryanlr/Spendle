@@ -7,7 +7,11 @@ import 'package:spendle/core/voucher_cycle.dart';
 import 'package:spendle/core/year_month.dart';
 import 'package:spendle/data/models/models.dart';
 import 'package:spendle/data/repositories/spendle_repository.dart';
+import 'package:spendle/features/expenses/expense_rows.dart';
+import 'package:spendle/features/tutorial/tutorial.dart';
 import 'package:spendle/state/providers.dart';
+import 'package:spendle/ui/theme/spendle_theme.dart';
+import 'package:spendle/ui/widgets/spendle_widgets.dart';
 
 import 'package:spendle/core/money.dart';
 
@@ -284,6 +288,15 @@ void main() {
       expect(doBanco.reloadDay, 5);
       // Voltar para o dia 1 também precisa chegar ao banco.
       expect(doBanco.copyWith(reloadDay: 1).toMap()['reload_day'], 1);
+
+      // Pago do excedente: antes da migração 0017 o vale salva sem a coluna.
+      expect(padrao.toMap().containsKey('paid_months'), isFalse);
+      const m = YearMonth(2026, 12);
+      expect(padrao.togglePaid(m).toMap()['paid_months'], ['2026-12']);
+      expect(padrao.togglePaid(m).togglePaid(m).isPaidIn(m), isFalse);
+      final comColuna = Voucher.fromMap({...padrao.toMap(), 'paid_months': []});
+      expect(comColuna.toMap()['paid_months'], isEmpty);
+      expect(comColuna.copyWith(name: 'VA').toMap()['paid_months'], isEmpty);
     });
   });
 
@@ -377,20 +390,59 @@ void main() {
       expect(feira.householdId, 'h1');
     });
 
-    testWidgets('o que passou do vale aparece nos avulsos e some depois', (
-      tester,
-    ) async {
+    testWidgets('o que passou do vale aparece nos avulsos, numa bolha própria, '
+        'e some depois', (tester) async {
       final repo = await openWithHouse(tester);
       // VR pessoal: R\$ 500,00, com R\$ 200,00 já gastos na padaria.
       await repo.voucherExpenses.upsert(
         gasto('e9', 'Feira grande', 54200, voucherId: 'v1'),
       );
       await tester.pumpAndSettle();
+      // Nas despesas mensais não aparece: fica só nos avulsos.
+      expect(find.text('Excedeu o VR pessoal'), findsNothing);
       await tester.tap(find.text('Gastos Avulsos'));
       await tester.pumpAndSettle();
       expect(find.text('Excedeu o VR pessoal'), findsOneWidget);
       expect(find.text(formatCents(24200)), findsWidgets);
+      final row = find.ancestor(
+        of: find.text('Excedeu o VR pessoal'),
+        matching: find.byType(VoucherOverflowRow),
+      );
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.widgetWithText(RowBadge, 'Vale'),
+        ),
+        findsOneWidget,
+      );
+      final card = tester.widget<RowCard>(
+        find.descendant(of: row, matching: find.byType(RowCard)),
+      );
+      expect(card.tint, SpendleColors.warning);
       expect(await repo.oneOffs.watchAll().first, isEmpty);
+
+      // O círculo marca como pago no mês, e a bolha fica apagada.
+      for (final t in SpendleTip.values) {
+        await Tutorial.instance.markSeen(t);
+      }
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: row, matching: find.byType(RoundCheck)),
+      );
+      await tester.pumpAndSettle();
+      final vr = (await repo.vouchers.watchAll().first).firstWhere(
+        (v) => v.id == 'v1',
+      );
+      expect(vr.isPaidIn(YearMonth.now()), isTrue);
+      expect(vr.toMap()['paid_months'], [YearMonth.now().toKey()]);
+      expect(
+        tester
+            .widget<RowCard>(
+              find.descendant(of: row, matching: find.byType(RowCard)),
+            )
+            .dimmed,
+        isTrue,
+      );
 
       await repo.voucherExpenses.upsert(
         gasto('e9', 'Feira grande', 30000, voucherId: 'v1'),

@@ -291,9 +291,87 @@ class OneOffRow extends ConsumerWidget {
   }
 }
 
-/// O que passou de um vale no mês, nos gastos avulsos. Não é um gasto
-/// salvo: vem da conta dos vales (já está na fatura) e some sozinha quando
-/// os gastos voltam a caber no vale. Tocar abre os gastos com vale.
+/// Largura da coluna do valor, a mesma da linha de despesa em cada layout
+/// (no app do celular, a de [PlainAmount]).
+double amountColumnWidth(BuildContext context) => isMobileApp(context)
+    ? 112
+    : isPhoneLayout(context)
+    ? 104
+    : (isCompactWidth(context) ? 80 : 92);
+
+/// Espaço vazio do tamanho de um botão da linha (ou do círculo de pago,
+/// com [check]), para as linhas sem esse botão ficarem alinhadas às outras.
+class EmptyActionSlot extends StatelessWidget {
+  const EmptyActionSlot({super.key, this.check = false});
+
+  final bool check;
+
+  @override
+  Widget build(BuildContext context) {
+    final double width = isPhoneLayout(context)
+        ? phoneTapTarget
+        : check
+        ? 20
+        : (isCompactWidth(context) ? 26 : 30);
+    return SizedBox(width: width);
+  }
+}
+
+/// Cor da bolha das parcelas de financiamento: a cor forte do tema.
+Color financingTint(SpendleColors c) => c.strong;
+
+/// Cor da bolha do que passou do vale: âmbar, a cor de alerta do app (a
+/// mesma da bolinha de fatura perto do limite).
+Color voucherOverflowTint(SpendleColors c) => SpendleColors.warning;
+
+/// Nome de uma linha pintada, com a etiqueta da bolha ao lado.
+class BadgedName extends StatelessWidget {
+  const BadgedName({
+    super.key,
+    required this.text,
+    required this.badge,
+    required this.tint,
+    this.muted = false,
+  });
+
+  final String text;
+  final String badge;
+  final Color tint;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final phone = isPhoneLayout(context);
+    // A etiqueta desce para a linha de baixo quando não cabe ao lado do
+    // nome, para o nome não ser quebrado no meio da palavra.
+    return Wrap(
+      spacing: 6,
+      runSpacing: 3,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          text,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: muted ? c.muted : c.text,
+            fontSize: phone ? 15 : 14,
+            height: 1.25,
+            fontWeight: phone ? FontWeight.w600 : FontWeight.normal,
+          ),
+        ),
+        RowBadge(text: badge, tint: tint),
+      ],
+    );
+  }
+}
+
+/// O que passou de um vale no mês, nos gastos avulsos, numa bolha âmbar.
+/// Não é um gasto salvo: vem da conta dos vales (já está na fatura) e some
+/// sozinha quando os gastos voltam a caber no vale. O círculo marca como
+/// pago no mês (guardado no vale, migração 0017); tocar na linha abre os
+/// gastos com vale.
 class VoucherOverflowRow extends ConsumerWidget {
   const VoucherOverflowRow({
     super.key,
@@ -315,12 +393,26 @@ class VoucherOverflowRow extends ConsumerWidget {
     final compact = isCompactWidth(context);
     final phone = isPhoneLayout(context);
     final label = labelFor(overflow);
+    final tint = voucherOverflowTint(c);
+    final mobile = isMobileApp(context);
+    final voucher = overflow.voucher;
+    final month = ref.watch(selectedMonthProvider);
+    final paid = voucher?.isPaidIn(month) ?? false;
+    final card = GhostIconButton(
+      icon: SpendleIcons.card,
+      tooltip: tr('Gastos com vales'),
+      // Mesmo tamanho da lixeira dos avulsos.
+      size: 30,
+      onPressed: onOpen,
+    );
     return Tooltip(
       message: tr(
         'Passou do valor do vale e já entrou na fatura. Some se os gastos voltarem a caber nele.',
       ),
       child: ItemRow(
+        done: paid,
         onTap: onOpen,
+        tint: tint,
         name: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onOpen,
@@ -328,17 +420,11 @@ class VoucherOverflowRow extends ConsumerWidget {
             padding: phone
                 ? EdgeInsets.zero
                 : const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-            child: Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: readOnly ? c.muted : c.text,
-                fontSize: phone ? 15 : 14,
-                height: 1.25,
-                fontWeight: phone ? FontWeight.w600 : FontWeight.normal,
-                fontStyle: FontStyle.italic,
-              ),
+            child: BadgedName(
+              text: label,
+              badge: tr('Vale'),
+              tint: tint,
+              muted: readOnly,
             ),
           ),
         ),
@@ -358,24 +444,42 @@ class VoucherOverflowRow extends ConsumerWidget {
               ),
             ),
           ),
+          // Pago marcado sem internet: a nuvem mostra que ainda vai subir.
+          if (voucher != null) PendingMark(table: 'vouchers', id: voucher.id),
           if (!phone) SizedBox(width: compact ? 4 : 6),
         ],
+        // Mesmas colunas da linha de gasto avulso: o círculo de pago no lugar
+        // do círculo e o botão do cartão no lugar da lixeira (no app do
+        // celular só fica o círculo; tocar na linha abre os gastos com vale).
         actions: [
-          GhostIconButton(
-            icon: SpendleIcons.card,
-            tooltip: tr('Gastos com vales'),
-            size: compact ? 26 : 30,
-            onPressed: onOpen,
-          ),
+          if (voucher == null)
+            // O que passou dos gastos sem vale não tem onde guardar a marca.
+            if (mobile) card else const EmptyActionSlot(check: true)
+          else
+            RoundCheck(
+              value: paid,
+              tooltip: tr('Pago'),
+              onChanged: readOnly
+                  ? null
+                  : (_) => runGuarded(
+                      context,
+                      () => ref
+                          .read(repositoryProvider)
+                          .vouchers
+                          .upsert(voucher.togglePaid(month)),
+                    ),
+            ),
+          if (!mobile) ...[if (!phone) SizedBox(width: compact ? 4 : 6), card],
         ],
       ),
     );
   }
 }
 
-/// Parcela de um financiamento na lista de despesas do mês. O valor vem da
-/// tabela do financiamento; para mudar algo, a engrenagem abre a tela de
-/// financiamentos.
+/// Parcela de um financiamento na lista de despesas do mês, numa bolha da
+/// cor do tema com a etiqueta "Financiamento". O valor vem da tabela do
+/// financiamento e o círculo marca a parcela do mês como paga; para mudar
+/// algo, a engrenagem abre a tela de financiamentos.
 class FinancingRow extends ConsumerWidget {
   const FinancingRow({
     super.key,
@@ -402,8 +506,10 @@ class FinancingRow extends ConsumerWidget {
       fontSize: 13,
     );
     final mobile = isMobileApp(context);
+    final tint = financingTint(c);
     return ItemRow(
       done: paid,
+      tint: tint,
       onTap: mobile ? onOpen : null,
       name: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -412,22 +518,17 @@ class FinancingRow extends ConsumerWidget {
           padding: phone
               ? EdgeInsets.zero
               : const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-          child: Text(
-            f.name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: readOnly ? c.muted : c.text,
-              fontSize: phone ? 15 : 14,
-              height: 1.25,
-              fontWeight: phone ? FontWeight.w600 : FontWeight.normal,
-            ),
+          child: BadgedName(
+            text: f.name,
+            badge: tr('Financiamento'),
+            tint: tint,
+            muted: readOnly,
           ),
         ),
       ),
       details: (phone) => [
         SizedBox(
-          width: phone ? 104 : (compact ? 80 : 92),
+          width: amountColumnWidth(context),
           child: Padding(
             padding: phone ? phoneDetailPadding : InlineField.defaultPadding,
             child: Text(
@@ -460,8 +561,11 @@ class FinancingRow extends ConsumerWidget {
               ),
             ),
           ),
-          SizedBox(width: compact ? 4 : 6),
         ],
+        // Pago marcado sem internet: a nuvem mostra que ainda vai subir.
+        // Mesmo lugar da nuvem nas despesas.
+        PendingMark(table: 'financings', id: f.id),
+        if (!phone) SizedBox(width: compact ? 4 : 6),
       ],
       actions: [
         RoundCheck(
@@ -485,6 +589,9 @@ class FinancingRow extends ConsumerWidget {
             size: compact ? 26 : 30,
             onPressed: onOpen,
           ),
+        // A parcela se apaga na tela de financiamentos; o espaço da lixeira
+        // fica vazio para as colunas baterem com as despesas.
+        if (!mobile) const EmptyActionSlot(),
       ],
     );
   }

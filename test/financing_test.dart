@@ -248,5 +248,44 @@ void main() {
       expect(after.financings, isEmpty);
       expect(after.billTotal, 0);
     });
+
+    test('parcela e o que passou do vale entram uma vez só na fatura, junto '
+        'das despesas mensais', () {
+      const settings = UserSettings(id: 'u', salaryCents: 2000000);
+      final s = MonthSummary.compute(
+        month: start,
+        settings: settings,
+        allExpenses: [
+          Expense(
+            id: 'luz',
+            name: 'Luz',
+            amountCents: 15000,
+            startMonth: start,
+          ),
+        ],
+        allOneOffs: const [],
+        vouchers: const [Voucher(id: 'vr', name: 'VR', amountCents: 50000)],
+        allVoucherExpenses: [
+          VoucherExpense(
+            id: 'g1',
+            month: start,
+            date: DateTime(2026, 1, 10),
+            category: 'Mercado',
+            name: 'Feira',
+            amountCents: 62000,
+            voucherId: 'vr',
+          ),
+        ],
+        allFinancings: [f],
+      );
+      expect(s.expensesTotal, 15000);
+      expect(s.financingTotal, 888488);
+      expect(s.voucherOverflow, 12000);
+      expect(s.voucherOverflows.single.voucher?.id, 'vr');
+      // Mostrar as parcelas e o excedente na lista de despesas mensais
+      // não muda a conta: cada valor entra uma vez.
+      expect(s.billTotal, 15000 + 888488 + 12000);
+      expect(s.balance, 2000000 - (15000 + 888488 + 12000));
+    });
   });
 }
