@@ -461,6 +461,9 @@ void main() {
         ),
         findsOneWidget,
       );
+      // A dica de compras parceladas ocupa espaço no painel.
+      await tester.ensureVisible(find.text('Adicionar'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Adicionar'));
       await tester.pumpAndSettle();
       final all = await repo.expenses.watchAll().first;

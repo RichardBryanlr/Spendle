@@ -2354,9 +2354,10 @@ Widget _planOpen(BuildContext context, double t) {
                   _goalCard(
                     context,
                     50,
-                    'Reserva de emergência',
+                    'Apartamento',
                     345000,
                     1380000,
+                    icon: SpendleIcons.house,
                   ),
                 ]),
               ],
@@ -2484,9 +2485,10 @@ Widget _goalsSave(BuildContext context, double t) {
         _goalCard(
           context,
           50,
-          'Reserva de emergência',
+          'Apartamento',
           _lerpCents(start, start + add, grow),
           target,
+          icon: SpendleIcons.house,
           guardarPressed: _tap(t, 0.17),
           glow: _showing(t, 0.66, 0.72, 0.86, 0.96),
         ),
@@ -2540,7 +2542,14 @@ Widget _goalsNew(BuildContext context, double t) {
   return Stack(
     children: [
       _goals(context, [
-        _goalCard(context, 50, 'Reserva de emergência', 690000, 1380000),
+        _goalCard(
+          context,
+          50,
+          'Apartamento',
+          690000,
+          1380000,
+          icon: SpendleIcons.house,
+        ),
         if (created > 0)
           _fade(created, [
             _goalCard(
