@@ -1039,6 +1039,8 @@ const esStrings = <String, String>{
   'Está no Brasil? Apoiar com Pix': '¿Estás en Brasil? Apoyar con Pix',
   'Link do Ko-fi, para quem apoia de fora (opcional)':
       'Enlace de Ko-fi, para quien apoya desde fuera (opcional)',
+  'O link precisa começar com https://':
+      'El enlace tiene que empezar con https://',
   'Use o link da sua página, que começa com https://ko-fi.com/':
       'Usa el enlace de tu página, que empieza con https://ko-fi.com/',
   'Voltar aos Ajustes': 'Volver a Ajustes',

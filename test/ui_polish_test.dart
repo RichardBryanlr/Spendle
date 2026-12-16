@@ -52,6 +52,54 @@ void main() {
     },
   );
 
+  testWidgets(
+    'o painel fica parado ao passar de um campo de texto para uma escolha',
+    (tester) async {
+      await openPhone(tester);
+      await tester.tap(find.text('Internet'));
+      await tester.pumpAndSettle();
+      addTearDown(tester.view.resetViewInsets);
+      Rect card() => tester.getRect(
+        find
+            .ancestor(of: find.text('Nome'), matching: find.byType(Glass))
+            .first,
+      );
+      final closed = card();
+
+      // Toca no nome: o teclado abre e o painel sobe junto.
+      await tester.tap(find.byType(TextField).first);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+      await tester.pumpAndSettle();
+      final open = card();
+      expect(open.bottom, lessThan(closed.bottom - 200));
+
+      // Passa para uma escolha (lista, outro painel): o campo perde o foco
+      // e o teclado fecha. O painel fica onde está.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(card(), open);
+
+      // Volta a um campo de texto: o teclado abre de novo, nada se mexe.
+      await tester.tap(find.byType(TextField).first);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pump();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+      await tester.pumpAndSettle();
+      expect(card(), open);
+
+      // Fechar o teclado de propósito (Voltar), com o campo em foco: aí o
+      // painel desce.
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pump();
+      expect(card(), open);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(card(), closed);
+    },
+  );
+
   testWidgets('fechar o painel do salário não usa o campo já descartado', (
     tester,
   ) async {

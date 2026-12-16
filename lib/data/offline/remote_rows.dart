@@ -95,6 +95,11 @@ abstract class RemoteRows {
   /// A tabela inteira, de novo a cada mudança (Realtime).
   Stream<List<Map<String, dynamic>>> watchRows();
 
+  /// A tabela inteira uma vez, por uma busca comum (sem o Realtime). Serve
+  /// para conferir se a internet caiu mesmo quando só a conexão em tempo
+  /// real caiu.
+  Future<List<Map<String, dynamic>>> fetchRows();
+
   /// Envia uma alteração. Com [PendingWrite.baseUpdatedAt], só grava se a
   /// linha do servidor ainda tiver esse `updated_at`. Erros (sem internet,
   /// servidor recusou) saem como exceção.

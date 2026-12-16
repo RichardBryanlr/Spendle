@@ -206,7 +206,7 @@ class _SupportSheetState extends ConsumerState<SupportSheet> {
 Future<void> _openKofi(SupportInfo info) async {
   if (!info.hasKofi) return;
   await launchUrl(
-    Uri.parse(info.cardLink.trim()),
+    Uri.parse(kofiLink(info.cardLink)),
     mode: LaunchMode.externalApplication,
   );
 }
