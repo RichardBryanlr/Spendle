@@ -37,6 +37,7 @@ const _settingsHints = <String, String>{
   'Compras pelas notificações':
       'Despesas montadas a partir dos avisos do banco',
   'Resumo do mês': 'Para onde foi o dinheiro este mês',
+  'Sugestões': 'Quantas ver, ou desligar',
   'Metas': 'Guarde dinheiro para um objetivo',
   'Férias e 13º': 'Quanto cai nas férias e no 13º',
   'Importar fatura do banco': 'Traga os gastos do arquivo do banco',
@@ -66,7 +67,12 @@ const settingsSections = <(String, List<String>)>[
   ),
   (
     'Ferramentas',
-    ['Compras pelas notificações', 'Importar fatura do banco', 'Resumo do mês'],
+    [
+      'Compras pelas notificações',
+      'Importar fatura do banco',
+      'Resumo do mês',
+      'Sugestões',
+    ],
   ),
   (
     'Privacidade',

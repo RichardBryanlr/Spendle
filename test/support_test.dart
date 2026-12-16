@@ -56,6 +56,11 @@ Future<void> tapRow(WidgetTester tester, String label) async {
     200,
     scrollable: find.byType(Scrollable).first,
   );
+  // Traz a linha para o meio da lista: na beirada de baixo ela pode ficar
+  // atrás da barra de abas.
+  await tester.ensureVisible(item);
+  await Scrollable.ensureVisible(tester.element(item), alignment: 0.5);
+  await tester.pumpAndSettle();
   await tester.tap(item);
   await tester.pumpAndSettle();
 }
