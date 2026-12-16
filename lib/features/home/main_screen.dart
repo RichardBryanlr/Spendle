@@ -58,7 +58,8 @@ class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
 
   /// Arrumação da versão larga do computador (prévia das opções).
-  static DesktopHomeLayout desktopLayout = DesktopHomeLayout.cardsOnTop;
+  static DesktopHomeLayout desktopLayout =
+      DesktopHomeLayout.cardsOnTopWithCalendar;
 
   /// Aba com que a tela abre: Gastos Avulsos (1), para quem acabou de
   /// comprar algo anotar na hora. Os testes das despesas mensais abrem na 0.
@@ -515,6 +516,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
             // menu lateral; o saldo e os cartões numa coluna à esquerda e a
             // lista à direita.
             final wide = isDesktopWide(context);
+            // Versão larga com os cartões no topo: a receita extra vai para
+            // a linha do salário, e o mês fica em cima da lista.
+            final stacked =
+                wide && MainScreen.desktopLayout != DesktopHomeLayout.columns;
             final header = MonthSwipeHandle(
               child: WindowHeader(
                 center: MonthNavigator(onOpenCalendar: _openCalendar),
@@ -539,7 +544,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                   ],
                 ],
                 trailing: [
-                  if (house == null)
+                  if (house == null && stacked)
+                    const SizedBox.shrink()
+                  else if (house == null)
                     CircleIconButton(
                       icon: SpendleIcons.addMoney,
                       tooltip: tr('Receita extra do mês'),
@@ -903,13 +910,11 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                 padding: EdgeInsets.all(isPhoneLayout(context) ? 16 : 24),
                 child: Column(
                   children: [
-                    header,
+                    if (!stacked) header,
                     Expanded(
-                      child:
-                          wide &&
-                              MainScreen.desktopLayout !=
-                                  DesktopHomeLayout.columns
+                      child: stacked
                           ? _wideStacked(
+                              header: header,
                               summary: MonthSlide(
                                 child: house == null
                                     ? _wideSummary(s, settings, c, company)
@@ -982,6 +987,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   /// Versão larga do computador com os cartões no topo: saldo e cartões em
   /// fileira, a lista embaixo e, numa das opções, o calendário à direita.
   Widget _wideStacked({
+    required Widget header,
     required Widget summary,
     required Widget? cards,
     required Widget tabs,
@@ -991,6 +997,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   }) {
     final main = Column(
       children: [
+        header,
         SizedBox(height: gap),
         summary,
         if (cards != null) ...[SizedBox(height: gap - 2), cards],
@@ -999,7 +1006,13 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           child: tabSwipe(
             Column(
               children: [
-                tabs,
+                // As abas no tamanho do texto, sem esticar a tela toda.
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: tabs,
+                  ),
+                ),
                 SizedBox(height: gap),
                 list,
               ],
@@ -1016,16 +1029,15 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       children: [
         Expanded(child: main),
         const SizedBox(width: 24),
-        Padding(
-          padding: EdgeInsets.only(top: gap),
-          child: const SizedBox(width: 340, child: DesktopCalendarPanel()),
-        ),
+        // Da altura toda: começa na linha do mês.
+        const SizedBox(width: 340, child: DesktopCalendarPanel()),
       ],
     );
   }
 
-  /// Linha do topo na versão larga: Salário e Livre para gastar à esquerda
-  /// e a dica do mês ocupando o resto.
+  /// Linha do topo na versão larga: Salário, Livre para gastar e Receita
+  /// extra lado a lado e, no resto da linha, a sugestão do mês, todos com o
+  /// rótulo em cima e a pílula na mesma altura.
   Widget _wideSummary(
     MonthSummary s,
     UserSettings? settings,
@@ -1034,13 +1046,43 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   ) => Row(
     crossAxisAlignment: CrossAxisAlignment.end,
     children: [
-      SizedBox(width: 400, child: _personalTop(s, settings, c, company)),
-      if (company == null) ...[
-        const SizedBox(width: 24),
-        Expanded(
-          child: InsightStrip(onTap: () => _open(const InsightsScreen())),
+      SizedBox(width: 370, child: _personalTop(s, settings, c, company)),
+      const SizedBox(width: 28),
+      Tooltip(
+        message: tr('Receita extra do mês'),
+        child: Labeled(
+          label: tr('Receita extra'),
+          child: ValuePill(
+            cents: s.extraIncome,
+            primary: false,
+            width: 136,
+            onTap: () => _extraIncome(s),
+          ),
         ),
-      ] else
+      ),
+      const SizedBox(width: 28),
+      if (company == null)
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Text(
+                  tr('Sugestões'),
+                  style: TextStyle(
+                    color: c.text,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              InsightStrip(onTap: () => _open(const InsightsScreen())),
+            ],
+          ),
+        )
+      else
         const Spacer(),
     ],
   );
