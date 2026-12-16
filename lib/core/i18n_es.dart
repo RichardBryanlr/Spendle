@@ -1029,16 +1029,83 @@ const esStrings = <String, String>{
       'Usa la clave aleatoria. El CPF y el teléfono quedarían visibles.',
   'Valor em reais': 'Monto en reales',
   'Valor do apoio (opcional)': 'Monto del apoyo (opcional)',
-  'Em branco, você escolhe o valor no app do banco.': 'En blanco, eliges el monto en la app del banco.',
+  'Em branco, você escolhe o valor no app do banco.':
+      'En blanco, eliges el monto en la app del banco.',
   'Valor livre': 'Monto libre',
   'Apoiar de fora do Brasil': 'Apoyar desde fuera de Brasil',
   'Cartão ou PayPal, pelo Ko-fi.': 'Tarjeta o PayPal, por Ko-fi.',
   'Apoiar com cartão ou PayPal': 'Apoyar con tarjeta o PayPal',
   'Pelo Ko-fi, de qualquer país.': 'Por Ko-fi, desde cualquier país.',
   'Está no Brasil? Apoiar com Pix': '¿Estás en Brasil? Apoyar con Pix',
-  'Link do Ko-fi, para quem apoia de fora (opcional)': 'Enlace de Ko-fi, para quien apoya desde fuera (opcional)',
-  'Use o link da sua página, que começa com https://ko-fi.com/': 'Usa el enlace de tu página, que empieza con https://ko-fi.com/',
+  'Link do Ko-fi, para quem apoia de fora (opcional)':
+      'Enlace de Ko-fi, para quien apoya desde fuera (opcional)',
+  'Use o link da sua página, que começa com https://ko-fi.com/':
+      'Usa el enlace de tu página, que empieza con https://ko-fi.com/',
   'Voltar aos Ajustes': 'Volver a Ajustes',
+  '1 sugestão': '1 sugerencia',
+  '{0} sugestões': '{0} sugerencias',
+  'Ajustar': 'Ajustar',
+  'Dispensar': 'Descartar',
+  'Não mostrar este tipo': 'No mostrar este tipo',
+  'Sugestão': 'Sugerencia',
+  'Sugestões': 'Sugerencias',
+  'Pronto': 'Listo',
+  'desligadas': 'desactivadas',
+  'mês': 'mes',
+  'meses': 'meses',
+  'pedido': 'pedido',
+  'pedidos': 'pedidos',
+  'Quantas sugestões mostrar': 'Cuántas sugerencias mostrar',
+  'Tipos de sugestão': 'Tipos de sugerencia',
+  'Desligadas': 'Desactivadas',
+  'Nenhuma sugestão aparece.': 'No aparece ninguna sugerencia.',
+  'Leve': 'Leve',
+  'Só o que mais chama a atenção, no máximo 2.':
+      'Solo lo que más llama la atención, 2 como máximo.',
+  'Normal': 'Normal',
+  'Até 4 sugestões, com avisos um pouco mais cedo.':
+      'Hasta 4 sugerencias, con avisos un poco antes.',
+  'Mais frequente': 'Más frecuente',
+  'Todas as sugestões, mesmo as pequenas.':
+      'Todas las sugerencias, incluso las pequeñas.',
+  'Reserva de emergência': 'Fondo de emergencia',
+  'Delivery e fast food': 'Delivery y comida rápida',
+  'Gastos pequenos': 'Gastos pequeños',
+  'Gastos que subiram': 'Gastos que subieron',
+  'Assinaturas': 'Suscripciones',
+  'Cada um foi de até {0}, mas juntos pesam no mês.':
+      'Cada uno fue de hasta {0}, pero juntos pesan en el mes.',
+  'Delivery e fast food: {0} este mês':
+      'Delivery y comida rápida: {0} este mes',
+  'Está {0} acima da média dos últimos meses ({1}).':
+      'Está {0} por encima del promedio de los últimos meses ({1}).',
+  'Foram {0}. Nos meses anteriores a média era {1}. Se foi algo pontual, tudo bem; se virou rotina, vale acompanhar.': 'Fueron {0}. En los meses anteriores el promedio era {1}. Si fue algo puntual, está bien; si se volvió rutina, vale la pena seguirlo.',
+  'Guardando {0} por mês, você chega aos 3 meses em {1} {2}.':
+      'Ahorrando {0} al mes, llegas a los 3 meses en {1} {2}.',
+  'O Spendle pode sugerir quanto guardar para emergências e avisar quando algum gasto está pesando. {0}': 'Spendle puede sugerir cuánto guardar para emergencias y avisar cuando algún gasto está pesando. {0}',
+  'Reserva de emergência: de {0} a {1}': 'Fondo de emergencia: de {0} a {1}',
+  'Sua reserva de emergência já cobre 3 meses':
+      'Tu fondo de emergencia ya cubre 3 meses',
+  'São só sugestões, calculadas neste aparelho com os seus próprios dados. Quem decide é você.': 'Son solo sugerencias, calculadas en este dispositivo con tus propios datos. Tú decides.',
+  'São {0} da sua renda.': 'Son el {0} de tus ingresos.',
+  'Trocar alguns pedidos por comida feita em casa pode deixar uns {0} livres no mês.': 'Cambiar algunos pedidos por comida hecha en casa puede dejarte unos {0} libres al mes.',
+  'Uma regra prática comum é ter de 3 a 6 meses das suas despesas fixas guardados. As suas dão cerca de {0} por mês.': 'Una regla práctica común es tener ahorrados de 3 a 6 meses de tus gastos fijos. Los tuyos suman unos {0} al mes.',
+  'Vale olhar se algum deles pode ficar de fora no mês que vem.':
+      'Vale la pena ver si alguno puede quedar fuera el mes que viene.',
+  'Você já tem {0} guardados para isso ({1} meses).':
+      'Ya tienes {0} ahorrados para esto ({1} meses).',
+  '{0} assinaturas somam {1} por mês': '{0} suscripciones suman {1} al mes',
+  '{0} gastos pequenos somaram {1}': '{0} gastos pequeños sumaron {1}',
+  '{0} subiu {1} este mês': '{0} subió {1} este mes',
+  '{0} {1}, {2} dos seus gastos avulsos e de vale.':
+      '{0} {1}, el {2} de tus gastos sueltos y de vales.',
+  '{0}. Vale conferir se você ainda usa todas.':
+      '{0}. Vale la pena revisar si todavía las usas todas.',
+  'Guardando {0} por mês, você junta o mínimo de 3 meses em {1} {2}.':
+      'Ahorrando {0} al mes, juntas el mínimo de 3 meses en {1} {2}.',
+  'É mais que o dobro da média dos últimos meses ({0}).':
+      'Es más del doble del promedio de los últimos meses ({0}).',
+  'Quantas ver, ou desligar': 'Cuántas ver, o desactivar',
   'Guarde para {0}': 'Guarda para {0}',
   'Em {0} o salário vem menor, porque {1} dias desse mês já vieram pagos nas férias. Guardando esse valor, {0} fica parecido com um mês normal.': 'En {0} el sueldo llega menor, porque {1} días de ese mes ya vinieron pagados con las vacaciones. Si guardas este valor, {0} se parecerá a un mes normal.',
   'Em {0} o salário vem menor, porque {1} dias desses meses já vieram pagos nas férias. Guardando esse valor, esses meses ficam parecidos com um mês normal.': 'En {0} el sueldo llega menor, porque {1} días de esos meses ya vinieron pagados con las vacaciones. Si guardas este valor, esos meses se parecerán a un mes normal.',
@@ -1134,7 +1201,6 @@ const esStrings = <String, String>{
   'Quanto você usou?': '¿Cuánto usaste?',
   'Receita do mês': 'Ingresos del mes',
   'Renda do mês': 'Ingresos del mes',
-  'Reserva de emergência': 'Reserva de emergencia',
   'Restam {0} livres para gastar em {1} {2}.':
       'Quedan {0} libres para gastar en {1} {2}.',
   'Separado para gastar no mês': 'Separado para gastar en el mes',

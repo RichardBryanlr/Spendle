@@ -676,8 +676,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                       ),
                                       child: OneOffRow(item: o),
                                     ),
-                                  // O que passou dos vales: só
-                                  // leitura, já somado na fatura.
+                                  // O que passou dos vales, já somado
+                                  // na fatura (o círculo marca como pago).
                                   for (final o in s.voucherOverflows)
                                     VoucherOverflowRow(
                                       key: ValueKey('vale-${o.voucher?.id}'),

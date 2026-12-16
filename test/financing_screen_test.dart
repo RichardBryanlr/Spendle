@@ -8,6 +8,9 @@ import 'package:spendle/core/financing.dart';
 import 'package:spendle/core/money.dart';
 import 'package:spendle/core/year_month.dart';
 import 'package:spendle/data/repositories/spendle_repository.dart';
+import 'package:spendle/features/expenses/expense_rows.dart';
+import 'package:spendle/ui/theme/spendle_theme.dart';
+import 'package:spendle/ui/widgets/spendle_widgets.dart';
 import 'package:spendle/state/providers.dart';
 
 Future<SpendleRepository> open(WidgetTester tester) async {
@@ -102,5 +105,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Carro'), findsOneWidget);
     expect(find.text('parcela 1/12'), findsOneWidget);
+
+    // Numa bolha própria, com a etiqueta "Financiamento".
+    final row = find.byType(FinancingRow);
+    expect(
+      find.descendant(
+        of: row,
+        matching: find.widgetWithText(RowBadge, 'Financiamento'),
+      ),
+      findsOneWidget,
+    );
+    final card = tester.widget<RowCard>(
+      find.descendant(of: row, matching: find.byType(RowCard)),
+    );
+    final c = SpendleColors.of(tester.element(row));
+    expect(card.tint, c.strong);
+
+    // Dá para marcar a parcela do mês como paga, como as outras despesas.
+    await tester.tap(
+      find.descendant(of: row, matching: find.byType(RoundCheck)),
+    );
+    await tester.pumpAndSettle();
+    final paid = (await repo.financings.watchAll().first).single;
+    expect(paid.isPaidIn(now), isTrue);
+    expect(
+      tester
+          .widget<RowCard>(
+            find.descendant(of: row, matching: find.byType(RowCard)),
+          )
+          .dimmed,
+      isTrue,
+    );
   });
 }

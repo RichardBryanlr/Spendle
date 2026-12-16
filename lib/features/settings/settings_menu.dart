@@ -11,6 +11,7 @@ import '../financing/financing_screen.dart';
 import '../goals/goals_screen.dart';
 import '../households/households_screen.dart';
 import '../insights/insights_screen.dart';
+import '../insights/suggestions_view.dart';
 import '../notifications/notification_bridge.dart';
 import '../notifications/notification_purchases.dart';
 import '../notifications/notifications_screen.dart';
@@ -97,6 +98,7 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
       SpendleIcons.sparkle,
       () => pushScreen(context, const InsightsScreen()),
     ),
+    ('Sugestões', SpendleIcons.sparkle, () => showSuggestionSettings(context)),
     if (admin)
       (
         'Dados do apoio',

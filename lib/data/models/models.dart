@@ -418,6 +418,8 @@ class Voucher implements Entity {
     this.householdId,
     this.reloadDay = 1,
     this.hasReloadDayColumn = false,
+    this.paidMonths = const {},
+    this.hasPaidMonthsColumn = false,
   });
 
   factory Voucher.fromMap(Map<String, dynamic> map) => Voucher(
@@ -428,6 +430,10 @@ class Voucher implements Entity {
     householdId: map['household_id'] as String?,
     reloadDay: _int(map['reload_day'], 1).clamp(1, 31),
     hasReloadDayColumn: map.containsKey('reload_day'),
+    paidMonths: {
+      for (final m in (map['paid_months'] as List?) ?? const []) m as String,
+    },
+    hasPaidMonthsColumn: map.containsKey('paid_months'),
   );
 
   @override
@@ -448,7 +454,32 @@ class Voucher implements Entity {
   /// O banco já tem a coluna reload_day (migração 0009).
   final bool hasReloadDayColumn;
 
-  Voucher copyWith({String? name, int? amountCents, int? reloadDay}) => Voucher(
+  /// Meses ("2026-12") em que o que passou do valor do vale foi marcado
+  /// como pago.
+  final Set<String> paidMonths;
+
+  /// O banco já tem a coluna paid_months dos vales (migração 0017).
+  final bool hasPaidMonthsColumn;
+
+  /// O que passou do vale em [month] está marcado como pago.
+  bool isPaidIn(YearMonth month) => paidMonths.contains(month.toKey());
+
+  Voucher togglePaid(YearMonth month) {
+    final key = month.toKey();
+    final next = {...paidMonths};
+    next.contains(key) ? next.remove(key) : next.add(key);
+    return _with(paidMonths: next);
+  }
+
+  Voucher copyWith({String? name, int? amountCents, int? reloadDay}) =>
+      _with(name: name, amountCents: amountCents, reloadDay: reloadDay);
+
+  Voucher _with({
+    String? name,
+    int? amountCents,
+    int? reloadDay,
+    Set<String>? paidMonths,
+  }) => Voucher(
     id: id,
     name: name ?? this.name,
     amountCents: amountCents ?? this.amountCents,
@@ -456,6 +487,8 @@ class Voucher implements Entity {
     householdId: householdId,
     reloadDay: reloadDay ?? this.reloadDay,
     hasReloadDayColumn: hasReloadDayColumn,
+    paidMonths: paidMonths ?? this.paidMonths,
+    hasPaidMonthsColumn: hasPaidMonthsColumn,
   );
 
   @override
@@ -470,6 +503,10 @@ class Voucher implements Entity {
     // O dia só vai quando o banco já tem a coluna ou quando a pessoa escolheu
     // um dia: antes da migração 0009 os vales do dia 1 continuam salvando.
     if (hasReloadDayColumn || reloadDay != 1) 'reload_day': reloadDay,
+    // Mesma ideia: antes da migração 0017 os vales continuam salvando; só a
+    // marca de pago não fica.
+    if (hasPaidMonthsColumn || paidMonths.isNotEmpty)
+      'paid_months': paidMonths.toList()..sort(),
   };
 }
 
