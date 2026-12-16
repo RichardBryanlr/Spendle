@@ -1,7 +1,8 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Dados que aparecem para quem quer apoiar o Spendle: a chave Pix, o nome
-/// e a cidade que todo Pix mostra, e um link de pagamento com cartão.
+/// e a cidade que todo Pix mostra, e o link do Ko-fi para quem apoia de
+/// fora do Brasil (cartão ou PayPal).
 ///
 /// Ficam no Supabase (tabela `support_settings`, migração 0012), nunca no
 /// código: só a conta do dono do app (tabela `app_admins`) consegue alterar.
@@ -39,15 +40,21 @@ class SupportInfo {
       pixName.trim().isNotEmpty &&
       pixCity.trim().isNotEmpty;
 
-  /// Link de cartão que dá para abrir (só https).
-  bool get hasCard => isSupportLink(cardLink);
+  /// Link do Ko-fi para o apoio de fora do Brasil. A coluna no banco
+  /// continua `card_link`; só um link https do ko-fi.com vale.
+  bool get hasKofi => isKofiLink(cardLink);
 
-  bool get isEmpty => !hasPix && !hasCard;
+  bool get isEmpty => !hasPix && !hasKofi;
 }
 
-bool isSupportLink(String link) {
+/// Link de uma página do Ko-fi: https, no ko-fi.com, com o nome da página.
+bool isKofiLink(String link) {
   final uri = Uri.tryParse(link.trim());
-  return uri != null && uri.scheme == 'https' && uri.host.contains('.');
+  if (uri == null || uri.scheme != 'https') return false;
+  if (uri.userInfo.isNotEmpty || uri.hasPort) return false;
+  if (uri.host != 'ko-fi.com' && uri.host != 'www.ko-fi.com') return false;
+  final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+  return segments.isNotEmpty;
 }
 
 /// Leitura e gravação dos dados do apoio.

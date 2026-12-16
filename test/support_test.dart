@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:spendle/app.dart';
+import 'package:spendle/core/i18n.dart';
 import 'package:spendle/core/pix.dart';
 import 'package:spendle/data/repositories/spendle_repository.dart';
 import 'package:spendle/data/repositories/support_repository.dart';
@@ -17,6 +18,13 @@ const _info = SupportInfo(
   pixKey: _key,
   pixName: 'Fulano de Tal',
   pixCity: 'BRASILIA',
+);
+const _kofi = 'https://ko-fi.com/exemplo';
+const _withKofi = SupportInfo(
+  pixKey: _key,
+  pixName: 'Fulano de Tal',
+  pixCity: 'BRASILIA',
+  cardLink: _kofi,
 );
 
 Future<MemorySupportRepository> openSettings(
@@ -148,7 +156,7 @@ void main() {
     }
   });
 
-  testWidgets('apoiar com Pix: valor, QR Code e código copiado', (
+  testWidgets('apoiar com Pix: valor digitado, QR Code e código copiado', (
     tester,
   ) async {
     String? copied;
@@ -164,33 +172,50 @@ void main() {
     await openSettings(tester, info: _info);
     expect(find.text('Dados do apoio'), findsNothing);
     await tapRow(tester, 'Apoiar o Spendle');
-    expect(find.text('R\$ 5'), findsOneWidget);
-    expect(find.text('Apoiar com cartão'), findsNothing);
-    await tester.tap(find.text('R\$ 25'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Apoiar com Pix'));
-    await tester.pumpAndSettle();
-    expect(find.text('R\$ 25,00'), findsOneWidget);
-    expect(find.byType(QrImageView), findsOneWidget);
-    expect(find.text('Obrigado pelo apoio!'), findsNothing);
-    await tester.tap(find.text('Copiar código Pix'));
-    await tester.pumpAndSettle();
-    expect(copied, contains('540525.00'));
-    expect(copied, contains(_key));
-    expect(find.text('Código copiado'), findsOneWidget);
-    expect(find.text('Obrigado pelo apoio!'), findsOneWidget);
-  });
-
-  testWidgets('valor "Outro" é digitado', (tester) async {
-    await openSettings(tester, info: _info);
-    await tapRow(tester, 'Apoiar o Spendle');
-    await tester.tap(find.text('Outro'));
-    await tester.pumpAndSettle();
+    // Sem valores sugeridos: quem apoia escolhe.
+    expect(find.text('R\$ 5'), findsNothing);
+    expect(find.text('R\$ 10'), findsNothing);
+    expect(find.text('Outro'), findsNothing);
+    expect(find.text('Apoiar de fora do Brasil'), findsNothing);
     await tester.enterText(field('Valor em reais'), '1500');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Apoiar com Pix'));
     await tester.pumpAndSettle();
     expect(find.text('R\$ 15,00'), findsOneWidget);
+    expect(find.byType(QrImageView), findsOneWidget);
+    expect(find.text('Obrigado pelo apoio!'), findsNothing);
+    await tester.tap(find.text('Copiar código Pix'));
+    await tester.pumpAndSettle();
+    expect(copied, contains('540515.00'));
+    expect(copied, contains(_key));
+    expect(find.text('Código copiado'), findsOneWidget);
+    expect(find.text('Obrigado pelo apoio!'), findsOneWidget);
+  });
+
+  testWidgets('sem valor, o código Pix vai sem valor', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    await openSettings(tester, info: _info);
+    await tapRow(tester, 'Apoiar o Spendle');
+    await tester.tap(find.text('Apoiar com Pix'));
+    await tester.pumpAndSettle();
+    expect(find.text('Valor livre'), findsOneWidget);
+    expect(
+      find.text('Prefere digitar o valor? Copiar só a chave'),
+      findsNothing,
+    );
+    await tester.tap(find.text('Copiar código Pix'));
+    await tester.pumpAndSettle();
+    expect(copied, contains(_key));
+    expect(copied, isNot(contains('5303986540')));
   });
 
   testWidgets('dono preenche os Dados do apoio; chave que não é aleatória '
@@ -228,15 +253,92 @@ void main() {
     expect(support.info.isEmpty, isTrue);
 
     await tester.enterText(field('Chave aleatória do seu banco'), _key);
+    // Só link do Ko-fi: outro site é recusado.
     await tester.enterText(
-      field('Link de pagamento com cartão'),
+      field('https://ko-fi.com/sua-pagina'),
       'https://pagamento.exemplo.com/spendle',
     );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Use o link da sua página, que começa com https://ko-fi.com/'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(support.info.isEmpty, isTrue);
+
+    await tester.enterText(field('https://ko-fi.com/sua-pagina'), _kofi);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
     expect(support.info.pixKey, _key);
     expect(support.info.pixCity, 'Brasília');
-    expect(support.info.hasCard, isTrue);
+    expect(support.info.hasKofi, isTrue);
+  });
+
+  test('só vale link de página do Ko-fi', () {
+    expect(isKofiLink(_kofi), isTrue);
+    expect(isKofiLink('https://www.ko-fi.com/exemplo'), isTrue);
+    expect(isKofiLink('https://ko-fi.com/'), isFalse);
+    expect(isKofiLink('http://ko-fi.com/exemplo'), isFalse);
+    expect(isKofiLink('https://ko-fi.com.exemplo.com/x'), isFalse);
+    expect(isKofiLink('https://exemplo.com/ko-fi.com/x'), isFalse);
+    expect(isKofiLink('https://alguem@ko-fi.com/x'), isFalse);
+    expect(isKofiLink('ko-fi.com/exemplo'), isFalse);
+  });
+
+  group('apoio de fora do Brasil', () {
+    tearDown(I18n.instance.reset);
+
+    testWidgets('em reais: Pix primeiro, Ko-fi embaixo', (tester) async {
+      await openSettings(tester, info: _withKofi);
+      await tapRow(tester, 'Apoiar o Spendle');
+      final pix = find.text('Apoiar com Pix');
+      final kofi = find.text('Apoiar de fora do Brasil');
+      expect(pix, findsOneWidget);
+      expect(kofi, findsOneWidget);
+      expect(find.text('Cartão ou PayPal, pelo Ko-fi.'), findsOneWidget);
+      expect(tester.getTopLeft(pix).dy, lessThan(tester.getTopLeft(kofi).dy));
+    });
+
+    testWidgets('outra moeda: Ko-fi primeiro e Pix sem valor', (tester) async {
+      await openSettings(tester, info: _withKofi);
+      I18n.instance.set(currency: AppCurrency.usd);
+      await tester.pumpAndSettle();
+      await tapRow(tester, 'Apoiar o Spendle');
+      final kofi = find.text('Apoiar com cartão ou PayPal');
+      final pix = find.text('Está no Brasil? Apoiar com Pix');
+      expect(kofi, findsOneWidget);
+      expect(pix, findsOneWidget);
+      expect(field('Valor em reais'), findsNothing);
+      expect(tester.getTopLeft(kofi).dy, lessThan(tester.getTopLeft(pix).dy));
+      await tester.tap(pix);
+      await tester.pumpAndSettle();
+      expect(find.text('Valor livre'), findsOneWidget);
+    });
+
+    testWidgets('sem link do Ko-fi, nada de apoio de fora', (tester) async {
+      await openSettings(tester, info: _info);
+      I18n.instance.set(currency: AppCurrency.usd);
+      await tester.pumpAndSettle();
+      await tapRow(tester, 'Apoiar o Spendle');
+      expect(find.text('Apoiar com Pix'), findsOneWidget);
+      expect(find.text('Apoiar de fora do Brasil'), findsNothing);
+      expect(find.text('Apoiar com cartão ou PayPal'), findsNothing);
+    });
+
+    testWidgets('link que não é do Ko-fi não aparece', (tester) async {
+      await openSettings(
+        tester,
+        info: const SupportInfo(
+          pixKey: _key,
+          pixName: 'Fulano de Tal',
+          pixCity: 'BRASILIA',
+          cardLink: 'https://pagamento.exemplo.com/spendle',
+        ),
+      );
+      await tapRow(tester, 'Apoiar o Spendle');
+      expect(find.text('Apoiar de fora do Brasil'), findsNothing);
+    });
   });
 }

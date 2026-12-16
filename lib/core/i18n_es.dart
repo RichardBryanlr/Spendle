@@ -974,7 +974,6 @@ const esStrings = <String, String>{
       'Ese texto es demasiado largo. Acórtalo e inténtalo de nuevo.',
   'Ajude a manter o app grátis': 'Ayuda a mantener la app gratis',
   'Apoiar com Pix': 'Apoyar con Pix',
-  'Apoiar com cartão': 'Apoyar con tarjeta',
   'Apoiar o Spendle': 'Apoyar a Spendle',
   'Apoio': 'Apoyo',
   'Chave Pix aleatória': 'Clave Pix aleatoria',
@@ -993,8 +992,6 @@ const esStrings = <String, String>{
   'Ficam no seu Supabase, não no código do app. Só você vê e altera esta tela.': 'Quedan en tu Supabase, no en el código de la app. Solo tú ves y cambias esta pantalla.',
   'Isso ajuda o Spendle a continuar grátis.':
       'Esto ayuda a que Spendle siga gratis.',
-  'Link de pagamento com cartão': 'Enlace de pago con tarjeta',
-  'Link para cartão (opcional)': 'Enlace de tarjeta (opcional)',
   'Mais': 'Más',
   'Nada muda no app para quem não apoia.':
       'Nada cambia en la app para quien no apoya.',
@@ -1002,9 +999,7 @@ const esStrings = <String, String>{
   'O Spendle é e continua grátis. Se ele te ajuda, qualquer valor ajuda a manter.': 'Spendle es y sigue siendo gratis. Si te ayuda, cualquier monto ayuda a mantenerlo.',
   'O apoio ainda não está aberto. Obrigado pela vontade de ajudar!':
       'El apoyo aún no está abierto. ¡Gracias por querer ayudar!',
-  'O link precisa começar com https://': 'El enlace debe empezar con https://',
   'Obrigado pelo apoio!': '¡Gracias por tu apoyo!',
-  'Outro': 'Otro',
   'Preencha a chave Pix.': 'Completa la clave Pix.',
   'Preencha a cidade.': 'Completa la ciudad.',
   'Preencha o nome.': 'Completa el nombre.',
@@ -1028,6 +1023,16 @@ const esStrings = <String, String>{
   'Use a chave aleatória. CPF e telefone ficariam visíveis.':
       'Usa la clave aleatoria. El CPF y el teléfono quedarían visibles.',
   'Valor em reais': 'Monto en reales',
+  'Valor do apoio (opcional)': 'Monto del apoyo (opcional)',
+  'Em branco, você escolhe o valor no app do banco.': 'En blanco, eliges el monto en la app del banco.',
+  'Valor livre': 'Monto libre',
+  'Apoiar de fora do Brasil': 'Apoyar desde fuera de Brasil',
+  'Cartão ou PayPal, pelo Ko-fi.': 'Tarjeta o PayPal, por Ko-fi.',
+  'Apoiar com cartão ou PayPal': 'Apoyar con tarjeta o PayPal',
+  'Pelo Ko-fi, de qualquer país.': 'Por Ko-fi, desde cualquier país.',
+  'Está no Brasil? Apoiar com Pix': '¿Estás en Brasil? Apoyar con Pix',
+  'Link do Ko-fi, para quem apoia de fora (opcional)': 'Enlace de Ko-fi, para quien apoya desde fuera (opcional)',
+  'Use o link da sua página, que começa com https://ko-fi.com/': 'Usa el enlace de tu página, que empieza con https://ko-fi.com/',
   'Voltar aos Ajustes': 'Volver a Ajustes',
   'Guarde para {0}': 'Guarda para {0}',
   'Em {0} o salário vem menor, porque {1} dias desse mês já vieram pagos nas férias. Guardando esse valor, {0} fica parecido com um mês normal.': 'En {0} el sueldo llega menor, porque {1} días de ese mes ya vinieron pagados con las vacaciones. Si guardas este valor, {0} se parecerá a un mes normal.',
