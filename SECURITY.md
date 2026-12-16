@@ -7,7 +7,7 @@ regras do banco)? **Não abra uma issue pública.** Avise em particular por um
 destes caminhos:
 
 - **GitHub:** aba **Security › Report a vulnerability** deste repositório.
-- **E-mail:** [SEU E-MAIL DE CONTATO]
+- **E-mail:** spendle.suporte@gmail.com
 
 Conte o que encontrou, os passos para repetir e o que alguém conseguiria
 fazer com isso. A resposta chega em até 7 dias. Quando a correção sair, você
