@@ -64,6 +64,11 @@ const esStrings = <String, String>{
   'As dicas vão aparecer de novo.': 'Los consejos van a aparecer otra vez.',
   'Atualizando o Spendle…': 'Actualizando Spendle…',
   'Atualizar': 'Actualizar',
+  'Baixar': 'Descargar',
+  'Baixar a versão nova': 'Descargar la versión nueva',
+  'Saiu uma versão nova do Spendle': 'Salió una versión nueva de Spendle',
+  'Saiu a versão {0}.': 'Salió la versión {0}.',
+  'Depois de baixar, feche o Spendle, descompacte o arquivo e troque a pasta antiga pela nova. Seus dados continuam na conta.': 'Después de descargar, cierra Spendle, descomprime el archivo y reemplaza la carpeta anterior por la nueva. Tus datos siguen en tu cuenta.',
   'Atualizar agora': 'Actualizar ahora',
   'Atualizações': 'Actualizaciones',
   'Avulsos {0} abaixo do normal': 'Gastos sueltos {0} por debajo de lo normal',
@@ -155,6 +160,21 @@ const esStrings = <String, String>{
   'Entendi': 'Entendido',
   'Entrar': 'Entrar',
   'Entrar com código': 'Entrar con código',
+  // Login com Google (features/auth).
+  'Entrar com Google': 'Entrar con Google',
+  'Ou entre com e-mail e senha:': 'O entra con correo y contraseña:',
+  'Termine o login no navegador que abriu.':
+      'Termina de iniciar sesión en el navegador que se abrió.',
+  'Esta conta ainda não tem acesso ao Spendle. Peça a quem te convidou para liberar o seu e-mail.': 'Esta cuenta todavía no tiene acceso a Spendle. Pide a quien te invitó que habilite tu correo.',
+  'Não deu para esperar a volta do Google: outro programa está usando a porta do login. Feche as outras janelas do Spendle e tente de novo.': 'No se pudo esperar la respuesta de Google: otro programa está usando el puerto del inicio de sesión. Cierra las otras ventanas de Spendle e inténtalo de nuevo.',
+  'O login com Google demorou demais. Tente de novo.':
+      'El inicio de sesión con Google tardó demasiado. Inténtalo de nuevo.',
+  'Não deu para abrir o navegador.': 'No se pudo abrir el navegador.',
+  'O Google não confirmou o login.': 'Google no confirmó el inicio de sesión.',
+  'Pronto! Pode voltar ao Spendle.': '¡Listo! Puedes volver a Spendle.',
+  'O login não terminou.': 'El inicio de sesión no terminó.',
+  'Esta aba já pode ser fechada.': 'Ya puedes cerrar esta pestaña.',
+  'Volte ao Spendle e tente de novo.': 'Vuelve a Spendle e inténtalo de nuevo.',
   'Enviando 1 alteração…': 'Enviando 1 cambio…',
   'Enviando {0} alterações…': 'Enviando {0} cambios…',
   '{0} foi apagado em outro aparelho enquanto você estava sem internet. Sua mudança nele não foi salva.': '{0} se borró en otro dispositivo mientras estabas sin internet. Tu cambio no se guardó.',
@@ -1053,6 +1073,8 @@ const esStrings = <String, String>{
   'Está no Brasil? Apoiar com Pix': '¿Estás en Brasil? Apoyar con Pix',
   'Link do Ko-fi, para quem apoia de fora (opcional)':
       'Enlace de Ko-fi, para quien apoya desde fuera (opcional)',
+  'O link precisa começar com https://':
+      'El enlace tiene que empezar con https://',
   'Use o link da sua página, que começa com https://ko-fi.com/':
       'Usa el enlace de tu página, que empieza con https://ko-fi.com/',
   'Voltar aos Ajustes': 'Volver a Ajustes',

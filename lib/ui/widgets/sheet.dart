@@ -14,8 +14,12 @@
 /// * O painel segue o teclado quadro a quadro, sem uma animação própria
 ///   por cima (o sistema já anima o teclado). Só quando o teclado "pula"
 ///   de uma vez (Android antigo) o painel anima até a nova posição.
+/// * Depois que o teclado abriu, o painel fica no alto enquanto a pessoa
+///   passa de um campo de texto para uma escolha e volta: o teclado fecha e
+///   abre, mas o painel não sai do lugar.
 library;
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -415,10 +419,61 @@ class _KeyboardFollowerState extends State<_KeyboardFollower>
   /// deslizar; aí o painel anima sozinho até lá.
   static const _jumpThreshold = 80.0;
 
+  /// Quanto o teclado fechado precisa ficar fechado, com um campo de texto
+  /// ainda em foco, para o painel descer (ver [_held]).
+  static const releaseDelay = Duration(milliseconds: 350);
+
+  /// Maior altura de teclado vista com o painel aberto.
+  ///
+  /// O painel fica nessa altura mesmo quando o teclado fecha porque a pessoa
+  /// passou de um campo de texto para uma escolha (lista, outro painel...):
+  /// antes ele descia e subia a cada troca de campo, fugindo do dedo. Ele só
+  /// desce quando a pessoa fecha o teclado de propósito (Voltar, ou a seta
+  /// do teclado), que é quando o teclado fecha com o campo ainda em foco.
+  double _held = 0;
+
+  /// Teclado de agora (0 = fechado).
+  double _keyboard = 0;
+
+  /// Bordas da tela embaixo (barra de gestos).
+  double _safeBottom = 0;
+  Timer? _release;
+
   @override
   void dispose() {
+    _release?.cancel();
     _jump.dispose();
     super.dispose();
+  }
+
+  /// true quando um campo de texto está em foco (o teclado é dele).
+  static bool _typing() {
+    final context = FocusManager.instance.primaryFocus?.context;
+    return context != null &&
+        context.findAncestorStateOfType<EditableTextState>() != null;
+  }
+
+  void _onKeyboard(double keyboard) {
+    final closed = keyboard == 0 && _keyboard > 0;
+    _keyboard = keyboard;
+    if (keyboard > 0) {
+      _release?.cancel();
+      _release = null;
+      _held = math.max(_held, keyboard);
+    } else if (closed && _held > 0 && _typing()) {
+      // Espera um pouco: ao trocar de um campo de texto para outro, alguns
+      // teclados fecham e abrem de novo num instante.
+      _release?.cancel();
+      _release = Timer(releaseDelay, () {
+        _release = null;
+        if (!mounted || _keyboard > 0 || !_typing()) return;
+        setState(() {
+          _held = 0;
+          _target(_safeBottom);
+        });
+      });
+    }
+    _target(math.max(_held, _safeBottom));
   }
 
   double get _current => _jump.isAnimating
@@ -451,7 +506,8 @@ class _KeyboardFollowerState extends State<_KeyboardFollower>
     final media = MediaQuery.of(context);
     final insets = real?.viewInsets ?? media.viewInsets;
     _padding = real?.padding ?? media.viewPadding;
-    _target(math.max(insets.bottom, _padding.bottom));
+    _safeBottom = _padding.bottom;
+    _onKeyboard(insets.bottom);
   }
 
   @override

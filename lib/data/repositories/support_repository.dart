@@ -31,7 +31,9 @@ class SupportInfo {
     'pix_key': pixKey.trim(),
     'pix_name': pixName.trim(),
     'pix_city': pixCity.trim(),
-    'card_link': cardLink.trim(),
+    'card_link': kofiLink(cardLink).isEmpty
+        ? cardLink.trim()
+        : kofiLink(cardLink),
   };
 
   /// Tem o que o Pix precisa: chave, nome e cidade.
@@ -48,13 +50,20 @@ class SupportInfo {
 }
 
 /// Link de uma página do Ko-fi: https, no ko-fi.com, com o nome da página.
-bool isKofiLink(String link) {
+bool isKofiLink(String link) => kofiLink(link).isNotEmpty;
+
+/// [link] do jeito que fica salvo: o começo ("https://ko-fi.com") em letras
+/// minúsculas. O teclado do celular costuma escrever "HTTPS://" com a
+/// primeira letra maiúscula, e o banco só aceita "https://". Vazio quando
+/// não é um link de página do Ko-fi.
+String kofiLink(String link) {
   final uri = Uri.tryParse(link.trim());
-  if (uri == null || uri.scheme != 'https') return false;
-  if (uri.userInfo.isNotEmpty || uri.hasPort) return false;
-  if (uri.host != 'ko-fi.com' && uri.host != 'www.ko-fi.com') return false;
+  // O Uri já deixa o esquema e o site em minúsculas.
+  if (uri == null || uri.scheme != 'https') return '';
+  if (uri.userInfo.isNotEmpty || uri.hasPort) return '';
+  if (uri.host != 'ko-fi.com' && uri.host != 'www.ko-fi.com') return '';
   final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
-  return segments.isNotEmpty;
+  return segments.isEmpty ? '' : uri.toString();
 }
 
 /// Leitura e gravação dos dados do apoio.

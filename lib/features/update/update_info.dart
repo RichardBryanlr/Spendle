@@ -25,6 +25,25 @@ class UpdateInfo {
 
   /// Nome do arquivo baixado no celular.
   String get fileName => apkFileName(build);
+
+  /// De onde baixar o app do Windows desta build (ver [windowsZipFor]).
+  Uri? get windowsZipUri => windowsZipFor(apkUri);
+}
+
+/// O .zip do Windows fica na mesma Release do GitHub que o APK, ao lado
+/// dele. Null quando [apk] não é um APK do Spendle no GitHub.
+Uri? windowsZipFor(Uri apk) {
+  if (!isTrustedApkUri(apk)) return null;
+  final segments = apk.pathSegments;
+  if (segments.isEmpty || segments.last != 'spendle.apk') return null;
+  return Uri(
+    scheme: 'https',
+    host: apk.host,
+    pathSegments: [
+      ...segments.take(segments.length - 1),
+      'spendle-windows.zip',
+    ],
+  );
 }
 
 /// Lê o `version.json` e devolve a versão nova, ou `null` se a instalada já

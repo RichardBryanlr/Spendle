@@ -5,9 +5,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:spendle/app.dart';
 import 'package:spendle/core/i18n.dart';
 import 'package:spendle/core/pix.dart';
+import 'package:spendle/data/friendly_error.dart';
 import 'package:spendle/data/repositories/spendle_repository.dart';
 import 'package:spendle/data/repositories/support_repository.dart';
 import 'package:spendle/state/providers.dart';
@@ -290,6 +292,40 @@ void main() {
     expect(isKofiLink('https://exemplo.com/ko-fi.com/x'), isFalse);
     expect(isKofiLink('https://alguem@ko-fi.com/x'), isFalse);
     expect(isKofiLink('ko-fi.com/exemplo'), isFalse);
+  });
+
+  test('link com HTTPS maiúsculo vale e é salvo em minúsculas', () {
+    // O teclado do celular escreveu assim, e o banco só aceita "https://".
+    const typed = 'HTTPS://ko-fi.com/richardbryan';
+    expect(isKofiLink(typed), isTrue);
+    expect(
+      kofiLink(' Https://KO-FI.com/RichardBryan '),
+      'https://ko-fi.com/RichardBryan',
+    );
+    final row = const SupportInfo(cardLink: typed).toMap();
+    expect(row['card_link'], 'https://ko-fi.com/richardbryan');
+  });
+
+  test('recusa do banco ao link não diz que o texto é grande demais', () {
+    final linkRule = friendlyError(
+      const PostgrestException(
+        message:
+            'new row for relation "support_settings" violates check '
+            'constraint "support_settings_card_link_check"',
+        code: '23514',
+      ),
+    );
+    expect(linkRule, contains('https://'));
+    expect(linkRule, isNot(contains('grande demais')));
+    final size = friendlyError(
+      const PostgrestException(
+        message:
+            'new row for relation "products" violates check constraint '
+            '"products_name_size"',
+        code: '23514',
+      ),
+    );
+    expect(size, contains('grande demais'));
   });
 
   group('apoio de fora do Brasil', () {

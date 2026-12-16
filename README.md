@@ -85,7 +85,7 @@ Sem as chaves do Supabase o app abre com dados só em memória — bom para test
    flutter run -d windows --dart-define-from-file=env.json
    flutter run -d <seu-celular> --dart-define-from-file=env.json
    ```
-6. Crie a conta em *Authentication › Users › Add user* (o app não tem cadastro, veja "Acesso restrito" abaixo) e entre com a mesma conta em todos os aparelhos.
+6. Entre com a conta Google (veja "Entrar com Google" abaixo) ou crie uma conta em *Authentication › Users › Add user* e entre com e-mail e senha. Use a mesma conta em todos os aparelhos.
 
 > Se quiser entrar sem confirmar e-mail durante os testes: *Authentication > Providers > Email*,
 > desative "Confirm email".
@@ -160,10 +160,41 @@ não depende do código: some quando o app `com.spendle.spendle` e a chave de
 assinatura são registrados no Android Developer Console (conta de distribuição
 limitada, grátis).
 
-**Acesso restrito (fase de testes):** o app não tem cadastro. No Supabase,
-desligue *Authentication › Sign In / Providers › Allow new users to sign up* e
-crie a sua conta em *Authentication › Users › Add user*. Só contas criadas por
-você entram. Uma versão publicada sem as chaves do Supabase não abre (o modo
+### Entrar com Google
+
+A tela de login tem **Entrar com Google**: na primeira vez, cria a conta da
+pessoa sozinha. O e-mail e senha continuam valendo para contas criadas no
+painel. Cada plataforma volta do Google por um endereço diferente
+(`lib/features/auth/google_login.dart`):
+
+| Onde | Endereço de volta |
+|---|---|
+| Site | o próprio site, ex.: `https://richardbryanlr.github.io/Spendle/` |
+| Android | `com.spendle.spendle://login-callback` |
+| Windows (e Linux) | `http://127.0.0.1:43823/login` (um servidor só no computador, aberto enquanto espera o navegador) |
+
+Configuração (uma vez):
+
+1. **Google Cloud** (<https://console.cloud.google.com>): crie um projeto;
+   em *Google Auth Platform › Branding* preencha nome do app e e-mail; em
+   *Audience* escolha *External*; em *Clients › Create client* escolha
+   *Web application* e, em *Authorized redirect URIs*, cole o *Callback URL*
+   que aparece no Supabase (passo 2), no formato
+   `https://<seu-projeto>.supabase.co/auth/v1/callback`. Copie o *Client ID*
+   e o *Client secret*.
+2. **Supabase › Authentication › Sign In / Providers › Google**: ligue,
+   cole o *Client ID* e o *Client secret* e salve.
+3. **Supabase › Authentication › URL Configuration**: em *Site URL* coloque o
+   endereço do site; em *Redirect URLs* adicione os três endereços da tabela.
+4. Quem pode entrar: o Google cria contas só com *Allow new users to sign up*
+   ligado (*Authentication › Sign In / Providers*). Desligado, só entra quem
+   já tem conta, e o app avisa "Esta conta ainda não tem acesso ao Spendle".
+
+Enquanto o app do Google estiver em *Testing*, só os e-mails da lista *Test
+users* (até 100) conseguem passar pela tela do Google. Se a conta Google tiver
+o mesmo e-mail de uma conta que já existe, o Supabase junta as duas.
+
+Uma versão publicada sem as chaves do Supabase não abre (o modo
 demonstração só existe em desenvolvimento, ou com `--dart-define=SPENDLE_DEMO=true`).
 
 ### Configuração (uma vez)
@@ -221,22 +252,20 @@ os celulares, então estas configurações valem mais que qualquer código:
   apagar junto com a conta.
 - Sair da conta apaga do aparelho a cópia offline e as compras lidas das
   notificações.
-- `web/privacidade.html`, `web/termos.html` e `web/excluir-conta.html` são
-  **rascunhos**: troque o que está entre colchetes (e-mail de contato,
-  nome, cidade, prazos; a região já diz São Paulo, sa-east-1), tire o aviso amarelo e a linha `noindex`,
-  e publique. Eles vão para o site junto com o app, e os links em Ajustes só
-  aparecem quando o app é compilado com `SITE_URL`. O endereço
-  `.../excluir-conta.html` é o que o Google Play pede para exclusão de conta.
+- `web/privacidade.html`, `web/termos.html` e `web/excluir-conta.html` vão
+  para o site junto com o app, e os links em Ajustes só aparecem quando o app
+  é compilado com `SITE_URL`. O endereço `.../excluir-conta.html` é o que o
+  Google Play pede para exclusão de conta. Ao mudar o que o app guarda ou com
+  quem divide, atualize a política e a data no topo.
 
 ## Muita gente usando (limites do Supabase)
 
 Conferido em dezembro de 2026 nas páginas de preços e de limites do Supabase.
 Os números mudam; confira antes de decidir.
 
-**Cadastro.** O app ainda não tem tela de cadastro: só entra quem tem conta
-criada no painel. Para abrir ao público é preciso um jeito de criar conta
-(e-mail e senha ou Google). Quando houver, configure um SMTP próprio em
-Authentication > Emails: o e-mail que vem com o Supabase manda só **2
+**Cadastro.** As contas novas vêm pelo login com Google (veja "Entrar com
+Google"). Se um dia houver cadastro por e-mail ou "esqueci a senha",
+configure um SMTP próprio em Authentication > Emails: o e-mail que vem com o Supabase manda só **2
 e-mails por hora** no projeto inteiro, em qualquer plano, e isso trava
 confirmação de cadastro e troca de senha.
 
@@ -305,7 +334,7 @@ O protótipo era um único arquivo `Spendle.py` com ~5.500 linhas. Bugs corrigid
 - Metas e porcentagem atingida
 - Saldo por conta bancária
 - Histórico de preços de produtos com gráfico
-- Esqueci minha senha, cadastro e excluir conta
+- Esqueci minha senha
 - Atualização automática no Windows
 
 ## Licença

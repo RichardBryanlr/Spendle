@@ -64,6 +64,11 @@ const enStrings = <String, String>{
   'As dicas vão aparecer de novo.': 'The tips will show again.',
   'Atualizando o Spendle…': 'Updating Spendle…',
   'Atualizar': 'Update',
+  'Baixar': 'Download',
+  'Baixar a versão nova': 'Download the new version',
+  'Saiu uma versão nova do Spendle': 'A new version of Spendle is out',
+  'Saiu a versão {0}.': 'Version {0} is out.',
+  'Depois de baixar, feche o Spendle, descompacte o arquivo e troque a pasta antiga pela nova. Seus dados continuam na conta.': 'After downloading, close Spendle, unzip the file and replace the old folder with the new one. Your data stays in your account.',
   'Atualizar agora': 'Update now',
   'Atualizações': 'Updates',
   'Avulsos {0} abaixo do normal': 'One-off spending {0} below usual',
@@ -156,6 +161,21 @@ const enStrings = <String, String>{
   'Entendi': 'Got it',
   'Entrar': 'Sign in',
   'Entrar com código': 'Join with a code',
+  // Login com Google (features/auth).
+  'Entrar com Google': 'Sign in with Google',
+  'Ou entre com e-mail e senha:': 'Or sign in with email and password:',
+  'Termine o login no navegador que abriu.':
+      'Finish signing in in the browser that opened.',
+  'Esta conta ainda não tem acesso ao Spendle. Peça a quem te convidou para liberar o seu e-mail.': 'This account doesn\'t have access to Spendle yet. Ask whoever invited you to add your email.',
+  'Não deu para esperar a volta do Google: outro programa está usando a porta do login. Feche as outras janelas do Spendle e tente de novo.': 'Couldn\'t wait for Google to come back: another program is using the sign-in port. Close other Spendle windows and try again.',
+  'O login com Google demorou demais. Tente de novo.':
+      'Signing in with Google took too long. Try again.',
+  'Não deu para abrir o navegador.': 'Couldn\'t open the browser.',
+  'O Google não confirmou o login.': 'Google didn\'t confirm the sign-in.',
+  'Pronto! Pode voltar ao Spendle.': 'Done! You can go back to Spendle.',
+  'O login não terminou.': 'Sign-in didn\'t finish.',
+  'Esta aba já pode ser fechada.': 'You can close this tab now.',
+  'Volte ao Spendle e tente de novo.': 'Go back to Spendle and try again.',
   'Enviando 1 alteração…': 'Sending 1 change…',
   'Enviando {0} alterações…': 'Sending {0} changes…',
   '{0} foi apagado em outro aparelho enquanto você estava sem internet. Sua mudança nele não foi salva.': '{0} was deleted on another device while you were offline. Your change to it was not saved.',
@@ -1058,6 +1078,7 @@ const enStrings = <String, String>{
   'Está no Brasil? Apoiar com Pix': 'In Brazil? Support with Pix',
   'Link do Ko-fi, para quem apoia de fora (opcional)':
       'Ko-fi link, for supporters outside Brazil (optional)',
+  'O link precisa começar com https://': 'The link must start with https://',
   'Use o link da sua página, que começa com https://ko-fi.com/':
       'Use your page link, starting with https://ko-fi.com/',
   'Voltar aos Ajustes': 'Back to Settings',
