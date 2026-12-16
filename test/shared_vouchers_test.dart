@@ -7,7 +7,10 @@ import 'package:spendle/core/voucher_cycle.dart';
 import 'package:spendle/core/year_month.dart';
 import 'package:spendle/data/models/models.dart';
 import 'package:spendle/data/repositories/spendle_repository.dart';
+import 'package:spendle/features/expenses/expense_rows.dart';
 import 'package:spendle/state/providers.dart';
+import 'package:spendle/ui/theme/spendle_theme.dart';
+import 'package:spendle/ui/widgets/spendle_widgets.dart';
 
 import 'package:spendle/core/money.dart';
 
@@ -377,9 +380,8 @@ void main() {
       expect(feira.householdId, 'h1');
     });
 
-    testWidgets('o que passou do vale aparece nos avulsos e some depois', (
-      tester,
-    ) async {
+    testWidgets('o que passou do vale aparece nas despesas mensais, numa bolha '
+        'própria, e some depois', (tester) async {
       final repo = await openWithHouse(tester);
       // VR pessoal: R\$ 500,00, com R\$ 200,00 já gastos na padaria.
       await repo.voucherExpenses.upsert(
@@ -388,8 +390,26 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Gastos Avulsos'));
       await tester.pumpAndSettle();
+      expect(find.text('Excedeu o VR pessoal'), findsNothing);
+      await tester.tap(find.text('Despesas mensais'));
+      await tester.pumpAndSettle();
       expect(find.text('Excedeu o VR pessoal'), findsOneWidget);
       expect(find.text(formatCents(24200)), findsWidgets);
+      final row = find.ancestor(
+        of: find.text('Excedeu o VR pessoal'),
+        matching: find.byType(VoucherOverflowRow),
+      );
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.widgetWithText(RowBadge, 'Vale'),
+        ),
+        findsOneWidget,
+      );
+      final card = tester.widget<RowCard>(
+        find.descendant(of: row, matching: find.byType(RowCard)),
+      );
+      expect(card.tint, SpendleColors.warning);
       expect(await repo.oneOffs.watchAll().first, isEmpty);
 
       await repo.voucherExpenses.upsert(
