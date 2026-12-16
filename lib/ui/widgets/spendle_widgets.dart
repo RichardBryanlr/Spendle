@@ -459,25 +459,48 @@ double pillHeight(BuildContext context, [double base = 32]) =>
 
 /// Título em negrito em cima de um widget (ex.: "Fatura" sobre a pílula).
 class Labeled extends StatelessWidget {
-  const Labeled({super.key, required this.label, required this.child});
+  const Labeled({
+    super.key,
+    required this.label,
+    required this.child,
+    this.info,
+  });
 
   final String label;
   final Widget child;
 
+  /// Botão (i) ao lado do rótulo. Ocupa só a altura do texto, para a pílula
+  /// não descer em relação à do outro lado.
+  final Widget? info;
+
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
+    final text = Text(
+      tr(label),
+      style: TextStyle(
+        color: c.text,
+        fontWeight: FontWeight.bold,
+        fontSize: 14,
+      ),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          tr(label),
-          style: TextStyle(
-            color: c.text,
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
+        if (info == null)
+          text
+        else
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: text),
+              SizedBox(
+                width: 22,
+                height: 18,
+                child: OverflowBox(maxWidth: 36, maxHeight: 36, child: info),
+              ),
+            ],
           ),
-        ),
         const SizedBox(height: 4),
         child,
       ],

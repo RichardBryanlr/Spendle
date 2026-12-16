@@ -79,6 +79,62 @@ class UserSettings implements Entity {
   };
 }
 
+/// Reserva de emergência: a meta de quanto a pessoa quer ter guardado para
+/// imprevistos (migração 0018). Uma linha por pessoa; o id é o próprio
+/// `user_id`, como em [UserSettings]. Quanto já tem é a soma dos
+/// [EmergencyMove].
+class EmergencyFund implements Entity {
+  const EmergencyFund({required this.id, this.targetCents = 0});
+
+  factory EmergencyFund.fromMap(Map<String, dynamic> map) => EmergencyFund(
+    id: map['user_id'] as String,
+    targetCents: _int(map['target_cents']),
+  );
+
+  @override
+  final String id;
+
+  /// Quanto a pessoa quer ter guardado (zero = ainda não definiu).
+  final int targetCents;
+
+  EmergencyFund copyWith({int? targetCents}) =>
+      EmergencyFund(id: id, targetCents: targetCents ?? this.targetCents);
+
+  @override
+  Map<String, dynamic> toMap() => {'user_id': id, 'target_cents': targetCents};
+}
+
+/// Um valor posto na reserva de emergência (positivo) ou tirado dela
+/// (negativo) num mês (migração 0018). O que entra sai do Saldo daquele mês;
+/// o que sai volta para ele.
+class EmergencyMove implements Entity {
+  const EmergencyMove({
+    required this.id,
+    required this.month,
+    required this.amountCents,
+  });
+
+  factory EmergencyMove.fromMap(Map<String, dynamic> map) => EmergencyMove(
+    id: map['id'] as String,
+    month: YearMonth.parse(map['month'] as String),
+    amountCents: _int(map['amount_cents']),
+  );
+
+  @override
+  final String id;
+  final YearMonth month;
+
+  /// Positivo: guardou. Negativo: usou.
+  final int amountCents;
+
+  @override
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'month': month.toKey(),
+    'amount_cents': amountCents,
+  };
+}
+
 /// Despesa mensal da fatura (antigo "squarearea1").
 ///
 /// Pode ser:

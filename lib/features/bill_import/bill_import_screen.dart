@@ -12,6 +12,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../notifications/purchase_parser.dart' show matchCardId;
+import '../tutorial/tutorial.dart';
 import 'bill_import.dart';
 import 'bill_parser.dart';
 import 'shared_file.dart';
@@ -305,7 +306,9 @@ class _BillImportScreenState extends ConsumerState<BillImportScreen> {
     return SecondaryScreen(
       title: tr('Importar fatura'),
       center: const SizedBox.shrink(),
-      body: bill == null ? _empty(context) : _review(context, bill),
+      body: bill == null
+          ? WithTip(tip: SpendleTip.billImport, child: _empty(context))
+          : _review(context, bill),
     );
   }
 

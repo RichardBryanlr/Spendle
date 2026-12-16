@@ -336,7 +336,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Boas-vindas ao Spendle'), findsNothing);
       expect(Tutorial.instance.welcomeSeen, isTrue);
-      // Depois das boas-vindas, a primeira dica da tela inicial.
+      // Depois das boas-vindas, a primeira dica da tela inicial explica o
+      // Livre para gastar.
+      expect(find.textContaining('menos os gastos avulsos'), findsOneWidget);
+      await tester.tap(find.text('Entendi'));
+      await tester.pumpAndSettle();
       expect(find.text('Despesas mensais e gastos avulsos'), findsOneWidget);
     });
   });

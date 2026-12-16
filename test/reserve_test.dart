@@ -38,7 +38,7 @@ void main() {
     allVoucherExpenses: const [],
   );
 
-  test('sem reserva preenchida, a Reserva Livre fica em zero', () {
+  test('sem reserva preenchida, o Livre para gastar fica em zero', () {
     expect(summary(0).reserveRemaining, 0);
     // O avulso continua na fatura e no saldo.
     expect(summary(0).oneOffTotal, 17143);
@@ -63,8 +63,8 @@ void main() {
       ),
     );
     final titles = list.map((i) => i.title).join(' | ');
-    expect(titles, isNot(contains('Reserva estourada')));
-    expect(titles, isNot(contains('por dia de reserva')));
+    expect(titles, isNot(contains('Passou')));
+    expect(titles, isNot(contains('por dia para gastar')));
   });
 
   Future<void> openHome(WidgetTester tester, String theme) async {
@@ -90,13 +90,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Reserva Livre em zero usa a cor padrão em todos os temas', (
+  testWidgets('Livre para gastar em zero usa a cor padrão em todos os temas', (
     tester,
   ) async {
     for (final t in SpendleColors.all) {
       await openHome(tester, t.id);
       final label = find.ancestor(
-        of: find.text('Reserva Livre'),
+        of: find.text('Livre para gastar'),
         matching: find.byType(Labeled),
       );
       final pill = find.descendant(

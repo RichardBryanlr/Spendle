@@ -29,13 +29,15 @@ import '../vouchers/manage_vouchers_screen.dart';
 import '../vouchers/voucher_expenses_screen.dart';
 import '../tutorial/tutorial.dart';
 import 'profile_button.dart';
+import 'home_info.dart';
 import 'status_legend.dart';
+import '../../ui/widgets/info_button.dart';
 import '../../core/i18n.dart';
 
 /// Janela principal, no mesmo layout do protótipo:
 ///
 /// (engrenagem) (carrinho)   < mês | ano >   (receita) (X)
-/// Salário                                   Reserva Livre
+/// Salário                               Livre para gastar
 /// [Despesas mensais]                     [Gastos Avulsos]
 /// ┌ área cinza com as linhas ──────────────────────────┐
 /// │ Fatura (•)              (+)                  Saldo │
@@ -348,7 +350,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     if (company != null) {
       final v = await showMoneyDialog(
         context,
-        title: tr('Reserva Livre da empresa:'),
+        title: tr('Livre para gastar da empresa no mês:'),
         cents: company.reserveCents,
       );
       if (v != null && mounted) {
@@ -366,7 +368,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     if (s == null) return;
     final v = await showMoneyDialog(
       context,
-      title: tr('Reserva Livre:'),
+      title: tr('Quanto separar para gastar no mês:'),
       cents: s.reserveCents,
     );
     if (v != null && mounted) {
@@ -800,6 +802,19 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                       ),
                                       Expanded(
                                         child: Labeled(
+                                          info: house == null
+                                              ? InfoButton(
+                                                  title: 'Saldo',
+                                                  builder: (_) => balanceInfo(
+                                                    overall ?? s,
+                                                    company:
+                                                        ref.read(
+                                                          activeCompanyProvider,
+                                                        ) !=
+                                                        null,
+                                                  ),
+                                                )
+                                              : null,
                                           label: house == null
                                               ? tr('Saldo')
                                               : (split?.leisurePerPersonCents !=
@@ -850,6 +865,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                     child: TipBubble(
                       padding: EdgeInsets.zero,
                       tips: [
+                        SpendleTip.freeToSpend,
                         SpendleTip.expenses,
                         SpendleTip.swipeTabs,
                         if (isMobileDevice) SpendleTip.longPress,
@@ -926,8 +942,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     );
   }
 
-  /// Topo do pessoal (Salário e Reserva Livre) ou de uma empresa (Receita e
-  /// Reserva Livre da empresa).
+  /// Topo do pessoal (Salário e Livre para gastar) ou de uma empresa
+  /// (Receita e Livre para gastar da empresa).
   Widget _personalTop(
     MonthSummary s,
     UserSettings? settings,
@@ -993,7 +1009,14 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           child: Align(
             alignment: Alignment.centerRight,
             child: Labeled(
-              label: tr('Reserva Livre'),
+              label: tr('Livre para gastar'),
+              info: InfoButton(
+                title: 'Livre para gastar',
+                builder: (_) => freeToSpendInfo(
+                  ref.watch(spaceSummaryProvider).value ?? s,
+                  company?.reserveCents ?? settings?.reserveCents ?? 0,
+                ),
+              ),
               child: ValuePill(
                 cents:
                     ref.watch(spaceSummaryProvider).value?.reserveRemaining ??
@@ -1001,7 +1024,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                 primary: false,
                 width: 136,
                 trailing: Tooltip(
-                  message: tr('Editar reserva'),
+                  message: tr('Mudar quanto separar'),
                   child: Material(
                     color: c.window,
                     shape: const CircleBorder(),

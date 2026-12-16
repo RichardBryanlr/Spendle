@@ -77,6 +77,7 @@ class MonthSummary {
     this.financingTotal = 0,
     this.benefits = const [],
     this.salaryCut = 0,
+    this.emergencySaved = 0,
   });
 
   factory MonthSummary.compute({
@@ -91,6 +92,7 @@ class MonthSummary {
     int? incomeOverride,
     List<Financing> allFinancings = const [],
     List<BenefitPayment> benefitPayments = const [],
+    int emergencySaved = 0,
   }) {
     final expenses = allExpenses.where((e) => e.appearsIn(month)).toList();
     final oneOffs = allOneOffs.where((e) => e.month == month).toList();
@@ -173,7 +175,9 @@ class MonthSummary {
     final income =
         incomeOverride ??
         settings.salaryCents - salaryCut + extra + benefitTotal;
-    final balance = income - billTotal - householdShare;
+    // O que foi para a reserva de emergência no mês sai do Saldo (e o que
+    // foi usado dela volta).
+    final balance = income - billTotal - householdShare - emergencySaved;
 
     final BillStatus status;
     if (balance < 0) {
@@ -210,6 +214,7 @@ class MonthSummary {
       financingTotal: financingTotal,
       benefits: benefits,
       salaryCut: incomeOverride == null ? salaryCut : 0,
+      emergencySaved: emergencySaved,
     );
   }
 
@@ -237,7 +242,8 @@ class MonthSummary {
   /// Despesas mensais + avulsos + excedente dos vales + financiamentos.
   final int billTotal;
 
-  /// Salário + receita extra - fatura - parte nas casas.
+  /// Salário + receita extra - fatura - parte nas casas - o que foi para a
+  /// reserva de emergência no mês.
   final int balance;
 
   /// Quanto o usuário paga nas casas compartilhadas neste mês.
@@ -265,6 +271,10 @@ class MonthSummary {
   /// Quanto o salário do mês vem menor porque dias dele já vieram nas
   /// férias (descontado da renda).
   final int salaryCut;
+
+  /// O que entrou na reserva de emergência no mês, menos o que saiu dela
+  /// (negativo quando usou mais do que guardou). Já descontado do [balance].
+  final int emergencySaved;
 
   /// Saldo dos vales no mês (pode ser negativo).
   int get voucherRemaining => voucherBudget - voucherExpensesTotal;

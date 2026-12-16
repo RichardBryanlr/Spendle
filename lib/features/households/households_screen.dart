@@ -11,6 +11,7 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../auth/auth.dart';
+import '../tutorial/tutorial.dart';
 import '../../core/i18n.dart';
 import '../../data/friendly_error.dart';
 
@@ -78,6 +79,7 @@ class HouseholdsScreen extends ConsumerWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              TipBubble.single(SpendleTip.households),
               Expanded(
                 child: mine.isEmpty
                     ? const _EmptyHouses()

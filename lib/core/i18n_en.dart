@@ -1174,4 +1174,72 @@ const enStrings = <String, String>{
       'Suggestion: how much to set aside for your return',
   'Sugestão: guardar {0} para {1}': 'Suggestion: set aside {0} for {1}',
   'É só uma sugestão. Você vê de novo no cartão das férias, em Receita extra do mês > Ver férias e 13º.': 'It\'s only a suggestion. You can see it again on the vacation card, under Extra income this month > See vacation and 13th.',
+  'A reserva de emergência ainda não foi ativada no servidor.':
+      'The emergency fund isn\'t turned on on the server yet.',
+  'Cada gasto avulso desconta daqui. Se passar do valor, fica vermelho.':
+      'Each one-off expense comes out of here. If you go over, it turns red.',
+  'Cada gasto avulso desconta desse valor.':
+      'Each one-off expense comes out of that amount.',
+  'Cobre 1 mês das suas contas': 'Covers 1 month of your bills',
+  'Cobre {0} meses das suas contas': 'Covers {0} months of your bills',
+  'Como funciona: {0}': 'How it works: {0}',
+  'Definir meta': 'Set a target',
+  'Dinheiro guardado só para imprevistos.':
+      'Money set aside only for the unexpected.',
+  'Dinheiro para imprevistos, como uma conta de saúde, um conserto ou ficar sem renda. Não é para o dia a dia.': 'Money for the unexpected, like a medical bill, a repair or losing your income. It\'s not for everyday spending.',
+  'Gastos avulsos': 'One-off spending',
+  'Guardar': 'Save',
+  'Livre para gastar': 'Free to spend',
+  'Livre para gastar da empresa no mês:':
+      'Company\'s free to spend this month:',
+  'Mudar a meta': 'Change the target',
+  'Mudar quanto separar': 'Change how much to set aside',
+  'O costume é guardar de 3 a 6 meses das suas contas. Use Guardar e Usar para registrar o que entra e sai dela.': 'People usually keep 3 to 6 months of their bills. Use Save and Use to record what goes in and out.',
+  'O que passou dos vales': 'Over the vouchers',
+  'O valor livre para gastar não sai de novo daqui: ele é só um limite para os avulsos.': 'Free to spend isn\'t taken out again here: it\'s only a limit for one-off expenses.',
+  'Os gastos avulsos passaram do valor separado para o mês.':
+      'One-off expenses went over the amount set aside for the month.',
+  'Passou {0} do livre para gastar': '{0} over free to spend',
+  'Quanto quer ter guardado?': 'How much do you want saved?',
+  'Quanto separar para gastar no mês:':
+      'How much to set aside for spending this month:',
+  'Quanto você guardou?': 'How much did you save?',
+  'Quanto você usou?': 'How much did you use?',
+  'Receita do mês': 'Revenue this month',
+  'Renda do mês': 'Income this month',
+  'Restam {0} livres para gastar em {1} {2}.':
+      '{0} left to spend over {1} {2}.',
+  'Separado para gastar no mês': 'Set aside for the month',
+  'Separado para o mês': 'Set aside for the month',
+  'Separe um valor para os gastos do dia a dia no mês, como mercado, lanche e transporte. Toque no lápis para definir.': 'Set aside an amount for everyday spending this month, like groceries, snacks and transport. Tap the pencil to set it.',
+  'Sua parte nas casas': 'Your share of the homes',
+  'Sugestão: {0} ({1} meses das suas contas)':
+      'Suggestion: {0} ({1} months of your bills)',
+  '{0} de {1}': '{0} of {1}',
+  '{0} por dia para gastar': '{0} a day to spend',
+  'O valor que você separou para o mês, menos os gastos avulsos. Toque no (i) para ver a conta.': 'The amount you set aside for the month, minus one-off expenses. Tap (i) to see the math.',
+  'Metas e emergência': 'Goals and emergencies',
+  'Guarde para um objetivo ou para imprevistos. Toque em Guardar sempre que separar dinheiro.': 'Save for a goal or for the unexpected. Tap Save whenever you put money aside.',
+  'Divida as contas com quem mora com você. A sua parte sai do seu Saldo.': 'Split the bills with the people you live with. Your share comes out of your Balance.',
+  'Escolha o arquivo da fatura do banco. O Spendle mostra as compras para você conferir antes de lançar.': 'Pick your bank statement file. Spendle shows the purchases for you to check before adding them.',
+  'Veja quanto entra, quanto sai e quanto sobra no mês. Leva um minuto.': 'See how much comes in, goes out and is left this month. It takes a minute.',
+  'Mensais e avulsos': 'Monthly and one-off',
+  'Toque no + para lançar. Deslize a lista para trocar de aba.':
+      'Tap + to add. Swipe the list to switch tabs.',
+  'Separe um valor para o dia a dia. Cada gasto avulso desconta dele.': 'Set aside an amount for everyday spending. Each one-off expense comes out of it.',
+  'O que sobra do mês. Toque no (i) ao lado dos valores para ver a sua conta.': 'What\'s left this month. Tap (i) next to the amounts to see your own math.',
+  'E tem mais': 'And there\'s more',
+  'Encontre tudo na tela inicial e em Ajustes. Este tour fica em Ajustes, Ajuda.': 'Find everything on the home screen and in Settings. This tour is in Settings, Help.',
+  'Aluguel, internet. Repetem todo mês.': 'Rent, internet. Repeat every month.',
+  'Lanche, farmácia. Acontecem uma vez.': 'Snack, pharmacy. Happen once.',
+  'Casas': 'Homes',
+  'Funciona sem internet': 'Works offline',
+  'O que você guarda num mês sai do Saldo desse mês. O que você usa volta para o Saldo do mês em que usou.': 'What you save in a month comes out of that month\'s Balance. What you use goes back into the Balance of the month you used it.',
+  'Guarde para imprevistos, em Metas. O que você guarda sai do Saldo do mês.': 'Save for the unexpected, in Goals. What you save comes out of the month\'s Balance.',
+  'Neste mês, {0} saiu do Saldo para cá.':
+      'This month, {0} came out of the Balance into here.',
+  'Neste mês, {0} voltou daqui para o Saldo.':
+      'This month, {0} went back from here to the Balance.',
+  'Guardado na reserva de emergência': 'Saved in the emergency fund',
+  'Usado da reserva de emergência': 'Used from the emergency fund',
 };
