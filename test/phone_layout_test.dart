@@ -132,7 +132,7 @@ void main() {
       expect(size.width, greaterThanOrEqualTo(44), reason: tip);
       expect(size.height, greaterThanOrEqualTo(44), reason: tip);
     }
-    for (final tab in ['Início', 'Compras', 'Vales', 'Ajustes']) {
+    for (final tab in ['Início', 'Compras', 'Vales', 'Planejar', 'Ajustes']) {
       final size = tester.getSize(
         find.byWidgetPredicate(
           (w) => w is Semantics && w.properties.label == tab,

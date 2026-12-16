@@ -187,7 +187,7 @@ void main() {
 
   testWidgets('reserva de emergência: definir, guardar e usar', (tester) async {
     final repo = await _openHome(tester);
-    await tester.tap(find.text('Ajustes'));
+    await tester.tap(find.text('Planejar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Reserva de emergência'));
     await tester.pumpAndSettle();
@@ -235,7 +235,7 @@ void main() {
 
   testWidgets('Metas não mostra mais a reserva de emergência', (tester) async {
     await _openHome(tester);
-    await tester.tap(find.text('Ajustes'));
+    await tester.tap(find.text('Planejar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Metas'));
     await tester.pumpAndSettle();
@@ -258,7 +258,7 @@ void main() {
       EmergencyMove(id: 'b', month: now, amountCents: 290000),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ajustes'));
+    await tester.tap(find.text('Planejar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Reserva de emergência'));
     await tester.pumpAndSettle();

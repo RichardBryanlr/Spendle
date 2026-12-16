@@ -7,6 +7,7 @@ import '../../ui/widgets/desktop_scope.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../home/desktop_shell.dart';
+import '../plan/plan_screen.dart';
 import '../support/support.dart';
 import '../update/update_checker.dart';
 import '../tutorial/tutorial.dart';
@@ -31,17 +32,16 @@ String formatAppVersion(String version, String build) => build.isEmpty
 
 /// Uma linha curta embaixo de cada item de Ajustes, para dizer o que tem lá.
 const _settingsHints = <String, String>{
-  'Alterar Tema': 'Cores do app, claras ou escuras',
   'Financiamentos': 'Casa, carro e parcelas que faltam',
-  'Gerenciar Vales': 'Vale-refeição, alimentação e saldos',
+  'Resumo do mês': 'Para onde foi o dinheiro este mês',
+  'Metas': 'Guarde dinheiro para um objetivo',
+  'Alterar Tema': 'Cores do app, claras ou escuras',
   'Empresas': 'Contas de cada empresa, longe das suas',
   'Casas compartilhadas': 'Divida as contas com quem mora com você',
   'Compras pelas notificações':
       'Despesas montadas a partir dos avisos do banco',
-  'Resumo do mês': 'Para onde foi o dinheiro este mês',
   'Sugestões': 'Quantas ver, ou desligar',
   'Enviar sugestão ou bug': 'Conte um problema ou uma ideia',
-  'Metas': 'Guarde dinheiro para um objetivo',
   'Reserva de emergência': 'Dinheiro só para imprevistos',
   'Importar fatura do banco': 'Traga os gastos do arquivo do banco',
   'Apoiar o Spendle': 'Ajude a manter o app grátis',
@@ -53,30 +53,19 @@ const _settingsHints = <String, String>{
 };
 
 /// Grupos da aba Ajustes, na ordem da tela. Um item que não esteja em
-/// nenhum grupo vai para "Mais", para nada sumir da tela.
+/// nenhum grupo vai para "Mais", para nada sumir da tela. O grupo
+/// Planejar só aparece na janela estreita do computador: no celular ele é
+/// uma aba e no computador largo está no menu lateral. Os vales se
+/// gerenciam na aba Vales (ou no carrinho do Início).
 const settingsSections = <(String, List<String>)>[
   ('Apoio', ['Apoiar o Spendle']),
-  ('Preferências', ['Alterar Tema', 'Idioma', 'Moeda']),
+  ('Preferências', ['Alterar Tema', 'Idioma', 'Moeda', 'Sugestões']),
   (
-    'Suas contas',
-    [
-      'Financiamentos',
-      'Gerenciar Vales',
-      'Empresas',
-      'Metas',
-      'Reserva de emergência',
-      'Casas compartilhadas',
-    ],
+    'Planejar',
+    ['Metas', 'Reserva de emergência', 'Financiamentos', 'Resumo do mês'],
   ),
-  (
-    'Ferramentas',
-    [
-      'Compras pelas notificações',
-      'Importar fatura do banco',
-      'Resumo do mês',
-      'Sugestões',
-    ],
-  ),
+  ('Suas contas', ['Casas compartilhadas', 'Empresas']),
+  ('Ferramentas', ['Compras pelas notificações', 'Importar fatura do banco']),
   ('Ajuda', ['Enviar sugestão ou bug']),
   (
     'Privacidade',
@@ -88,6 +77,10 @@ const settingsSections = <(String, List<String>)>[
     ],
   ),
 ];
+
+/// Grupos que viram uma linha só, abrindo uma tela com os itens. Assim a
+/// lista principal fica curta e o que se usa pouco continua a um toque.
+const _collapsedSections = {'Privacidade'};
 
 /// Itens que ficam no fim, fora dos grupos: só o dono do app vê.
 const _ownerOnly = {'Dados do apoio'};
@@ -111,16 +104,18 @@ class SettingsScreen extends ConsumerWidget {
     // Assistir os dois faz a tela mostrar o apoio assim que eles chegam.
     ref.watch(isAppAdminProvider);
     ref.watch(supportInfoProvider);
-    // Na tela larga do computador, o que já está no menu lateral não se
-    // repete aqui.
-    final inSidebar = isDesktopWide(context)
+    // O que já tem lugar próprio não se repete aqui: no computador largo, o
+    // menu lateral; no celular, a aba Planejar. Na janela estreita do
+    // computador não há nenhum dos dois, então tudo fica aqui.
+    final elsewhere = isDesktopWide(context)
         ? desktopSidebarLabels
+        : isMobileApp(context)
+        ? planLabels
         : const <String>{};
     final items = settingsItems(
       context,
       ref,
-      withVouchers: true,
-    ).where((i) => !inSidebar.contains(i.$1)).toList();
+    ).where((i) => !elsewhere.contains(i.$1)).toList();
     final version = ref.watch(appVersionProvider).value;
     final signOut = items.where((i) => i.$1 == 'Sair da conta').firstOrNull;
     final owner = items.where((i) => _ownerOnly.contains(i.$1)).toList();
@@ -139,19 +134,70 @@ class SettingsScreen extends ConsumerWidget {
       ('Mais', rest),
     ].where((g) => g.$2.isNotEmpty);
 
-    Widget group(List<(String, SpendleIcons?, VoidCallback)> rows) =>
-        SettingsGroup(
+    List<Widget> rowsOf(List<(String, SpendleIcons?, VoidCallback)> rows) => [
+      for (final (label, icon, action) in rows)
+        SettingsRow(
+          label: label,
+          hint: _hintFor(label),
+          icon: icon,
+          onTap: action,
+        ),
+    ];
+
+    // O tutorial e as dicas entram no mesmo grupo "Ajuda".
+    final tutorialRows = [
+      SettingsRow(
+        label: 'Ver o tutorial',
+        hint: 'A apresentação do começo, de novo',
+        icon: SpendleIcons.book,
+        onTap: () => showWelcomeTour(context),
+      ),
+      SettingsRow(
+        label: 'Mostrar as dicas de novo',
+        hint: 'As dicas voltam a aparecer em cada tela',
+        icon: SpendleIcons.sparkle,
+        onTap: () async {
+          await Tutorial.instance.load();
+          await Tutorial.instance.resetTips();
+          if (context.mounted) {
+            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+              SnackBar(content: Text(tr('As dicas vão aparecer de novo.'))),
+            );
+          }
+        },
+      ),
+    ];
+
+    Widget group(
+      String title,
+      List<(String, SpendleIcons?, VoidCallback)> rows,
+    ) {
+      // Um grupo recolhido com mais de um item vira uma linha que abre os
+      // itens numa tela própria.
+      if (_collapsedSections.contains(title) && rows.length > 1) {
+        final labels = {for (final r in rows) r.$1};
+        return SettingsGroup(
           children: [
-            for (final (label, icon, action) in rows)
-              SettingsRow(
-                label: label,
-                hint: _hintFor(label),
-                icon: icon,
-                onTap: action,
+            SettingsRow(
+              label: 'Seus dados e a conta',
+              hint: labels.contains('Excluir a conta')
+                  ? 'Baixar os dados, as regras do app e excluir a conta'
+                  : 'Baixar os dados e as regras do app',
+              icon: SpendleIcons.shield,
+              onTap: () => pushScreen(
+                context,
+                SettingsSubScreen(title: title, children: rowsOf(rows)),
               ),
+            ),
           ],
         );
+      }
+      return SettingsGroup(
+        children: [...rowsOf(rows), if (title == 'Ajuda') ...tutorialRows],
+      );
+    }
 
+    final hasHelp = groups.any((g) => g.$1 == 'Ajuda');
     return SecondaryScreen(
       title: 'Ajustes',
       center: Text('Spendle', style: TextStyle(color: c.text, fontSize: 14)),
@@ -161,40 +207,17 @@ class SettingsScreen extends ConsumerWidget {
           for (final (i, (title, rows)) in groups.indexed) ...[
             if (i > 0) const SizedBox(height: 14),
             SettingsSection(title),
-            group(rows),
+            group(title, rows),
           ],
-          const SizedBox(height: 14),
-          const SettingsSection('Ajuda'),
-          SettingsGroup(
-            children: [
-              SettingsRow(
-                label: 'Ver o tutorial',
-                hint: 'A apresentação do começo, de novo',
-                icon: SpendleIcons.book,
-                onTap: () => showWelcomeTour(context),
-              ),
-              SettingsRow(
-                label: 'Mostrar as dicas de novo',
-                hint: 'As dicas voltam a aparecer em cada tela',
-                icon: SpendleIcons.sparkle,
-                onTap: () async {
-                  await Tutorial.instance.load();
-                  await Tutorial.instance.resetTips();
-                  if (context.mounted) {
-                    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                      SnackBar(
-                        content: Text(tr('As dicas vão aparecer de novo.')),
-                      ),
-                    );
-                  }
-                },
-              ),
-            ],
-          ),
+          if (!hasHelp) ...[
+            const SizedBox(height: 14),
+            const SettingsSection('Ajuda'),
+            SettingsGroup(children: tutorialRows),
+          ],
           if (owner.isNotEmpty) ...[
             const SizedBox(height: 14),
             const SettingsSection('Só para você'),
-            group(owner),
+            group('Só para você', owner),
           ],
           const SizedBox(height: 14),
           UpdateSettingsCard(version: version),
@@ -208,6 +231,31 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Tela de um grupo recolhido dos Ajustes (por exemplo, Privacidade).
+class SettingsSubScreen extends StatelessWidget {
+  const SettingsSubScreen({
+    super.key,
+    required this.title,
+    required this.children,
+  });
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return SecondaryScreen(
+      title: title,
+      center: Text('Spendle', style: TextStyle(color: c.text, fontSize: 14)),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
+        children: [SettingsGroup(children: children)],
       ),
     );
   }

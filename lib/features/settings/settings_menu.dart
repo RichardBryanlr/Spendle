@@ -19,7 +19,6 @@ import '../notifications/notification_purchases.dart';
 import '../notifications/notifications_screen.dart';
 import '../offline/offline_status.dart';
 import '../support/support.dart';
-import '../vouchers/manage_vouchers_screen.dart';
 import '../../core/i18n.dart';
 import 'language.dart';
 import 'privacy.dart';
@@ -28,9 +27,8 @@ import 'privacy.dart';
 /// e na aba Ajustes (celular).
 List<(String, SpendleIcons?, VoidCallback)> settingsItems(
   BuildContext context,
-  WidgetRef ref, {
-  bool withVouchers = false,
-}) {
+  WidgetRef ref,
+) {
   final repo = ref.read(repositoryProvider);
   final auth = ref.read(authServiceProvider);
   // O apoio só aparece quando o dono do app preencheu os dados (ou para o
@@ -62,12 +60,6 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
       SpendleIcons.key,
       () => pushScreen(context, const FinancingScreen()),
     ),
-    if (withVouchers)
-      (
-        'Gerenciar Vales',
-        SpendleIcons.card,
-        () => pushScreen(context, const ManageVouchersScreen()),
-      ),
     (
       'Empresas',
       SpendleIcons.briefcase,
