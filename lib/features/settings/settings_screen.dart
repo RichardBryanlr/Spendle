@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/desktop_scope.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../home/desktop_shell.dart';
 import '../support/support.dart';
 import '../update/update_checker.dart';
 import '../tutorial/tutorial.dart';
@@ -38,7 +40,6 @@ const _settingsHints = <String, String>{
       'Despesas montadas a partir dos avisos do banco',
   'Resumo do mês': 'Para onde foi o dinheiro este mês',
   'Metas': 'Guarde dinheiro para um objetivo',
-  'Férias e 13º': 'Quanto cai nas férias e no 13º',
   'Importar fatura do banco': 'Traga os gastos do arquivo do banco',
   'Apoiar o Spendle': 'Ajude a manter o app grátis',
   'Dados do apoio': 'Chave Pix e link de cartão',
@@ -60,7 +61,6 @@ const settingsSections = <(String, List<String>)>[
       'Gerenciar Vales',
       'Empresas',
       'Metas',
-      'Férias e 13º',
       'Casas compartilhadas',
     ],
   ),
@@ -101,7 +101,16 @@ class SettingsScreen extends ConsumerWidget {
     // Assistir os dois faz a tela mostrar o apoio assim que eles chegam.
     ref.watch(isAppAdminProvider);
     ref.watch(supportInfoProvider);
-    final items = settingsItems(context, ref, withVouchers: true);
+    // Na tela larga do computador, o que já está no menu lateral não se
+    // repete aqui.
+    final inSidebar = isDesktopWide(context)
+        ? desktopSidebarLabels
+        : const <String>{};
+    final items = settingsItems(
+      context,
+      ref,
+      withVouchers: true,
+    ).where((i) => !inSidebar.contains(i.$1)).toList();
     final version = ref.watch(appVersionProvider).value;
     final signOut = items.where((i) => i.$1 == 'Sair da conta').firstOrNull;
     final owner = items.where((i) => _ownerOnly.contains(i.$1)).toList();

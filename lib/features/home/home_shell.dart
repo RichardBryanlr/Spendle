@@ -8,6 +8,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import '../settings/settings_screen.dart';
 import '../shopping/shopping_list_screen.dart';
 import '../vouchers/voucher_expenses_screen.dart';
+import 'desktop_shell.dart';
 import 'main_screen.dart';
 import '../../core/i18n.dart';
 
@@ -22,8 +23,10 @@ class HomeTab extends Notifier<int> {
 final homeTabProvider = NotifierProvider<HomeTab, int>(HomeTab.new);
 
 /// Começo do app. No celular: as telas principais em abas, com uma barra
-/// fixa embaixo (Início, Compras, Vales, Ajustes). No computador e no tablet:
-/// a janela de sempre, com os botões redondos no topo.
+/// fixa embaixo (Início, Compras, Vales, Ajustes). No computador com a
+/// janela larga (maximizada): menu lateral ([DesktopShell]). Na janela
+/// estreita do computador e no tablet: a janela de sempre, com os botões
+/// redondos no topo.
 class HomeShell extends ConsumerWidget {
   const HomeShell({super.key});
 
@@ -36,7 +39,13 @@ class HomeShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!isMobileApp(context)) return const MainScreen();
+    if (!isMobileApp(context)) {
+      // Computador com a janela larga: menu lateral; estreita: a janela de
+      // sempre.
+      return useDesktopShell(context)
+          ? const DesktopShell()
+          : const MainScreen();
+    }
     final index = ref.watch(homeTabProvider);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return PopScope(
