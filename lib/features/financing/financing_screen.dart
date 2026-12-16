@@ -9,6 +9,7 @@ import '../../core/year_month.dart';
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/form_help.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
@@ -512,7 +513,8 @@ class _FinancingFormState extends State<_FinancingForm> {
           hint: tr('Apartamento'),
           onChanged: changed,
         ),
-        const SizedBox(height: 14),
+        FieldHint(tr('Só para você reconhecer na lista.')),
+        const SizedBox(height: 16),
         DialogLabel(tr('Valor financiado (sem a entrada):'), size: 14),
         PillTextField(
           controller: _value,
@@ -521,7 +523,12 @@ class _FinancingFormState extends State<_FinancingForm> {
           inputFormatters: [MoneyInputFormatter()],
           onChanged: changed,
         ),
-        const SizedBox(height: 14),
+        FieldHint(
+          tr(
+            'Quanto o banco emprestou: o preço do bem menos a entrada que você deu. Aparece no contrato como "valor financiado".',
+          ),
+        ),
+        const SizedBox(height: 16),
         DialogLabel(tr('Taxa de juros (%):'), size: 14),
         Row(
           children: [
@@ -551,7 +558,12 @@ class _FinancingFormState extends State<_FinancingForm> {
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        FieldHint(
+          tr(
+            'Está no contrato ou no app do banco, como "taxa de juros" (ex.: 9,5% ao ano ou 0,79% ao mês). Escolha ao lado se ela é ao ano ou ao mês.',
+          ),
+        ),
+        const SizedBox(height: 16),
         Row(
           children: [
             Expanded(
@@ -589,14 +601,32 @@ class _FinancingFormState extends State<_FinancingForm> {
             ),
           ],
         ),
-        const SizedBox(height: 14),
-        DialogLabel(tr('Sistema de amortização:'), size: 14),
-        PillDropdown<AmortizationSystem>(
-          label: _system.label,
-          items: [for (final s in AmortizationSystem.values) (s, s.label)],
-          onSelected: (s) => setState(() => _system = s),
-          isSelected: (s) => s == _system,
-          height: 40,
+        FieldHint(
+          tr(
+            'Prazo: quantas parcelas no total (30 anos = 360). 1ª parcela: o mês em que vence a primeira.',
+          ),
+        ),
+        const SizedBox(height: 8),
+        MoreOptions(
+          initiallyOpen: _f?.system == AmortizationSystem.sac,
+          summary: tr(
+            'Tipo de parcela: fixa (Price) ou que diminui todo mês (SAC). O padrão é parcela fixa.',
+          ),
+          children: [
+            DialogLabel(tr('Tipo de parcela:'), size: 14),
+            PillDropdown<AmortizationSystem>(
+              label: _system.label,
+              items: [for (final s in AmortizationSystem.values) (s, s.label)],
+              onSelected: (s) => setState(() => _system = s),
+              isSelected: (s) => s == _system,
+              height: 40,
+            ),
+            FieldHint(
+              tr(
+                'Se todas as parcelas têm o mesmo valor, é Price (comum em carros). Se a parcela começa maior e cai um pouco todo mês, é SAC (comum em imóveis). Está no contrato como "sistema de amortização".',
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 14),
         Text(

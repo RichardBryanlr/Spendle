@@ -116,6 +116,66 @@ void main() {
       });
     });
 
+    group('quanto guardar para a volta', () {
+      test('férias de julho pagas em junho: guarda julho inteiro', () {
+        final v = VacationCalc.compute(
+          monthlyCents: 300000,
+          start: DateTime(2026, 7, 1),
+        );
+        // Sem o salário líquido: o líquido dos 30 dias (sem o 1/3).
+        // INSS de 368,58 dividido entre férias (3/4) e 1/3 (1/4).
+        expect(v.restDaysNetCents, 300000 - 27644);
+        final r = v.reserve();
+        expect(r.cents, 272356);
+        expect(r.months, [const YearMonth(2026, 7)]);
+        expect(r.days, 30);
+        // Com o salário líquido de Ajustes: um mês inteiro dele.
+        expect(v.reserve(netSalaryCents: 250000).cents, 250000);
+      });
+
+      test('fim de ano: guarda só os dias de janeiro', () {
+        final v = VacationCalc.compute(
+          monthlyCents: 300000,
+          start: DateTime(2026, 12, 20),
+        );
+        final r = v.reserve(netSalaryCents: 270000);
+        expect(v.paymentMonth, const YearMonth(2026, 12));
+        expect(r.daysByMonth, {const YearMonth(2027, 1): 18});
+        expect(r.cents, 162000);
+        expect(r.needed, isTrue);
+      });
+
+      test('férias dentro do mês do pagamento: nada a guardar', () {
+        final v = VacationCalc.compute(
+          monthlyCents: 300000,
+          start: DateTime(2026, 3, 10),
+          days: 15,
+        );
+        final r = v.reserve(netSalaryCents: 270000);
+        expect(r.needed, isFalse);
+        expect(r.cents, 0);
+      });
+
+      test('pagas em janeiro, descanso em fevereiro e março', () {
+        final v = VacationCalc.compute(
+          monthlyCents: 300000,
+          start: DateTime(2027, 2, 1),
+        );
+        final r = v.reserve(netSalaryCents: 300000);
+        expect(r.months, [const YearMonth(2027, 2), const YearMonth(2027, 3)]);
+        expect(r.cents, 280000 + 20000);
+      });
+
+      test('nunca mais do que as férias pagaram', () {
+        final v = VacationCalc.compute(
+          monthlyCents: 100000,
+          start: DateTime(2026, 7, 1),
+        );
+        final r = v.reserve(netSalaryCents: 900000);
+        expect(r.cents, v.netCents);
+      });
+    });
+
     test('primeiras férias depois de 12 meses', () {
       expect(firstVacationRight(DateTime(2025, 8, 4)), DateTime(2026, 8, 4));
     });
