@@ -23,6 +23,7 @@ class OfflineTableRepository<T extends Entity> implements TableRepository<T> {
       Duration(seconds: 10),
       Duration(seconds: 30),
     ],
+    this.checkTimeout = const Duration(seconds: 10),
   }) {
     sync.register(remote);
   }
@@ -33,6 +34,9 @@ class OfflineTableRepository<T extends Entity> implements TableRepository<T> {
 
   /// Espera entre as tentativas de voltar a ouvir o servidor sem conexão.
   final List<Duration> reconnectDelays;
+
+  /// Quanto esperar a busca que confere se a internet caiu mesmo.
+  final Duration checkTimeout;
 
   String get table => remote.table;
 
@@ -58,14 +62,21 @@ class OfflineTableRepository<T extends Entity> implements TableRepository<T> {
             c.addError(error, stack);
             return;
           }
-          sync.reportOffline();
-          await sync.ready;
-          // Sem nada salvo no aparelho, a tela mostra "Tentar de novo".
-          if (!sync.hasData(table) && !c.isClosed) c.addError(error, stack);
           final old = server;
           server = null;
           unawaited(old?.cancel());
-          if (retry == null && !c.isClosed) {
+          if (c.isClosed) return;
+          // A conexão em tempo real cai sozinha com a internet funcionando
+          // (app em segundo plano, troca de Wi-Fi para 4G, entrada lenta de
+          // uma das tabelas). Antes de dizer "sem internet", confere com uma
+          // busca comum; se ela funcionar, os dados chegam por ela.
+          if (!await _serverAnswers()) {
+            sync.reportOffline();
+            await sync.ready;
+            // Sem nada salvo no aparelho, a tela mostra "Tentar de novo".
+            if (!sync.hasData(table) && !c.isClosed) c.addError(error, stack);
+          }
+          if (retry == null && server == null && !c.isClosed) {
             final delay =
                 reconnectDelays[attempt
                     .clamp(0, reconnectDelays.length - 1)
@@ -89,6 +100,20 @@ class OfflineTableRepository<T extends Entity> implements TableRepository<T> {
       },
     );
     return c.stream;
+  }
+
+  /// true quando o servidor responde a uma busca comum (a internet está
+  /// lá). Os dados que chegarem viram a nova cópia.
+  Future<bool> _serverAnswers() async {
+    try {
+      final rows = await remote.fetchRows().timeout(checkTimeout);
+      sync.setServerRows(table, rows);
+      return true;
+    } catch (e) {
+      // Uma recusa do servidor também é resposta: a internet está lá. O
+      // erro volta a aparecer, como antes, quando a escuta for refeita.
+      return !isOfflineError(e);
+    }
   }
 
   List<T> _parse(List<Map<String, dynamic>> rows) {

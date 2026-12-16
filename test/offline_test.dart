@@ -85,6 +85,25 @@ class FakeRemoteRows implements RemoteRows {
     return c.stream;
   }
 
+  /// Buscas comuns (sem Realtime) que chegaram ao servidor.
+  int fetches = 0;
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchRows() async {
+    if (!server.online) throw ClientException('Failed host lookup');
+    fetches++;
+    return _snapshot;
+  }
+
+  /// Só a conexão em tempo real cai; a internet continua funcionando.
+  void dropRealtime([
+    RealtimeSubscribeStatus status = RealtimeSubscribeStatus.channelError,
+  ]) {
+    for (final c in [..._watchers]) {
+      c.addError(RealtimeSubscribeException(status));
+    }
+  }
+
   void dropConnections() {
     for (final c in [..._watchers]) {
       c.addError(
@@ -277,6 +296,37 @@ void main() {
         expect(sync.online, isTrue);
       },
     );
+
+    test('só a conexão em tempo real caiu: não diz "sem internet"', () async {
+      // Era o aviso que aparecia toda hora: a conexão em tempo real cai
+      // ou demora a entrar com a internet funcionando.
+      final server = FakeServer();
+      final remote = server.table('one_off_expenses')
+        ..othersWrite(_row('a', 'Padaria', 1890));
+      final sync = _sync(MemoryOfflineStore());
+      addTearDown(sync.dispose);
+      final w = _Watch(_table(server, sync));
+      addTearDown(w.sub.cancel);
+      await _settle(() => w.last != null);
+
+      var wentOffline = false;
+      sync.addListener(() {
+        if (!sync.online) wentOffline = true;
+      });
+      // Alguém muda a linha enquanto a conexão em tempo real está caindo.
+      remote.othersWrite(_row('a', 'Mercado', 2500), notify: false);
+      remote.dropRealtime(RealtimeSubscribeStatus.timedOut);
+      await _settle(() => w.names['a'] == 'Mercado');
+
+      expect(wentOffline, isFalse);
+      expect(sync.online, isTrue);
+      expect(w.error, isNull);
+      expect(remote.fetches, greaterThan(0));
+      // E volta a ouvir o servidor.
+      remote.othersWrite(_row('a', 'Feira', 3100));
+      await _settle(() => w.names['a'] == 'Feira');
+      expect(w.names, {'a': 'Feira'});
+    });
 
     test('cópia estragada é descartada sem travar', () async {
       final store = MemoryOfflineStore({'rows.one_off_expenses': '{oops'});

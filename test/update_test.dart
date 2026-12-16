@@ -1,5 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:spendle/features/update/update_checker.dart';
 import 'package:spendle/features/update/update_info.dart';
+import 'package:spendle/ui/theme/spendle_theme.dart';
 
 const fallback =
     'https://github.com/RichardBryanlr/Spendle/releases/latest/download/spendle.apk';
@@ -80,5 +84,92 @@ void main() {
     expect(buildFromApkFileName(apkFileName(15)), 15);
     expect(buildFromApkFileName('spendle-15.apk.part'), isNull);
     expect(buildFromApkFileName('outro.apk'), isNull);
+  });
+
+  group('Windows', () {
+    setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+
+    final info = parseUpdateInfo(
+      '{"version":"1.0.0","build":64,"apk":"https://github.com/RichardBryanlr/Spendle/releases/download/v1.0.0-build.64/spendle.apk"}',
+      installedBuild: 63,
+      fallbackApkUrl: fallback,
+    )!;
+
+    test('o .zip fica na mesma Release do APK', () {
+      expect(
+        info.windowsZipUri.toString(),
+        'https://github.com/RichardBryanlr/Spendle/releases/download/v1.0.0-build.64/spendle-windows.zip',
+      );
+      expect(
+        windowsZipFor(Uri.parse(fallback)).toString(),
+        'https://github.com/RichardBryanlr/Spendle/releases/latest/download/spendle-windows.zip',
+      );
+      // Fora do GitHub, ou outro arquivo: não há link.
+      expect(
+        windowsZipFor(Uri.parse('https://exemplo.com/download/spendle.apk')),
+        isNull,
+      );
+      expect(
+        windowsZipFor(
+          Uri.parse('https://github.com/RichardBryanlr/Spendle/x.apk'),
+        ),
+        isNull,
+      );
+    });
+
+    Widget banner(UpdateController c) => MaterialApp(
+      theme: SpendleColors.byId('musgo_lima').toThemeData(),
+      home: Scaffold(body: UpdateBanner(controller: c)),
+    );
+
+    testWidgets('versão nova publicada: faixa com o botão Baixar', (
+      tester,
+    ) async {
+      final c = UpdateController.test()
+        ..installedBuild = 63
+        ..zipPublished = (_) async => true;
+      addTearDown(c.dispose);
+      await c.offerDownload(info);
+      expect(c.phase, UpdatePhase.available);
+      await tester.pumpWidget(banner(c));
+      await tester.pumpAndSettle();
+      expect(find.text('Saiu uma versão nova do Spendle'), findsOneWidget);
+      expect(find.text('Baixar'), findsOneWidget);
+
+      // O X esconde até a próxima versão.
+      await tester.tap(find.byTooltip('Esconder'));
+      await tester.pumpAndSettle();
+      expect(find.text('Saiu uma versão nova do Spendle'), findsNothing);
+    });
+
+    testWidgets('o .zip ainda subindo: nada aparece', (tester) async {
+      Uri? asked;
+      final c = UpdateController.test()
+        ..installedBuild = 63
+        ..zipPublished = (uri) async {
+          asked = uri;
+          return false;
+        };
+      addTearDown(c.dispose);
+      await c.offerDownload(info);
+      expect(asked, info.windowsZipUri);
+      expect(c.phase, UpdatePhase.upToDate);
+      expect(c.update, isNull);
+      await tester.pumpWidget(banner(c));
+      await tester.pumpAndSettle();
+      expect(find.text('Saiu uma versão nova do Spendle'), findsNothing);
+    });
+
+    test('sem versão nova, ou build instalada desconhecida: nada', () async {
+      final c = UpdateController.test()
+        ..installedBuild = 0
+        ..zipPublished = (_) async => true;
+      addTearDown(c.dispose);
+      await c.offerDownload(info);
+      expect(c.phase, UpdatePhase.upToDate);
+      c.installedBuild = 64;
+      await c.offerDownload(null);
+      expect(c.phase, UpdatePhase.upToDate);
+    });
   });
 }
