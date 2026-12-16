@@ -1034,16 +1034,84 @@ const enStrings = <String, String>{
       'Use the random key. Your CPF or phone would be visible.',
   'Valor em reais': 'Amount in reais',
   'Valor do apoio (opcional)': 'Support amount (optional)',
-  'Em branco, você escolhe o valor no app do banco.': 'Leave it blank to choose the amount in your bank app.',
+  'Em branco, você escolhe o valor no app do banco.':
+      'Leave it blank to choose the amount in your bank app.',
   'Valor livre': 'Any amount',
   'Apoiar de fora do Brasil': 'Support from outside Brazil',
   'Cartão ou PayPal, pelo Ko-fi.': 'Card or PayPal, through Ko-fi.',
   'Apoiar com cartão ou PayPal': 'Support with card or PayPal',
   'Pelo Ko-fi, de qualquer país.': 'Through Ko-fi, from any country.',
   'Está no Brasil? Apoiar com Pix': 'In Brazil? Support with Pix',
-  'Link do Ko-fi, para quem apoia de fora (opcional)': 'Ko-fi link, for supporters outside Brazil (optional)',
-  'Use o link da sua página, que começa com https://ko-fi.com/': 'Use your page link, starting with https://ko-fi.com/',
+  'Link do Ko-fi, para quem apoia de fora (opcional)':
+      'Ko-fi link, for supporters outside Brazil (optional)',
+  'Use o link da sua página, que começa com https://ko-fi.com/':
+      'Use your page link, starting with https://ko-fi.com/',
   'Voltar aos Ajustes': 'Back to Settings',
+  '1 sugestão': '1 suggestion',
+  '{0} sugestões': '{0} suggestions',
+  'Ajustar': 'Adjust',
+  'Dispensar': 'Dismiss',
+  'Não mostrar este tipo': 'Don\'t show this kind',
+  'Sugestão': 'Suggestion',
+  'Sugestões': 'Suggestions',
+  'Pronto': 'Done',
+  'desligadas': 'off',
+  'mês': 'month',
+  'meses': 'months',
+  'pedido': 'order',
+  'pedidos': 'orders',
+  'Quantas sugestões mostrar': 'How many suggestions to show',
+  'Tipos de sugestão': 'Kinds of suggestion',
+  'Desligadas': 'Off',
+  'Nenhuma sugestão aparece.': 'No suggestions are shown.',
+  'Leve': 'Light',
+  'Só o que mais chama a atenção, no máximo 2.':
+      'Only what stands out most, 2 at most.',
+  'Normal': 'Normal',
+  'Até 4 sugestões, com avisos um pouco mais cedo.':
+      'Up to 4 suggestions, with heads-ups a bit earlier.',
+  'Mais frequente': 'More often',
+  'Todas as sugestões, mesmo as pequenas.':
+      'Every suggestion, even the small ones.',
+  'Reserva de emergência': 'Emergency fund',
+  'Delivery e fast food': 'Delivery and fast food',
+  'Gastos pequenos': 'Small expenses',
+  'Gastos que subiram': 'Expenses that went up',
+  'Assinaturas': 'Subscriptions',
+  'Cada um foi de até {0}, mas juntos pesam no mês.':
+      'Each one was up to {0}, but together they add up over the month.',
+  'Delivery e fast food: {0} este mês':
+      'Delivery and fast food: {0} this month',
+  'Está {0} acima da média dos últimos meses ({1}).':
+      'That is {0} above your recent average ({1}).',
+  'Foram {0}. Nos meses anteriores a média era {1}. Se foi algo pontual, tudo bem; se virou rotina, vale acompanhar.': 'It came to {0}. In the previous months the average was {1}. If it was a one-time thing, that\'s fine; if it became a habit, it\'s worth keeping an eye on.',
+  'Guardando {0} por mês, você chega aos 3 meses em {1} {2}.':
+      'Saving {0} a month, you reach 3 months in {1} {2}.',
+  'O Spendle pode sugerir quanto guardar para emergências e avisar quando algum gasto está pesando. {0}': 'Spendle can suggest how much to keep for emergencies and point out when some spending is weighing on your month. {0}',
+  'Reserva de emergência: de {0} a {1}': 'Emergency fund: {0} to {1}',
+  'Sua reserva de emergência já cobre 3 meses':
+      'Your emergency fund already covers 3 months',
+  'São só sugestões, calculadas neste aparelho com os seus próprios dados. Quem decide é você.': 'These are only suggestions, worked out on this device from your own data. You decide.',
+  'São {0} da sua renda.': 'That is {0} of your income.',
+  'Trocar alguns pedidos por comida feita em casa pode deixar uns {0} livres no mês.':
+      'Swapping a few orders for home cooking could free up about {0} a month.',
+  'Uma regra prática comum é ter de 3 a 6 meses das suas despesas fixas guardados. As suas dão cerca de {0} por mês.': 'A common rule of thumb is to keep 3 to 6 months of your fixed expenses saved. Yours come to about {0} a month.',
+  'Vale olhar se algum deles pode ficar de fora no mês que vem.': 'It may be worth checking whether any of them could be skipped next month.',
+  'Você já tem {0} guardados para isso ({1} meses).':
+      'You already have {0} saved for this ({1} months).',
+  '{0} assinaturas somam {1} por mês':
+      '{0} subscriptions add up to {1} a month',
+  '{0} gastos pequenos somaram {1}': '{0} small expenses added up to {1}',
+  '{0} subiu {1} este mês': '{0} went up {1} this month',
+  '{0} {1}, {2} dos seus gastos avulsos e de vale.':
+      '{0} {1}, {2} of your one-off and voucher spending.',
+  '{0}. Vale conferir se você ainda usa todas.':
+      '{0}. It may be worth checking that you still use all of them.',
+  'Guardando {0} por mês, você junta o mínimo de 3 meses em {1} {2}.':
+      'Saving {0} a month, you reach the 3-month minimum in {1} {2}.',
+  'É mais que o dobro da média dos últimos meses ({0}).':
+      'It is more than double your recent average ({0}).',
+  'Quantas ver, ou desligar': 'How many to see, or turn off',
   'Guarde para {0}': 'Set aside for {0}',
   'Em {0} o salário vem menor, porque {1} dias desse mês já vieram pagos nas férias. Guardando esse valor, {0} fica parecido com um mês normal.': 'In {0} your salary comes in smaller, because {1} days of that month were already paid with your vacation. If you set this amount aside, {0} will look like a normal month.',
   'Em {0} o salário vem menor, porque {1} dias desses meses já vieram pagos nas férias. Guardando esse valor, esses meses ficam parecidos com um mês normal.': 'In {0} your salary comes in smaller, because {1} days of those months were already paid with your vacation. If you set this amount aside, those months will look like normal months.',
