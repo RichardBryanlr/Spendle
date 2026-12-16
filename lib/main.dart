@@ -9,6 +9,7 @@ import 'data/offline/offline_store.dart';
 import 'data/offline/offline_sync.dart';
 import 'data/repositories/spendle_repository.dart';
 import 'features/auth/auth.dart';
+import 'features/auth/google_login.dart';
 import 'features/notifications/notification_bridge.dart';
 import 'features/notifications/notification_purchases.dart';
 import 'features/settings/language.dart';
@@ -46,6 +47,10 @@ Future<void> main() async {
   await Supabase.initialize(
     url: AppConfig.supabaseUrl,
     publishableKey: AppConfig.supabaseAnonKey,
+    // Só a volta do login com Google vira sessão (veja google_login.dart).
+    authOptions: const FlutterAuthClientOptions(
+      detectSessionInUriPredicate: isLoginCallback,
+    ),
   );
   final client = Supabase.instance.client;
   runApp(_AuthGate(auth: AuthService(client.auth), client: client));

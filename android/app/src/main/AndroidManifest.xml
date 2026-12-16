@@ -38,6 +38,17 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Links abertos no app vão só para o app_links (login com Google),
+                 não para a navegação do Flutter, que não tem rotas. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
+            <!-- Volta do login com Google: o navegador abre este link e o
+                 Android entrega ao Spendle (google_login.dart). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="com.spendle.spendle" android:host="login-callback"/>
+            </intent-filter>
             <!-- Fatura do banco (CSV, OFX, Excel ou PDF) pelo "Compartilhar" e pelo
                  "Abrir com" (SharedBillFile.kt). O OFX costuma vir como
                  application/octet-stream; o app avisa se não for uma fatura.

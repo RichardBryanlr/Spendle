@@ -36,7 +36,7 @@
 
 <h2>2. Quais dados o Spendle guarda</h2>
 <ul>
-  <li><strong>Conta:</strong> o seu e-mail, a sua senha, quando a conta foi criada e quando você entrou pela última vez. A senha não fica guardada como você digitou: o serviço de login guarda só um código calculado a partir dela (hash), que não permite recuperá-la.</li>
+  <li><strong>Conta:</strong> o seu e-mail, quando a conta foi criada e quando você entrou pela última vez. Se você entra com e-mail e senha, a senha não fica guardada como você digitou: o serviço de login guarda só um código calculado a partir dela (hash), que não permite recuperá-la. Se você entra com a conta Google, o Spendle não recebe a sua senha do Google: recebe do Google o seu e-mail, o seu nome e o endereço da sua foto de perfil, que ficam guardados junto da conta.</li>
   <li><strong>O que você lança:</strong> despesas, gastos avulsos, cartões (só o nome e os dias de fechamento e vencimento, nunca o número do cartão), vales, receitas extras, salário, financiamentos, empresas, mercados, lista de compras, produtos, metas, férias e 13º, e as suas preferências (tema, salário, reserva e dia de fechamento). O idioma e a moeda ficam só no aparelho.</li>
   <li><strong>Casas e metas compartilhadas:</strong> o nome da casa ou da meta, o apelido que você usa ali e o que você lança nelas.</li>
   <li><strong>Registros de segurança:</strong> para limitar abusos, o app guarda por pouco tempo a hora das tentativas de entrar numa casa ou meta com código de convite e a hora das leituras de nota fiscal. Esses registros são apagados depois de pouco tempo.</li>
@@ -66,6 +66,7 @@
 <ul>
   <li><strong>Pessoas das suas casas e metas:</strong> veem o que é lançado na casa ou meta, o seu apelido ali e o quanto você guardou na meta. Elas não veem as suas contas pessoais.</li>
   <li><strong>Supabase:</strong> empresa que hospeda o banco de dados e o login do Spendle. Os dados ficam em servidores em <strong>São Paulo, no Brasil</strong> (região sa-east-1). O Supabase é uma empresa de fora do Brasil, e o seu suporte técnico pode ter acesso aos servidores; por isso, esse tratamento segue as garantias contratuais do provedor, conforme o art. 33 da LGPD.</li>
+  <li><strong>Google (login):</strong> quando você escolhe entrar com a conta Google, o Google confirma quem você é e fica sabendo que você entrou no Spendle. O Spendle não manda os seus lançamentos para o Google.</li>
   <li><strong>GitHub:</strong> hospeda este site e os arquivos de instalação do app. Ao abrir o site, baixar o app ou abrir o app no Android (que confere se há versão nova toda vez que abre), o GitHub recebe o seu endereço de IP, como acontece com qualquer site.</li>
   <li><strong>Google Fonts:</strong> o app baixa as fontes de letra dos servidores do Google, que recebem o seu endereço de IP nesse momento. [SE AS FONTES PASSAREM A IR DENTRO DO APP, APAGUE ESTE ITEM.]</li>
   <li><strong>Secretarias da Fazenda:</strong> recebem o pedido da página da nota fiscal feito pela função do Spendle, sem dados da sua conta.</li>
