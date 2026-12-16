@@ -64,6 +64,11 @@ const esStrings = <String, String>{
   'As dicas vão aparecer de novo.': 'Los consejos van a aparecer otra vez.',
   'Atualizando o Spendle…': 'Actualizando Spendle…',
   'Atualizar': 'Actualizar',
+  'Baixar': 'Descargar',
+  'Baixar a versão nova': 'Descargar la versión nueva',
+  'Saiu uma versão nova do Spendle': 'Salió una versión nueva de Spendle',
+  'Saiu a versão {0}.': 'Salió la versión {0}.',
+  'Depois de baixar, feche o Spendle, descompacte o arquivo e troque a pasta antiga pela nova. Seus dados continuam na conta.': 'Después de descargar, cierra Spendle, descomprime el archivo y reemplaza la carpeta anterior por la nueva. Tus datos siguen en tu cuenta.',
   'Atualizar agora': 'Actualizar ahora',
   'Atualizações': 'Actualizaciones',
   'Avulsos {0} abaixo do normal': 'Gastos sueltos {0} por debajo de lo normal',
@@ -1054,6 +1059,8 @@ const esStrings = <String, String>{
   'Está no Brasil? Apoiar com Pix': '¿Estás en Brasil? Apoyar con Pix',
   'Link do Ko-fi, para quem apoia de fora (opcional)':
       'Enlace de Ko-fi, para quien apoya desde fuera (opcional)',
+  'O link precisa começar com https://':
+      'El enlace tiene que empezar con https://',
   'Use o link da sua página, que começa com https://ko-fi.com/':
       'Usa el enlace de tu página, que empieza con https://ko-fi.com/',
   'Voltar aos Ajustes': 'Volver a Ajustes',

@@ -75,8 +75,12 @@ String friendlyError(Object error) {
         return tr('O servidor não deixou fazer essa alteração.');
       case '23505':
         return tr('Já existe um item igual a esse.');
-      // Limite de tamanho do banco (migração 0013).
+      // Regras do banco: o link do apoio precisa começar com "https://"
+      // (migração 0012); as outras são de tamanho (migração 0013).
       case '23514':
+        if (e.message.contains('card_link')) {
+          return tr('O link precisa começar com https://');
+        }
         return tr('Esse texto ficou grande demais. Encurte e tente de novo.');
       case 'PGRST301':
       case '401':
