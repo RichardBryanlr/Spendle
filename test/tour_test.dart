@@ -271,8 +271,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TabIntroPanel), findsNothing);
 
+      await tester.tap(find.text('Planejar'));
+      await tester.pumpAndSettle();
+      // Uma apresentação por vez, só a da aba aberta.
+      expect(find.byType(TabIntroPanel), findsOneWidget);
+      expect(
+        find.text('Metas, financiamentos, férias e 13º num lugar só.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Entendi'));
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('Ajustes'));
       await tester.pumpAndSettle();
+      expect(find.byType(TabIntroPanel), findsOneWidget);
       expect(find.textContaining('o tour completo ficam aqui'), findsOneWidget);
       await tester.tap(find.text('Entendi'));
       await tester.pumpAndSettle();

@@ -1403,4 +1403,5 @@ const esStrings = <String, String>{
   'Tirar do Spendle': 'Quitar de Spendle',
   'Ver': 'Ver',
   '{0} · {1}x de {2}': '{0} · {1}x de {2}',
+  'Mercado {0}': 'Supermercado {0}',
 };

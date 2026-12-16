@@ -1406,4 +1406,5 @@ const enStrings = <String, String>{
   'Tirar do Spendle': 'Remove from Spendle',
   'Ver': 'View',
   '{0} · {1}x de {2}': '{0} · {1}x of {2}',
+  'Mercado {0}': 'Store {0}',
 };
