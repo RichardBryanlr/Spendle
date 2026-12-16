@@ -17,6 +17,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -341,6 +342,43 @@ class NotificationPurchases extends Notifier<NotificationPurchasesState> {
         packages: [for (final b in bankApps) b.package],
       );
     }
+  }
+
+  /// Apaga deste aparelho as compras lidas das notificações e desliga a
+  /// leitura. Usado ao sair da conta e ao excluí-la, para a próxima pessoa
+  /// que entrar no aparelho não ver as compras da anterior.
+  Future<void> clearDevice() async {
+    _seen = {};
+    state = const NotificationPurchasesState(loaded: true);
+    await forgetDevice(_bridge);
+  }
+
+  /// Apaga as compras e a leitura deste aparelho sem precisar do estado: serve
+  /// também quando a sessão acaba fora do menu (outro aparelho, conta
+  /// excluída). Cada passo segue mesmo se o anterior falhar.
+  static Future<void> forgetDevice(NotificationBridge bridge) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final k in [_kEnabled, _kAutoAdd, _kItems, _kSeen]) {
+        await prefs.remove(k);
+      }
+    } catch (e) {
+      debugPrint('Spendle: não consegui apagar as compras do aparelho: $e');
+    }
+    if (!bridge.supported) return;
+    try {
+      await bridge.configure(enabled: false, packages: const []);
+      // Joga fora o que o Android guardou e ainda não foi lido.
+      await bridge.drain();
+    } catch (e) {
+      debugPrint('Spendle: não consegui desligar a leitura: $e');
+    }
+  }
+
+  /// As compras guardadas neste aparelho, para o arquivo de dados.
+  Future<List<Map<String, dynamic>>> exportDevice() async {
+    await load();
+    return [for (final p in state.items) p.toJson()];
   }
 
   Future<void> setAutoAdd(bool on) async {

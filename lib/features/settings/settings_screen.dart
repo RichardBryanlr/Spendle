@@ -44,6 +44,10 @@ const _settingsHints = <String, String>{
   'Importar fatura do banco': 'Traga os gastos do arquivo do banco',
   'Apoiar o Spendle': 'Ajude a manter o app grátis',
   'Dados do apoio': 'Chave Pix e link de cartão',
+  'Baixar meus dados': 'Um arquivo com tudo o que você lançou',
+  'Política de privacidade': 'O que o Spendle guarda e por quê',
+  'Termos de uso': 'As regras para usar o app',
+  'Excluir a conta': 'Apaga a conta e os seus dados',
 };
 
 /// Grupos da aba Ajustes, na ordem da tela. Um item que não esteja em
@@ -65,6 +69,15 @@ const settingsSections = <(String, List<String>)>[
   (
     'Ferramentas',
     ['Compras pelas notificações', 'Importar fatura do banco', 'Resumo do mês'],
+  ),
+  (
+    'Privacidade',
+    [
+      'Baixar meus dados',
+      'Política de privacidade',
+      'Termos de uso',
+      'Excluir a conta',
+    ],
   ),
 ];
 

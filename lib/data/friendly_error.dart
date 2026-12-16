@@ -75,6 +75,9 @@ String friendlyError(Object error) {
         return tr('O servidor não deixou fazer essa alteração.');
       case '23505':
         return tr('Já existe um item igual a esse.');
+      // Limite de tamanho do banco (migração 0013).
+      case '23514':
+        return tr('Esse texto ficou grande demais. Encurte e tente de novo.');
       case 'PGRST301':
       case '401':
         return tr('Sua sessão expirou. Entre de novo para continuar.');

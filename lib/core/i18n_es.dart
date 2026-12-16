@@ -181,7 +181,6 @@ const esStrings = <String, String>{
       'Este mes: {0}. Promedio reciente: {1}.',
   'Eu': 'Yo',
   'Euro': 'Euro',
-  'Ex.: 7F3A9C': 'Ej.: 7F3A9C',
   'Ex.: Apê, Casa da praia': 'Ej.: Depto, Casa de playa',
   'Ex.: Arroz': 'Ej.: Arroz',
   'Ex.: Café Pilão 500g': 'Ej.: Café 500 g',
@@ -421,6 +420,7 @@ const esStrings = <String, String>{
   'O Spendle precisa de permissão para usar a câmera.\nLibere nas configurações do aparelho ou digite o código.': 'Spendle necesita permiso para usar la cámara.\nPermítelo en la configuración del dispositivo o escribe el código.',
   'O Spendle procura versões novas sozinho.':
       'Spendle busca versiones nuevas solo.',
+  'O arquivo da versão {0} veio diferente do publicado e foi descartado. Toque em Procurar atualização para baixar de novo.': 'El archivo de la versión {0} no coincidía con el publicado y se descartó. Toca Buscar actualización para descargarlo de nuevo.',
   'O download da versão {0} parou ({1}). Continua de onde parou na próxima tentativa.': 'La descarga de la versión {0} se detuvo ({1}). Sigue donde quedó en el próximo intento.',
   'O excedente foi somado à fatura.': 'El excedente se sumó a la factura.',
   'O financiamento fica quitado': 'El financiamiento queda saldado',
@@ -503,6 +503,28 @@ const esStrings = <String, String>{
   'Sair da casa': 'Salir de la casa',
   'Sair da casa "{0}"?': '¿Salir de la casa "{0}"?',
   'Sair da conta': 'Cerrar sesión',
+  // Privacidade: baixar os dados e excluir a conta.
+  'Privacidade': 'Privacidad',
+  'Baixar meus dados': 'Descargar mis datos',
+  'Um arquivo com tudo o que você lançou':
+      'Un archivo con todo lo que registraste',
+  'Política de privacidade': 'Política de privacidad',
+  'O que o Spendle guarda e por quê': 'Qué guarda Spendle y por qué',
+  'Termos de uso': 'Términos de uso',
+  'As regras para usar o app': 'Las reglas para usar la app',
+  'Excluir a conta': 'Eliminar la cuenta',
+  'Apaga a conta e os seus dados': 'Borra la cuenta y tus datos',
+  'Excluir a conta?': '¿Eliminar la cuenta?',
+  'Salvar os seus dados': 'Guardar tus datos',
+  'Seus dados foram salvos.': 'Tus datos se guardaron.',
+  'Seus dados foram salvos. {0} alterações feitas sem internet ainda não chegaram ao servidor e ficaram fora do arquivo.': 'Tus datos se guardaron. {0} cambios hechos sin internet aún no llegaron al servidor y quedaron fuera del archivo.',
+  'Não foi possível baixar os dados: {0}':
+      'No se pudieron descargar los datos: {0}',
+  'Não foi possível excluir a conta: {0}': 'No se pudo eliminar la cuenta: {0}',
+  'Sua conta e seus dados foram excluídos.':
+      'Tu cuenta y tus datos se eliminaron.',
+  'Isso apaga a sua conta e tudo o que você lançou, e não dá para desfazer. O que você lançou numa casa compartilhada fica com quem cuida dela. As suas contribuições em metas saem das metas. Se quiser uma cópia, baixe os seus dados antes.': 'Esto borra tu cuenta y todo lo que registraste, y no se puede deshacer. Lo que registraste en una casa compartida queda con quien la cuida. Tus aportes a las metas salen de las metas. Si quieres una copia, descarga tus datos antes.',
+  'Para confirmar, digite {0}.': 'Para confirmar, escribe {0}.',
   'Sakura': 'Sakura',
   'Saldo': 'Saldo',
   'Saldo devedor': 'Saldo deudor',
@@ -918,9 +940,45 @@ const esStrings = <String, String>{
   'Marcar como não pagas': 'Marcar como no pagadas',
   'Marcar como não pago': 'Marcar como no pagado',
   'Marcar como não pagos': 'Marcar como no pagados',
+  'Muitas notas em pouco tempo. Tente de novo mais tarde.':
+      'Demasiados recibos en poco tiempo. Vuelve a intentarlo más tarde.',
+  'A Sefaz demorou para responder. Tente de novo.':
+      "El sitio de Hacienda tardó en responder. Inténtalo de nuevo.",
+  'A Sefaz não mandou a página da nota. Tente de novo mais tarde.': "El sitio de Hacienda no envió la página del recibo. Inténtalo más tarde.",
+  'A leitura de nota pela web está indisponível agora. Use o app no celular.': "La lectura de recibos en la web no está disponible ahora. Usa la app del móvil.",
+  'Ex.: K7MQ2XRP4D': 'Ej.: K7MQ2XRP4D',
+  'Faça login primeiro': 'Inicia sesión primero',
+  'Muitos códigos errados. Tente de novo daqui a uma hora.':
+      'Demasiados códigos incorrectos. Vuelve a intentarlo dentro de una hora.',
+  'Só quem criou a casa pode trocar o código.':
+      'Solo quien creó la casa puede cambiar el código.',
+  'Só quem criou a casa pode remover alguém.':
+      'Solo quien creó la casa puede quitar a alguien.',
+  'Para sair da casa, use "Sair da casa".':
+      'Para salir de la casa, usa "Salir de la casa".',
+  'Só quem criou a meta pode trocar o código.':
+      'Solo quien creó la meta puede cambiar el código.',
+  'Só quem criou a meta pode remover alguém.':
+      'Solo quien creó la meta puede quitar a alguien.',
+  'Para sair da meta, use "Sair da meta".':
+      'Para salir de la meta, usa "Salir de la meta".',
+  'Trocar código de convite': 'Cambiar código de invitación',
+  'Trocar o código de "{0}"?': '¿Cambiar el código de "{0}"?',
+  'O código atual deixa de valer. Quem já está na casa continua; para entrar alguém novo, mande o código novo.': 'El código actual deja de valer. Quien ya está en la casa sigue; para que entre alguien nuevo, envíale el código nuevo.',
+  'Trocar código': 'Cambiar código',
+  'Código novo: {0}': 'Código nuevo: {0}',
+  'Tirar da casa': 'Quitar de la casa',
+  'Tirar {0} da casa?': '¿Quitar a {0} de la casa?',
+  'A pessoa deixa de ver as despesas da casa. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.': 'La persona deja de ver los gastos de la casa. Si tiene el código, puede volver a entrar; cambia el código si no quieres eso.',
+  'Tirar': 'Quitar',
+  'O código atual deixa de valer. Quem já participa continua; para entrar alguém novo, mande o código novo.': 'El código actual deja de valer. Quien ya participa sigue; para que entre alguien nuevo, envíale el código nuevo.',
+  'Tirar alguém da meta': 'Quitar a alguien de la meta',
+  'Tirar {0} da meta?': '¿Quitar a {0} de la meta?',
+  'O que a pessoa guardou continua na meta. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.': 'Lo que la persona ahorró sigue en la meta. Si tiene el código, puede volver a entrar; cambia el código si no quieres eso.',
+  'Esse texto ficou grande demais. Encurte e tente de novo.':
+      'Ese texto es demasiado largo. Acórtalo e inténtalo de nuevo.',
   'Ajude a manter o app grátis': 'Ayuda a mantener la app gratis',
   'Apoiar com Pix': 'Apoyar con Pix',
-  'Apoiar com cartão': 'Apoyar con tarjeta',
   'Apoiar o Spendle': 'Apoyar a Spendle',
   'Apoio': 'Apoyo',
   'Chave Pix aleatória': 'Clave Pix aleatoria',
@@ -939,8 +997,6 @@ const esStrings = <String, String>{
   'Ficam no seu Supabase, não no código do app. Só você vê e altera esta tela.': 'Quedan en tu Supabase, no en el código de la app. Solo tú ves y cambias esta pantalla.',
   'Isso ajuda o Spendle a continuar grátis.':
       'Esto ayuda a que Spendle siga gratis.',
-  'Link de pagamento com cartão': 'Enlace de pago con tarjeta',
-  'Link para cartão (opcional)': 'Enlace de tarjeta (opcional)',
   'Mais': 'Más',
   'Nada muda no app para quem não apoia.':
       'Nada cambia en la app para quien no apoya.',
@@ -948,9 +1004,7 @@ const esStrings = <String, String>{
   'O Spendle é e continua grátis. Se ele te ajuda, qualquer valor ajuda a manter.': 'Spendle es y sigue siendo gratis. Si te ayuda, cualquier monto ayuda a mantenerlo.',
   'O apoio ainda não está aberto. Obrigado pela vontade de ajudar!':
       'El apoyo aún no está abierto. ¡Gracias por querer ayudar!',
-  'O link precisa começar com https://': 'El enlace debe empezar con https://',
   'Obrigado pelo apoio!': '¡Gracias por tu apoyo!',
-  'Outro': 'Otro',
   'Preencha a chave Pix.': 'Completa la clave Pix.',
   'Preencha a cidade.': 'Completa la ciudad.',
   'Preencha o nome.': 'Completa el nombre.',
@@ -974,5 +1028,15 @@ const esStrings = <String, String>{
   'Use a chave aleatória. CPF e telefone ficariam visíveis.':
       'Usa la clave aleatoria. El CPF y el teléfono quedarían visibles.',
   'Valor em reais': 'Monto en reales',
+  'Valor do apoio (opcional)': 'Monto del apoyo (opcional)',
+  'Em branco, você escolhe o valor no app do banco.': 'En blanco, eliges el monto en la app del banco.',
+  'Valor livre': 'Monto libre',
+  'Apoiar de fora do Brasil': 'Apoyar desde fuera de Brasil',
+  'Cartão ou PayPal, pelo Ko-fi.': 'Tarjeta o PayPal, por Ko-fi.',
+  'Apoiar com cartão ou PayPal': 'Apoyar con tarjeta o PayPal',
+  'Pelo Ko-fi, de qualquer país.': 'Por Ko-fi, desde cualquier país.',
+  'Está no Brasil? Apoiar com Pix': '¿Estás en Brasil? Apoyar con Pix',
+  'Link do Ko-fi, para quem apoia de fora (opcional)': 'Enlace de Ko-fi, para quien apoya desde fuera (opcional)',
+  'Use o link da sua página, que começa com https://ko-fi.com/': 'Usa el enlace de tu página, que empieza con https://ko-fi.com/',
   'Voltar aos Ajustes': 'Volver a Ajustes',
 };

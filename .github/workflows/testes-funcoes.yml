@@ -1,0 +1,28 @@
+# Testa a função da nota fiscal (supabase/functions/nfce) sem rede e sem
+# segredos, a cada pull request que mexe nela.
+name: Testes das funções
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/**"
+      - ".github/workflows/testes-funcoes.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  nfce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # actions/checkout v5.1.0, fixado pelo commit.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      # denoland/setup-deno v2.0.5, fixado pelo commit.
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/functions/nfce/index.ts
+      - run: NFCE_TEST=1 deno test --allow-env supabase/functions/nfce

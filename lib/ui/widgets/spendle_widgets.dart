@@ -1980,6 +1980,37 @@ Future<bool> confirmDelete(BuildContext context, String what) async {
   return result ?? false;
 }
 
+/// Confirmação com título, explicação curta e botão de perigo (tirar alguém
+/// de uma casa, trocar o código de convite...).
+Future<bool> confirmAction(
+  BuildContext context, {
+  required String title,
+  required String details,
+  required String okLabel,
+}) async {
+  final result = await showSpendleDialog<bool>(
+    context,
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DialogLabel(title),
+        Text(
+          details,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: SpendleColors.of(ctx).muted, fontSize: 12),
+        ),
+        DialogActions(
+          okLabel: okLabel,
+          danger: true,
+          onOk: () => Navigator.of(ctx).pop(true),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
+}
+
 /// Menu de botões em pílula (menu da engrenagem e do carrinho).
 Future<void> showPillMenu(
   BuildContext context, {

@@ -33,26 +33,19 @@ final isAppAdminProvider = FutureProvider<bool>((ref) async {
   }
 });
 
-/// Valores prontos do painel de apoio, em centavos.
-const supportAmounts = [500, 1000, 2500];
-
 /// O Pix é sempre em reais, seja qual for a moeda escolhida no app.
-/// "R$ 10" nos botões de valor (sem centavos quando é redondo).
-String formatBrl(int cents) => _brl(cents, cents % 100 == 0 ? 0 : 2);
-
 /// "R$ 10,00" na tela do Pix.
-String formatBrlFull(int cents) => _brl(cents, 2);
-
-String _brl(int cents, int decimals) => NumberFormat.currency(
+String formatBrlFull(int cents) => NumberFormat.currency(
   locale: 'pt_BR',
   symbol: r'R$',
-  decimalDigits: decimals,
+  decimalDigits: 2,
 ).format(cents / 100).replaceAll('\u00a0', ' ');
 
-/// Abre o painel "Apoiar o Spendle": escolher o valor e o jeito de pagar.
+/// Abre o painel "Apoiar o Spendle": o valor é opcional e quem apoia
+/// escolhe; sem valor, o Pix vai sem valor e o banco pede na hora.
 /// Ao escolher o Pix, abre a tela com o QR Code.
 Future<void> showSupportSheet(BuildContext context) async {
-  final choice = await showSpendleDialog<(SupportInfo, int)>(
+  final choice = await showSpendleDialog<(SupportInfo, int?)>(
     context,
     builder: (_) => const SupportSheet(),
   );
@@ -69,7 +62,6 @@ class SupportSheet extends ConsumerStatefulWidget {
 }
 
 class _SupportSheetState extends ConsumerState<SupportSheet> {
-  int? _amount = 1000;
   final _other = TextEditingController();
 
   @override
@@ -78,13 +70,18 @@ class _SupportSheetState extends ConsumerState<SupportSheet> {
     super.dispose();
   }
 
-  int get _cents => _amount ?? parseCents(_other.text);
+  /// null quando o campo está vazio: o banco pede o valor na hora.
+  int? get _cents {
+    final cents = parseCents(_other.text);
+    return cents > 0 ? cents : null;
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final info = ref.watch(supportInfoProvider).value ?? const SupportInfo();
     final admin = ref.watch(isAppAdminProvider).value ?? false;
+    final inBrazil = I18n.instance.currency == AppCurrency.brl;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -124,64 +121,71 @@ class _SupportSheetState extends ConsumerState<SupportSheet> {
         if (info.isEmpty)
           _NotReady(admin: admin)
         else ...[
-          Row(
-            children: [
-              for (final (i, value) in supportAmounts.indexed) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: _AmountChip(
-                    label: formatBrl(value),
-                    selected: _amount == value,
-                    onTap: () => setState(() => _amount = value),
-                  ),
-                ),
-              ],
-              const SizedBox(width: 8),
-              Expanded(
-                child: _AmountChip(
-                  label: tr('Outro'),
-                  selected: _amount == null,
-                  onTap: () => setState(() => _amount = null),
-                ),
-              ),
-            ],
-          ),
-          if (_amount == null) ...[
-            const SizedBox(height: 12),
+          // Quem usa o app em reais vê o Pix primeiro; quem usa outra
+          // moeda vê primeiro o Ko-fi (cartão ou PayPal, de qualquer país).
+          if (info.hasPix && (inBrazil || !info.hasKofi)) ...[
+            const FieldLabel('Valor do apoio (opcional)'),
             PillTextField(
               controller: _other,
-              autofocus: true,
               hint: tr('Valor em reais'),
               keyboardType: TextInputType.number,
               inputFormatters: [MoneyInputFormatter()],
               onChanged: (_) => setState(() {}),
             ),
-          ],
-          const SizedBox(height: 16),
-          if (info.hasPix)
+            const SizedBox(height: 6),
+            Text(
+              tr('Em branco, você escolhe o valor no app do banco.'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: c.text.withValues(alpha: 0.8),
+                fontSize: 12.5,
+              ),
+            ),
+            const SizedBox(height: 16),
             PillButton(
               label: 'Apoiar com Pix',
               icon: SpendleIcons.pix,
               height: 46,
               fontSize: 16,
               bold: true,
-              onPressed: _cents <= 0
-                  ? null
-                  : () => Navigator.of(context).pop((info, _cents)),
+              onPressed: () => Navigator.of(context).pop((info, _cents)),
             ),
-          if (info.hasPix && info.hasCard) const SizedBox(height: 10),
-          if (info.hasCard)
-            PillButton(
-              label: 'Apoiar com cartão',
-              icon: SpendleIcons.card,
-              primary: false,
-              height: 46,
-              fontSize: 15,
-              onPressed: () => launchUrl(
-                Uri.parse(info.cardLink.trim()),
-                mode: LaunchMode.externalApplication,
+            if (info.hasKofi) ...[
+              const SizedBox(height: 10),
+              PillButton(
+                label: 'Apoiar de fora do Brasil',
+                icon: SpendleIcons.card,
+                primary: false,
+                height: 46,
+                fontSize: 15,
+                onPressed: () => _openKofi(info),
               ),
+              const SizedBox(height: 6),
+              _Caption(tr('Cartão ou PayPal, pelo Ko-fi.')),
+            ],
+          ] else ...[
+            PillButton(
+              label: 'Apoiar com cartão ou PayPal',
+              icon: SpendleIcons.card,
+              height: 46,
+              fontSize: 16,
+              bold: true,
+              onPressed: () => _openKofi(info),
             ),
+            const SizedBox(height: 6),
+            _Caption(tr('Pelo Ko-fi, de qualquer país.')),
+            if (info.hasPix) ...[
+              const SizedBox(height: 12),
+              PillButton(
+                label: 'Está no Brasil? Apoiar com Pix',
+                icon: SpendleIcons.pix,
+                primary: false,
+                height: 46,
+                fontSize: 15,
+                onPressed: () => Navigator.of(context).pop((info, null)),
+              ),
+            ],
+          ],
           const SizedBox(height: 14),
           Text(
             tr('Nada muda no app para quem não apoia.'),
@@ -194,6 +198,31 @@ class _SupportSheetState extends ConsumerState<SupportSheet> {
         ],
         const SizedBox(height: 4),
       ],
+    );
+  }
+}
+
+/// Abre a página do Ko-fi no navegador. Só abre um link do ko-fi.com.
+Future<void> _openKofi(SupportInfo info) async {
+  if (!info.hasKofi) return;
+  await launchUrl(
+    Uri.parse(info.cardLink.trim()),
+    mode: LaunchMode.externalApplication,
+  );
+}
+
+class _Caption extends StatelessWidget {
+  const _Caption(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Text(
+      text,
+      textAlign: TextAlign.center,
+      style: TextStyle(color: c.text.withValues(alpha: 0.8), fontSize: 12.5),
     );
   }
 }
@@ -230,65 +259,14 @@ class _NotReady extends StatelessWidget {
   }
 }
 
-class _AmountChip extends StatelessWidget {
-  const _AmountChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = SpendleColors.of(context);
-    return Semantics(
-      selected: selected,
-      button: true,
-      child: Material(
-        color: selected ? c.mainButtons : Colors.transparent,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: selected ? c.mainButtons : c.fieldBorder,
-            width: 1.4,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            height: 44,
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      color: selected ? c.icons1 : c.text,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Tela "Apoiar com Pix": QR Code e código copia e cola com o valor.
 class PixSupportScreen extends StatefulWidget {
   const PixSupportScreen({super.key, required this.info, required this.cents});
 
   final SupportInfo info;
-  final int cents;
+
+  /// null: o código vai sem valor e quem paga digita no banco.
+  final int? cents;
 
   @override
   State<PixSupportScreen> createState() => _PixSupportScreenState();
@@ -321,7 +299,9 @@ class _PixSupportScreenState extends State<PixSupportScreen> {
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           Text(
-            formatBrlFull(widget.cents),
+            widget.cents == null
+                ? tr('Valor livre')
+                : formatBrlFull(widget.cents!),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: c.text,
@@ -373,19 +353,20 @@ class _PixSupportScreenState extends State<PixSupportScreen> {
             textAlign: TextAlign.center,
             style: TextStyle(color: c.text, fontSize: 13),
           ),
-          TextButton(
-            onPressed: () =>
-                _copy(widget.info.pixKey.trim(), 'Chave Pix copiada.'),
-            child: Text(
-              tr('Prefere digitar o valor? Copiar só a chave'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: c.text.withValues(alpha: 0.8),
-                fontSize: 12.5,
-                decoration: TextDecoration.underline,
+          if (widget.cents != null)
+            TextButton(
+              onPressed: () =>
+                  _copy(widget.info.pixKey.trim(), 'Chave Pix copiada.'),
+              child: Text(
+                tr('Prefere digitar o valor? Copiar só a chave'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: c.text.withValues(alpha: 0.8),
+                  fontSize: 12.5,
+                  decoration: TextDecoration.underline,
+                ),
               ),
             ),
-          ),
           if (_copied) ...[const SizedBox(height: 10), _ThanksCard()],
           const SizedBox(height: 14),
           Center(
@@ -500,8 +481,8 @@ class _SupportAdminState extends ConsumerState<SupportAdminScreen> {
 
   String? get _cardError {
     final link = _card.text.trim();
-    if (link.isEmpty || isSupportLink(link)) return null;
-    return 'O link precisa começar com https://';
+    if (link.isEmpty || isKofiLink(link)) return null;
+    return 'Use o link da sua página, que começa com https://ko-fi.com/';
   }
 
   bool get _valid =>
@@ -595,10 +576,10 @@ class _SupportAdminState extends ConsumerState<SupportAdminScreen> {
             onChanged: () => setState(() {}),
           ),
           const SizedBox(height: 14),
-          const FieldLabel('Link para cartão (opcional)'),
+          const FieldLabel('Link do Ko-fi, para quem apoia de fora (opcional)'),
           _Field(
             controller: _card,
-            hint: 'Link de pagamento com cartão',
+            hint: 'https://ko-fi.com/sua-pagina',
             keyboardType: TextInputType.url,
             error: _cardError,
             onChanged: () => setState(() {}),
