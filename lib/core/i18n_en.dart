@@ -1393,4 +1393,5 @@ const enStrings = <String, String>{
       'Happens once. E.g.: groceries, a snack, a gift.',
   'Dinheiro emprestado com juros, que o Spendle divide em parcelas. Ex.: carro, apartamento, FIES.': 'Borrowed money with interest, which Spendle splits into installments. E.g.: car, apartment, student loan.',
   'Na dúvida: paga juros sobre um valor emprestado? Financiamento. Senão, se repete todo mês? Despesa mensal.': 'Not sure? Paying interest on borrowed money? Financing. If not, does it repeat every month? Monthly expense.',
+  'Mercado {0}': 'Store {0}',
 };
