@@ -5,6 +5,7 @@ import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
@@ -82,6 +83,7 @@ class PurchaseNotificationListener : NotificationListenerService() {
         private const val INBOX = "notification_inbox.json"
         private const val MAX_ITEMS = 200
         private const val MAX_TEXT = 600
+        private const val RESTART_EVERY_MS = 60_000L
         private val lock = Any()
 
         /** O serviço ligado agora, se estiver. */
@@ -93,14 +95,21 @@ class PurchaseNotificationListener : NotificationListenerService() {
          * A mesma notificação lida duas vezes (postada e depois achada na
          * barra) não se repete: o app ignora a compra que já viu.
          */
-        private fun keep(context: Context, sbn: StatusBarNotification) {
+        private fun keep(service: PurchaseNotificationListener, sbn: StatusBarNotification) {
+            val context: Context = service
             try {
                 val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 if (!prefs.getBoolean(PREF_ENABLED, false)) return
                 val packages = prefs.getStringSet(PREF_PACKAGES, emptySet()) ?: emptySet()
                 if (sbn.packageName !in packages) return
-                // Resumo de um grupo de notificações: as de dentro chegam sozinhas.
-                if ((sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
+                // Resumo de um grupo de notificações: as de dentro chegam
+                // sozinhas. Mas há app que marca como resumo a notificação
+                // única, sem nenhuma dentro: essa é lida.
+                if ((sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0 &&
+                    hasChildren(service, sbn)
+                ) {
+                    return
+                }
 
                 val extras = sbn.notification.extras ?: return
                 val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
@@ -124,11 +133,31 @@ class PurchaseNotificationListener : NotificationListenerService() {
             }
         }
 
+        /** O grupo do resumo [summary] tem outras notificações na barra. */
+        private fun hasChildren(
+            service: PurchaseNotificationListener,
+            summary: StatusBarNotification,
+        ): Boolean = try {
+            (service.activeNotifications ?: emptyArray()).any {
+                it.packageName == summary.packageName &&
+                    it.groupKey == summary.groupKey &&
+                    it.key != summary.key &&
+                    (it.notification.flags and Notification.FLAG_GROUP_SUMMARY) == 0
+            }
+        } catch (e: Exception) {
+            true
+        }
+
+        /** Última vez que o app tentou religar o serviço. */
+        @Volatile
+        private var lastRestart = 0L
+
         /**
          * Antes de o app buscar as compras: com o serviço ligado, lê de novo
          * as notificações que estão na barra (pega a compra que chegou com o
-         * serviço parado). Com o serviço parado mas o acesso dado, pede ao
-         * Android para ligá-lo; ao ligar, ele lê a barra sozinho.
+         * serviço parado). Com o serviço parado mas o acesso dado, religa o
+         * serviço; ao ligar, ele lê a barra sozinho e o app busca de novo
+         * logo depois.
          */
         private fun catchUp(context: Context) {
             val running = instance
@@ -136,11 +165,32 @@ class PurchaseNotificationListener : NotificationListenerService() {
                 running.scanActive()
                 return
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && hasAccess(context)) {
+            if (!hasAccess(context)) return
+            val now = System.currentTimeMillis()
+            if (now - lastRestart < RESTART_EVERY_MS) return
+            lastRestart = now
+            val component = ComponentName(context, PurchaseNotificationListener::class.java)
+            // O requestRebind só religa um serviço que pediu para se desligar.
+            // Para o que o Android parou sozinho, desligar e ligar o serviço no
+            // app faz o Android ligá-lo de novo (o acesso dado continua).
+            try {
+                val pm = context.packageManager
+                pm.setComponentEnabledSetting(
+                    component,
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    PackageManager.DONT_KILL_APP,
+                )
+                pm.setComponentEnabledSetting(
+                    component,
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP,
+                )
+            } catch (e: Exception) {
+                // Segue para o pedido normal abaixo.
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 try {
-                    NotificationListenerService.requestRebind(
-                        ComponentName(context, PurchaseNotificationListener::class.java),
-                    )
+                    NotificationListenerService.requestRebind(component)
                 } catch (e: Exception) {
                     // O Android pode recusar; a próxima abertura tenta de novo.
                 }
