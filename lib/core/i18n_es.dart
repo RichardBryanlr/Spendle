@@ -1275,4 +1275,18 @@ const esStrings = <String, String>{
       'Este mes, {0} volvió de aquí al Saldo.',
   'Guardado na reserva de emergência': 'Guardado en la reserva de emergencia',
   'Usado da reserva de emergência': 'Usado de la reserva de emergencia',
+  // Onde lançar cada gasto (dica pelo nome no painel de gasto novo).
+  'Onde lançar?': '¿Dónde va?',
+  'Cadastrar como financiamento': 'Registrar como financiamiento',
+  'Mudar para despesa mensal': 'Cambiar a gasto mensual',
+  'Empréstimo com juros vai em Financiamentos: lá o Spendle calcula cada parcela e quanto falta pagar.': 'Un préstamo con intereses va en Financiamientos: allí Spendle calcula cada cuota y cuánto falta pagar.',
+  'Mensalidade fica aqui, em despesas mensais. Se for crédito estudantil com juros, como o FIES, use Financiamentos.': 'La mensualidad va aquí, en gastos mensuales. Si es un crédito estudiantil con intereses, usa Financiamientos.',
+  'Mensalidade fica aqui, em despesas mensais.':
+      'La mensualidad va aquí, en gastos mensuales.',
+  'Se repete todo mês? Lance como despesa mensal para aparecer em todos os meses.': '¿Se repite cada mes? Agrégalo como gasto mensual para que aparezca en todos los meses.',
+  'Se repete todo mês, mesmo que um dia acabe. Ex.: aluguel, internet, faculdade, compra parcelada no cartão.': 'Se repite cada mes, aunque algún día termine. Ej.: alquiler, internet, universidad, una compra en cuotas con tarjeta.',
+  'Acontece uma vez. Ex.: mercado, lanche, presente.':
+      'Ocurre una sola vez. Ej.: supermercado, un bocadillo, un regalo.',
+  'Dinheiro emprestado com juros, que o Spendle divide em parcelas. Ex.: carro, apartamento, FIES.': 'Dinero prestado con intereses, que Spendle divide en cuotas. Ej.: auto, departamento, crédito estudiantil.',
+  'Na dúvida: paga juros sobre um valor emprestado? Financiamento. Senão, se repete todo mês? Despesa mensal.': '¿Dudas? ¿Pagas intereses sobre dinero prestado? Financiamiento. Si no, ¿se repite cada mes? Gasto mensual.',
 };

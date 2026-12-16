@@ -1,15 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/billing.dart';
+import '../../core/expense_kind.dart';
 import '../../core/money.dart';
 import '../../core/year_month.dart';
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/form_help.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../financing/financing_screen.dart';
 import 'bulk_delete.dart';
 import 'installment_dialog.dart';
 import 'installment_value.dart';
@@ -19,7 +24,11 @@ import '../../core/i18n.dart';
 /// Painel do celular para adicionar uma despesa mensal ou um gasto avulso
 /// (o + da tela inicial): nome, valor, cartão e, nas mensais, parcelas.
 /// Substitui a linha "Despesa R$ 0,00" que o + criava.
-Future<void> showNewExpenseSheet(
+///
+/// Pelo nome, o painel pode sugerir outro lugar (faculdade em despesas
+/// mensais, empréstimo em financiamentos) e trocar na hora. Devolve onde o
+/// gasto ficou (true = avulso), ou null se nada foi salvo aqui.
+Future<bool?> showNewExpenseSheet(
   BuildContext context,
   WidgetRef ref, {
   required YearMonth month,
@@ -31,9 +40,11 @@ Future<void> showNewExpenseSheet(
   final result = await showSpendleDialog<_FormResult>(
     context,
     builder: (_) => _ExpenseForm(
-      title: oneOff ? tr('Novo gasto avulso') : tr('Nova despesa mensal'),
+      title: '',
       oneOff: oneOff,
       month: month,
+      // Casas e empresas não têm financiamentos.
+      financingAvailable: house == null && company == null,
       cards: house == null
           ? (data?.cardsFor(company?.id) ?? const [])
           : const [],
@@ -43,12 +54,18 @@ Future<void> showNewExpenseSheet(
           data?.closingDayFor(id, companyId: company?.id) ?? 1,
     ),
   );
-  if (result == null || !context.mounted) return;
+  if (result == null || !context.mounted) return null;
+  if (result.toFinancing) {
+    // Abre a tela de financiamentos já com o formulário e o nome digitado.
+    unawaited(pushScreen(context, const FinancingScreen()));
+    await editFinancing(context, ref, month: month, name: result.name);
+    return null;
+  }
   if (house == null) {
     ref.read(lastCardsProvider.notifier).remember(company?.id, result.cardId);
   }
   final repo = ref.read(repositoryProvider);
-  if (oneOff) {
+  if (result.oneOff) {
     await runGuarded(
       context,
       () => repo.oneOffs.upsert(
@@ -63,7 +80,7 @@ Future<void> showNewExpenseSheet(
         ),
       ),
     );
-    return;
+    return true;
   }
   final n = result.installments;
   await runGuarded(
@@ -83,6 +100,7 @@ Future<void> showNewExpenseSheet(
       ),
     ),
   );
+  return false;
 }
 
 /// Painel de uma despesa mensal (tocar na linha, no celular): nome, valor,
@@ -193,7 +211,23 @@ class _FormResult {
     this.paid = false,
     this.expense,
     this.totalCents,
-  }) : delete = false;
+    this.oneOff = false,
+  }) : delete = false,
+       toFinancing = false;
+
+  /// Trocar para um financiamento novo com este nome.
+  const _FormResult.financing(this.name)
+    : amountCents = 0,
+      cardId = null,
+      installments = 1,
+      firstBill = null,
+      purchaseDate = null,
+      paid = false,
+      expense = null,
+      totalCents = null,
+      oneOff = false,
+      delete = false,
+      toFinancing = true;
 
   const _FormResult.delete()
     : name = '',
@@ -205,6 +239,8 @@ class _FormResult {
       paid = false,
       expense = null,
       totalCents = null,
+      oneOff = false,
+      toFinancing = false,
       delete = true;
 
   final String name;
@@ -221,6 +257,10 @@ class _FormResult {
   /// Despesa com cartão e parcelas já trocados pelo diálogo de parcelas.
   final Expense? expense;
   final bool delete;
+
+  /// Onde o gasto novo vai: avulso (true) ou despesa mensal.
+  final bool oneOff;
+  final bool toFinancing;
 }
 
 class _ExpenseForm extends StatefulWidget {
@@ -236,6 +276,7 @@ class _ExpenseForm extends StatefulWidget {
     this.paid = false,
     this.expense,
     this.editing = false,
+    this.financingAvailable = false,
   });
 
   final String title;
@@ -252,6 +293,9 @@ class _ExpenseForm extends StatefulWidget {
   final Expense? expense;
   final bool editing;
 
+  /// Se a dica pelo nome pode mandar para Financiamentos.
+  final bool financingAvailable;
+
   @override
   State<_ExpenseForm> createState() => _ExpenseFormState();
 }
@@ -267,11 +311,41 @@ class _ExpenseFormState extends State<_ExpenseForm> {
   late Expense? _expense = widget.expense;
   bool _tried = false;
 
+  /// Avulso ou mensal; num gasto novo a dica pelo nome pode trocar.
+  late bool _oneOff = widget.oneOff;
+
+  String get _title => _editing
+      ? widget.title
+      : _oneOff
+      ? tr('Novo gasto avulso')
+      : tr('Nova despesa mensal');
+
+  /// Sugestão de outro lugar pelo nome digitado (só num gasto novo).
+  KindHint? get _hint => _editing
+      ? null
+      : kindHintFor(
+          _name.text,
+          _oneOff ? ExpenseKind.oneOff : ExpenseKind.monthly,
+          financingAvailable: widget.financingAvailable,
+        );
+
+  void _goTo(ExpenseKind kind) {
+    if (kind == ExpenseKind.financing) {
+      Navigator.of(context).pop(_FormResult.financing(_name.text.trim()));
+      return;
+    }
+    setState(() {
+      _oneOff = kind == ExpenseKind.oneOff;
+      _count.text = '1';
+      _byTotal = false;
+    });
+  }
+
   /// Parcelado: o valor digitado é o total da dívida (true) ou o de cada
   /// parcela (false).
   bool _byTotal = false;
 
-  bool get _parcelado => !_editing && !widget.oneOff && (_n ?? 1) > 1;
+  bool get _parcelado => !_editing && !_oneOff && (_n ?? 1) > 1;
 
   /// Valor de cada parcela, vindo do total quando for o caso.
   int get _parcelCents {
@@ -321,6 +395,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         paid: _paid,
         expense: _expense,
         totalCents: _parcelado && _byTotal ? parseCents(_value.text) : null,
+        oneOff: _oneOff,
       ),
     );
   }
@@ -355,25 +430,45 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         widget.cards.where((x) => x.id == _cardId).firstOrNull?.name ??
         tr('Sem cartão definido');
     final cents = parseCents(_value.text);
+    final hint = _hint;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Header(
-          title: widget.title,
-          kind: widget.oneOff ? tr('Gasto avulso') : tr('Despesa mensal'),
+          title: _title,
+          kind: _oneOff ? tr('Gasto avulso') : tr('Despesa mensal'),
           month: widget.month.longLabel(),
           installment: installment,
+          // Num gasto novo, o (i) explica onde lançar cada tipo.
+          info: _editing
+              ? null
+              : InfoButton(
+                  title: tr('Onde lançar?'),
+                  builder: (_) =>
+                      _WhereGuide(financing: widget.financingAvailable),
+                ),
         ),
         const SizedBox(height: 16),
         FieldLabel(tr('Nome'), icon: SpendleIcons.pencil),
         PillTextField(
           controller: _name,
           autofocus: !_editing,
-          hint: widget.oneOff ? tr('Ex.: Cinema') : tr('Ex.: Internet'),
+          hint: _oneOff ? tr('Ex.: Cinema') : tr('Ex.: Internet'),
           error: _tried && !_nameOk,
           textAlign: TextAlign.start,
           onChanged: (_) => setState(() {}),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: hint == null
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: _KindHintCard(hint: hint, onGo: _goTo),
+                ),
         ),
         const SizedBox(height: 14),
         FieldLabel(
@@ -392,7 +487,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
           textAlign: TextAlign.start,
           onChanged: (_) => setState(() {}),
         ),
-        if (!_editing && !widget.oneOff) ...[
+        if (!_editing && !_oneOff) ...[
           const SizedBox(height: 14),
           TipBubble.single(SpendleTip.installments),
           FieldLabel(
@@ -421,8 +516,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
             onChanged: (i) => setState(() => _byTotal = i == 1),
           ),
         ],
-        if (widget.cards.isNotEmpty &&
-            (widget.oneOff || widget.expense == null)) ...[
+        if (widget.cards.isNotEmpty && (_oneOff || widget.expense == null)) ...[
           const SizedBox(height: 14),
           FieldLabel(tr('Cartão'), icon: SpendleIcons.card),
           PillDropdown<String?>(
@@ -436,7 +530,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
             height: 44,
           ),
         ],
-        if (!_editing && !widget.oneOff && n != null && n > 1) ...[
+        if (!_editing && !_oneOff && n != null && n > 1) ...[
           const SizedBox(height: 10),
           Text(
             cents <= 0
@@ -484,7 +578,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         if (_editing) ...[
           const SizedBox(height: 12),
           PillButton(
-            label: widget.oneOff ? tr('Excluir gasto') : tr('Excluir despesa'),
+            label: _oneOff ? tr('Excluir gasto') : tr('Excluir despesa'),
             icon: SpendleIcons.trash,
             height: 40,
             background: SpendleColors.danger,
@@ -506,12 +600,16 @@ class _Header extends StatelessWidget {
     required this.kind,
     required this.month,
     this.installment,
+    this.info,
   });
 
   final String title;
   final String kind;
   final String month;
   final String? installment;
+
+  /// Botão (i) ao lado do título.
+  final Widget? info;
 
   @override
   Widget build(BuildContext context) {
@@ -525,13 +623,20 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  tr(title),
-                  style: TextStyle(
-                    color: c.text,
-                    fontSize: 21,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        tr(title),
+                        style: TextStyle(
+                          color: c.text,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (info != null) ...[const SizedBox(width: 4), info!],
+                  ],
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -748,4 +853,117 @@ String _totalSplit(String first, int totalCents, int n) {
           formatCents(parcel),
           formatCents(last),
         ]);
+}
+
+/// Dica pelo nome: o texto e, quando o lugar é outro, o botão que troca.
+class _KindHintCard extends StatelessWidget {
+  const _KindHintCard({required this.hint, required this.onGo});
+
+  final KindHint hint;
+  final ValueChanged<ExpenseKind> onGo;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final goTo = hint.goTo;
+    return Container(
+      key: const ValueKey('dica-onde-lancar'),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: BoxDecoration(
+        color: c.fieldFill,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.fieldBorder, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            hint.text,
+            style: TextStyle(color: c.text, fontSize: 13, height: 1.4),
+          ),
+          if (goTo != null) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: PillButton(
+                label: goTo == ExpenseKind.financing
+                    ? tr('Cadastrar como financiamento')
+                    : tr('Mudar para despesa mensal'),
+                icon: goTo == ExpenseKind.financing
+                    ? SpendleIcons.key
+                    : SpendleIcons.receipt,
+                height: 34,
+                fontSize: 13,
+                onPressed: () => onGo(goTo),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// O (i) do painel: os lugares, com exemplos, e a pergunta que decide.
+class _WhereGuide extends StatelessWidget {
+  const _WhereGuide({required this.financing});
+
+  /// Casas e empresas não têm financiamentos.
+  final bool financing;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    Widget item(String title, String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$title\n',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            TextSpan(text: text),
+          ],
+        ),
+        style: TextStyle(color: c.text, fontSize: 14, height: 1.4),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        item(
+          tr('Despesa mensal'),
+          tr(
+            'Se repete todo mês, mesmo que um dia acabe. Ex.: aluguel, '
+            'internet, faculdade, compra parcelada no cartão.',
+          ),
+        ),
+        item(
+          tr('Gasto avulso'),
+          tr('Acontece uma vez. Ex.: mercado, lanche, presente.'),
+        ),
+        if (financing) ...[
+          item(
+            tr('Financiamento'),
+            tr(
+              'Dinheiro emprestado com juros, que o Spendle divide em '
+              'parcelas. Ex.: carro, apartamento, FIES.',
+            ),
+          ),
+          Text(
+            tr(
+              'Na dúvida: paga juros sobre um valor emprestado? Financiamento. '
+              'Senão, se repete todo mês? Despesa mensal.',
+            ),
+            style: TextStyle(
+              color: c.text.withValues(alpha: 0.75),
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }

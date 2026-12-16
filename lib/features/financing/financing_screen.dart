@@ -373,11 +373,12 @@ Future<void> editFinancing(
   WidgetRef ref, {
   required YearMonth month,
   Financing? current,
+  String name = '',
 }) async {
   final result = await showSpendleDialog<Financing>(
     context,
     width: 460,
-    builder: (_) => _FinancingForm(current: current, month: month),
+    builder: (_) => _FinancingForm(current: current, month: month, name: name),
   );
   if (result == null || !context.mounted) return;
   await runGuarded(
@@ -387,10 +388,17 @@ Future<void> editFinancing(
 }
 
 class _FinancingForm extends StatefulWidget {
-  const _FinancingForm({required this.current, required this.month});
+  const _FinancingForm({
+    required this.current,
+    required this.month,
+    this.name = '',
+  });
 
   final Financing? current;
   final YearMonth month;
+
+  /// Nome já digitado em outro lugar (o painel de despesa nova).
+  final String name;
 
   @override
   State<_FinancingForm> createState() => _FinancingFormState();
@@ -398,7 +406,7 @@ class _FinancingForm extends StatefulWidget {
 
 class _FinancingFormState extends State<_FinancingForm> {
   late final Financing? _f = widget.current;
-  late final _name = TextEditingController(text: _f?.name ?? '');
+  late final _name = TextEditingController(text: _f?.name ?? widget.name);
   late final _value = TextEditingController(
     text: formatCents(_f?.principalCents ?? 0),
   );
