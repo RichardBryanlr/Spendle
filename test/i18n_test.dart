@@ -116,6 +116,18 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({
       'tutorial.welcome_seen': true,
+      'tutorial.intros_seen': [
+        'home',
+        'shopping',
+        'vouchers',
+        'settings',
+        'plan',
+        'goals',
+        'households',
+        'financing',
+        'cards',
+        'billImport',
+      ],
       'tutorial.tips_seen': [for (final t in SpendleTip.values) t.name],
     });
     Tutorial.instance.resetForTest();
