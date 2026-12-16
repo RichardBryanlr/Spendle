@@ -16,7 +16,8 @@ bool get isDesktop =>
         defaultTargetPlatform == TargetPlatform.linux);
 
 /// Cabeçalho das janelas: botões à esquerda, navegação de mês no meio,
-/// botões à direita. No desktop dá para arrastar a janela por ele.
+/// botões à direita. No Windows a janela é arrastada pela barra de cima
+/// ([DesktopTitleBar]), e não por aqui: arrastar sobre o mês troca o mês.
 class WindowHeader extends StatelessWidget {
   const WindowHeader({
     super.key,
@@ -35,14 +36,9 @@ class WindowHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final right = [
       ...trailing,
-      // Janela sem barra de título do Windows: o app traz o minimizar.
-      if (showClose && desktopWindowIsFrameless)
-        CircleIconButton(
-          icon: SpendleIcons.minimize,
-          tooltip: tr('Minimizar'),
-          onPressed: minimizeDesktopWindow,
-        ),
-      if (showClose && isDesktop)
+      // No Windows minimizar, maximizar e fechar ficam na barra de cima da
+      // janela ([DesktopTitleBar]), que também é por onde ela é arrastada.
+      if (showClose && isDesktop && !desktopWindowIsFrameless)
         CircleIconButton(
           icon: SpendleIcons.x,
           tooltip: tr('Fechar'),
@@ -80,6 +76,6 @@ class WindowHeader extends StatelessWidget {
         side(right, MainAxisAlignment.end),
       ],
     );
-    return desktopDragArea(row);
+    return row;
   }
 }
