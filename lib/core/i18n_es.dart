@@ -531,6 +531,20 @@ const esStrings = <String, String>{
   'Política de privacidade': 'Política de privacidad',
   'O que o Spendle guarda e por quê': 'Qué guarda Spendle y por qué',
   'Termos de uso': 'Términos de uso',
+  // Enviar sugestão ou bug (features/feedback).
+  'Enviar sugestão ou bug': 'Enviar sugerencia o error',
+  'Conte um problema ou uma ideia': 'Cuenta un problema o una idea',
+  'Versão do app': 'Versión de la app',
+  'Plataforma': 'Plataforma',
+  'Tela': 'Pantalla',
+  'Conte o problema ou a sua ideia:': 'Cuenta el problema o tu idea:',
+  'Se foi um erro, o que você estava fazendo quando aconteceu?':
+      'Si fue un error, ¿qué estabas haciendo cuando pasó?',
+  'Spendle: sugestão ou bug': 'Spendle: sugerencia o error',
+  'Não achei um app de e-mail neste aparelho. Mande a sua mensagem para:':
+      'No encontré una app de correo en este dispositivo. Envía tu mensaje a:',
+  'Copiar e-mail': 'Copiar correo',
+  'E-mail copiado.': 'Correo copiado.',
   'As regras para usar o app': 'Las reglas para usar la app',
   'Excluir a conta': 'Eliminar la cuenta',
   'Apaga a conta e os seus dados': 'Borra la cuenta y tus datos',

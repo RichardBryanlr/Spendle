@@ -6,6 +6,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../auth/auth.dart';
 import '../bill_import/bill_import_screen.dart';
+import '../feedback/feedback.dart';
 import '../companies/companies_screen.dart';
 import '../financing/financing_screen.dart';
 import '../goals/goals_screen.dart';
@@ -99,6 +100,11 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
       () => pushScreen(context, const InsightsScreen()),
     ),
     ('Sugestões', SpendleIcons.sparkle, () => showSuggestionSettings(context)),
+    (
+      'Enviar sugestão ou bug',
+      SpendleIcons.pencil,
+      () => sendFeedback(context, ref),
+    ),
     if (admin)
       (
         'Dados do apoio',
