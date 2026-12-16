@@ -732,24 +732,31 @@ class Market implements Entity {
   };
 }
 
-/// Dinheiro extra do mês (botão "adicionar receita" do protótipo).
+/// Dinheiro extra que entrou num mês (botão "Receita extra" da tela inicial).
 ///
-/// Um valor por mês. O id é derivado do usuário + mês (ver
-/// `extraIncomeId`), assim dois aparelhos editando o mesmo mês atualizam a
-/// mesma linha em vez de criar duplicatas.
+/// Cada receita é uma linha: um presente de 200 da mãe e, dias depois, 50 de
+/// um amigo ficam separados, com o nome de cada uma, e o mês soma todas.
+/// Antes era um valor só por mês, com o id derivado do usuário + mês (ver
+/// `extraIncomeId`); essa linha antiga continua valendo como a primeira
+/// receita do mês. O nome e a data vêm da migração 0020: num banco sem ela o
+/// app grava sem nome.
 class ExtraIncome implements Entity {
   const ExtraIncome({
     required this.id,
     required this.month,
     required this.amountCents,
+    this.name = '',
     this.companyId,
+    this.createdAt,
   });
 
   factory ExtraIncome.fromMap(Map<String, dynamic> map) => ExtraIncome(
     id: map['id'] as String,
     month: YearMonth.parse(map['month'] as String),
     amountCents: _int(map['amount_cents']),
+    name: (map['name'] as String?) ?? '',
     companyId: map['company_id'] as String?,
+    createdAt: DateTime.tryParse((map['created_at'] as String?) ?? ''),
   );
 
   @override
@@ -757,14 +764,31 @@ class ExtraIncome implements Entity {
   final YearMonth month;
   final int amountCents;
 
+  /// De onde veio ("Presente da mãe"); vazio nas receitas antigas.
+  final String name;
+
   /// Empresa dona do registro (null = pessoal ou casa).
   final String? companyId;
+
+  /// Quando foi lançada (o banco preenche), para manter a ordem da lista.
+  final DateTime? createdAt;
+
+  ExtraIncome copyWith({int? amountCents, String? name}) => ExtraIncome(
+    id: id,
+    month: month,
+    amountCents: amountCents ?? this.amountCents,
+    name: name ?? this.name,
+    companyId: companyId,
+    createdAt: createdAt,
+  );
 
   @override
   Map<String, dynamic> toMap() => {
     'id': id,
     'month': month.toKey(),
     'amount_cents': amountCents,
+    // Só vai quando tem, para gravar também em banco sem a migração 0020.
+    if (name.isNotEmpty) 'name': name,
     if (companyId != null) 'company_id': companyId,
   };
 }

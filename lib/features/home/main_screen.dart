@@ -29,6 +29,7 @@ import '../vouchers/manage_vouchers_screen.dart';
 import '../vouchers/voucher_expenses_screen.dart';
 import '../tutorial/tab_intro.dart';
 import '../tutorial/tutorial.dart';
+import 'extra_incomes.dart';
 import 'profile_button.dart';
 import 'home_info.dart';
 import 'status_legend.dart';
@@ -43,8 +44,24 @@ import '../../core/i18n.dart';
 /// ┌ área cinza com as linhas ──────────────────────────┐
 /// │ Fatura (•)              (+)                  Saldo │
 /// └─────────────────────────────────────────────────────┘
+/// Como a tela inicial se arruma na versão larga do computador.
+enum DesktopHomeLayout {
+  /// Saldo e cartões numa coluna à esquerda, lista à direita.
+  columns,
+
+  /// Saldo e cartões em fileira no topo, lista embaixo.
+  cardsOnTop,
+
+  /// Como [cardsOnTop], com um calendário fixo na lateral direita.
+  cardsOnTopWithCalendar,
+}
+
 class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
+
+  /// Arrumação da versão larga do computador (prévia das opções).
+  static DesktopHomeLayout desktopLayout =
+      DesktopHomeLayout.cardsOnTopWithCalendar;
 
   /// Aba com que a tela abre: Gastos Avulsos (1), para quem acabou de
   /// comprar algo anotar na hora. Os testes das despesas mensais abrem na 0.
@@ -256,16 +273,18 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   /// receita extra avulsa, as férias e o 13º. Numa empresa vai direto ao
   /// valor.
   Future<void> _extraIncome(MonthSummary s) async {
-    if (ref.read(activeCompanyProvider) != null) return _extraIncomeValue(s);
+    if (ref.read(activeCompanyProvider) != null) {
+      return showExtraIncomes(context, ref, s.month);
+    }
     final unavailable = ref.read(salaryBenefitsUnavailableProvider);
     final all = ref.read(salaryBenefitsProvider).value ?? const [];
     await showPillMenu(
       context,
       items: [
         (
-          tr('Receita extra de {0}', [s.month.longLabel()]),
+          tr('Receitas extras de {0}', [s.month.longLabel()]),
           null,
-          () => _extraIncomeValue(s),
+          () => showExtraIncomes(context, ref, s.month),
         ),
         if (!unavailable) ...[
           (
@@ -293,32 +312,6 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         ],
         (tr('Ver férias e 13º'), null, () => _open(const BenefitsScreen())),
       ],
-    );
-  }
-
-  Future<void> _extraIncomeValue(MonthSummary s) async {
-    final userId = ref.read(userIdProvider);
-    final v = await showMoneyDialog(
-      context,
-      title: tr('Receita extra de {0}:', [s.month.longLabel()]),
-      cents: s.extraIncome,
-    );
-    if (v == null || !mounted) return;
-    final repo = ref.read(repositoryProvider);
-    final company = ref.read(activeCompanyProvider)?.id;
-    final id = extraIncomeId(userId, s.month, companyId: company);
-    await runGuarded(
-      context,
-      () => v == 0
-          ? repo.extraIncomes.delete(id)
-          : repo.extraIncomes.upsert(
-              ExtraIncome(
-                id: id,
-                month: s.month,
-                amountCents: v,
-                companyId: company,
-              ),
-            ),
     );
   }
 
@@ -519,6 +512,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
             // menu lateral; o saldo e os cartões numa coluna à esquerda e a
             // lista à direita.
             final wide = isDesktopWide(context);
+            // Versão larga com os cartões no topo: a receita extra vai para
+            // a linha do salário, e o mês fica em cima da lista.
+            final stacked =
+                wide && MainScreen.desktopLayout != DesktopHomeLayout.columns;
             final header = MonthSwipeHandle(
               child: WindowHeader(
                 center: MonthNavigator(onOpenCalendar: _openCalendar),
@@ -544,7 +541,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                   ],
                 ],
                 trailing: [
-                  if (house == null)
+                  if (house == null && stacked)
+                    const SizedBox.shrink()
+                  else if (house == null)
                     CircleIconButton(
                       icon: SpendleIcons.addMoney,
                       tooltip: tr('Receita extra do mês'),
@@ -909,9 +908,29 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                 padding: EdgeInsets.all(isPhoneLayout(context) ? 16 : 24),
                 child: Column(
                   children: [
-                    header,
+                    if (!stacked) header,
                     Expanded(
-                      child: wide
+                      child: stacked
+                          ? _wideStacked(
+                              header: header,
+                              summary: MonthSlide(
+                                child: house == null
+                                    ? _wideSummary(s, settings, c, company)
+                                    : _houseTop(house, s, myShare),
+                              ),
+                              cards: house == null
+                                  ? MonthSlide(
+                                      child: CardRow(
+                                        key: ValueKey('fileira-${company?.id}'),
+                                      ),
+                                    )
+                                  : null,
+                              tabs: tabs,
+                              list: list,
+                              gap: gap,
+                              tabSwipe: tabSwipe,
+                            )
+                          : wide
                           ? Row(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -960,6 +979,131 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           },
         ),
       ),
+    );
+  }
+
+  /// Versão larga do computador com os cartões no topo: saldo e cartões em
+  /// fileira, a lista embaixo e, numa das opções, o calendário à direita.
+  Widget _wideStacked({
+    required Widget header,
+    required Widget summary,
+    required Widget? cards,
+    required Widget tabs,
+    required Widget list,
+    required double gap,
+    required Widget Function(Widget) tabSwipe,
+  }) {
+    Widget main({required bool withHeader}) => Column(
+      children: [
+        if (withHeader) header,
+        SizedBox(height: gap),
+        summary,
+        if (cards != null) ...[SizedBox(height: gap - 2), cards],
+        SizedBox(height: cards == null ? gap : gap - 4),
+        Expanded(
+          child: tabSwipe(
+            Column(
+              children: [
+                // As abas no tamanho do texto, sem esticar a tela toda.
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: tabs,
+                  ),
+                ),
+                SizedBox(height: gap),
+                list,
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+    if (MainScreen.desktopLayout != DesktopHomeLayout.cardsOnTopWithCalendar) {
+      return main(withHeader: true);
+    }
+    // Janela estreita demais para o calendário e a lista lado a lado: fica
+    // só a lista, com a linha do mês em cima.
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth < 1060
+          ? main(withHeader: true)
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // O mês e o ano se trocam em cima do calendário, que fica
+                // sempre aberto: a linha do mês sai do topo da lista.
+                Expanded(child: main(withHeader: false)),
+                const SizedBox(width: 24),
+                // Da altura toda: começa na linha do mês.
+                const SizedBox(width: 340, child: DesktopCalendarPanel()),
+              ],
+            ),
+    );
+  }
+
+  /// Topo da versão larga: na primeira linha a sugestão do mês
+  /// centralizada e o botão de Receita extra na direita; na de baixo,
+  /// Salário na esquerda e Livre para gastar na direita.
+  Widget _wideSummary(
+    MonthSummary s,
+    UserSettings? settings,
+    SpendleColors c,
+    Company? company,
+  ) {
+    // Mesma largura dos dois lados, para a sugestão ficar no centro. O
+    // rótulo fica ao lado do botão para a linha não crescer.
+    const side = 150.0;
+    final extra = SizedBox(
+      width: side,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          Flexible(
+            child: Text(
+              tr('Receita extra'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: c.text,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          CircleIconButton(
+            icon: SpendleIcons.addMoney,
+            size: 32,
+            tooltip: tr('Receita extra do mês'),
+            onPressed: () => _extraIncome(s),
+          ),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const SizedBox(width: side),
+            Expanded(
+              child: company != null
+                  ? const SizedBox.shrink()
+                  : Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: InsightStrip(
+                          onTap: () => _open(const InsightsScreen()),
+                        ),
+                      ),
+                    ),
+            ),
+            extra,
+          ],
+        ),
+        const SizedBox(height: 12),
+        _personalTop(s, settings, c, company),
+      ],
     );
   }
 
