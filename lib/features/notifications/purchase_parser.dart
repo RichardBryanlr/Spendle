@@ -38,6 +38,10 @@ const bankApps = <BankApp>[
   BankApp('br.com.neon', 'Neon'),
 ];
 
+/// Nomes no Android dos apps de [bankApps], para o serviço que lê as
+/// notificações.
+List<String> get bankPackages => [for (final b in bankApps) b.package];
+
 BankApp? bankAppFor(String package) =>
     bankApps.where((b) => b.package == package).firstOrNull;
 

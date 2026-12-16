@@ -35,6 +35,7 @@ class FakeBridge implements NotificationBridge {
   bool access;
   final inbox = <RawNotification>[];
   bool? enabled;
+  List<String>? packages;
   int opened = 0;
 
   void post(
@@ -66,6 +67,7 @@ class FakeBridge implements NotificationBridge {
     required List<String> packages,
   }) async {
     this.enabled = enabled;
+    this.packages = packages;
     if (!enabled) inbox.clear();
   }
 
@@ -88,6 +90,19 @@ void main() {
   );
 
   group('leitura das notificações', () {
+    test('Nubank "Compra no crédito aprovada" com loja cortada', () {
+      final p = parse(
+        'Compra no crédito aprovada',
+        'Compra de R\$ 58,00 APROVADA em VENTURE DAP COMERCIO D para o cartão com final 0034.',
+      )!;
+      expect(p.bank, 'Nubank');
+      expect(p.name, 'Venture Dap Comercio D');
+      expect(p.totalCents, 5800);
+      expect(p.kind, PurchaseKind.unknown);
+      expect(p.cardEnding, '0034');
+      expect(p.debit, isFalse);
+    });
+
     test('Nubank no crédito sem parcelas: o usuário marca o tipo', () {
       final p = parse(
         'Compra aprovada',
@@ -367,6 +382,23 @@ void main() {
         container.read(notificationPurchasesProvider.notifier);
     NotificationPurchasesState state() =>
         container.read(notificationPurchasesProvider);
+
+    test('ao buscar, confirma a leitura e os bancos ao serviço', () async {
+      // Ligada numa versão anterior: o serviço pode ter ficado desligado ou
+      // com uma lista de bancos antiga.
+      SharedPreferences.setMockInitialValues({
+        'tutorial.welcome_seen': true,
+        'notifications.enabled': true,
+      });
+      bridge.post(
+        'Compra no crédito aprovada',
+        'Compra de R\$ 58,00 APROVADA em VENTURE DAP COMERCIO D para o cartão com final 0034.',
+      );
+      expect(await store().sync(), 1);
+      expect(bridge.enabled, isTrue);
+      expect(bridge.packages, bankPackages);
+      expect(state().items.single.name, 'Venture Dap Comercio D');
+    });
 
     test('começa desligada e não lê nada', () async {
       bridge.post('Compra aprovada', 'Compra de R\$ 10,00 em LOJA');
