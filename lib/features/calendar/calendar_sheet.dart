@@ -425,10 +425,18 @@ class _MonthGrid extends StatelessWidget {
 
 /// Lista dos gastos do dia (ou do mês) escolhido, com o total.
 class _DayList extends StatelessWidget {
-  const _DayList({required this.title, required this.entries});
+  const _DayList({
+    required this.title,
+    required this.entries,
+    this.fill = false,
+  });
 
   final String title;
   final List<CalendarEntry> entries;
+
+  /// Ocupa a altura que sobrar (painel do computador) em vez de parar em
+  /// 180 pontos.
+  final bool fill;
 
   @override
   Widget build(BuildContext context) {
@@ -488,10 +496,10 @@ class _DayList extends StatelessWidget {
               ),
             )
           else
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 180),
-              child: ListView(
-                shrinkWrap: true,
+            _fillOr(
+              fill,
+              ListView(
+                shrinkWrap: !fill,
                 padding: EdgeInsets.zero,
                 children: [
                   for (final e in entries)
@@ -531,6 +539,131 @@ class _DayList extends StatelessWidget {
                 ],
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  static Widget _fillOr(bool fill, Widget list) => fill
+      ? Expanded(child: list)
+      : ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 180),
+          child: list,
+        );
+}
+
+/// Calendário fixo na lateral direita da tela inicial, na versão larga do
+/// computador. Acompanha o mês aberto no topo: os dias com gasto ganham um
+/// pontinho, e clicar num dia mostra o que foi gasto nele (clicar de novo
+/// volta para o mês inteiro).
+class DesktopCalendarPanel extends ConsumerStatefulWidget {
+  const DesktopCalendarPanel({super.key, this.today});
+
+  /// Para testes e prévias; padrão: hoje.
+  final DateTime? today;
+
+  @override
+  ConsumerState<DesktopCalendarPanel> createState() =>
+      _DesktopCalendarPanelState();
+}
+
+class _DesktopCalendarPanelState extends ConsumerState<DesktopCalendarPanel> {
+  late final DateTime _today = widget.today ?? DateTime.now();
+
+  /// Dia escolhido; null = o mês inteiro.
+  int? _day;
+  YearMonth? _month;
+
+  bool _isToday(YearMonth m) =>
+      m.year == _today.year && m.month == _today.month;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final month = ref.watch(selectedMonthProvider);
+    if (month != _month) {
+      // Mês novo no topo: no mês de hoje abre no dia de hoje.
+      _month = month;
+      _day = _isToday(month) ? _today.day : null;
+    }
+    final data = ref.watch(spendleDataProvider).value;
+    final house = ref.watch(activeHouseholdProvider);
+    final company = house == null ? ref.watch(activeCompanyProvider) : null;
+    final entries = calendarEntries(
+      month: month,
+      oneOffs: data?.oneOffs ?? const [],
+      voucherExpenses: data?.voucherExpenses ?? const [],
+      expenses: data?.expenses ?? const [],
+      householdId: house?.id,
+      companyId: company?.id,
+    );
+    final days = {for (final e in entries) e.date.day};
+    final shown = _day == null
+        ? entries
+        : entries.where((e) => e.date.day == _day).toList();
+    final locale = currentIntlLocale;
+    String cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+    final monthName = cap(
+      DateFormat.MMMM(locale).format(DateTime(2000, month.month)),
+    );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      decoration: BoxDecoration(
+        color: c.window.withValues(
+          alpha: c.brightness == Brightness.dark ? 0.45 : 0.55,
+        ),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: c.fieldBorder, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  tr('Calendário'),
+                  style: TextStyle(
+                    color: c.text,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Text(
+                '$monthName ${month.year}',
+                style: TextStyle(
+                  color: c.text.withValues(alpha: 0.7),
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _MonthGrid(
+            key: ValueKey(month),
+            month: month,
+            today: _today,
+            selected: _day,
+            marked: days,
+            onTap: (d) => setState(() => _day = _day == d ? null : d),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: _DayList(
+              fill: true,
+              title: _day == null
+                  ? tr('Gastos com data em {0}', [
+                      DateFormat.MMMM(locale)
+                          .format(DateTime(2000, month.month)),
+                    ])
+                  : cap(
+                      DateFormat.MMMMEEEEd(locale)
+                          .format(DateTime(month.year, month.month, _day!)),
+                    ),
+              entries: shown,
+            ),
+          ),
         ],
       ),
     );

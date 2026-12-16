@@ -1,5 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:flutter/gestures.dart'
+    show GestureBinding, PointerScrollEvent, PointerSignalEvent;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -642,6 +644,231 @@ class _Card3D extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Fileira de cartões da tela larga do computador: todos lado a lado, sem
+/// girar. Clicar escolhe o cartão (e filtra a lista e a fatura); clicar no
+/// escolhido abre a edição. A roda do mouse rola a fileira para os lados, e
+/// as pontas esmaecem quando há cartões escondidos além delas.
+class CardRow extends CardCarousel {
+  const CardRow({super.key, super.height = 132});
+
+  @override
+  ConsumerState<CardCarousel> createState() => _CardRowState();
+}
+
+class _CardRowState extends ConsumerState<CardCarousel> {
+  final _scroll = ScrollController();
+
+  /// Há cartões escondidos à esquerda e à direita.
+  bool _moreLeft = false;
+  bool _moreRight = false;
+
+  int? _hovered;
+  Offset? _pointer;
+
+  static const _gap = 18.0;
+  static const _fade = 140.0;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  bool _onMetrics(ScrollMetrics m) {
+    final left = m.pixels > 1;
+    final right = m.pixels < m.maxScrollExtent - 1;
+    if (left != _moreLeft || right != _moreRight) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {
+            _moreLeft = left;
+            _moreRight = right;
+          });
+        }
+      });
+    }
+    return false;
+  }
+
+  /// Roda do mouse para cima e para baixo rola a fileira para os lados.
+  void _wheel(PointerSignalEvent e) {
+    if (e is! PointerScrollEvent || !_scroll.hasClients) return;
+    final delta = e.scrollDelta.dx != 0 ? e.scrollDelta.dx : e.scrollDelta.dy;
+    final p = _scroll.position;
+    if (delta == 0 || p.maxScrollExtent <= 0) return;
+    GestureBinding.instance.pointerSignalResolver.register(e, (_) {
+      _scroll.jumpTo(
+        (p.pixels + delta).clamp(p.minScrollExtent, p.maxScrollExtent),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = ref.watch(spendleDataProvider).value;
+    final month = ref.watch(selectedMonthProvider);
+    final company = ref.watch(activeCompanyProvider);
+    final cards = data?.cardsFor(company?.id) ?? const <SpendleCard>[];
+    final selected = ref.watch(selectedCardProvider);
+    final selectedIndex = selected == null
+        ? 0
+        : cards.indexWhere((c) => c.id == selected) + 1;
+
+    if (selected != null &&
+        data != null &&
+        !cards.any((c) => c.id == selected)) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => ref.read(selectedCardProvider.notifier).select(null),
+      );
+    }
+
+    final count = cards.length + 2; // Todos + cartões + "novo"
+    Widget face(int i) {
+      if (i == 0) {
+        return CardFace.all(
+          amountCents:
+              (company != null
+                      ? data?.companySummary(company, month)
+                      : data?.personalSummary(month))
+                  ?.billTotal ??
+              0,
+          count: cards.length,
+        );
+      }
+      if (i <= cards.length) {
+        final card = cards[i - 1];
+        return CardFace(
+          card: card,
+          amountCents:
+              data?.cardSummary(month, card.id, company: company).billTotal ??
+              0,
+        );
+      }
+      return const _NewCardTile();
+    }
+
+    void tap(int i) {
+      if (i == count - 1) {
+        showCardEditor(
+          context,
+          ref,
+          position: cards.length,
+          companyId: company?.id,
+        );
+      } else if (i == selectedIndex && i > 0) {
+        showCardEditor(context, ref, card: cards[i - 1]);
+      } else {
+        HapticFeedback.selectionClick();
+        ref
+            .read(selectedCardProvider.notifier)
+            .select(i == 0 ? null : cards[i - 1].id);
+      }
+    }
+
+    return SizedBox(
+      height: widget.height,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final w = box.maxWidth;
+          final fade = (_fade / w).clamp(0.0, 0.3);
+          return ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (rect) => LinearGradient(
+              colors: [
+                _moreLeft ? Colors.transparent : Colors.white,
+                Colors.white,
+                Colors.white,
+                _moreRight ? Colors.transparent : Colors.white,
+              ],
+              stops: [0, fade, 1 - fade, 1],
+            ).createShader(rect),
+            child: NotificationListener<ScrollMetricsNotification>(
+              onNotification: (n) => _onMetrics(n.metrics),
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (n) => _onMetrics(n.metrics),
+                child: Listener(
+                  onPointerSignal: _wheel,
+                  child: ScrollConfiguration(
+                    behavior: ScrollConfiguration.of(context).copyWith(
+                      scrollbars: false,
+                      dragDevices: {
+                        PointerDeviceKind.touch,
+                        PointerDeviceKind.mouse,
+                        PointerDeviceKind.trackpad,
+                      },
+                    ),
+                    child: ListView.separated(
+                      controller: _scroll,
+                      scrollDirection: Axis.horizontal,
+                      clipBehavior: Clip.hardEdge,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      itemCount: count,
+                      separatorBuilder: (_, _) => const SizedBox(width: _gap),
+                      itemBuilder: (context, i) {
+                        final isSelected = i == selectedIndex;
+                        final hovered = _hovered == i;
+                        final lift = isSelected || hovered;
+                        return Center(
+                          child: MouseRegion(
+                            cursor: SystemMouseCursors.click,
+                            onEnter: (_) => setState(() => _hovered = i),
+                            onExit: (_) => setState(() {
+                              if (_hovered == i) _hovered = null;
+                            }),
+                            child: AnimatedOpacity(
+                              duration: Motion.fast,
+                              opacity: lift ? 1 : 0.72,
+                              child: AnimatedScale(
+                                duration: Motion.fast,
+                                scale: isSelected ? 1 : (hovered ? 0.97 : 0.92),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _Card3D(
+                                      turn: 0,
+                                      pointer: hovered ? _pointer : null,
+                                      onPointer: (p) {
+                                        if (p != null && !hovered) return;
+                                        if (p != _pointer) {
+                                          setState(() => _pointer = p);
+                                        }
+                                      },
+                                      child: GestureDetector(
+                                        onTap: () => tap(i),
+                                        child: face(i),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    // Tracinho embaixo do cartão escolhido.
+                                    AnimatedContainer(
+                                      duration: Motion.fast,
+                                      width: isSelected ? 28 : 0,
+                                      height: 4,
+                                      decoration: BoxDecoration(
+                                        color: SpendleColors.of(context)
+                                            .mainButtons,
+                                        borderRadius: BorderRadius.circular(2),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

@@ -42,8 +42,23 @@ import '../../core/i18n.dart';
 /// ┌ área cinza com as linhas ──────────────────────────┐
 /// │ Fatura (•)              (+)                  Saldo │
 /// └─────────────────────────────────────────────────────┘
+/// Como a tela inicial se arruma na versão larga do computador.
+enum DesktopHomeLayout {
+  /// Saldo e cartões numa coluna à esquerda, lista à direita.
+  columns,
+
+  /// Saldo e cartões em fileira no topo, lista embaixo.
+  cardsOnTop,
+
+  /// Como [cardsOnTop], com um calendário fixo na lateral direita.
+  cardsOnTopWithCalendar,
+}
+
 class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
+
+  /// Arrumação da versão larga do computador (prévia das opções).
+  static DesktopHomeLayout desktopLayout = DesktopHomeLayout.cardsOnTop;
 
   /// Aba com que a tela abre: Gastos Avulsos (1), para quem acabou de
   /// comprar algo anotar na hora. Os testes das despesas mensais abrem na 0.
@@ -890,7 +905,29 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                   children: [
                     header,
                     Expanded(
-                      child: wide
+                      child:
+                          wide &&
+                              MainScreen.desktopLayout !=
+                                  DesktopHomeLayout.columns
+                          ? _wideStacked(
+                              summary: MonthSlide(
+                                child: house == null
+                                    ? _wideSummary(s, settings, c, company)
+                                    : _houseTop(house, s, myShare),
+                              ),
+                              cards: house == null
+                                  ? MonthSlide(
+                                      child: CardRow(
+                                        key: ValueKey('fileira-${company?.id}'),
+                                      ),
+                                    )
+                                  : null,
+                              tabs: tabs,
+                              list: list,
+                              gap: gap,
+                              tabSwipe: tabSwipe,
+                            )
+                          : wide
                           ? Row(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -941,6 +978,72 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       ),
     );
   }
+
+  /// Versão larga do computador com os cartões no topo: saldo e cartões em
+  /// fileira, a lista embaixo e, numa das opções, o calendário à direita.
+  Widget _wideStacked({
+    required Widget summary,
+    required Widget? cards,
+    required Widget tabs,
+    required Widget list,
+    required double gap,
+    required Widget Function(Widget) tabSwipe,
+  }) {
+    final main = Column(
+      children: [
+        SizedBox(height: gap),
+        summary,
+        if (cards != null) ...[SizedBox(height: gap - 2), cards],
+        SizedBox(height: cards == null ? gap : gap - 4),
+        Expanded(
+          child: tabSwipe(
+            Column(
+              children: [
+                tabs,
+                SizedBox(height: gap),
+                list,
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+    if (MainScreen.desktopLayout != DesktopHomeLayout.cardsOnTopWithCalendar) {
+      return main;
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: main),
+        const SizedBox(width: 24),
+        Padding(
+          padding: EdgeInsets.only(top: gap),
+          child: const SizedBox(width: 340, child: DesktopCalendarPanel()),
+        ),
+      ],
+    );
+  }
+
+  /// Linha do topo na versão larga: Salário e Livre para gastar à esquerda
+  /// e a dica do mês ocupando o resto.
+  Widget _wideSummary(
+    MonthSummary s,
+    UserSettings? settings,
+    SpendleColors c,
+    Company? company,
+  ) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      SizedBox(width: 400, child: _personalTop(s, settings, c, company)),
+      if (company == null) ...[
+        const SizedBox(width: 24),
+        Expanded(
+          child: InsightStrip(onTap: () => _open(const InsightsScreen())),
+        ),
+      ] else
+        const Spacer(),
+    ],
+  );
 
   /// Topo do pessoal (Salário e Livre para gastar) ou de uma empresa
   /// (Receita e Livre para gastar da empresa).
