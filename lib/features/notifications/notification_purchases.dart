@@ -337,10 +337,7 @@ class NotificationPurchases extends Notifier<NotificationPurchasesState> {
     await prefs.setBool(_kEnabled, on);
     state = state.copyWith(enabled: on);
     if (_bridge.supported) {
-      await _bridge.configure(
-        enabled: on,
-        packages: [for (final b in bankApps) b.package],
-      );
+      await _bridge.configure(enabled: on, packages: bankPackages);
     }
   }
 
@@ -398,6 +395,14 @@ class NotificationPurchases extends Notifier<NotificationPurchasesState> {
     if (data == null) return state.toMark;
     _syncing = true;
     try {
+      // Confirma ao serviço do Android que a leitura está ligada e quais são
+      // os bancos: a lista muda entre versões do app e o serviço só a recebia
+      // ao ligar a leitura.
+      try {
+        await _bridge.configure(enabled: true, packages: bankPackages);
+      } catch (e) {
+        debugPrint('Spendle: não consegui configurar a leitura: $e');
+      }
       final raw = await _bridge.drain();
       final known = {for (final p in state.items) p.key};
       final fresh = <DetectedPurchase>[];
