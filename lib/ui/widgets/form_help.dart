@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n.dart';
 import '../theme/spendle_theme.dart';
+import 'info_button.dart';
 import 'spendle_widgets.dart';
 
 /// Abre a explicação de um campo, em palavras simples, só quando a pessoa
@@ -42,25 +43,44 @@ Future<void> showFieldInfo(
   );
 }
 
-/// Botão pequeno "i" que abre a explicação de um campo.
+/// Botão pequeno "i" que abre uma explicação: um texto curto ([info]) ou um
+/// conteúdo montado na hora ([builder]), como a conta do mês com os valores
+/// da própria pessoa.
 class InfoButton extends StatelessWidget {
-  const InfoButton({super.key, required this.title, required this.info});
+  const InfoButton({
+    super.key,
+    required this.title,
+    this.info,
+    this.builder,
+    this.size = 18,
+    this.color,
+  }) : assert((info == null) != (builder == null));
 
   /// Nome do campo, sem os dois-pontos, para o título da explicação.
   final String title;
-  final String info;
+  final String? info;
+  final WidgetBuilder? builder;
+  final double size;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     return Tooltip(
       message: tr('O que é isso?'),
-      child: InkResponse(
-        radius: 18,
-        onTap: () => showFieldInfo(context, title: title, text: info),
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: Icon(Icons.info_outline, color: c.labelColor, size: 18),
+      child: Semantics(
+        button: true,
+        label: tr('Como funciona: {0}', [tr(title)]),
+        excludeSemantics: true,
+        child: InkResponse(
+          radius: 18,
+          onTap: () => builder != null
+              ? showInfoSheet(context, title: title, builder: builder!)
+              : showFieldInfo(context, title: title, text: info!),
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: InfoGlyph(size: size, color: color ?? c.labelColor),
+          ),
         ),
       ),
     );

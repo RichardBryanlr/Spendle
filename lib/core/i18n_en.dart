@@ -1034,18 +1034,15 @@ const enStrings = <String, String>{
       'Use the random key. Your CPF or phone would be visible.',
   'Valor em reais': 'Amount in reais',
   'Valor do apoio (opcional)': 'Support amount (optional)',
-  'Em branco, você escolhe o valor no app do banco.':
-      'Leave it blank to choose the amount in your bank app.',
+  'Em branco, você escolhe o valor no app do banco.': 'Leave it blank to choose the amount in your bank app.',
   'Valor livre': 'Any amount',
   'Apoiar de fora do Brasil': 'Support from outside Brazil',
   'Cartão ou PayPal, pelo Ko-fi.': 'Card or PayPal, through Ko-fi.',
   'Apoiar com cartão ou PayPal': 'Support with card or PayPal',
   'Pelo Ko-fi, de qualquer país.': 'Through Ko-fi, from any country.',
   'Está no Brasil? Apoiar com Pix': 'In Brazil? Support with Pix',
-  'Link do Ko-fi, para quem apoia de fora (opcional)':
-      'Ko-fi link, for supporters outside Brazil (optional)',
-  'Use o link da sua página, que começa com https://ko-fi.com/':
-      'Use your page link, starting with https://ko-fi.com/',
+  'Link do Ko-fi, para quem apoia de fora (opcional)': 'Ko-fi link, for supporters outside Brazil (optional)',
+  'Use o link da sua página, que começa com https://ko-fi.com/': 'Use your page link, starting with https://ko-fi.com/',
   'Voltar aos Ajustes': 'Back to Settings',
   'Guarde para {0}': 'Set aside for {0}',
   'Em {0} o salário vem menor, porque {1} dias desse mês já vieram pagos nas férias. Guardando esse valor, {0} fica parecido com um mês normal.': 'In {0} your salary comes in smaller, because {1} days of that month were already paid with your vacation. If you set this amount aside, {0} will look like a normal month.',

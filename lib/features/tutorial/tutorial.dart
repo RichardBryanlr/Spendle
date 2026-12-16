@@ -452,7 +452,7 @@ class _EmergencyVisual extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.shield_outlined, color: c.strong, size: 20),
+              SpendleIcon(SpendleIcons.shield, color: c.strong, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -501,16 +501,16 @@ class _EmergencyVisual extends StatelessWidget {
 }
 
 /// Recursos que ficam em Ajustes, cada um com ícone e nome.
-const _features = <(IconData, String)>[
-  (Icons.credit_card_rounded, 'Cartões e parcelas'),
-  (Icons.receipt_long_rounded, 'Importar fatura'),
-  (Icons.shopping_cart_outlined, 'Lista de compras'),
-  (Icons.confirmation_number_outlined, 'Vales'),
-  (Icons.people_outline_rounded, 'Casas'),
-  (Icons.flag_outlined, 'Metas'),
-  (Icons.vpn_key_outlined, 'Financiamentos'),
-  (Icons.beach_access_outlined, 'Férias e 13º'),
-  (Icons.cloud_off_rounded, 'Funciona sem internet'),
+const _features = <(SpendleIcons, String)>[
+  (SpendleIcons.card, 'Cartões e parcelas'),
+  (SpendleIcons.receipt, 'Importar fatura'),
+  (SpendleIcons.shopcart, 'Lista de compras'),
+  (SpendleIcons.shoppingBasket, 'Vales'),
+  (SpendleIcons.people, 'Casas'),
+  (SpendleIcons.wishList, 'Metas'),
+  (SpendleIcons.key, 'Financiamentos'),
+  (SpendleIcons.addMoney, 'Férias e 13º'),
+  (SpendleIcons.globe, 'Funciona sem internet'),
 ];
 
 class _FeaturesVisual extends StatelessWidget {
@@ -537,7 +537,7 @@ class _FeaturesVisual extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 16, color: c.strong),
+                SpendleIcon(icon, size: 16, color: c.strong),
                 const SizedBox(width: 6),
                 Text(
                   tr(label),

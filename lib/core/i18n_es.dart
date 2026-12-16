@@ -1029,18 +1029,15 @@ const esStrings = <String, String>{
       'Usa la clave aleatoria. El CPF y el teléfono quedarían visibles.',
   'Valor em reais': 'Monto en reales',
   'Valor do apoio (opcional)': 'Monto del apoyo (opcional)',
-  'Em branco, você escolhe o valor no app do banco.':
-      'En blanco, eliges el monto en la app del banco.',
+  'Em branco, você escolhe o valor no app do banco.': 'En blanco, eliges el monto en la app del banco.',
   'Valor livre': 'Monto libre',
   'Apoiar de fora do Brasil': 'Apoyar desde fuera de Brasil',
   'Cartão ou PayPal, pelo Ko-fi.': 'Tarjeta o PayPal, por Ko-fi.',
   'Apoiar com cartão ou PayPal': 'Apoyar con tarjeta o PayPal',
   'Pelo Ko-fi, de qualquer país.': 'Por Ko-fi, desde cualquier país.',
   'Está no Brasil? Apoiar com Pix': '¿Estás en Brasil? Apoyar con Pix',
-  'Link do Ko-fi, para quem apoia de fora (opcional)':
-      'Enlace de Ko-fi, para quien apoya desde fuera (opcional)',
-  'Use o link da sua página, que começa com https://ko-fi.com/':
-      'Usa el enlace de tu página, que empieza con https://ko-fi.com/',
+  'Link do Ko-fi, para quem apoia de fora (opcional)': 'Enlace de Ko-fi, para quien apoya desde fuera (opcional)',
+  'Use o link da sua página, que começa com https://ko-fi.com/': 'Usa el enlace de tu página, que empieza con https://ko-fi.com/',
   'Voltar aos Ajustes': 'Volver a Ajustes',
   'Guarde para {0}': 'Guarda para {0}',
   'Em {0} o salário vem menor, porque {1} dias desse mês já vieram pagos nas férias. Guardando esse valor, {0} fica parecido com um mês normal.': 'En {0} el sueldo llega menor, porque {1} días de ese mes ya vinieron pagados con las vacaciones. Si guardas este valor, {0} se parecerá a un mes normal.',

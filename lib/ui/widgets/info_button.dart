@@ -1,6 +1,6 @@
-/// Botão (i) pequeno ao lado de um rótulo: abre uma explicação curta, em vez
-/// de deixar um texto longo fixo na tela. As explicações das contas mostram
-/// a conta do mês com os valores da própria pessoa ([InfoMath]).
+/// Peças das explicações do botão (i) ([InfoButton], em form_help.dart): o
+/// painel, o desenho do "i" e a conta do mês com os valores da própria
+/// pessoa ([InfoMath]).
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,48 +10,11 @@ import '../../core/money.dart';
 import '../theme/spendle_theme.dart';
 import 'spendle_widgets.dart';
 
-/// O (i). [title] e os textos dentro de [builder] vão em português e passam
-/// por [tr] aqui ou em quem monta o conteúdo.
-class InfoButton extends StatelessWidget {
-  const InfoButton({
-    super.key,
-    required this.title,
-    required this.builder,
-    this.size = 16,
-    this.color,
-  });
-
-  final String title;
-  final WidgetBuilder builder;
-  final double size;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = SpendleColors.of(context);
-    return Semantics(
-      button: true,
-      label: tr('Como funciona: {0}', [tr(title)]),
-      excludeSemantics: true,
-      child: InkResponse(
-        onTap: () => showInfoSheet(context, title: title, builder: builder),
-        radius: 20,
-        // Área de toque maior que o ícone, sem empurrar o rótulo.
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: _InfoGlyph(
-            size: size,
-            color: color ?? c.text.withValues(alpha: 0.7),
-          ),
-        ),
-      ),
-    );
-  }
-}
+export 'form_help.dart' show InfoButton;
 
 /// Um "i" num círculo, desenhado aqui para não depender da fonte de ícones.
-class _InfoGlyph extends StatelessWidget {
-  const _InfoGlyph({required this.size, required this.color});
+class InfoGlyph extends StatelessWidget {
+  const InfoGlyph({super.key, required this.size, required this.color});
 
   final double size;
   final Color color;
