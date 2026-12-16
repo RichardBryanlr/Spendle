@@ -1404,4 +1404,37 @@ const esStrings = <String, String>{
   'Ver': 'Ver',
   '{0} · {1}x de {2}': '{0} · {1}x de {2}',
   'Mercado {0}': 'Supermercado {0}',
+  '"{0}" agora aparece para a casa.': '"{0}" ahora aparece para la casa.',
+  '"{0}" voltou a ser só seu.': '"{0}" volvió a ser solo tuyo.',
+  'Compartilhar': 'Compartir',
+  'Compartilhar a lista "{0}"?': '¿Compartir la lista "{0}"?',
+  'Compartilhar o vale "{0}"?': '¿Compartir el vale "{0}"?',
+  'Contas do mês': 'Cuentas del mes',
+  'Contas e avulsos ligados entram na divisão da casa e saem do seu total pessoal: você paga só a sua parte. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Las cuentas y gastos sueltos activados entran en la división de la casa y salen de tu total personal: pagas solo tu parte. Para el coche, activa sus cuentas (seguro, impuestos, combustible).',
+  'Falta atualizar o banco do Spendle (migração 0021) para escolher o que a casa vê.': 'Falta actualizar la base de datos de Spendle (migración 0021) para elegir lo que ve la casa.',
+  'Gastos avulsos de {0}': 'Gastos sueltos de {0}',
+  'Item não encontrado': 'Elemento no encontrado',
+  'Itens de empresa não vão para casas.':
+      'Los elementos de empresa no van a casas.',
+  'Listas de compras': 'Listas de compras',
+  'Na casa': 'En la casa',
+  'Nenhum gasto avulso neste mês.': 'Ningún gasto suelto este mes.',
+  'Nenhum vale. Os vales que você criar aparecem aqui.':
+      'Ningún vale. Los vales que crees aparecen aquí.',
+  'Nenhuma conta rolando neste mês.': 'Ninguna cuenta corriendo este mes.',
+  'Nenhuma lista. Crie um mercado na lista de compras.':
+      'Ninguna lista. Crea un mercado en la lista de compras.',
+  'O que a casa vê': 'Lo que ve la casa',
+  'Quem está em "{0}" passa a ver essa lista, com os itens de todos os meses, e pode pôr e marcar itens. Só você tira da casa.': 'Quien está en "{0}" pasa a ver esta lista, con los artículos de todos los meses, y puede agregar y marcar artículos. Solo tú la sacas de la casa.',
+  'Quem está em "{0}" passa a ver o vale e os gastos já lançados nele, e pode lançar gastos também. O vale continua sendo seu: só você tira da casa.': 'Quien está en "{0}" pasa a ver el vale y los gastos ya anotados en él, y también puede anotar gastos. El vale sigue siendo tuyo: solo tú lo sacas de la casa.',
+  'Quem está em "{0}" vê só o que estiver ligado aqui. O resto continua só seu: gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.': 'Quien está en "{0}" ve solo lo que esté activado aquí. El resto sigue siendo solo tuyo: gastos personales, tarjetas, salario, ingresos, reserva, metas y empresas.',
+  'Só meu': 'Solo mío',
+  'Só quem lançou pode mudar onde isso fica.':
+      'Solo quien lo anotó puede cambiar dónde queda.',
+  'Só quem lançou um item consegue tirar da casa.':
+      'Solo quien anotó un elemento puede sacarlo de la casa.',
+  'Você não está mais nessa casa.': 'Ya no estás en esta casa.',
+  'Você não faz parte dessa casa.': 'No formas parte de esta casa.',
+  'de {0}': 'de {0}',
+  '{0} por mês': '{0} al mes',
 };

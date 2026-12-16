@@ -1407,4 +1407,37 @@ const enStrings = <String, String>{
   'Ver': 'View',
   '{0} · {1}x de {2}': '{0} · {1}x of {2}',
   'Mercado {0}': 'Store {0}',
+  '"{0}" agora aparece para a casa.': '"{0}" now shows up for the household.',
+  '"{0}" voltou a ser só seu.': '"{0}" is only yours again.',
+  'Compartilhar': 'Share',
+  'Compartilhar a lista "{0}"?': 'Share the list "{0}"?',
+  'Compartilhar o vale "{0}"?': 'Share the voucher "{0}"?',
+  'Contas do mês': 'Monthly bills',
+  'Contas e avulsos ligados entram na divisão da casa e saem do seu total pessoal: você paga só a sua parte. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Bills and one-off expenses that are on go into the household split and leave your personal total: you pay only your share. For the car, turn on its bills (insurance, taxes, fuel).',
+  'Falta atualizar o banco do Spendle (migração 0021) para escolher o que a casa vê.': 'The Spendle database still needs an update (migration 0021) to choose what the household sees.',
+  'Gastos avulsos de {0}': 'One-off expenses in {0}',
+  'Item não encontrado': 'Item not found',
+  'Itens de empresa não vão para casas.':
+      'Business items cannot go to a household.',
+  'Listas de compras': 'Shopping lists',
+  'Na casa': 'Shared',
+  'Nenhum gasto avulso neste mês.': 'No one-off expenses this month.',
+  'Nenhum vale. Os vales que você criar aparecem aqui.':
+      'No vouchers. The vouchers you create show up here.',
+  'Nenhuma conta rolando neste mês.': 'No bills running this month.',
+  'Nenhuma lista. Crie um mercado na lista de compras.':
+      'No lists. Create a store in the shopping list.',
+  'O que a casa vê': 'What the household sees',
+  'Quem está em "{0}" passa a ver essa lista, com os itens de todos os meses, e pode pôr e marcar itens. Só você tira da casa.': 'Everyone in "{0}" will see this list, with the items of every month, and can add and check items. Only you can take it out of the household.',
+  'Quem está em "{0}" passa a ver o vale e os gastos já lançados nele, e pode lançar gastos também. O vale continua sendo seu: só você tira da casa.': 'Everyone in "{0}" will see the voucher and the expenses already logged on it, and can log expenses too. The voucher is still yours: only you can take it out of the household.',
+  'Quem está em "{0}" vê só o que estiver ligado aqui. O resto continua só seu: gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.': 'People in "{0}" see only what is turned on here. Everything else stays yours alone: personal expenses, cards, salary, income, savings, goals and businesses.',
+  'Só meu': 'Only mine',
+  'Só quem lançou pode mudar onde isso fica.':
+      'Only the person who added it can change where it goes.',
+  'Só quem lançou um item consegue tirar da casa.':
+      'Only the person who added an item can take it out of the household.',
+  'Você não está mais nessa casa.': 'You are no longer in this household.',
+  'Você não faz parte dessa casa.': 'You are not part of this household.',
+  'de {0}': 'from {0}',
+  '{0} por mês': '{0} a month',
 };

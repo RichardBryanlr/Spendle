@@ -420,6 +420,7 @@ class Voucher implements Entity {
     this.hasReloadDayColumn = false,
     this.paidMonths = const {},
     this.hasPaidMonthsColumn = false,
+    this.createdBy,
   });
 
   factory Voucher.fromMap(Map<String, dynamic> map) => Voucher(
@@ -434,6 +435,7 @@ class Voucher implements Entity {
       for (final m in (map['paid_months'] as List?) ?? const []) m as String,
     },
     hasPaidMonthsColumn: map.containsKey('paid_months'),
+    createdBy: map['user_id'] as String?,
   );
 
   @override
@@ -460,6 +462,10 @@ class Voucher implements Entity {
 
   /// O banco já tem a coluna paid_months dos vales (migração 0017).
   final bool hasPaidMonthsColumn;
+
+  /// Dono do vale (o banco preenche ao criar; só leitura no app). Só ele
+  /// leva o vale para uma casa ou o traz de volta.
+  final String? createdBy;
 
   /// O que passou do vale em [month] está marcado como pago.
   bool isPaidIn(YearMonth month) => paidMonths.contains(month.toKey());
@@ -489,6 +495,7 @@ class Voucher implements Entity {
     hasReloadDayColumn: hasReloadDayColumn,
     paidMonths: paidMonths ?? this.paidMonths,
     hasPaidMonthsColumn: hasPaidMonthsColumn,
+    createdBy: createdBy,
   );
 
   @override
@@ -690,6 +697,7 @@ class Market implements Entity {
     this.position = 0,
     this.householdId,
     this.companyId,
+    this.createdBy,
   });
 
   factory Market.fromMap(Map<String, dynamic> map) => Market(
@@ -698,6 +706,7 @@ class Market implements Entity {
     position: _int(map['position']),
     householdId: map['household_id'] as String?,
     companyId: map['company_id'] as String?,
+    createdBy: map['user_id'] as String?,
   );
 
   @override
@@ -713,12 +722,17 @@ class Market implements Entity {
   /// Mercado de uma empresa (null = mercado pessoal ou de casa).
   final String? companyId;
 
+  /// Quem criou o mercado (o banco preenche; só leitura no app). Só essa
+  /// pessoa leva a lista para uma casa ou a traz de volta.
+  final String? createdBy;
+
   Market copyWith({String? name, int? position}) => Market(
     id: id,
     name: name ?? this.name,
     position: position ?? this.position,
     householdId: householdId,
     companyId: companyId,
+    createdBy: createdBy,
   );
 
   @override
