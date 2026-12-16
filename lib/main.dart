@@ -9,6 +9,8 @@ import 'data/offline/offline_store.dart';
 import 'data/offline/offline_sync.dart';
 import 'data/repositories/spendle_repository.dart';
 import 'features/auth/auth.dart';
+import 'features/notifications/notification_bridge.dart';
+import 'features/notifications/notification_purchases.dart';
 import 'features/settings/language.dart';
 import 'state/providers.dart';
 import 'ui/platform/desktop_window.dart';
@@ -72,9 +74,7 @@ class _AuthGateState extends State<_AuthGate> {
 
   SpendleRepository _repositoryFor(String userId) {
     if (_userId != userId || _repository == null) {
-      // A conta anterior sai da tela neste mesmo quadro: só depois dele.
-      final old = _offline;
-      WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
+      _forgetPrevious();
       _userId = userId;
       _offline = OfflineSync(store: HiveOfflineStore(userId));
       _repository = SpendleRepository.supabase(
@@ -84,6 +84,27 @@ class _AuthGateState extends State<_AuthGate> {
       );
     }
     return _repository!;
+  }
+
+  /// A sessão anterior acabou (saiu pelo menu, em outro aparelho, conta
+  /// excluída ou outra conta entrou). Apaga o que ela deixou neste aparelho,
+  /// para a próxima pessoa não ver. Só a cópia offline com alterações ainda
+  /// não enviadas fica, para não perder o que a pessoa lançou sem internet;
+  /// sair pelo menu já perguntou e apagou essa também.
+  void _forgetPrevious() {
+    final oldId = _userId;
+    final old = _offline;
+    _userId = null;
+    _repository = null;
+    _offline = null;
+    if (oldId == null) return;
+    final keepPending = (old?.pendingCount ?? 0) > 0;
+    // A conta anterior sai da tela neste mesmo quadro: só depois dele.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      old?.dispose();
+      if (!keepPending) await HiveOfflineStore.deleteFor(oldId);
+      await NotificationPurchases.forgetDevice(platformNotificationBridge());
+    });
   }
 
   @override
@@ -99,7 +120,10 @@ class _AuthGateState extends State<_AuthGate> {
       stream: auth.changes,
       builder: (context, _) {
         final user = auth.session?.user;
-        if (user == null) return BareApp(home: LoginPage(auth: auth));
+        if (user == null) {
+          if (_userId != null) _forgetPrevious();
+          return BareApp(home: LoginPage(auth: auth));
+        }
         return ProviderScope(
           key: ValueKey(user.id),
           overrides: [

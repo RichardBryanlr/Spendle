@@ -256,6 +256,11 @@ Future<bool> forgetOfflineDataBeforeSignOut(
         false;
     if (!ok) return false;
   }
-  await sync.clearDevice();
+  try {
+    await sync.clearDevice();
+  } catch (e) {
+    // A cópia é apagada de novo quando a sessão termina (main.dart).
+    debugPrint('Spendle: não consegui apagar a cópia offline: $e');
+  }
   return true;
 }

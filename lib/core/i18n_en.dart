@@ -418,6 +418,7 @@ const enStrings = <String, String>{
   'O Spendle precisa de permissão para usar a câmera.\nLibere nas configurações do aparelho ou digite o código.': 'Spendle needs permission to use the camera.\nAllow it in the device settings or type the code.',
   'O Spendle procura versões novas sozinho.':
       'Spendle checks for new versions by itself.',
+  'O arquivo da versão {0} veio diferente do publicado e foi descartado. Toque em Procurar atualização para baixar de novo.': 'The file for version {0} did not match the published one and was discarded. Tap Check for updates to download it again.',
   'O download da versão {0} parou ({1}). Continua de onde parou na próxima tentativa.': 'The download of version {0} stopped ({1}). It picks up where it left off next time.',
   'O excedente foi somado à fatura.': 'The excess was added to the bill.',
   'O financiamento fica quitado': 'The financing gets paid off',
@@ -501,6 +502,26 @@ const enStrings = <String, String>{
   'Sair da casa': 'Leave home',
   'Sair da casa "{0}"?': 'Leave the home "{0}"?',
   'Sair da conta': 'Sign out',
+  // Privacidade: baixar os dados e excluir a conta.
+  'Privacidade': 'Privacy',
+  'Baixar meus dados': 'Download my data',
+  'Um arquivo com tudo o que você lançou': 'A file with everything you entered',
+  'Política de privacidade': 'Privacy policy',
+  'O que o Spendle guarda e por quê': 'What Spendle keeps and why',
+  'Termos de uso': 'Terms of use',
+  'As regras para usar o app': 'The rules for using the app',
+  'Excluir a conta': 'Delete account',
+  'Apaga a conta e os seus dados': 'Deletes your account and your data',
+  'Excluir a conta?': 'Delete your account?',
+  'Salvar os seus dados': 'Save your data',
+  'Seus dados foram salvos.': 'Your data was saved.',
+  'Seus dados foram salvos. {0} alterações feitas sem internet ainda não chegaram ao servidor e ficaram fora do arquivo.': 'Your data was saved. {0} changes made offline have not reached the server yet and were left out of the file.',
+  'Não foi possível baixar os dados: {0}': 'Could not download the data: {0}',
+  'Não foi possível excluir a conta: {0}': 'Could not delete the account: {0}',
+  'Sua conta e seus dados foram excluídos.':
+      'Your account and your data were deleted.',
+  'Isso apaga a sua conta e tudo o que você lançou, e não dá para desfazer. O que você lançou numa casa compartilhada fica com quem cuida dela. As suas contribuições em metas saem das metas. Se quiser uma cópia, baixe os seus dados antes.': 'This deletes your account and everything you entered, and it cannot be undone. What you entered in a shared household stays with whoever looks after it. Your contributions to goals leave the goals. If you want a copy, download your data first.',
+  'Para confirmar, digite {0}.': 'To confirm, type {0}.',
   'Sakura': 'Sakura',
   'Saldo': 'Balance',
   'Saldo devedor': 'Balance owed',
@@ -920,6 +941,13 @@ const enStrings = <String, String>{
   'Marcar como não pagas': 'Mark as unpaid',
   'Marcar como não pago': 'Mark as unpaid',
   'Marcar como não pagos': 'Mark as unpaid',
+  'Muitas notas em pouco tempo. Tente de novo mais tarde.':
+      'Too many receipts in a short time. Try again later.',
+  'A Sefaz demorou para responder. Tente de novo.':
+      "The tax office site took too long to answer. Try again.",
+  'A Sefaz não mandou a página da nota. Tente de novo mais tarde.':
+      "The tax office site didn't send the receipt page. Try again later.",
+  'A leitura de nota pela web está indisponível agora. Use o app no celular.': "Reading receipts on the web is unavailable right now. Use the phone app.",
   'Ex.: K7MQ2XRP4D': 'E.g. K7MQ2XRP4D',
   'Faça login primeiro': 'Sign in first',
   'Muitos códigos errados. Tente de novo daqui a uma hora.':

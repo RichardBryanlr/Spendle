@@ -56,3 +56,14 @@ env.json
 *.jks
 ci-env.json
 android/key.properties
+
+# Outros arquivos que costumam guardar segredos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
+service-account*.json

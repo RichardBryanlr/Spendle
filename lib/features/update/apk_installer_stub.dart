@@ -4,9 +4,10 @@ Future<String> downloadApk(
   Uri uri,
   String fileName, {
   void Function(int received, int? total)? onProgress,
+  String? sha256,
 }) => throw UnsupportedError('Só no Android');
 
-Future<String?> downloadedApk(int build) async => null;
+Future<String?> downloadedApk(int build, {String? sha256}) async => null;
 
 Future<String?> readUpdaterNotes() async => null;
 

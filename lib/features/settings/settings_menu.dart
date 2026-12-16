@@ -13,12 +13,14 @@ import '../goals/goals_screen.dart';
 import '../households/households_screen.dart';
 import '../insights/insights_screen.dart';
 import '../notifications/notification_bridge.dart';
+import '../notifications/notification_purchases.dart';
 import '../notifications/notifications_screen.dart';
 import '../offline/offline_status.dart';
 import '../support/support.dart';
 import '../vouchers/manage_vouchers_screen.dart';
 import '../../core/i18n.dart';
 import 'language.dart';
+import 'privacy.dart';
 
 /// Itens das configurações: os mesmos no menu da engrenagem (computador)
 /// e na aba Ajustes (celular).
@@ -107,6 +109,25 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
         SpendleIcons.pix,
         () => pushScreen(context, const SupportAdminScreen()),
       ),
+    (
+      'Baixar meus dados',
+      SpendleIcons.downArrow,
+      () => exportMyData(context, ref),
+    ),
+    if (privacyPolicyUrl().isNotEmpty)
+      (
+        'Política de privacidade',
+        SpendleIcons.shield,
+        () => openPolicyPage(privacyPolicyUrl()),
+      ),
+    if (termsUrl().isNotEmpty)
+      ('Termos de uso', SpendleIcons.book, () => openPolicyPage(termsUrl())),
+    if (auth != null)
+      (
+        'Excluir a conta',
+        SpendleIcons.trash,
+        () => deleteMyAccount(context, ref),
+      ),
     if (auth != null)
       (
         'Sair da conta',
@@ -114,7 +135,10 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
         () async {
           final sync = ref.read(offlineSyncProvider);
           if (!await forgetOfflineDataBeforeSignOut(context, sync)) return;
-          await auth.signOut();
+          await runCleanup([
+            ref.read(notificationPurchasesProvider.notifier).clearDevice,
+            auth.signOut,
+          ]);
         },
       ),
   ];

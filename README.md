@@ -112,6 +112,14 @@ A leitura de nota fiscal **na versão web** usa a função `supabase/functions/n
 colando o conteúdo de `index.ts`. Ela não usa nenhum segredo. No celular a
 nota funciona sem ela.
 
+A função só atende quem está logado, só abre links de NFC-e em sites `.gov.br`
+(inclusive nos redirecionamentos) e aceita até 60 notas por pessoa e 3000 no
+total por hora. Ela precisa da `0014_limite_nota_fiscal.sql`: sem essa
+migração, a leitura de nota pela web responde que está indisponível.
+Opcional: em **Edge Functions › Secrets**, crie `SPENDLE_ORIGINS` com o
+endereço do app web (ex.: `https://seunome.github.io`) para só ele poder chamar
+a função pelo navegador. Testes: `NFCE_TEST=1 deno test --allow-env supabase/functions/nfce`.
+
 ### Builds
 ```powershell
 flutter build web --dart-define-from-file=env.json        # pasta build/web (hospede em Vercel, Netlify, GitHub Pages...)
@@ -170,6 +178,55 @@ Os segredos ficam ocultos mesmo com o repositório público.
 
 **Guarde a pasta `Documentos/Spendle-chave-android`**: sem a mesma chave, os
 celulares não instalam as próximas versões por cima da atual.
+
+### Proteger o repositório (antes de abrir ao público)
+
+Quem conseguir publicar na `main` consegue mandar uma versão nova para todos
+os celulares, então estas configurações valem mais que qualquer código:
+
+1. **Verificação em duas etapas** na sua conta do GitHub (*Settings ›
+   Password and authentication*), de preferência com app autenticador ou
+   chave de segurança.
+2. **Proteger a `main`** (*Settings › Rules › Rulesets › New branch
+   ruleset*, alvo `main`): exigir pull request (com 0 aprovações, já que só
+   você mantém o projeto, ou com você na lista de *bypass*), exigir o check
+   `testes`, bloquear *force push* e exclusão da branch.
+3. **Aprovar cada publicação** (*Settings › Environments › github-pages*):
+   em *Required reviewers* coloque a sua conta e, em *Deployment branches*,
+   deixe só a `main`. Depois, mova os segredos `ANDROID_KEYSTORE_*` e
+   `ANDROID_KEY_ALIAS` de *Repository secrets* para *Environment secrets*
+   desse mesmo ambiente (crie com os mesmos nomes e apague os antigos). Assim
+   a chave do APK só aparece para o Publicar, na `main`, depois do seu
+   clique; um workflow enviado em outra branch não consegue lê-la.
+4. **Avisos de segurança** (*Settings › Advanced Security*, que em algumas
+   contas aparece como *Code security*): ligue *Secret scanning*, *Push
+   protection*, *Dependabot alerts* e *Private vulnerability reporting* (é
+   por ele que chegam os avisos do `SECURITY.md`).
+5. **Ações do GitHub** (*Settings › Actions › General*): em *Fork pull request
+   workflows*, exigir aprovação para quem contribui pela primeira vez, e
+   deixar o `GITHUB_TOKEN` só com leitura por padrão (o Publicar pede o que
+   precisa).
+6. **Cópia da chave do Android** fora do computador (pendrive ou cofre de
+   senhas). A chave não pode ser trocada nos celulares que já têm o app:
+   uma chave nova só é aceita por cima se a versão vier assinada também pela
+   antiga (rotação com `apksigner rotate`). Por isso ela não pode vazar.
+
+## Privacidade e LGPD
+
+- **Ajustes › Privacidade** tem *Baixar meus dados* (um arquivo JSON com tudo
+  o que a conta lançou, mais as compras das notificações guardadas no
+  aparelho) e *Excluir a conta*, que pede para digitar EXCLUIR.
+- As duas usam a `0015_conta_e_dados.sql`, que precisa da `0013` rodada antes:
+  é ela que deixa na casa compartilhada o que a pessoa lançou ali, em vez de
+  apagar junto com a conta.
+- Sair da conta apaga do aparelho a cópia offline e as compras lidas das
+  notificações.
+- `web/privacidade.html`, `web/termos.html` e `web/excluir-conta.html` são
+  **rascunhos**: troque o que está entre colchetes (e-mail de contato,
+  nome, cidade, prazos; a região já diz São Paulo, sa-east-1), tire o aviso amarelo e a linha `noindex`,
+  e publique. Eles vão para o site junto com o app, e os links em Ajustes só
+  aparecem quando o app é compilado com `SITE_URL`. O endereço
+  `.../excluir-conta.html` é o que o Google Play pede para exclusão de conta.
 
 ## Muita gente usando (limites do Supabase)
 

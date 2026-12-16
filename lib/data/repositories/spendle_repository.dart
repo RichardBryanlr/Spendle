@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../offline/offline_sync.dart';
 import '../offline/offline_table_repository.dart';
 import '../offline/supabase_remote_rows.dart';
+import 'account_repository.dart';
 import 'goal_actions.dart';
 import 'household_actions.dart';
 import 'memory_table_repository.dart';
@@ -35,6 +36,7 @@ class SpendleRepository {
     GoalActions? goalActions,
     TableRepository<SalaryBenefit>? salaryBenefits,
     SupportRepository? support,
+    AccountRepository? account,
     this.offline,
   }) : support = support ?? MemorySupportRepository(),
        financings = financings ?? MemoryTableRepository(),
@@ -47,6 +49,7 @@ class SpendleRepository {
     this.goalActions =
         goalActions ??
         MemoryGoalActions(goals: this.goals, members: this.goalMembers);
+    this.account = account ?? MemoryAccountRepository(_exportFromTables);
   }
 
   /// Com [offline], cada tabela abre com a última cópia salva no aparelho e
@@ -117,6 +120,7 @@ class SpendleRepository {
       goalActions: SupabaseGoalActions(client),
       householdActions: SupabaseHouseholdActions(client),
       support: SupabaseSupportRepository(client),
+      account: SupabaseAccountRepository(client),
       offline: offline,
     );
   }
@@ -178,6 +182,35 @@ class SpendleRepository {
   /// linha só, do dono do app, lida na hora.
   final SupportRepository support;
 
+  /// Baixar os dados e excluir a conta (migração 0015).
+  late final AccountRepository account;
+
   /// Fila e cópia offline (null no modo demonstração e nos testes).
   final OfflineSync? offline;
+
+  /// Os dados das tabelas como estão agora, no mesmo formato do servidor
+  /// (modo demonstração).
+  Future<Map<String, dynamic>> _exportFromTables() async {
+    Future<List<Map<String, dynamic>>> rows<T extends Entity>(
+      TableRepository<T> table,
+    ) async => [for (final e in await table.watchAll().first) e.toMap()];
+    return {
+      'formato': 'spendle-dados-v1',
+      'gerado_em': DateTime.now().toUtc().toIso8601String(),
+      'user_settings': await rows(settings),
+      'expenses': await rows(expenses),
+      'one_off_expenses': await rows(oneOffs),
+      'vouchers': await rows(vouchers),
+      'voucher_expenses': await rows(voucherExpenses),
+      'shopping_items': await rows(shoppingItems),
+      'extra_incomes': await rows(extraIncomes),
+      'cards': await rows(cards),
+      'products': await rows(products),
+      'financings': await rows(financings),
+      'companies': await rows(companies),
+      'markets': await rows(markets),
+      'salary_benefits': await rows(salaryBenefits),
+      'goal_contributions': await rows(goalContributions),
+    };
+  }
 }

@@ -415,6 +415,7 @@ const esStrings = <String, String>{
   'O Spendle precisa de permissão para usar a câmera.\nLibere nas configurações do aparelho ou digite o código.': 'Spendle necesita permiso para usar la cámara.\nPermítelo en la configuración del dispositivo o escribe el código.',
   'O Spendle procura versões novas sozinho.':
       'Spendle busca versiones nuevas solo.',
+  'O arquivo da versão {0} veio diferente do publicado e foi descartado. Toque em Procurar atualização para baixar de novo.': 'El archivo de la versión {0} no coincidía con el publicado y se descartó. Toca Buscar actualización para descargarlo de nuevo.',
   'O download da versão {0} parou ({1}). Continua de onde parou na próxima tentativa.': 'La descarga de la versión {0} se detuvo ({1}). Sigue donde quedó en el próximo intento.',
   'O excedente foi somado à fatura.': 'El excedente se sumó a la factura.',
   'O financiamento fica quitado': 'El financiamiento queda saldado',
@@ -497,6 +498,28 @@ const esStrings = <String, String>{
   'Sair da casa': 'Salir de la casa',
   'Sair da casa "{0}"?': '¿Salir de la casa "{0}"?',
   'Sair da conta': 'Cerrar sesión',
+  // Privacidade: baixar os dados e excluir a conta.
+  'Privacidade': 'Privacidad',
+  'Baixar meus dados': 'Descargar mis datos',
+  'Um arquivo com tudo o que você lançou':
+      'Un archivo con todo lo que registraste',
+  'Política de privacidade': 'Política de privacidad',
+  'O que o Spendle guarda e por quê': 'Qué guarda Spendle y por qué',
+  'Termos de uso': 'Términos de uso',
+  'As regras para usar o app': 'Las reglas para usar la app',
+  'Excluir a conta': 'Eliminar la cuenta',
+  'Apaga a conta e os seus dados': 'Borra la cuenta y tus datos',
+  'Excluir a conta?': '¿Eliminar la cuenta?',
+  'Salvar os seus dados': 'Guardar tus datos',
+  'Seus dados foram salvos.': 'Tus datos se guardaron.',
+  'Seus dados foram salvos. {0} alterações feitas sem internet ainda não chegaram ao servidor e ficaram fora do arquivo.': 'Tus datos se guardaron. {0} cambios hechos sin internet aún no llegaron al servidor y quedaron fuera del archivo.',
+  'Não foi possível baixar os dados: {0}':
+      'No se pudieron descargar los datos: {0}',
+  'Não foi possível excluir a conta: {0}': 'No se pudo eliminar la cuenta: {0}',
+  'Sua conta e seus dados foram excluídos.':
+      'Tu cuenta y tus datos se eliminaron.',
+  'Isso apaga a sua conta e tudo o que você lançou, e não dá para desfazer. O que você lançou numa casa compartilhada fica com quem cuida dela. As suas contribuições em metas saem das metas. Se quiser uma cópia, baixe os seus dados antes.': 'Esto borra tu cuenta y todo lo que registraste, y no se puede deshacer. Lo que registraste en una casa compartida queda con quien la cuida. Tus aportes a las metas salen de las metas. Si quieres una copia, descarga tus datos antes.',
+  'Para confirmar, digite {0}.': 'Para confirmar, escribe {0}.',
   'Sakura': 'Sakura',
   'Saldo': 'Saldo',
   'Saldo devedor': 'Saldo deudor',
@@ -912,6 +935,12 @@ const esStrings = <String, String>{
   'Marcar como não pagas': 'Marcar como no pagadas',
   'Marcar como não pago': 'Marcar como no pagado',
   'Marcar como não pagos': 'Marcar como no pagados',
+  'Muitas notas em pouco tempo. Tente de novo mais tarde.':
+      'Demasiados recibos en poco tiempo. Vuelve a intentarlo más tarde.',
+  'A Sefaz demorou para responder. Tente de novo.':
+      "El sitio de Hacienda tardó en responder. Inténtalo de nuevo.",
+  'A Sefaz não mandou a página da nota. Tente de novo mais tarde.': "El sitio de Hacienda no envió la página del recibo. Inténtalo más tarde.",
+  'A leitura de nota pela web está indisponível agora. Use o app no celular.': "La lectura de recibos en la web no está disponible ahora. Usa la app del móvil.",
   'Ex.: K7MQ2XRP4D': 'Ej.: K7MQ2XRP4D',
   'Faça login primeiro': 'Inicia sesión primero',
   'Muitos códigos errados. Tente de novo daqui a uma hora.':
