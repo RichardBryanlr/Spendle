@@ -6,6 +6,7 @@ class UpdateInfo {
     required this.build,
     required this.version,
     required this.apkUri,
+    this.sha256,
   });
 
   /// Número da build (o `versionCode` do Android).
@@ -16,6 +17,11 @@ class UpdateInfo {
 
   /// De onde baixar o APK desta build.
   final Uri apkUri;
+
+  /// Impressão digital (SHA-256, 64 letras de 0-9 e a-f) do APK publicado.
+  /// O app confere o arquivo baixado com ela antes de instalar. Null quando
+  /// o version.json é de antes dessa conferência existir.
+  final String? sha256;
 
   /// Nome do arquivo baixado no celular.
   String get fileName => apkFileName(build);
@@ -54,7 +60,15 @@ UpdateInfo? parseUpdateInfo(
     build: build,
     version: version is String ? version : '',
     apkUri: apkUri,
+    sha256: parseSha256(decoded['sha256']),
   );
+}
+
+/// SHA-256 em hexadecimal minúsculo, ou null se não for um.
+String? parseSha256(Object? value) {
+  if (value is! String) return null;
+  final hex = value.trim().toLowerCase();
+  return RegExp(r'^[0-9a-f]{64}$').hasMatch(hex) ? hex : null;
 }
 
 /// O APK só é baixado do GitHub, por https.
@@ -93,3 +107,11 @@ bool shouldAutoInstall({
 /// Espera antes da tentativa [attempt] (1, 2, 3...) de baixar de novo.
 Duration retryDelay(int attempt) =>
     Duration(seconds: [5, 20, 60, 180][(attempt - 1).clamp(0, 3)]);
+
+/// O APK baixado não bate com a impressão digital publicada.
+class ApkChecksumException implements Exception {
+  const ApkChecksumException();
+
+  @override
+  String toString() => 'APK diferente do publicado';
+}

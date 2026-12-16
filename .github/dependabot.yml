@@ -1,0 +1,15 @@
+# O Dependabot abre pull requests quando sai versão nova das ações do
+# GitHub (que ficam presas a um commit nos workflows) e dos pacotes do app.
+# Nada é aplicado sozinho: cada PR passa pelos testes e espera o seu merge.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5

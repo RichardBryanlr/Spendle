@@ -39,10 +39,13 @@ Future<Directory> _updatesDir() async {
 
 /// Baixa o APK para a pasta de atualizações do app e devolve o caminho.
 /// Continua um download interrompido e reaproveita um APK já baixado.
+/// Com [sha256], confere o arquivo e descarta um APK diferente do publicado
+/// ([ApkChecksumException]).
 Future<String> downloadApk(
   Uri uri,
   String fileName, {
   void Function(int received, int? total)? onProgress,
+  String? sha256,
 }) async {
   final dir = await _updatesDir();
   final file = await downloadResumable(
@@ -50,14 +53,22 @@ Future<String> downloadApk(
     File('${dir.path}/$fileName'),
     onProgress: onProgress,
   );
+  await verifyApk(file, sha256);
   return file.path;
 }
 
-/// Caminho do APK já baixado inteiro da build [build], ou null.
-Future<String?> downloadedApk(int build) async {
+/// Caminho do APK já baixado inteiro da build [build], ou null. Um APK
+/// guardado que não bate com [sha256] é apagado e conta como não baixado.
+Future<String?> downloadedApk(int build, {String? sha256}) async {
   final dir = await _updatesDir();
   final file = File('${dir.path}/${apkFileName(build)}');
-  return await file.exists() && await file.length() > 0 ? file.path : null;
+  if (!await file.exists() || await file.length() == 0) return null;
+  try {
+    await verifyApk(file, sha256);
+  } on ApkChecksumException {
+    return null;
+  }
+  return file.path;
 }
 
 /// Pequeno arquivo de anotações do atualizador (última verificação, último
