@@ -164,16 +164,16 @@ List<Insight> buildInsights(InsightInput input) {
     }
   }
 
-  // 4. Reserva por dia ------------------------------------------------------
+  // 4. Livre para gastar por dia -------------------------------------------
   if (isCurrent && now.reserveRemaining != 0) {
     final daysLeft = month.daysInMonth - input.today.day + 1;
     if (now.reserveRemaining > 0) {
       out.add(
         Insight(
-          tr('{0} por dia de reserva', [
+          tr('{0} por dia para gastar', [
             formatCents(now.reserveRemaining ~/ daysLeft),
           ]),
-          tr('Restam {0} da reserva livre para {1} {2}.', [
+          tr('Restam {0} livres para gastar em {1} {2}.', [
             formatCents(now.reserveRemaining),
             daysLeft,
             daysLeft == 1 ? tr('dia') : tr('dias'),
@@ -184,8 +184,10 @@ List<Insight> buildInsights(InsightInput input) {
     } else {
       out.add(
         Insight(
-          tr('Reserva estourada em {0}', [formatCents(-now.reserveRemaining)]),
-          tr('Os gastos avulsos passaram da reserva livre do mês.'),
+          tr('Passou {0} do livre para gastar', [
+            formatCents(-now.reserveRemaining),
+          ]),
+          tr('Os gastos avulsos passaram do valor separado para o mês.'),
           tone: InsightTone.bad,
           priority: 80,
         ),

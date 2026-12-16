@@ -207,6 +207,23 @@ final salaryBenefitsUnavailableProvider = NotifierProvider<_Flag, bool>(
   _Flag.new,
 );
 
+/// Reserva de emergência da pessoa (uma linha só). Sem a migração 0017 no
+/// servidor fica vazia e [emergencyFundUnavailableProvider] avisa a tela.
+final emergencyFundProvider = StreamProvider<EmergencyFund>((ref) {
+  final userId = ref.watch(userIdProvider);
+  return ref
+      .watch(repositoryProvider)
+      .emergencyFunds
+      .watchAll()
+      .transform(_optionalTable(ref, emergencyFundUnavailableProvider))
+      .map((rows) => rows.isEmpty ? EmergencyFund(id: userId) : rows.first);
+});
+
+/// true quando a tabela da reserva de emergência não pôde ser lida.
+final emergencyFundUnavailableProvider = NotifierProvider<_Flag, bool>(
+  _Flag.new,
+);
+
 /// Empresas do usuário. Se a tabela ainda não existe no banco (migração 0006
 /// não aplicada), a lista fica vazia e o resto do app continua igual.
 final companiesProvider = StreamProvider<List<Company>>((ref) {
@@ -544,6 +561,7 @@ void reloadAllData(WidgetRef ref) {
   ref.invalidate(shoppingItemsProvider);
   ref.invalidate(marketsProvider);
   ref.invalidate(salaryBenefitsProvider);
+  ref.invalidate(emergencyFundProvider);
 }
 
 final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {

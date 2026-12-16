@@ -1,5 +1,6 @@
 /// Tutorial do Spendle: uma apresentação curta na primeira vez que o app
-/// abre e dicas que aparecem uma vez em cada tela. Tudo pode ser pulado e
+/// abre (o que é cada valor da tela, com contas de exemplo) e dicas que
+/// aparecem uma vez em cada tela. Tudo pode ser pulado e
 /// aberto de novo em Ajustes.
 ///
 /// O que já foi visto fica guardado só neste aparelho.
@@ -11,9 +12,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
+import '../../core/money.dart';
+import '../../ui/widgets/info_button.dart';
 
 /// Dicas que aparecem uma vez, na tela a que se referem.
 enum SpendleTip {
+  freeToSpend(
+    SpendleArt.emptyOneOffs,
+    'Livre para gastar',
+    'O valor que você separou para o mês, menos os gastos avulsos. Toque no '
+        '(i) para ver a conta.',
+  ),
   // Nome novo de propósito: quem já viu a dica antiga (deslizar troca o
   // mês) vê esta uma vez, porque o gesto mudou.
   swipeTabs(
@@ -58,6 +67,23 @@ enum SpendleTip {
     'Vales',
     'Cadastre seus vales e o saldo de cada um. Os gastos com vale saem do '
         'saldo dele, sem mexer no seu salário.',
+  ),
+  goals(
+    SpendleArt.goals,
+    'Metas e emergência',
+    'Guarde para um objetivo ou para imprevistos. Toque em Guardar sempre '
+        'que separar dinheiro.',
+  ),
+  households(
+    SpendleArt.houses,
+    'Casas compartilhadas',
+    'Divida as contas com quem mora com você. A sua parte sai do seu Saldo.',
+  ),
+  billImport(
+    SpendleArt.receipt,
+    'Importar fatura',
+    'Escolha o arquivo da fatura do banco. O Spendle mostra as compras para '
+        'você conferir antes de lançar.',
   ),
   shoppingList(
     SpendleArt.emptyCart,
@@ -277,40 +303,253 @@ class _TipCard extends StatelessWidget {
   }
 }
 
-/// Páginas da apresentação de boas-vindas.
-const welcomePages = <(SpendleArt, String, String)>[
-  (
-    SpendleArt.welcome,
+/// Uma página da apresentação: um desenho (ou uma conta de exemplo), um
+/// título e uma ou duas frases curtas.
+class TourPage {
+  const TourPage(this.title, this.text, {this.art, this.visual});
+
+  final String title;
+  final String text;
+  final SpendleArt? art;
+
+  /// Desenho próprio da página (uma conta, a lista de recursos). Recebe a
+  /// altura que sobra para ele.
+  final Widget Function(BuildContext context, double height)? visual;
+}
+
+/// Páginas da apresentação de boas-vindas. Os valores das contas são de
+/// exemplo.
+final welcomePages = <TourPage>[
+  const TourPage(
     'Boas-vindas ao Spendle',
-    'Aqui você vê quanto ganha, quanto já gastou e quanto ainda sobra no mês. '
-        'Leva um minuto para conhecer.',
+    'Veja quanto entra, quanto sai e quanto sobra no mês. Leva um minuto.',
+    art: SpendleArt.welcome,
   ),
-  (
-    SpendleArt.emptyExpenses,
-    'Despesas e gastos avulsos',
-    'Toque no + para lançar uma conta. Deslize a lista para trocar entre '
-        'despesas mensais e gastos avulsos.',
+  TourPage(
+    'Mensais e avulsos',
+    'Toque no + para lançar. Deslize a lista para trocar de aba.',
+    visual: (context, _) => const _KindsVisual(),
   ),
-  (
-    SpendleArt.cards,
-    'Cartões e parcelas',
-    'Cadastre seus cartões com a cor do banco. Compras parceladas entram na '
-        'fatura certa de cada mês.',
+  TourPage(
+    'Livre para gastar',
+    'Separe um valor para o dia a dia. Cada gasto avulso desconta dele.',
+    visual: (context, _) => InfoMath(
+      lines: [
+        InfoLine(tr('Separado para o mês'), 60000),
+        InfoLine(tr('Gastos avulsos'), 15000, minus: true),
+      ],
+      resultLabel: tr('Livre para gastar'),
+      result: 45000,
+    ),
   ),
-  (
-    SpendleArt.swipe,
-    'Troque de mês e selecione',
-    'Deslize o mês no topo para ver outros meses, ou toque nele para abrir o '
-        'calendário. Segure uma linha para marcar várias e editar ou excluir de '
-        'uma vez.',
+  TourPage(
+    'Saldo',
+    'O que sobra do mês. Toque no (i) ao lado dos valores para ver a sua '
+        'conta.',
+    visual: (context, _) => InfoMath(
+      lines: [
+        InfoLine(tr('Renda do mês'), 400000),
+        InfoLine(tr('Despesas mensais'), 230000, minus: true),
+        InfoLine(tr('Gastos avulsos'), 15000, minus: true),
+      ],
+      resultLabel: tr('Saldo'),
+      result: 155000,
+    ),
   ),
-  (
-    SpendleArt.emptyCart,
-    'Compras, vales e casa',
-    'Monte a lista do mercado, leia notas fiscais, controle seus vales e '
-        'divida as contas com quem mora com você.',
+  TourPage(
+    'Reserva de emergência',
+    'Guarde para imprevistos, longe do dinheiro do dia a dia. Fica em Metas.',
+    visual: (context, _) => const _EmergencyVisual(),
+  ),
+  TourPage(
+    'E tem mais',
+    'Encontre tudo na tela inicial e em Ajustes. Este tour fica em Ajustes, '
+        'Ajuda.',
+    visual: (context, height) => _FeaturesVisual(height: height),
   ),
 ];
+
+/// Página "Mensais e avulsos": um exemplo de cada.
+class _KindsVisual extends StatelessWidget {
+  const _KindsVisual();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget kind(SpendleArt art, String title, String example) {
+      final c = SpendleColors.of(context);
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+          decoration: BoxDecoration(
+            color: c.fieldFill,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: c.fieldBorder, width: 1.2),
+          ),
+          child: Column(
+            children: [
+              SpendleIllustration(art, height: 64),
+              const SizedBox(height: 8),
+              Text(
+                tr(title),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: c.onField,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                tr(example),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: c.onField.withValues(alpha: 0.8),
+                  fontSize: 12.5,
+                  height: 1.3,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        kind(
+          SpendleArt.emptyExpenses,
+          'Despesas mensais',
+          'Aluguel, internet. Repetem todo mês.',
+        ),
+        const SizedBox(width: 10),
+        kind(
+          SpendleArt.emptyOneOffs,
+          'Gastos avulsos',
+          'Lanche, farmácia. Acontecem uma vez.',
+        ),
+      ],
+    );
+  }
+}
+
+/// Página da reserva de emergência: um cofrinho de exemplo pela metade.
+class _EmergencyVisual extends StatelessWidget {
+  const _EmergencyVisual();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      decoration: BoxDecoration(
+        color: c.fieldFill,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.fieldBorder, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.shield_outlined, color: c.strong, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  tr('Reserva de emergência'),
+                  style: TextStyle(
+                    color: c.onField,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+              Text(
+                '50%',
+                style: TextStyle(color: c.onField, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            height: 10,
+            alignment: Alignment.centerLeft,
+            decoration: BoxDecoration(
+              color: c.onField.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(5),
+            ),
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: c.strong,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            tr('{0} de {1}', [formatCents(690000), formatCents(1380000)]),
+            style: TextStyle(color: c.onField, fontSize: 13),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Recursos que ficam em Ajustes, cada um com ícone e nome.
+const _features = <(IconData, String)>[
+  (Icons.credit_card_rounded, 'Cartões e parcelas'),
+  (Icons.receipt_long_rounded, 'Importar fatura'),
+  (Icons.shopping_cart_outlined, 'Lista de compras'),
+  (Icons.confirmation_number_outlined, 'Vales'),
+  (Icons.people_outline_rounded, 'Casas'),
+  (Icons.flag_outlined, 'Metas'),
+  (Icons.vpn_key_outlined, 'Financiamentos'),
+  (Icons.beach_access_outlined, 'Férias e 13º'),
+  (Icons.cloud_off_rounded, 'Funciona sem internet'),
+];
+
+class _FeaturesVisual extends StatelessWidget {
+  const _FeaturesVisual({required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (icon, label) in _features)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: c.fieldFill,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: c.fieldBorder, width: 1.2),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16, color: c.strong),
+                const SizedBox(width: 6),
+                Text(
+                  tr(label),
+                  style: TextStyle(color: c.onField, fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
 
 /// Mostra a apresentação se ela ainda não foi vista neste aparelho.
 Future<void> showWelcomeIfNeeded(BuildContext context) async {
@@ -392,8 +631,8 @@ class _WelcomeTourState extends State<WelcomeTour> {
                       controller: _pages,
                       onPageChanged: (p) => setState(() => _page = p),
                       children: [
-                        for (final (art, title, text) in welcomePages)
-                          _WelcomePage(art: art, title: title, text: text),
+                        for (final page in welcomePages)
+                          _WelcomePage(page: page),
                       ],
                     ),
                   ),
@@ -433,54 +672,51 @@ class _WelcomeTourState extends State<WelcomeTour> {
 }
 
 class _WelcomePage extends StatelessWidget {
-  const _WelcomePage({
-    required this.art,
-    required this.title,
-    required this.text,
-  });
+  const _WelcomePage({required this.page});
 
-  final SpendleArt art;
-  final String title;
-  final String text;
+  final TourPage page;
 
   @override
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     return LayoutBuilder(
-      builder: (context, box) => SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: box.maxHeight),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SpendleIllustration(
-                art,
-                height: (box.maxHeight * 0.42).clamp(110.0, 220.0),
-              ),
-              const SizedBox(height: 28),
-              Text(
-                tr(title),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: c.text,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
+      builder: (context, box) {
+        final visualHeight = (box.maxHeight * 0.42).clamp(110.0, 220.0);
+        return SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (page.visual != null)
+                  page.visual!(context, visualHeight)
+                else if (page.art != null)
+                  SpendleIllustration(page.art!, height: visualHeight),
+                const SizedBox(height: 28),
+                Text(
+                  tr(page.title),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: c.text,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                tr(text),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: c.text.withValues(alpha: 0.8),
-                  fontSize: 15,
-                  height: 1.5,
+                const SizedBox(height: 12),
+                Text(
+                  tr(page.text),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: c.text.withValues(alpha: 0.8),
+                    fontSize: 15,
+                    height: 1.5,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

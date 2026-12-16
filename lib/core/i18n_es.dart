@@ -1029,15 +1029,18 @@ const esStrings = <String, String>{
       'Usa la clave aleatoria. El CPF y el teléfono quedarían visibles.',
   'Valor em reais': 'Monto en reales',
   'Valor do apoio (opcional)': 'Monto del apoyo (opcional)',
-  'Em branco, você escolhe o valor no app do banco.': 'En blanco, eliges el monto en la app del banco.',
+  'Em branco, você escolhe o valor no app do banco.':
+      'En blanco, eliges el monto en la app del banco.',
   'Valor livre': 'Monto libre',
   'Apoiar de fora do Brasil': 'Apoyar desde fuera de Brasil',
   'Cartão ou PayPal, pelo Ko-fi.': 'Tarjeta o PayPal, por Ko-fi.',
   'Apoiar com cartão ou PayPal': 'Apoyar con tarjeta o PayPal',
   'Pelo Ko-fi, de qualquer país.': 'Por Ko-fi, desde cualquier país.',
   'Está no Brasil? Apoiar com Pix': '¿Estás en Brasil? Apoyar con Pix',
-  'Link do Ko-fi, para quem apoia de fora (opcional)': 'Enlace de Ko-fi, para quien apoya desde fuera (opcional)',
-  'Use o link da sua página, que começa com https://ko-fi.com/': 'Usa el enlace de tu página, que empieza con https://ko-fi.com/',
+  'Link do Ko-fi, para quem apoia de fora (opcional)':
+      'Enlace de Ko-fi, para quien apoya desde fuera (opcional)',
+  'Use o link da sua página, que começa com https://ko-fi.com/':
+      'Usa el enlace de tu página, que empieza con https://ko-fi.com/',
   'Voltar aos Ajustes': 'Volver a Ajustes',
   'Guarde para {0}': 'Guarda para {0}',
   'Em {0} o salário vem menor, porque {1} dias desse mês já vieram pagos nas férias. Guardando esse valor, {0} fica parecido com um mês normal.': 'En {0} el sueldo llega menor, porque {1} días de ese mes ya vinieron pagados con las vacaciones. Si guardas este valor, {0} se parecerá a un mes normal.',
@@ -1102,4 +1105,70 @@ const esStrings = <String, String>{
       'Sugerencia: cuánto guardar para la vuelta',
   'Sugestão: guardar {0} para {1}': 'Sugerencia: guardar {0} para {1}',
   'É só uma sugestão. Você vê de novo no cartão das férias, em Receita extra do mês > Ver férias e 13º.': 'Es solo una sugerencia. La ves de nuevo en la tarjeta de las vacaciones, en Ingreso extra del mes > Ver vacaciones y 13º.',
+  'A reserva de emergência ainda não foi ativada no servidor.':
+      'La reserva de emergencia aún no está activada en el servidor.',
+  'Cada gasto avulso desconta daqui. Se passar do valor, fica vermelho.':
+      'Cada gasto suelto se descuenta de aquí. Si te pasas, se pone en rojo.',
+  'Cada gasto avulso desconta desse valor.':
+      'Cada gasto suelto se descuenta de ese valor.',
+  'Cobre 1 mês das suas contas': 'Cubre 1 mes de tus cuentas',
+  'Cobre {0} meses das suas contas': 'Cubre {0} meses de tus cuentas',
+  'Como funciona: {0}': 'Cómo funciona: {0}',
+  'Definir meta': 'Definir meta',
+  'Dinheiro guardado só para imprevistos.':
+      'Dinero guardado solo para imprevistos.',
+  'Dinheiro para imprevistos, como uma conta de saúde, um conserto ou ficar sem renda. Não é para o dia a dia.': 'Dinero para imprevistos, como una cuenta médica, una reparación o quedarte sin ingresos. No es para el día a día.',
+  'Ela não entra no Saldo nem no Livre para gastar: o dinheiro fica onde você guarda, como a poupança.': 'No entra en el Saldo ni en Libre para gastar: el dinero queda donde lo guardas, como una cuenta de ahorro.',
+  'Gastos avulsos': 'Gastos sueltos',
+  'Guardar': 'Guardar',
+  'Livre para gastar': 'Libre para gastar',
+  'Livre para gastar da empresa no mês:':
+      'Libre para gastar de la empresa en el mes:',
+  'Mudar a meta': 'Cambiar la meta',
+  'Mudar quanto separar': 'Cambiar cuánto separar',
+  'O costume é guardar de 3 a 6 meses das suas contas. Use Guardar e Usar para registrar o que entra e sai dela.': 'Lo habitual es guardar de 3 a 6 meses de tus cuentas. Usa Guardar y Usar para registrar lo que entra y sale.',
+  'O que passou dos vales': 'Lo que pasó de los vales',
+  'O valor livre para gastar não sai de novo daqui: ele é só um limite para os avulsos.': 'El valor libre para gastar no se descuenta otra vez aquí: es solo un límite para los gastos sueltos.',
+  'Os gastos avulsos passaram do valor separado para o mês.':
+      'Los gastos sueltos pasaron del valor separado para el mes.',
+  'Passou {0} do livre para gastar': 'Te pasaste {0} de lo libre para gastar',
+  'Quanto quer ter guardado?': '¿Cuánto quieres tener guardado?',
+  'Quanto separar para gastar no mês:': 'Cuánto separar para gastar en el mes:',
+  'Quanto você guardou?': '¿Cuánto guardaste?',
+  'Quanto você usou?': '¿Cuánto usaste?',
+  'Receita do mês': 'Ingresos del mes',
+  'Renda do mês': 'Ingresos del mes',
+  'Reserva de emergência': 'Reserva de emergencia',
+  'Restam {0} livres para gastar em {1} {2}.':
+      'Quedan {0} libres para gastar en {1} {2}.',
+  'Separado para gastar no mês': 'Separado para gastar en el mes',
+  'Separado para o mês': 'Separado para el mes',
+  'Separe um valor para os gastos do dia a dia no mês, como mercado, lanche e transporte. Toque no lápis para definir.': 'Separa un valor para los gastos del día a día en el mes, como mercado, comida y transporte. Toca el lápiz para definirlo.',
+  'Sua parte nas casas': 'Tu parte en las casas',
+  'Sugestão: {0} ({1} meses das suas contas)':
+      'Sugerencia: {0} ({1} meses de tus cuentas)',
+  '{0} de {1}': '{0} de {1}',
+  '{0} por dia para gastar': '{0} por día para gastar',
+  'O valor que você separou para o mês, menos os gastos avulsos. Toque no (i) para ver a conta.': 'El valor que separaste para el mes, menos los gastos sueltos. Toca (i) para ver la cuenta.',
+  'Metas e emergência': 'Metas y emergencias',
+  'Guarde para um objetivo ou para imprevistos. Toque em Guardar sempre que separar dinheiro.': 'Guarda para un objetivo o para imprevistos. Toca Guardar cada vez que separes dinero.',
+  'Divida as contas com quem mora com você. A sua parte sai do seu Saldo.':
+      'Divide las cuentas con quien vive contigo. Tu parte sale de tu Saldo.',
+  'Escolha o arquivo da fatura do banco. O Spendle mostra as compras para você conferir antes de lançar.': 'Elige el archivo del extracto del banco. Spendle muestra las compras para que las revises antes de agregarlas.',
+  'Veja quanto entra, quanto sai e quanto sobra no mês. Leva um minuto.': 'Mira cuánto entra, cuánto sale y cuánto sobra en el mes. Toma un minuto.',
+  'Mensais e avulsos': 'Mensuales y sueltos',
+  'Toque no + para lançar. Deslize a lista para trocar de aba.':
+      'Toca + para agregar. Desliza la lista para cambiar de pestaña.',
+  'Separe um valor para o dia a dia. Cada gasto avulso desconta dele.': 'Separa un valor para el día a día. Cada gasto suelto se descuenta de él.',
+  'O que sobra do mês. Toque no (i) ao lado dos valores para ver a sua conta.':
+      'Lo que sobra del mes. Toca (i) junto a los valores para ver tu cuenta.',
+  'Guarde para imprevistos, longe do dinheiro do dia a dia. Fica em Metas.':
+      'Guarda para imprevistos, lejos del dinero del día a día. Está en Metas.',
+  'E tem mais': 'Y hay más',
+  'Encontre tudo na tela inicial e em Ajustes. Este tour fica em Ajustes, Ajuda.': 'Encuentra todo en la pantalla de inicio y en Ajustes. Este tour está en Ajustes, Ayuda.',
+  'Aluguel, internet. Repetem todo mês.':
+      'Alquiler, internet. Se repiten cada mes.',
+  'Lanche, farmácia. Acontecem uma vez.': 'Comida, farmacia. Pasan una vez.',
+  'Casas': 'Casas',
+  'Funciona sem internet': 'Funciona sin internet',
 };

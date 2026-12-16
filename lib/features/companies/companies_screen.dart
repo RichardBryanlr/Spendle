@@ -232,10 +232,10 @@ class _CompanyCard extends ConsumerWidget {
                 ),
               ),
               valueRow(
-                tr('Reserva Livre'),
+                tr('Separado para gastar no mês'),
                 formatCents(company.reserveCents),
                 () => editMoney(
-                  tr('Reserva Livre da empresa:'),
+                  tr('Livre para gastar da empresa no mês:'),
                   company.reserveCents,
                   (v) => company.copyWith(reserveCents: v),
                 ),

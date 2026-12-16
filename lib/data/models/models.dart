@@ -79,6 +79,45 @@ class UserSettings implements Entity {
   };
 }
 
+/// Reserva de emergência: dinheiro guardado para imprevistos, separado do
+/// que se gasta no mês (migração 0017). Uma linha por pessoa; o id é o
+/// próprio `user_id`, como em [UserSettings].
+class EmergencyFund implements Entity {
+  const EmergencyFund({
+    required this.id,
+    this.targetCents = 0,
+    this.savedCents = 0,
+  });
+
+  factory EmergencyFund.fromMap(Map<String, dynamic> map) => EmergencyFund(
+    id: map['user_id'] as String,
+    targetCents: _int(map['target_cents']),
+    savedCents: _int(map['saved_cents']),
+  );
+
+  @override
+  final String id;
+
+  /// Quanto a pessoa quer ter guardado (zero = ainda não definiu).
+  final int targetCents;
+
+  /// Quanto já tem guardado. Nunca fica negativo.
+  final int savedCents;
+
+  EmergencyFund copyWith({int? targetCents, int? savedCents}) => EmergencyFund(
+    id: id,
+    targetCents: targetCents ?? this.targetCents,
+    savedCents: savedCents ?? this.savedCents,
+  );
+
+  @override
+  Map<String, dynamic> toMap() => {
+    'user_id': id,
+    'target_cents': targetCents,
+    'saved_cents': savedCents,
+  };
+}
+
 /// Despesa mensal da fatura (antigo "squarearea1").
 ///
 /// Pode ser:

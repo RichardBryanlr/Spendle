@@ -35,12 +35,14 @@ class SpendleRepository {
     TableRepository<GoalContribution>? goalContributions,
     GoalActions? goalActions,
     TableRepository<SalaryBenefit>? salaryBenefits,
+    TableRepository<EmergencyFund>? emergencyFunds,
     SupportRepository? support,
     AccountRepository? account,
     this.offline,
   }) : support = support ?? MemorySupportRepository(),
        financings = financings ?? MemoryTableRepository(),
        salaryBenefits = salaryBenefits ?? MemoryTableRepository(),
+       emergencyFunds = emergencyFunds ?? MemoryTableRepository(),
        companies = companies ?? MemoryTableRepository(),
        markets = markets ?? MemoryTableRepository(),
        goals = goals ?? MemoryTableRepository(),
@@ -70,6 +72,7 @@ class SpendleRepository {
       'financings',
       'companies',
       'salary_benefits',
+      'emergency_funds',
     };
     TableRepository<T> table<T extends Entity>(
       String name,
@@ -117,6 +120,11 @@ class SpendleRepository {
       goalMembers: table('goal_members', GoalMember.fromMap),
       goalContributions: table('goal_contributions', GoalContribution.fromMap),
       salaryBenefits: table('salary_benefits', SalaryBenefit.fromMap),
+      emergencyFunds: table(
+        'emergency_funds',
+        EmergencyFund.fromMap,
+        primaryKey: 'user_id',
+      ),
       goalActions: SupabaseGoalActions(client),
       householdActions: SupabaseHouseholdActions(client),
       support: SupabaseSupportRepository(client),
@@ -167,6 +175,9 @@ class SpendleRepository {
   /// Férias e 13º (tabela da migração 0011).
   final TableRepository<SalaryBenefit> salaryBenefits;
 
+  /// Reserva de emergência (tabela da migração 0017).
+  final TableRepository<EmergencyFund> emergencyFunds;
+
   /// Empresas do usuário (tabela da migração 0006).
   final TableRepository<Company> companies;
   final TableRepository<Market> markets;
@@ -211,6 +222,7 @@ class SpendleRepository {
       'markets': await rows(markets),
       'salary_benefits': await rows(salaryBenefits),
       'goal_contributions': await rows(goalContributions),
+      'emergency_funds': await rows(emergencyFunds),
     };
   }
 }
