@@ -889,7 +889,6 @@ const enStrings = <String, String>{
       'Goals haven\'t been turned on on the Spendle server yet.',
   'Até (opcional):': 'By (optional):',
   'Com {0}': 'With {0}',
-  'Crie uma meta, como um apartamento ou uma viagem, e registre cada valor que guardar. Para juntar com alguém, mande o código da meta para a pessoa.': 'Create a goal, like an apartment or a trip, and log every amount you put aside. To save with someone, send them the goal\'s code.',
   'Código da meta:': 'Goal code:',
   'Código {0} copiado. Envie para quem vai guardar junto.':
       'Code {0} copied. Send it to whoever will save with you.',
@@ -1277,4 +1276,13 @@ const enStrings = <String, String>{
       'This month, {0} went back from here to the Balance.',
   'Guardado na reserva de emergência': 'Saved in the emergency fund',
   'Usado da reserva de emergência': 'Used from the emergency fund',
+  'Crie uma meta, como um apartamento ou uma viagem, e registre cada valor que guardar. Para guardar com alguém, mesmo sem morar junto, mande o código da meta: a pessoa vê só a meta, não as suas despesas.': 'Create a goal, like an apartment or a trip, and log every amount you put aside. To save with someone, even if you don\'t live together, send them the goal\'s code: they see only the goal, not your expenses.',
+  'Vocês passam a ver esta meta e o que cada um guarda nela. As despesas de cada um continuam separadas.': 'You\'ll both see this goal and what each of you saves in it. Each person\'s expenses stay separate.',
+  'A pessoa vê só esta meta e quanto cada um guardou. Suas despesas, cartões e casas continuam só seus, e não precisa criar uma casa.': 'They see only this goal and how much each of you saved. Your expenses, cards and houses stay yours, and you don\'t need to create a house.',
+  'Quem vai guardar:': 'Who is saving:',
+  'Só eu': 'Just me',
+  'Com outra pessoa': 'With someone else',
+  'Depois de criar, você recebe um código para mandar à pessoa. Ela vê só esta meta, não as suas despesas.': 'After creating it, you get a code to send to the person. They see only this goal, not your expenses.',
+  'Não moram juntos? Para guardar para uma viagem ou um carro, crie uma meta conjunta. Cada um continua com as próprias despesas.': 'Don\'t live together? To save for a trip or a car, create a shared goal. Each of you keeps your own expenses.',
+  'Abrir metas': 'Open goals',
 };

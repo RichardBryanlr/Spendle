@@ -883,7 +883,6 @@ const esStrings = <String, String>{
       'Las metas aún no se activaron en el servidor de Spendle.',
   'Até (opcional):': 'Hasta (opcional):',
   'Com {0}': 'Con {0}',
-  'Crie uma meta, como um apartamento ou uma viagem, e registre cada valor que guardar. Para juntar com alguém, mande o código da meta para a pessoa.': 'Crea una meta, como un departamento o un viaje, y registra cada monto que ahorres. Para ahorrar con alguien, envíale el código de la meta.',
   'Código da meta:': 'Código de la meta:',
   'Código {0} copiado. Envie para quem vai guardar junto.':
       'Código {0} copiado. Envíalo a quien va a ahorrar contigo.',
@@ -1275,4 +1274,13 @@ const esStrings = <String, String>{
       'Este mes, {0} volvió de aquí al Saldo.',
   'Guardado na reserva de emergência': 'Guardado en la reserva de emergencia',
   'Usado da reserva de emergência': 'Usado de la reserva de emergencia',
+  'Crie uma meta, como um apartamento ou uma viagem, e registre cada valor que guardar. Para guardar com alguém, mesmo sem morar junto, mande o código da meta: a pessoa vê só a meta, não as suas despesas.': 'Crea una meta, como un departamento o un viaje, y registra cada monto que ahorres. Para ahorrar con alguien, aunque no vivan juntos, envíale el código de la meta: esa persona ve solo la meta, no tus gastos.',
+  'Vocês passam a ver esta meta e o que cada um guarda nela. As despesas de cada um continuam separadas.': 'Ambos verán esta meta y lo que cada uno ahorra en ella. Los gastos de cada uno siguen separados.',
+  'A pessoa vê só esta meta e quanto cada um guardou. Suas despesas, cartões e casas continuam só seus, e não precisa criar uma casa.': 'Esa persona ve solo esta meta y cuánto ahorró cada uno. Tus gastos, tarjetas y casas siguen siendo solo tuyos, y no hace falta crear una casa.',
+  'Quem vai guardar:': 'Quién va a ahorrar:',
+  'Só eu': 'Solo yo',
+  'Com outra pessoa': 'Con otra persona',
+  'Depois de criar, você recebe um código para mandar à pessoa. Ela vê só esta meta, não as suas despesas.': 'Después de crearla, recibes un código para enviar a la persona. Ve solo esta meta, no tus gastos.',
+  'Não moram juntos? Para guardar para uma viagem ou um carro, crie uma meta conjunta. Cada um continua com as próprias despesas.': '¿No viven juntos? Para ahorrar para un viaje o un auto, creen una meta compartida. Cada uno sigue con sus propios gastos.',
+  'Abrir metas': 'Abrir metas',
 };

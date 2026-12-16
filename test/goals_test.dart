@@ -8,6 +8,7 @@ import 'package:spendle/core/goals.dart';
 import 'package:spendle/core/money.dart';
 import 'package:spendle/core/year_month.dart';
 import 'package:spendle/data/models/models.dart';
+import 'package:spendle/features/goals/goals_screen.dart';
 import 'package:spendle/data/repositories/goal_actions.dart';
 import 'package:spendle/data/repositories/memory_table_repository.dart';
 import 'package:spendle/data/repositories/spendle_repository.dart';
@@ -422,6 +423,87 @@ void main() {
       await tester.tap(find.text('Apê com a Ana'));
       await tester.pumpAndSettle();
       expect(find.text('Quanto cada um guardou'), findsOneWidget);
+    });
+
+    testWidgets('meta com outra pessoa mostra o código, sem precisar de casa', (
+      tester,
+    ) async {
+      final repo = SpendleRepository.memory();
+      await openApp(tester, repo);
+      expect(find.textContaining('mesmo sem morar junto'), findsOneWidget);
+
+      await tester.tap(find.text('Nova meta'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field('Apartamento'), 'Viagem com o Theo');
+      await tester.enterText(field(formatCents(0)), '${formatCents(0)}1500000');
+      expect(find.text('Só eu'), findsOneWidget);
+      await tester.tap(find.text('Com outra pessoa'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Ela vê só esta meta, não as suas despesas.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Criar'));
+      await tester.pumpAndSettle();
+
+      // Logo depois de criar, aparece o código para mandar ao Theo.
+      final goal = (await repo.goals.watchAll().first).single;
+      expect(find.text('Convidar alguém'), findsOneWidget);
+      expect(find.text(goal.inviteCode), findsOneWidget);
+      expect(find.text(goalPrivacyText()), findsOneWidget);
+      expect(await repo.households.watchAll().first, isEmpty);
+      await tester.tap(find.text('Fechar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nenhum valor guardado ainda.'), findsOneWidget);
+
+      // Quem entra com código fica sabendo o que passa a ver.
+      await tester.tap(find.byTooltip('Voltar').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Entrar com código'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('As despesas de cada um continuam separadas.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('quem não mora junto é levado das casas para as metas', (
+      tester,
+    ) async {
+      final repo = SpendleRepository.memory();
+      tester.view.physicalSize = const Size(390, 844) * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await repo.settings.upsert(
+        UserSettings(id: 'local', themeName: 'musgo_lima'),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [repositoryProvider.overrideWithValue(repo)],
+          child: const SpendleApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Casas compartilhadas'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Não moram juntos?'), findsOneWidget);
+      await tester.tap(find.text('Abrir metas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nova meta'), findsOneWidget);
+    });
+
+    testWidgets('meta só minha abre direto, sem convite', (tester) async {
+      final repo = SpendleRepository.memory();
+      await openApp(tester, repo);
+      await tester.tap(find.text('Nova meta'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field(formatCents(0)), '${formatCents(0)}100000');
+      await tester.tap(find.text('Criar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Copiar código'), findsNothing);
+      expect(find.text('Nenhum valor guardado ainda.'), findsOneWidget);
     });
 
     testWidgets('tema escuro e meta alcançada', (tester) async {

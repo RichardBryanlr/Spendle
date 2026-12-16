@@ -55,7 +55,7 @@ class GoalsScreen extends ConsumerWidget {
                               'Aplique a migração 0008_metas.sql no Supabase para usar esta tela.',
                             )
                           : tr(
-                              'Crie uma meta, como um apartamento ou uma viagem, e registre cada valor que guardar. Para juntar com alguém, mande o código da meta para a pessoa.',
+                              'Crie uma meta, como um apartamento ou uma viagem, e registre cada valor que guardar. Para guardar com alguém, mesmo sem morar junto, mande o código da meta: a pessoa vê só a meta, não as suas despesas.',
                             ),
                     )
                   : ListView(
@@ -149,8 +149,28 @@ Future<void> createGoal(BuildContext context, WidgetRef ref) async {
     );
     refreshGoals(ref);
   });
-  if (id != null && context.mounted) {
-    await pushScreen(context, GoalDetailScreen(goalId: id!));
+  if (id == null || !context.mounted) return;
+  if (result.together) {
+    // Já mostra o código para mandar à outra pessoa. Se a meta ainda não
+    // chegou (internet lenta), o convite continua na tela da meta.
+    final goal = await _findGoal(ref, id!);
+    if (goal != null && context.mounted) await _invite(context, goal);
+    if (!context.mounted) return;
+  }
+  await pushScreen(context, GoalDetailScreen(goalId: id!));
+}
+
+Future<Goal?> _findGoal(WidgetRef ref, String id) async {
+  try {
+    final list = await ref
+        .read(repositoryProvider)
+        .goals
+        .watchAll()
+        .firstWhere((l) => l.any((g) => g.id == id))
+        .timeout(const Duration(seconds: 5));
+    return list.firstWhere((g) => g.id == id);
+  } catch (_) {
+    return null;
   }
 }
 
@@ -159,6 +179,9 @@ Future<void> joinGoal(BuildContext context, WidgetRef ref) async {
   final code = await showTextDialog(
     context,
     title: tr('Código da meta:'),
+    details: tr(
+      'Vocês passam a ver esta meta e o que cada um guarda nela. As despesas de cada um continuam separadas.',
+    ),
     hint: tr('Ex.: K7MQ2XRP4D'),
     okLabel: tr('Entrar'),
     upperCase: true,
@@ -574,6 +597,12 @@ Future<void> _showGoalMenu(
   );
 }
 
+/// O que quem guarda junto vê (e o que não vê). Não precisa de casa: a meta
+/// é separada das despesas.
+String goalPrivacyText() => tr(
+  'A pessoa vê só esta meta e quanto cada um guardou. Suas despesas, cartões e casas continuam só seus, e não precisa criar uma casa.',
+);
+
 /// Mostra o código da meta para mandar a quem vai guardar junto.
 Future<void> _invite(BuildContext context, Goal goal) {
   return showSpendleDialog<void>(
@@ -600,6 +629,12 @@ Future<void> _invite(BuildContext context, Goal goal) {
             tr(
               'Mande este código para a pessoa. Ela entra em Ajustes > Metas > Entrar com código e passa a guardar junto com você.',
             ),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: c.muted, fontSize: 13, height: 1.45),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            goalPrivacyText(),
             textAlign: TextAlign.center,
             style: TextStyle(color: c.muted, fontSize: 13, height: 1.45),
           ),
@@ -972,6 +1007,9 @@ typedef _GoalFormResult = ({
   String name,
   int targetCents,
   YearMonth? targetMonth,
+
+  /// Na meta nova: "Com outra pessoa" (mostra o código logo depois).
+  bool together,
 });
 
 class _GoalForm extends StatefulWidget {
@@ -993,6 +1031,9 @@ class _GoalFormState extends State<_GoalForm> {
         ? ''
         : formatMonthField(widget.current!.targetMonth!),
   );
+
+  /// 0 = só minha, 1 = com outra pessoa.
+  int _who = 0;
 
   int get _cents => parseCents(_target.text);
   bool get _monthOk =>
@@ -1018,6 +1059,7 @@ class _GoalFormState extends State<_GoalForm> {
       targetMonth: _month.text.trim().isEmpty
           ? null
           : parseMonthField(_month.text),
+      together: widget.current == null && _who == 1,
     ));
   }
 
@@ -1066,6 +1108,25 @@ class _GoalFormState extends State<_GoalForm> {
           hint: tr('Apartamento'),
           onChanged: changed,
         ),
+        if (widget.current == null) ...[
+          const SizedBox(height: 14),
+          DialogLabel(tr('Quem vai guardar:'), size: 14),
+          PillTabs(
+            labels: [tr('Só eu'), tr('Com outra pessoa')],
+            index: _who,
+            onChanged: (i) => setState(() => _who = i),
+          ),
+          if (_who == 1) ...[
+            const SizedBox(height: 8),
+            Text(
+              tr(
+                'Depois de criar, você recebe um código para mandar à pessoa. Ela vê só esta meta, não as suas despesas.',
+              ),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.muted, fontSize: 12, height: 1.45),
+            ),
+          ],
+        ],
         const SizedBox(height: 14),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,

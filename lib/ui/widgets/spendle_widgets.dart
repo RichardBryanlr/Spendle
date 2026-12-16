@@ -1984,6 +1984,9 @@ Future<String?> showTextDialog(
   String? hint,
   String okLabel = 'OK',
   bool upperCase = false,
+
+  /// Explicação curta embaixo do campo (opcional).
+  String? details,
 }) => showSpendleDialog<String>(
   context,
   builder: (ctx) => _TextDialogBody(
@@ -1992,6 +1995,7 @@ Future<String?> showTextDialog(
     hint: hint,
     okLabel: okLabel,
     upperCase: upperCase,
+    details: details,
   ),
 );
 
@@ -2005,6 +2009,7 @@ class _TextDialogBody extends StatefulWidget {
     required this.hint,
     required this.okLabel,
     required this.upperCase,
+    this.details,
   });
 
   final String title;
@@ -2012,6 +2017,7 @@ class _TextDialogBody extends StatefulWidget {
   final String? hint;
   final String okLabel;
   final bool upperCase;
+  final String? details;
 
   @override
   State<_TextDialogBody> createState() => _TextDialogBodyState();
@@ -2039,6 +2045,18 @@ class _TextDialogBodyState extends State<_TextDialogBody> {
         inputFormatters: [if (widget.upperCase) _UpperCaseFormatter()],
         onSubmitted: (t) => Navigator.of(context).pop(t.trim()),
       ),
+      if (widget.details != null) ...[
+        const SizedBox(height: 10),
+        Text(
+          widget.details!,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: SpendleColors.of(context).muted,
+            fontSize: 12,
+            height: 1.45,
+          ),
+        ),
+      ],
       DialogActions(
         okLabel: widget.okLabel,
         onOk: () => Navigator.of(context).pop(_controller.text.trim()),
