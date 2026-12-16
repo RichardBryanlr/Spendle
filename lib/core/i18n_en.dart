@@ -1253,8 +1253,11 @@ const enStrings = <String, String>{
   '{0} de {1}': '{0} of {1}',
   '{0} por dia para gastar': '{0} a day to spend',
   'O valor que você separou para o mês, menos os gastos avulsos. Toque no (i) para ver a conta.': 'The amount you set aside for the month, minus one-off expenses. Tap (i) to see the math.',
-  'Metas e emergência': 'Goals and emergencies',
-  'Guarde para um objetivo ou para imprevistos. Toque em Guardar sempre que separar dinheiro.': 'Save for a goal or for the unexpected. Tap Save whenever you put money aside.',
+  'Guarde para um objetivo, como uma viagem. Toque em Guardar sempre que separar dinheiro.':
+      'Save for a goal, like a trip. Tap Save whenever you put money aside.',
+  'Dinheiro só para imprevistos. O que você guarda aqui sai do Saldo do mês; o que usa volta para ele.': 'Money just for the unexpected. What you save here comes out of the month\'s Balance; what you use goes back to it.',
+  'Dinheiro só para imprevistos': 'Money just for the unexpected',
+  'Sua reserva': 'Your fund',
   'Divida as contas com quem mora com você. A sua parte sai do seu Saldo.': 'Split the bills with the people you live with. Your share comes out of your Balance.',
   'Escolha o arquivo da fatura do banco. O Spendle mostra as compras para você conferir antes de lançar.': 'Pick your bank statement file. Spendle shows the purchases for you to check before adding them.',
   'Veja quanto entra, quanto sai e quanto sobra no mês. Leva um minuto.': 'See how much comes in, goes out and is left this month. It takes a minute.',
@@ -1270,7 +1273,7 @@ const enStrings = <String, String>{
   'Casas': 'Homes',
   'Funciona sem internet': 'Works offline',
   'O que você guarda num mês sai do Saldo desse mês. O que você usa volta para o Saldo do mês em que usou.': 'What you save in a month comes out of that month\'s Balance. What you use goes back into the Balance of the month you used it.',
-  'Guarde para imprevistos, em Metas. O que você guarda sai do Saldo do mês.': 'Save for the unexpected, in Goals. What you save comes out of the month\'s Balance.',
+  'Guarde para imprevistos, numa tela só dela, ao lado de Metas. O que você guarda sai do Saldo do mês.': 'Save for the unexpected, on its own screen next to Goals. What you save comes out of the month\'s Balance.',
   'Neste mês, {0} saiu do Saldo para cá.':
       'This month, {0} came out of the Balance into here.',
   'Neste mês, {0} voltou daqui para o Saldo.':

@@ -15,14 +15,14 @@ import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../auth/auth.dart';
 import '../tutorial/tutorial.dart';
-import 'emergency_fund_card.dart';
 import '../financing/financing_screen.dart'
     show MonthInputFormatter, formatMonthField, parseMonthField;
 
 /// "Metas": guardar dinheiro aos poucos para um objetivo (apartamento,
-/// viagem, reserva). No topo fica a reserva de emergência. Uma meta pode ser só sua ou conjunta: quem entra com o
-/// código de convite guarda junto, e cada um vê quanto já foi juntado e
-/// quanto cada pessoa colocou.
+/// viagem). Uma meta pode ser só sua ou conjunta: quem entra com o código de
+/// convite guarda junto, e cada um vê quanto já foi juntado e quanto cada
+/// pessoa colocou. A reserva de emergência tem a tela dela
+/// (EmergencyFundScreen), fora daqui.
 class GoalsScreen extends ConsumerWidget {
   const GoalsScreen({super.key});
 
@@ -42,7 +42,6 @@ class GoalsScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TipBubble.single(SpendleTip.goals),
-            if (items.isEmpty) const EmergencyFundCard(),
             Expanded(
               child: items.isEmpty
                   ? EmptyState(
@@ -61,7 +60,6 @@ class GoalsScreen extends ConsumerWidget {
                   : ListView(
                       padding: const EdgeInsets.only(bottom: 12),
                       children: [
-                        const EmergencyFundCard(),
                         for (final v in items)
                           GoalCard(
                             key: ValueKey(v.goal.id),

@@ -1,6 +1,7 @@
 /// Reserva de emergência: um valor guardado para imprevistos, separado do
-/// dinheiro do dia a dia (o "Livre para gastar"). Fica no topo de Metas. O que
-/// a pessoa guarda num mês sai do Saldo desse mês; o que usa volta para ele.
+/// dinheiro do dia a dia (o "Livre para gastar"). Fica na tela própria dela
+/// (emergency_screen.dart), fora de Metas. O que a pessoa guarda num mês sai
+/// do Saldo desse mês; o que usa volta para ele.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -116,18 +117,13 @@ class EmergencyFundCard extends ConsumerWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      tr('Reserva de emergência'),
+                      tr('Sua reserva'),
                       style: TextStyle(
                         color: c.text,
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
                       ),
                     ),
-                  ),
-                  InfoButton(
-                    title: 'Reserva de emergência',
-                    size: 18,
-                    builder: (_) => emergencyInfo(),
                   ),
                   if (!empty)
                     IconButton(

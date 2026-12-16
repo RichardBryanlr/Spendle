@@ -1248,8 +1248,10 @@ const esStrings = <String, String>{
   '{0} de {1}': '{0} de {1}',
   '{0} por dia para gastar': '{0} por día para gastar',
   'O valor que você separou para o mês, menos os gastos avulsos. Toque no (i) para ver a conta.': 'El valor que separaste para el mes, menos los gastos sueltos. Toca (i) para ver la cuenta.',
-  'Metas e emergência': 'Metas y emergencias',
-  'Guarde para um objetivo ou para imprevistos. Toque em Guardar sempre que separar dinheiro.': 'Guarda para un objetivo o para imprevistos. Toca Guardar cada vez que separes dinero.',
+  'Guarde para um objetivo, como uma viagem. Toque em Guardar sempre que separar dinheiro.': 'Guarda para un objetivo, como un viaje. Toca Guardar cada vez que separes dinero.',
+  'Dinheiro só para imprevistos. O que você guarda aqui sai do Saldo do mês; o que usa volta para ele.': 'Dinero solo para imprevistos. Lo que guardas aquí sale del Saldo del mes; lo que usas vuelve a él.',
+  'Dinheiro só para imprevistos': 'Dinero solo para imprevistos',
+  'Sua reserva': 'Tu fondo',
   'Divida as contas com quem mora com você. A sua parte sai do seu Saldo.':
       'Divide las cuentas con quien vive contigo. Tu parte sale de tu Saldo.',
   'Escolha o arquivo da fatura do banco. O Spendle mostra as compras para você conferir antes de lançar.': 'Elige el archivo del extracto del banco. Spendle muestra las compras para que las revises antes de agregarlas.',
@@ -1268,7 +1270,7 @@ const esStrings = <String, String>{
   'Casas': 'Casas',
   'Funciona sem internet': 'Funciona sin internet',
   'O que você guarda num mês sai do Saldo desse mês. O que você usa volta para o Saldo do mês em que usou.': 'Lo que guardas en un mes sale del Saldo de ese mes. Lo que usas vuelve al Saldo del mes en que lo usaste.',
-  'Guarde para imprevistos, em Metas. O que você guarda sai do Saldo do mês.': 'Guarda para imprevistos, en Metas. Lo que guardas sale del Saldo del mes.',
+  'Guarde para imprevistos, numa tela só dela, ao lado de Metas. O que você guarda sai do Saldo do mês.': 'Guarda para imprevistos, en una pantalla propia junto a Metas. Lo que guardas sale del Saldo del mes.',
   'Neste mês, {0} saiu do Saldo para cá.':
       'Este mes, {0} salió del Saldo hacia aquí.',
   'Neste mês, {0} voltou daqui para o Saldo.':
