@@ -100,7 +100,7 @@ class _NotificationPurchasesWatcherState
   }
 }
 
-/// Faixa "3 compras do celular para marcar", acima da barra de baixo.
+/// Faixa "3 compras do celular para adicionar", acima da barra de baixo.
 class NotificationPurchasesBanner extends StatelessWidget {
   const NotificationPurchasesBanner({
     super.key,
@@ -146,10 +146,11 @@ class NotificationPurchasesBanner extends StatelessWidget {
                           Expanded(
                             child: Text(
                               count == 1
-                                  ? tr('1 compra do celular para marcar')
-                                  : tr('{0} compras do celular para marcar', [
-                                      count,
-                                    ]),
+                                  ? tr('1 compra do celular para adicionar')
+                                  : tr(
+                                      '{0} compras do celular para adicionar',
+                                      [count],
+                                    ),
                               maxLines: 2,
                               style: TextStyle(
                                 color: c.icons1,
@@ -170,7 +171,7 @@ class NotificationPurchasesBanner extends StatelessWidget {
                               minimumSize: const Size(0, 36),
                             ),
                             child: Text(
-                              tr('Marcar'),
+                              tr('Ver'),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                               ),

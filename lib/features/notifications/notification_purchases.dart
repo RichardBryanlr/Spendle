@@ -519,6 +519,14 @@ class NotificationPurchases extends Notifier<NotificationPurchasesState> {
     return count;
   }
 
+  /// Põe de volta na lista uma compra tirada há pouco (o "Desfazer" de
+  /// descartar). Só serve para compras que ainda não tinham entrado.
+  Future<void> restore(DetectedPurchase p) async {
+    if (!p.isPending || state.items.any((x) => x.id == p.id)) return;
+    state = state.copyWith(items: [...state.items, p]);
+    await _save();
+  }
+
   /// Tira as compras da lista. As que já estavam no Spendle saem de lá também.
   Future<void> remove(Set<String> ids) async {
     final repo = ref.read(repositoryProvider);
