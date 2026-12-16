@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/goals.dart';
 import '../core/year_month.dart';
+import '../data/friendly_error.dart';
 import '../data/models/models.dart';
 import 'providers.dart';
 
@@ -18,17 +19,34 @@ class _GoalsFlag extends Notifier<bool> {
   void set(bool value) => state = value;
 }
 
-/// true quando as tabelas de metas não puderam ser lidas (migração 0008
+/// true quando as tabelas de metas não existem no servidor (migração 0008
 /// ainda não aplicada). As telas mostram um aviso em vez de travar.
 final goalsUnavailableProvider = NotifierProvider<_GoalsFlag, bool>(
   _GoalsFlag.new,
 );
 
+/// Só o erro de "tabela não existe" vira o aviso de metas não ativadas.
+/// Qualquer outro erro (a internet caiu, a conexão em tempo real fechou, o
+/// login estava sendo renovado) segue como erro normal: a tela continua com
+/// as metas que já tinha, ou mostra o erro com "Tentar de novo". Quando os
+/// dados voltam a chegar, o aviso some sozinho.
 StreamTransformer<List<T>, List<T>> _emptyOnError<T>(Ref ref) =>
     StreamTransformer<List<T>, List<T>>.fromHandlers(
+      handleData: (list, sink) {
+        if (ref.read(goalsUnavailableProvider)) {
+          ref.read(goalsUnavailableProvider.notifier).set(false);
+        }
+        sink.add(list);
+      },
       handleError: (error, stack, sink) {
-        ref.read(goalsUnavailableProvider.notifier).set(true);
-        sink.add(const []);
+        if (isMissingTableError(error)) {
+          if (!ref.read(goalsUnavailableProvider)) {
+            ref.read(goalsUnavailableProvider.notifier).set(true);
+          }
+          sink.add(const []);
+        } else {
+          sink.addError(error, stack);
+        }
       },
     );
 
