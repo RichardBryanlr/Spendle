@@ -28,6 +28,7 @@ import '../shopping/shopping_list_screen.dart';
 import '../vouchers/manage_vouchers_screen.dart';
 import '../vouchers/voucher_expenses_screen.dart';
 import '../tutorial/tutorial.dart';
+import 'extra_incomes.dart';
 import 'profile_button.dart';
 import 'home_info.dart';
 import 'status_legend.dart';
@@ -258,16 +259,18 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   /// receita extra avulsa, as férias e o 13º. Numa empresa vai direto ao
   /// valor.
   Future<void> _extraIncome(MonthSummary s) async {
-    if (ref.read(activeCompanyProvider) != null) return _extraIncomeValue(s);
+    if (ref.read(activeCompanyProvider) != null) {
+      return showExtraIncomes(context, ref, s.month);
+    }
     final unavailable = ref.read(salaryBenefitsUnavailableProvider);
     final all = ref.read(salaryBenefitsProvider).value ?? const [];
     await showPillMenu(
       context,
       items: [
         (
-          tr('Receita extra de {0}', [s.month.longLabel()]),
+          tr('Receitas extras de {0}', [s.month.longLabel()]),
           null,
-          () => _extraIncomeValue(s),
+          () => showExtraIncomes(context, ref, s.month),
         ),
         if (!unavailable) ...[
           (
@@ -295,32 +298,6 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         ],
         (tr('Ver férias e 13º'), null, () => _open(const BenefitsScreen())),
       ],
-    );
-  }
-
-  Future<void> _extraIncomeValue(MonthSummary s) async {
-    final userId = ref.read(userIdProvider);
-    final v = await showMoneyDialog(
-      context,
-      title: tr('Receita extra de {0}:', [s.month.longLabel()]),
-      cents: s.extraIncome,
-    );
-    if (v == null || !mounted) return;
-    final repo = ref.read(repositoryProvider);
-    final company = ref.read(activeCompanyProvider)?.id;
-    final id = extraIncomeId(userId, s.month, companyId: company);
-    await runGuarded(
-      context,
-      () => v == 0
-          ? repo.extraIncomes.delete(id)
-          : repo.extraIncomes.upsert(
-              ExtraIncome(
-                id: id,
-                month: s.month,
-                amountCents: v,
-                companyId: company,
-              ),
-            ),
     );
   }
 

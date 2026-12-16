@@ -195,7 +195,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Receita extra do mês'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Receita extra de'), findsOneWidget);
+    expect(find.textContaining('Receitas extras de'), findsOneWidget);
     expect(find.text('13º salário'), findsOneWidget);
     await tester.tap(find.text('Férias'));
     await tester.pumpAndSettle();

@@ -500,6 +500,13 @@ const enStrings = <String, String>{
   'Receita extra de {0}:': 'Extra income for {0}:',
   'Receita extra do mês': 'Extra income this month',
   'Receita extra': 'Extra income',
+  'Receitas extras de {0}': 'Extra income for {0}',
+  'Nenhuma receita extra neste mês. Presentes, um bico ou uma venda entram aqui, uma de cada vez.': 'No extra income this month. Gifts, side jobs or a sale go here, one at a time.',
+  'Total do mês': 'Month total',
+  'Adicionar receita': 'Add income',
+  'Nova receita extra': 'New extra income',
+  'De onde veio (ex.: presente da mãe)':
+      'Where it came from (e.g. gift from mom)',
   'Reduzir a parcela': 'Lower the installment',
   'Reduzir o prazo': 'Shorten the term',
   'Remover amortização': 'Remove extra payment',
