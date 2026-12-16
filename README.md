@@ -76,7 +76,7 @@ Sem as chaves do Supabase o app abre com dados só em memória — bom para test
 
 ### 3. Sincronização em tempo real (Supabase)
 1. Crie um projeto gratuito em <https://supabase.com>.
-2. Em **SQL Editor**, rode os arquivos de `supabase/migrations` em ordem (`0001_init.sql`, `0002_extra_incomes.sql` e assim por diante, até `0007_mercados.sql`).
+2. Em **SQL Editor**, rode os arquivos de `supabase/migrations` em ordem (`0001_init.sql`, `0002_extra_incomes.sql` e assim por diante, até o de número mais alto). Cada arquivo pode ser rodado de novo, mas a partir da `0013_seguranca_casas.sql` rode só os arquivos novos: se rodar um antigo de novo, rode depois todos os que vêm depois dele, porque os antigos trazem de volta regras de antes. Os testes de segurança do banco ficam em `supabase/tests` e rodam num Postgres descartável (`supabase/tests/run_tests.sh`), nunca no seu projeto.
 3. Em **Project Settings > API**, copie a *Project URL* e a *anon/publishable key*.
 4. Copie `env.example.json` para `env.json` e preencha. O `env.json` está no `.gitignore`.
 5. Rode:
@@ -111,6 +111,14 @@ A leitura de nota fiscal **na versão web** usa a função `supabase/functions/n
 **Edge Functions › Deploy a new function › Via Editor**, com o nome `nfce`,
 colando o conteúdo de `index.ts`. Ela não usa nenhum segredo. No celular a
 nota funciona sem ela.
+
+A função só atende quem está logado, só abre links de NFC-e em sites `.gov.br`
+(inclusive nos redirecionamentos) e aceita até 60 notas por pessoa e 3000 no
+total por hora. Ela precisa da `0014_limite_nota_fiscal.sql`: sem essa
+migração, a leitura de nota pela web responde que está indisponível.
+Opcional: em **Edge Functions › Secrets**, crie `SPENDLE_ORIGINS` com o
+endereço do app web (ex.: `https://seunome.github.io`) para só ele poder chamar
+a função pelo navegador. Testes: `NFCE_TEST=1 deno test --allow-env supabase/functions/nfce`.
 
 ### Builds
 ```powershell
@@ -202,6 +210,23 @@ os celulares, então estas configurações valem mais que qualquer código:
    senhas). A chave não pode ser trocada nos celulares que já têm o app:
    uma chave nova só é aceita por cima se a versão vier assinada também pela
    antiga (rotação com `apksigner rotate`). Por isso ela não pode vazar.
+
+## Privacidade e LGPD
+
+- **Ajustes › Privacidade** tem *Baixar meus dados* (um arquivo JSON com tudo
+  o que a conta lançou, mais as compras das notificações guardadas no
+  aparelho) e *Excluir a conta*, que pede para digitar EXCLUIR.
+- As duas usam a `0015_conta_e_dados.sql`, que precisa da `0013` rodada antes:
+  é ela que deixa na casa compartilhada o que a pessoa lançou ali, em vez de
+  apagar junto com a conta.
+- Sair da conta apaga do aparelho a cópia offline e as compras lidas das
+  notificações.
+- `web/privacidade.html`, `web/termos.html` e `web/excluir-conta.html` são
+  **rascunhos**: troque o que está entre colchetes (e-mail de contato,
+  nome, cidade, prazos; a região já diz São Paulo, sa-east-1), tire o aviso amarelo e a linha `noindex`,
+  e publique. Eles vão para o site junto com o app, e os links em Ajustes só
+  aparecem quando o app é compilado com `SITE_URL`. O endereço
+  `.../excluir-conta.html` é o que o Google Play pede para exclusão de conta.
 
 ## O que mudou em relação ao protótipo (PySide6)
 

@@ -1,0 +1,40 @@
+# Roda as migrações do Supabase e os testes de segurança do banco num
+# Postgres descartável, a cada pull request que mexe em supabase/.
+# Não usa nenhum segredo e não toca no seu projeto do Supabase.
+name: Testes do banco
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/testes-banco.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  banco:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s
+          --health-retries 10
+    steps:
+      # actions/checkout v5.1.0, fixado pelo commit.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Migrações e testes
+        env:
+          PGHOST: localhost
+          PGPORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: supabase/tests/run_tests.sh

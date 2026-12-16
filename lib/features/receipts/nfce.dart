@@ -146,6 +146,38 @@ Future<String> _fetchViaFunction(Uri uri) async {
     if (data is Map && data['html'] is String) return data['html'] as String;
     throw ReceiptException(tr('Resposta inesperada do servidor.'));
   } on FunctionException catch (e) {
+    if (e.status == 401) {
+      throw ReceiptException(
+        tr('Sua sessão expirou. Entre de novo para continuar.'),
+      );
+    }
+    if (e.status == 429) {
+      throw ReceiptException(
+        tr('Muitas notas em pouco tempo. Tente de novo mais tarde.'),
+      );
+    }
+    if (e.status == 400) {
+      throw ReceiptException(
+        tr('Esse QR Code não é de uma nota fiscal (NFC-e).'),
+      );
+    }
+    if (e.status == 408 || e.status == 504) {
+      throw ReceiptException(
+        tr('A Sefaz demorou para responder. Tente de novo.'),
+      );
+    }
+    if (e.status == 502) {
+      throw ReceiptException(
+        tr('A Sefaz não mandou a página da nota. Tente de novo mais tarde.'),
+      );
+    }
+    if (e.status == 503) {
+      throw ReceiptException(
+        tr(
+          'A leitura de nota pela web está indisponível agora. Use o app no celular.',
+        ),
+      );
+    }
     if (e.status == 404) {
       throw ReceiptException(
         tr(

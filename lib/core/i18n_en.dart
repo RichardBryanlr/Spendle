@@ -182,7 +182,6 @@ const enStrings = <String, String>{
   'Este mês: {0}. Média recente: {1}.': 'This month: {0}. Recent average: {1}.',
   'Eu': 'Me',
   'Euro': 'Euro',
-  'Ex.: 7F3A9C': 'E.g. 7F3A9C',
   'Ex.: Apê, Casa da praia': 'E.g. Flat, Beach house',
   'Ex.: Arroz': 'E.g. Rice',
   'Ex.: Café Pilão 500g': 'E.g. Coffee 500g',
@@ -503,6 +502,26 @@ const enStrings = <String, String>{
   'Sair da casa': 'Leave home',
   'Sair da casa "{0}"?': 'Leave the home "{0}"?',
   'Sair da conta': 'Sign out',
+  // Privacidade: baixar os dados e excluir a conta.
+  'Privacidade': 'Privacy',
+  'Baixar meus dados': 'Download my data',
+  'Um arquivo com tudo o que você lançou': 'A file with everything you entered',
+  'Política de privacidade': 'Privacy policy',
+  'O que o Spendle guarda e por quê': 'What Spendle keeps and why',
+  'Termos de uso': 'Terms of use',
+  'As regras para usar o app': 'The rules for using the app',
+  'Excluir a conta': 'Delete account',
+  'Apaga a conta e os seus dados': 'Deletes your account and your data',
+  'Excluir a conta?': 'Delete your account?',
+  'Salvar os seus dados': 'Save your data',
+  'Seus dados foram salvos.': 'Your data was saved.',
+  'Seus dados foram salvos. {0} alterações feitas sem internet ainda não chegaram ao servidor e ficaram fora do arquivo.': 'Your data was saved. {0} changes made offline have not reached the server yet and were left out of the file.',
+  'Não foi possível baixar os dados: {0}': 'Could not download the data: {0}',
+  'Não foi possível excluir a conta: {0}': 'Could not delete the account: {0}',
+  'Sua conta e seus dados foram excluídos.':
+      'Your account and your data were deleted.',
+  'Isso apaga a sua conta e tudo o que você lançou, e não dá para desfazer. O que você lançou numa casa compartilhada fica com quem cuida dela. As suas contribuições em metas saem das metas. Se quiser uma cópia, baixe os seus dados antes.': 'This deletes your account and everything you entered, and it cannot be undone. What you entered in a shared household stays with whoever looks after it. Your contributions to goals leave the goals. If you want a copy, download your data first.',
+  'Para confirmar, digite {0}.': 'To confirm, type {0}.',
   'Sakura': 'Sakura',
   'Saldo': 'Balance',
   'Saldo devedor': 'Balance owed',
@@ -922,6 +941,44 @@ const enStrings = <String, String>{
   'Marcar como não pagas': 'Mark as unpaid',
   'Marcar como não pago': 'Mark as unpaid',
   'Marcar como não pagos': 'Mark as unpaid',
+  'Muitas notas em pouco tempo. Tente de novo mais tarde.':
+      'Too many receipts in a short time. Try again later.',
+  'A Sefaz demorou para responder. Tente de novo.':
+      "The tax office site took too long to answer. Try again.",
+  'A Sefaz não mandou a página da nota. Tente de novo mais tarde.':
+      "The tax office site didn't send the receipt page. Try again later.",
+  'A leitura de nota pela web está indisponível agora. Use o app no celular.': "Reading receipts on the web is unavailable right now. Use the phone app.",
+  'Ex.: K7MQ2XRP4D': 'E.g. K7MQ2XRP4D',
+  'Faça login primeiro': 'Sign in first',
+  'Muitos códigos errados. Tente de novo daqui a uma hora.':
+      'Too many wrong codes. Try again in an hour.',
+  'Só quem criou a casa pode trocar o código.':
+      'Only the person who created the household can change the code.',
+  'Só quem criou a casa pode remover alguém.':
+      'Only the person who created the household can remove someone.',
+  'Para sair da casa, use "Sair da casa".':
+      'To leave the household, use "Leave home".',
+  'Só quem criou a meta pode trocar o código.':
+      'Only the person who created the goal can change the code.',
+  'Só quem criou a meta pode remover alguém.':
+      'Only the person who created the goal can remove someone.',
+  'Para sair da meta, use "Sair da meta".':
+      'To leave the goal, use "Leave goal".',
+  'Trocar código de convite': 'Change invite code',
+  'Trocar o código de "{0}"?': 'Change the code for "{0}"?',
+  'O código atual deixa de valer. Quem já está na casa continua; para entrar alguém novo, mande o código novo.': 'The current code stops working. Everyone already in the household stays; to add someone new, send them the new code.',
+  'Trocar código': 'Change code',
+  'Código novo: {0}': 'New code: {0}',
+  'Tirar da casa': 'Remove from household',
+  'Tirar {0} da casa?': 'Remove {0} from the household?',
+  'A pessoa deixa de ver as despesas da casa. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.': 'They will no longer see the household expenses. If they have the code they can join again; change the code if you don\'t want that.',
+  'Tirar': 'Remove',
+  'O código atual deixa de valer. Quem já participa continua; para entrar alguém novo, mande o código novo.': 'The current code stops working. Everyone already taking part stays; to add someone new, send them the new code.',
+  'Tirar alguém da meta': 'Remove someone from the goal',
+  'Tirar {0} da meta?': 'Remove {0} from the goal?',
+  'O que a pessoa guardou continua na meta. Se ela tiver o código, consegue entrar de novo; troque o código se não quiser isso.': 'What they saved stays in the goal. If they have the code they can join again; change the code if you don\'t want that.',
+  'Esse texto ficou grande demais. Encurte e tente de novo.':
+      'That text is too long. Shorten it and try again.',
   'Ajude a manter o app grátis': 'Help keep the app free',
   'Apoiar com Pix': 'Support with Pix',
   'Apoiar com cartão': 'Support with card',
