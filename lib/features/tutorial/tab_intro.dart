@@ -1602,8 +1602,8 @@ Widget _shopping(
       SpendleIcons.receipt,
       size: 18,
     ),
-    chip(14, 'Bom Preço', market < 0.5),
-    chip(76, 'Super Lua', market >= 0.5, pressed: marketPressed),
+    chip(14, tr('Mercado {0}', ['1']), market < 0.5),
+    chip(76, tr('Mercado {0}', ['2']), market >= 0.5, pressed: marketPressed),
     _at(
       12,
       64,

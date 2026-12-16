@@ -1389,4 +1389,5 @@ const esStrings = <String, String>{
       'Ocurre una sola vez. Ej.: supermercado, un bocadillo, un regalo.',
   'Dinheiro emprestado com juros, que o Spendle divide em parcelas. Ex.: carro, apartamento, FIES.': 'Dinero prestado con intereses, que Spendle divide en cuotas. Ej.: auto, departamento, crédito estudiantil.',
   'Na dúvida: paga juros sobre um valor emprestado? Financiamento. Senão, se repete todo mês? Despesa mensal.': '¿Dudas? ¿Pagas intereses sobre dinero prestado? Financiamiento. Si no, ¿se repite cada mes? Gasto mensual.',
+  'Mercado {0}': 'Supermercado {0}',
 };
