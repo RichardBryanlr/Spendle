@@ -1281,4 +1281,18 @@ const enStrings = <String, String>{
   'Baixar os dados, as regras do app e excluir a conta':
       'Download your data, app rules and delete the account',
   'Baixar os dados e as regras do app': 'Download your data and app rules',
+  // Onde lançar cada gasto (dica pelo nome no painel de gasto novo).
+  'Onde lançar?': 'Where does it go?',
+  'Cadastrar como financiamento': 'Add as a loan',
+  'Mudar para despesa mensal': 'Switch to monthly expense',
+  'Empréstimo com juros vai em Financiamentos: lá o Spendle calcula cada parcela e quanto falta pagar.': 'A loan with interest goes in Financing: there Spendle works out each installment and how much is left to pay.',
+  'Mensalidade fica aqui, em despesas mensais. Se for crédito estudantil com juros, como o FIES, use Financiamentos.': 'Tuition goes here, in monthly expenses. If it is a student loan with interest, use Financing.',
+  'Mensalidade fica aqui, em despesas mensais.':
+      'Tuition goes here, in monthly expenses.',
+  'Se repete todo mês? Lance como despesa mensal para aparecer em todos os meses.': 'Does it repeat every month? Add it as a monthly expense so it shows up in every month.',
+  'Se repete todo mês, mesmo que um dia acabe. Ex.: aluguel, internet, faculdade, compra parcelada no cartão.': 'Repeats every month, even if it ends one day. E.g.: rent, internet, college, a card purchase in installments.',
+  'Acontece uma vez. Ex.: mercado, lanche, presente.':
+      'Happens once. E.g.: groceries, a snack, a gift.',
+  'Dinheiro emprestado com juros, que o Spendle divide em parcelas. Ex.: carro, apartamento, FIES.': 'Borrowed money with interest, which Spendle splits into installments. E.g.: car, apartment, student loan.',
+  'Na dúvida: paga juros sobre um valor emprestado? Financiamento. Senão, se repete todo mês? Despesa mensal.': 'Not sure? Paying interest on borrowed money? Financing. If not, does it repeat every month? Monthly expense.',
 };

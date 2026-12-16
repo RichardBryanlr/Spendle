@@ -386,12 +386,17 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     // No celular o + abre um painel para preencher a despesa, em vez de
     // criar uma linha "Despesa R$ 0,00" para editar depois.
     if (isMobileApp(context)) {
-      return showNewExpenseSheet(
+      final oneOff = await showNewExpenseSheet(
         context,
         ref,
         month: s.month,
         oneOff: _tab != 0,
       );
+      // A dica pelo nome pode ter mandado o gasto para a outra aba.
+      if (oneOff != null && mounted && oneOff != (_tab != 0)) {
+        _setTab(oneOff ? 1 : 0);
+      }
+      return;
     }
     final repo = ref.read(repositoryProvider);
     final house = ref.read(activeHouseholdProvider);
