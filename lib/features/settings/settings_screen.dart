@@ -42,6 +42,7 @@ const _settingsHints = <String, String>{
       'Despesas montadas a partir dos avisos do banco',
   'Sugestões': 'Quantas ver, ou desligar',
   'Enviar sugestão ou bug': 'Conte um problema ou uma ideia',
+  'Reserva de emergência': 'Dinheiro só para imprevistos',
   'Importar fatura do banco': 'Traga os gastos do arquivo do banco',
   'Apoiar o Spendle': 'Ajude a manter o app grátis',
   'Dados do apoio': 'Chave Pix e link de cartão',
@@ -59,7 +60,10 @@ const _settingsHints = <String, String>{
 const settingsSections = <(String, List<String>)>[
   ('Apoio', ['Apoiar o Spendle']),
   ('Preferências', ['Alterar Tema', 'Idioma', 'Moeda', 'Sugestões']),
-  ('Planejar', ['Metas', 'Financiamentos', 'Resumo do mês']),
+  (
+    'Planejar',
+    ['Metas', 'Reserva de emergência', 'Financiamentos', 'Resumo do mês'],
+  ),
   ('Suas contas', ['Casas compartilhadas', 'Empresas']),
   ('Ferramentas', ['Compras pelas notificações', 'Importar fatura do banco']),
   ('Ajuda', ['Enviar sugestão ou bug']),

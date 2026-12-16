@@ -4,6 +4,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../benefits/benefits_screen.dart';
+import '../emergency/emergency_screen.dart';
 import '../financing/financing_screen.dart';
 import '../goals/goals_screen.dart';
 import '../insights/insights_screen.dart';
@@ -20,6 +21,12 @@ final planPlaces = <PlanPlace>[
     'Guarde dinheiro para um objetivo',
     SpendleIcons.wishList,
     () => const GoalsScreen(),
+  ),
+  (
+    'Reserva de emergência',
+    'Dinheiro só para imprevistos',
+    SpendleIcons.shield,
+    () => const EmergencyFundScreen(),
   ),
   (
     'Financiamentos',
@@ -44,7 +51,7 @@ final planPlaces = <PlanPlace>[
 /// Rótulos que estão na aba Planejar.
 final planLabels = {for (final p in planPlaces) p.$1};
 
-/// Aba "Planejar" do celular: metas, financiamentos, férias e 13º e o resumo
+/// Aba "Planejar" do celular: metas, reserva de emergência, financiamentos, férias e 13º e o resumo
 /// do mês, que antes ficavam no meio dos Ajustes.
 class PlanScreen extends StatelessWidget {
   const PlanScreen({super.key});

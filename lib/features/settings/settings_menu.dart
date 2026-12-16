@@ -8,6 +8,7 @@ import '../auth/auth.dart';
 import '../bill_import/bill_import_screen.dart';
 import '../feedback/feedback.dart';
 import '../companies/companies_screen.dart';
+import '../emergency/emergency_screen.dart';
 import '../financing/financing_screen.dart';
 import '../goals/goals_screen.dart';
 import '../households/households_screen.dart';
@@ -68,6 +69,11 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
       'Metas',
       SpendleIcons.addMoney,
       () => pushScreen(context, const GoalsScreen()),
+    ),
+    (
+      'Reserva de emergência',
+      SpendleIcons.shield,
+      () => pushScreen(context, const EmergencyFundScreen()),
     ),
     (
       'Casas compartilhadas',

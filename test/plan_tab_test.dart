@@ -51,6 +51,7 @@ void main() {
     expect(find.byType(PlanScreen), findsOneWidget);
     for (final label in [
       'Metas',
+      'Reserva de emergência',
       'Financiamentos',
       'Férias e 13º',
       'Resumo do mês',
@@ -74,6 +75,7 @@ void main() {
     await tester.pumpAndSettle();
     for (final label in [
       'Metas',
+      'Reserva de emergência',
       'Financiamentos',
       'Resumo do mês',
       'Gerenciar Vales',

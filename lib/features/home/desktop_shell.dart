@@ -12,6 +12,7 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../benefits/benefits_screen.dart';
 import '../companies/companies_screen.dart';
+import '../emergency/emergency_screen.dart';
 import '../financing/financing_screen.dart';
 import '../goals/goals_screen.dart';
 import '../households/households_screen.dart';
@@ -71,6 +72,12 @@ final desktopSections = <(String?, List<DesktopPage>)>[
       DesktopPage('metas', 'Metas', SpendleIcons.wishList, (_) {
         return const GoalsScreen();
       }),
+      DesktopPage(
+        'emergencia',
+        'Reserva de emergência',
+        SpendleIcons.shield,
+        (_) => const EmergencyFundScreen(),
+      ),
       DesktopPage('financiamentos', 'Financiamentos', SpendleIcons.key, (_) {
         return const FinancingScreen();
       }),
