@@ -13,12 +13,13 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../receipts/receipt_import.dart';
 import '../scanner/scanner_screen.dart';
+import '../scanner/product_code.dart';
 import 'market_bar.dart';
 import 'product_memory.dart';
 import '../../core/i18n.dart';
 
 /// Lê um código de barras e põe o produto na lista: nome pela memória ou
-/// pela base Open Food Facts, preço pelo último pago.
+/// pelas bases abertas da Open Food Facts, preço pelo último pago.
 Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
   final code = await scanCode(context, ScanKind.barcode);
   if (code == null || !context.mounted) return;
@@ -36,7 +37,7 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
       ref.read(shoppingItemsProvider).value ?? const <ShoppingItem>[];
 
   // Já está na lista: soma 1 na quantidade.
-  final existing = items.where((i) => i.barcode == code).firstOrNull;
+  final existing = items.where((i) => sameBarcode(i.barcode, code)).firstOrNull;
   if (existing != null) {
     await runGuarded(
       context,
@@ -62,6 +63,10 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
       title: tr('Produto novo! Qual o nome?'),
       hint: tr('Ex.: Café Pilão 500g'),
       okLabel: tr('Adicionar'),
+      details: tr(
+        'Não achei o código {0} nas bases abertas de produtos. Da próxima vez que você ler esse código, o Spendle já sabe o nome.',
+        [code],
+      ),
     );
   }
   if (name == null || name.trim().isEmpty || !context.mounted) return;

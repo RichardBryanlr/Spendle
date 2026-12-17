@@ -177,6 +177,14 @@ class _NewVoucherExpenseFormState
   bool _voucherPicked = false;
   bool _tried = false;
 
+  /// Código lido que nenhuma memória nem base conhecia: o nome que a
+  /// pessoa digitar fica guardado para a próxima leitura.
+  String? _newBarcode;
+
+  /// A última leitura não achou o produto: no painel, o aviso fica embaixo
+  /// do nome (o aviso de rodapé ficaria escondido atrás do painel).
+  bool _notFound = false;
+
   /// Lê o código de barras do produto e preenche o nome e o último preço
   /// pago (pela memória de produtos da lista de compras).
   Future<void> _scanProduct() async {
@@ -185,10 +193,10 @@ class _NewVoucherExpenseFormState
     final products = ref.read(productsProvider).value ?? const <Product>[];
     final items =
         ref.read(shoppingItemsProvider).value ?? const <ShoppingItem>[];
-    final name =
-        findProduct(products, barcode: code)?.name ??
-        await lookupProductName(code);
+    final known = findProduct(products, barcode: code);
+    final name = known?.name ?? await lookupProductName(code);
     if (!mounted) return;
+    _newBarcode = known == null ? code : null;
     final price = suggestedPrice(
       items,
       products,
@@ -196,17 +204,47 @@ class _NewVoucherExpenseFormState
       barcode: code,
       name: name,
     );
+    final notFound = name == null || name.trim().isEmpty;
     setState(() {
-      if (name != null && name.trim().isNotEmpty) _name.text = name.trim();
+      if (!notFound) _name.text = name.trim();
       if (price > 0) _value.text = formatCents(price);
+      _notFound = notFound;
     });
-    if (name == null || name.trim().isEmpty) {
+    if (notFound && !widget.inSheet) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
-          content: Text(tr('Não achei esse produto. Digite o nome dele.')),
+          content: Text(
+            tr(
+              'Não achei esse produto. Digite o nome dele, que o Spendle guarda para a próxima vez.',
+            ),
+          ),
         ),
       );
     }
+  }
+
+  /// Guarda o nome do produto lido que ninguém conhecia, para a próxima
+  /// leitura do mesmo código já trazer o nome.
+  Future<void> _rememberNewProduct(String name) async {
+    final code = _newBarcode;
+    _newBarcode = null;
+    if (code == null || name.trim().isEmpty) return;
+    final products = ref.read(productsProvider).value ?? const <Product>[];
+    if (findProduct(products, barcode: code) != null) return;
+    final userId = ref.read(userIdProvider);
+    await runGuarded(
+      context,
+      () => ref
+          .read(repositoryProvider)
+          .products
+          .upsert(
+            Product(
+              id: productId(userId, barcode: code, name: name),
+              name: name.trim(),
+              barcode: code,
+            ),
+          ),
+    );
   }
 
   /// Trocou o tipo: se só um vale está marcado para ele, já fica escolhido.
@@ -260,6 +298,8 @@ class _NewVoucherExpenseFormState
       context,
       () => ref.read(repositoryProvider).voucherExpenses.upsert(expense),
     );
+    if (!mounted) return;
+    await _rememberNewProduct(expense.name);
     if (!mounted) return;
     // Um vale que cai no dia 5 e um gasto do dia 3: o gasto sai do saldo do
     // mês anterior do vale, e a pessoa precisa saber onde ele foi parar.
@@ -406,6 +446,20 @@ class _NewVoucherExpenseFormState
           const SizedBox(height: 10),
           DialogLabel(tr('Nome:'), size: 14),
           name,
+          if (_notFound)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 4),
+              child: Text(
+                tr(
+                  'Não achei esse produto. Digite o nome dele, que o Spendle guarda para a próxima vez.',
+                ),
+                style: TextStyle(
+                  color: SpendleColors.of(context).labelColor,
+                  fontSize: 12.5,
+                  height: 1.35,
+                ),
+              ),
+            ),
           const SizedBox(height: 12),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
