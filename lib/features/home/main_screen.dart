@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/benefit_payments.dart';
 import '../../core/money.dart';
 import '../../core/month_summary.dart';
 import '../../core/year_month.dart';
@@ -1151,6 +1152,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     Company? company,
   ) {
     // Férias e 13º do mês (só no pessoal), mesmo com um cartão escolhido.
+    // Ficam fora da pílula do Salário, numa linha à parte embaixo dela, só
+    // no mês em que caem: o Salário mostra o que a pessoa ganha todo mês.
+    // O Saldo e o Vai sobrar continuam contando com eles.
     final space = company != null
         ? null
         : ref.watch(spaceSummaryProvider).value;
@@ -1160,48 +1164,47 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     // Salário menor nos meses das férias (os dias já vieram adiantados).
     final cut = company != null ? 0 : space?.salaryCut ?? s.salaryCut;
     final salary = settings?.salaryCents ?? 0;
+    final parts = company != null
+        ? const <BenefitPayment>[]
+        : space?.benefits ?? s.benefits;
+    final note = benefits > 0 || cut > 0
+        ? _benefitNote(parts, benefits, cut, salary, c)
+        : null;
     return Row(
+      // A linha das férias e do 13º cresce para baixo: as pílulas ficam
+      // na mesma altura.
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
-            child: Tooltip(
-              message: company != null
-                  ? (s.extraIncome > 0
-                        ? tr('Receita {0} + extra {1}', [
-                            formatCents(company.revenueCents),
-                            formatCents(s.extraIncome),
-                          ])
-                        : tr('Editar receita'))
-                  : benefits > 0 || cut > 0
-                  ? [
-                      tr('Salário {0}', [formatCents(salary)]),
-                      if (cut > 0)
-                        tr('menos {0} dos dias pagos nas férias', [
-                          formatCents(cut),
-                        ]),
-                      if (s.extraIncome > 0)
-                        tr('mais extra {0}', [formatCents(s.extraIncome)]),
-                      if (benefits > 0)
-                        tr('mais férias e 13º {0}', [formatCents(benefits)]),
-                    ].join(', ')
-                  : s.extraIncome > 0
-                  ? tr('Salário {0} + extra {1}', [
-                      formatCents(settings?.salaryCents ?? 0),
-                      formatCents(s.extraIncome),
-                    ])
-                  : tr('Editar salário'),
-              child: Labeled(
-                label: company != null ? tr('Receita') : tr('Salário'),
-                child: ValuePill(
-                  cents:
-                      (company?.revenueCents ?? salary) -
-                      cut +
-                      s.extraIncome +
-                      benefits,
-                  onTap: _editSalary,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Tooltip(
+                  message: company != null
+                      ? (s.extraIncome > 0
+                            ? tr('Receita {0} + extra {1}', [
+                                formatCents(company.revenueCents),
+                                formatCents(s.extraIncome),
+                              ])
+                            : tr('Editar receita'))
+                      : s.extraIncome > 0
+                      ? tr('Salário {0} + extra {1}', [
+                          formatCents(salary),
+                          formatCents(s.extraIncome),
+                        ])
+                      : tr('Editar salário'),
+                  child: Labeled(
+                    label: company != null ? tr('Receita') : tr('Salário'),
+                    child: ValuePill(
+                      cents: (company?.revenueCents ?? salary) + s.extraIncome,
+                      onTap: _editSalary,
+                    ),
+                  ),
                 ),
-              ),
+                ?note,
+              ],
             ),
           ),
         ),
@@ -1250,6 +1253,64 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  /// Linha embaixo do Salário no mês em que caem férias ou 13º: quanto
+  /// entra a mais (já sem os dias de salário que vieram nas férias). Toque
+  /// abre a tela de férias e 13º.
+  Widget _benefitNote(
+    List<BenefitPayment> parts,
+    int benefits,
+    int cut,
+    int salary,
+    SpendleColors c,
+  ) {
+    final vacation =
+        cut > 0 || parts.any((p) => p.part == BenefitPart.vacation);
+    final thirteenth = parts.any(
+      (p) =>
+          p.part == BenefitPart.thirteenthFirst ||
+          p.part == BenefitPart.thirteenthSecond,
+    );
+    final net = benefits - cut;
+    final text = net < 0
+        ? tr('− {0} dos dias pagos nas férias', [formatCents(-net)])
+        : vacation && thirteenth
+        ? tr('+ {0} de férias e 13º', [formatCents(net)])
+        : thirteenth
+        ? tr('+ {0} de 13º', [formatCents(net)])
+        : tr('+ {0} de férias', [formatCents(net)]);
+    return Tooltip(
+      message: [
+        tr('Salário {0}', [formatCents(salary)]),
+        if (cut > 0)
+          tr('menos {0} dos dias pagos nas férias', [formatCents(cut)]),
+        if (benefits > 0) tr('mais férias e 13º {0}', [formatCents(benefits)]),
+      ].join(', '),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => _open(const BenefitsScreen()),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 2),
+          child: ConstrainedBox(
+            // Da largura da pílula, para ela não sair do lugar.
+            constraints: const BoxConstraints(maxWidth: 150),
+            child: Text(
+              text,
+              key: const ValueKey('nota-ferias-13'),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: c.text,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
