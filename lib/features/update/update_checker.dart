@@ -373,16 +373,24 @@ class UpdateController extends ChangeNotifier {
       final error = await installApk(path);
       if (error == null) {
         // O Android fecha o app para instalar (ou mostra a tela dele).
-        _set(() => phase = UpdatePhase.ready);
+        _set(() {
+          phase = UpdatePhase.ready;
+          lastError = null;
+        });
         return;
       }
-      // APK recusado: apaga para baixar de novo na próxima vez.
-      await deleteApk(path);
-      _set(() {
-        apkPath = null;
-        phase = UpdatePhase.failed;
-      });
-      _fail(tr('O Android recusou a instalação: {0}', [error]));
+      if (error.badApk) {
+        // O arquivo em si não serve: apaga para baixar de novo.
+        await deleteApk(path);
+        _set(() {
+          apkPath = null;
+          phase = UpdatePhase.failed;
+        });
+      } else {
+        // O APK está bom: o próximo toque usa o mesmo, sem baixar de novo.
+        _set(() => phase = UpdatePhase.ready);
+      }
+      _fail(installFailureMessage(error));
     } catch (e) {
       _set(() => phase = UpdatePhase.ready);
       _fail(tr('Não deu para instalar ({0}).', [friendlyError(e)]));
@@ -422,6 +430,27 @@ class UpdateController extends ChangeNotifier {
       'lastCheck': lastCheck?.toIso8601String(),
     }),
   );
+}
+
+/// Explicação, para a tela de Ajustes, de por que o Android não instalou.
+@visibleForTesting
+String installFailureMessage(InstallFailure error) {
+  if (error.cancelled) {
+    return tr(
+      'A instalação foi cancelada na tela do Android. Toque em Atualizar agora para tentar de novo.',
+    );
+  }
+  if (error.systemRefused) {
+    return tr(
+      'Este celular não deixou o Spendle se atualizar sozinho. Toque em Baixar no navegador para instalar pelo instalador do sistema.',
+    );
+  }
+  if (error.code == InstallFailure.storage) {
+    return tr(
+      'Falta espaço no celular para instalar a versão nova. Libere um pouco de espaço e toque em Atualizar agora.',
+    );
+  }
+  return tr('O Android recusou a instalação: {0}', [error.message]);
 }
 
 /// Abre a tela de permissão e espera o usuário voltar para o app.
@@ -716,7 +745,9 @@ class UpdateSettingsCard extends StatelessWidget {
                             : () => u.check(manual: true, userAsked: true),
                       ),
                     ),
-                    if (u.phase == UpdatePhase.failed) ...[
+                    if (u.phase == UpdatePhase.failed ||
+                        (u.phase == UpdatePhase.ready &&
+                            u.lastError != null)) ...[
                       const SizedBox(width: 10),
                       Expanded(
                         child: PillButton(

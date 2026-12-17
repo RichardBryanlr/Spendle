@@ -30,6 +30,7 @@ const esStrings = <String, String>{
   'A parcela': 'La cuota',
   'A partir de {0} sua fatura fica {1} mais leve ({2}).':
       'A partir de {0} tu factura queda {1} más liviana ({2}).',
+  'A instalação foi cancelada na tela do Android. Toque em Atualizar agora para tentar de novo.': 'La instalación se canceló en la pantalla de Android. Toca Actualizar ahora para intentarlo de nuevo.',
   'A permissão para instalar atualizações não foi liberada.':
       'No se concedió el permiso para instalar actualizaciones.',
   'Abrir': 'Abrir',
@@ -65,6 +66,8 @@ const esStrings = <String, String>{
   'Atualizar': 'Actualizar',
   'Baixar': 'Descargar',
   'Baixar a versão nova': 'Descargar la versión nueva',
+  'Este celular não deixou o Spendle se atualizar sozinho. Toque em Baixar no navegador para instalar pelo instalador do sistema.': 'Este teléfono no dejó que Spendle se actualizara solo. Toca Descargar en el navegador para instalarlo con el instalador del sistema.',
+  'Falta espaço no celular para instalar a versão nova. Libere um pouco de espaço e toque em Atualizar agora.': 'Falta espacio en el teléfono para instalar la versión nueva. Libera un poco de espacio y toca Actualizar ahora.',
   'Saiu uma versão nova do Spendle': 'Salió una versión nueva de Spendle',
   'Saiu a versão {0}.': 'Salió la versión {0}.',
   'Depois de baixar, feche o Spendle, descompacte o arquivo e troque a pasta antiga pela nova. Seus dados continuam na conta.': 'Después de descargar, cierra Spendle, descomprime el archivo y reemplaza la carpeta anterior por la nueva. Tus datos siguen en tu cuenta.',
@@ -238,6 +241,11 @@ const esStrings = <String, String>{
   '1ª parcela em {0}': '1ª cuota en {0}',
   '1ª parcela: {0} em {1}\n2ª parcela: {2} em {3}':
       '1ª cuota: {0} en {1}\n2ª cuota: {2} en {3}',
+  '2ª parcela recebida em {0}': '2ª cuota recibida en {0}',
+  'A 2ª parcela é o valor que você informou. Pela conta, seria {0}.':
+      'La 2ª cuota es el valor que indicaste. Según el cálculo, sería {0}.',
+  '2ª parcela recebida:': '2ª cuota recibida:',
+  'Se a 2ª parcela já caiu, informe o valor exato do holerite. A empresa pode pagar um pouco diferente da conta (médias, adicionais). Em branco, o app calcula com o INSS e o Imposto de Renda.': 'Si la 2ª cuota ya llegó, indica el valor exacto del recibo de sueldo. La empresa puede pagar un poco distinto del cálculo (promedios, adicionales). En blanco, la app la calcula con el INSS y el Impuesto a la Renta.',
   '2ª parcela em {0}': '2ª cuota en {0}',
   'Abono ({0} dias vendidos) + 1/3': 'Días vendidos ({0}) + 1/3',
   'Adiantamento do 13º': 'Adelanto del 13º',

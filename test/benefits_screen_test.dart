@@ -168,7 +168,10 @@ void main() {
     await tester.enterText(field('${YearMonth.now().year}'), '2026');
     await tester.tap(find.text('Mais opções'));
     await tester.pumpAndSettle();
-    await tester.enterText(field('o app calcula'), '${formatCents(0)}140000');
+    await tester.enterText(
+      field('o app calcula').first,
+      '${formatCents(0)}140000',
+    );
     await tester.pumpAndSettle();
     // 3.000 - 1.400 - INSS 248,58
     expect(find.textContaining(formatCents(135142)), findsOneWidget);
@@ -178,6 +181,47 @@ void main() {
     await tester.pumpAndSettle();
     final saved = (await repo.salaryBenefits.watchAll().first).single;
     expect(saved.firstInstallmentCents, 140000);
+  });
+
+  testWidgets('13º aceita a 2ª parcela que veio de verdade', (tester) async {
+    final repo = await open(tester);
+    await openBenefits(tester);
+    await tester.tap(find.byTooltip('Lançar férias ou 13º'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('13º salário').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      field(formatCents(0)).first,
+      '${formatCents(0)}500000',
+    );
+    await tester.enterText(field('${YearMonth.now().year}'), '2026');
+    await tester.pumpAndSettle();
+    // Pela conta: 5.000 - 2.500 - INSS 501,50 (IR zero).
+    expect(find.textContaining(formatCents(199850)), findsOneWidget);
+    await tester.tap(find.text('Mais opções'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      field('o app calcula').last,
+      '${formatCents(0)}205400',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('2ª parcela: ${formatCents(205400)}'),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    final saved = (await repo.salaryBenefits.watchAll().first).single;
+    expect(saved.secondInstallmentCents, 205400);
+    expect(saved.firstInstallmentCents, isNull);
+    // O cartão mostra a 2ª parcela recebida e quanto daria pela conta.
+    expect(find.textContaining('2ª parcela recebida em'), findsOneWidget);
+    expect(
+      find.textContaining('Pela conta, seria ${formatCents(199850)}'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('férias pelo botão de receita extra, com explicações no (i)', (

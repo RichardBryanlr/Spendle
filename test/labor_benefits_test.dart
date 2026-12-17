@@ -214,6 +214,36 @@ void main() {
       expect(c.secondCents, 300000 - 140000 - 24858);
     });
 
+    test('R\$ 5.000: INSS 501,50, IR zerado pela redução de 2026', () {
+      final c = ThirteenthCalc.compute(monthlyCents: 500000, year: 2026);
+      expect(c.firstCents, 250000);
+      expect(c.inssCents, 50150);
+      expect(c.tax.tableCents, 31289);
+      expect(c.irrfCents, 0);
+      expect(c.secondCents, 199850);
+      expect(c.secondInformed, isFalse);
+    });
+
+    test('2ª parcela recebida de verdade vale no lugar da conta', () {
+      final c = ThirteenthCalc.compute(
+        monthlyCents: 500000,
+        year: 2026,
+        secondPaidCents: 205400,
+      );
+      expect(c.secondInformed, isTrue);
+      expect(c.secondCents, 205400);
+      expect(c.calculatedSecondCents, 199850);
+      expect(c.netCents, 250000 + 205400);
+      // Zero ou vazio = o app calcula.
+      final zero = ThirteenthCalc.compute(
+        monthlyCents: 500000,
+        year: 2026,
+        secondPaidCents: 0,
+      );
+      expect(zero.secondInformed, isFalse);
+      expect(zero.secondCents, 199850);
+    });
+
     test('meses do 13º contam com 15 dias ou mais no mês', () {
       expect(monthsFor13th(DateTime(2026, 3, 20), 2026), 9);
       expect(monthsFor13th(DateTime(2026, 3, 17), 2026), 10);
@@ -272,6 +302,14 @@ void main() {
       ]);
       expect(benefitIncomeIn(p, const YearMonth(2026, 11)), 140000);
       expect(benefitIncomeIn(p, const YearMonth(2026, 12)), 135142);
+    });
+
+    test('2ª parcela informada vale em dezembro', () {
+      final p = benefitPayments([
+        thirteenth.copyWith(secondInstallmentCents: 130000),
+      ]);
+      expect(benefitIncomeIn(p, const YearMonth(2026, 11)), 150000);
+      expect(benefitIncomeIn(p, const YearMonth(2026, 12)), 130000);
     });
 
     test('férias que viram o mês: salário menor nos dois meses', () {
@@ -335,6 +373,22 @@ void main() {
         thirteenth.copyWith(firstInstallmentCents: 140000).toMap(),
       );
       expect(f.firstInstallmentCents, 140000);
+      expect(f.secondInstallmentCents, isNull);
+      // Sem a coluna (antes da 0029) e sem valor, o campo nem vai.
+      expect(thirteenth.toMap().containsKey('second_installment_cents'), false);
+      final s = SalaryBenefit.fromMap(
+        thirteenth.copyWith(secondInstallmentCents: 205400).toMap(),
+      );
+      expect(s.secondInstallmentCents, 205400);
+      expect(s.hasSecondInstallmentColumn, isTrue);
+      // Com a coluna, limpar o valor manda nulo para apagar.
+      final cleared = SalaryBenefit.fromMap({
+        ...thirteenth.toMap(),
+        'second_installment_cents': null,
+      });
+      expect(cleared.hasSecondInstallmentColumn, isTrue);
+      expect(cleared.toMap()['second_installment_cents'], isNull);
+      expect(cleared.toMap().containsKey('second_installment_cents'), isTrue);
     });
   });
 }

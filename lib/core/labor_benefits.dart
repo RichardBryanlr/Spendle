@@ -418,12 +418,15 @@ class ThirteenthCalc {
     required this.firstWithVacation,
     required this.inssCents,
     required this.tax,
+    required this.secondPaidCents,
   });
 
   /// [months] = meses que contam (1 a 12). [advancePaidCents] = adiantamento
   /// já pago junto com as férias em [advanceMonth]; sem ele, a 1ª parcela é
   /// [firstPaidCents] (o valor recebido, se informado) ou metade do 13º, e
-  /// cai em novembro (paga até 30/11).
+  /// cai em novembro (paga até 30/11). [secondPaidCents] é a 2ª parcela que
+  /// a pessoa realmente recebeu (do holerite); com ela, a 2ª parcela usa esse
+  /// valor em vez da conta.
   factory ThirteenthCalc.compute({
     required int monthlyCents,
     int variableAvgCents = 0,
@@ -433,6 +436,7 @@ class ThirteenthCalc {
     int? advancePaidCents,
     YearMonth? advanceMonth,
     int? firstPaidCents,
+    int? secondPaidCents,
   }) {
     final m = months < 0 ? 0 : (months > 12 ? 12 : months);
     final tables = PayrollTables.forYear(year);
@@ -463,6 +467,9 @@ class ThirteenthCalc {
       firstWithVacation: withVacation,
       inssCents: inss,
       tax: tax,
+      secondPaidCents: secondPaidCents != null && secondPaidCents > 0
+          ? secondPaidCents
+          : null,
     );
   }
 
@@ -482,11 +489,20 @@ class ThirteenthCalc {
 
   int get irrfCents => tax.dueCents;
 
-  /// 2ª parcela: o resto do 13º menos INSS e IR (paga até 20/12).
-  int get secondCents {
+  /// 2ª parcela informada pela pessoa (o que caiu de verdade), ou null.
+  final int? secondPaidCents;
+
+  /// A 2ª parcela é a que a pessoa informou, não a da conta.
+  bool get secondInformed => secondPaidCents != null;
+
+  /// 2ª parcela pela conta: o resto do 13º menos INSS e IR.
+  int get calculatedSecondCents {
     final v = grossCents - firstCents - inssCents - irrfCents;
     return v < 0 ? 0 : v;
   }
+
+  /// 2ª parcela (paga até 20/12): a informada ou, sem ela, a da conta.
+  int get secondCents => secondPaidCents ?? calculatedSecondCents;
 
   YearMonth get secondMonth => YearMonth(year, 12);
 

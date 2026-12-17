@@ -1839,6 +1839,8 @@ class SalaryBenefit implements Entity {
     this.months = 12,
     this.admissionDate,
     this.firstInstallmentCents,
+    this.secondInstallmentCents,
+    this.hasSecondInstallmentColumn = false,
   });
 
   factory SalaryBenefit.fromMap(Map<String, dynamic> map) => SalaryBenefit(
@@ -1857,6 +1859,10 @@ class SalaryBenefit implements Entity {
     firstInstallmentCents: map['first_installment_cents'] == null
         ? null
         : _int(map['first_installment_cents']),
+    secondInstallmentCents: map['second_installment_cents'] == null
+        ? null
+        : _int(map['second_installment_cents']),
+    hasSecondInstallmentColumn: map.containsKey('second_installment_cents'),
   );
 
   @override
@@ -1896,6 +1902,15 @@ class SalaryBenefit implements Entity {
   /// quando o salário mudou no ano.
   final int? firstInstallmentCents;
 
+  /// 2ª parcela do 13º que a pessoa realmente recebeu (opcional). A empresa
+  /// pode pagar mais ou menos que a conta (médias, adicionais, arredondamento
+  /// da folha); com o valor, o app usa o que caiu de verdade.
+  final int? secondInstallmentCents;
+
+  /// O banco já tem a coluna second_installment_cents (migração 0029). Sem
+  /// ela, o campo só vai na gravação quando tem valor, para o resto salvar.
+  final bool hasSecondInstallmentColumn;
+
   bool get isVacation => kind == SalaryBenefitKind.vacation;
 
   SalaryBenefit copyWith({
@@ -1910,6 +1925,7 @@ class SalaryBenefit implements Entity {
     int? months,
     DateTime? admissionDate,
     int? firstInstallmentCents,
+    int? secondInstallmentCents,
   }) => SalaryBenefit(
     id: id,
     kind: kind,
@@ -1924,6 +1940,9 @@ class SalaryBenefit implements Entity {
     months: months ?? this.months,
     admissionDate: admissionDate ?? this.admissionDate,
     firstInstallmentCents: firstInstallmentCents ?? this.firstInstallmentCents,
+    secondInstallmentCents:
+        secondInstallmentCents ?? this.secondInstallmentCents,
+    hasSecondInstallmentColumn: hasSecondInstallmentColumn,
   );
 
   @override
@@ -1941,5 +1960,7 @@ class SalaryBenefit implements Entity {
     'months': months,
     'admission_date': _formatDate(admissionDate),
     'first_installment_cents': firstInstallmentCents,
+    if (hasSecondInstallmentColumn || secondInstallmentCents != null)
+      'second_installment_cents': secondInstallmentCents,
   };
 }

@@ -31,6 +31,7 @@ const enStrings = <String, String>{
   'A parcela': 'The installment',
   'A partir de {0} sua fatura fica {1} mais leve ({2}).':
       'From {0} your bill gets {1} lighter ({2}).',
+  'A instalação foi cancelada na tela do Android. Toque em Atualizar agora para tentar de novo.': 'The installation was cancelled on the Android screen. Tap Update now to try again.',
   'A permissão para instalar atualizações não foi liberada.':
       'Permission to install updates was not granted.',
   'Abrir': 'Open',
@@ -65,6 +66,8 @@ const enStrings = <String, String>{
   'Atualizar': 'Update',
   'Baixar': 'Download',
   'Baixar a versão nova': 'Download the new version',
+  'Este celular não deixou o Spendle se atualizar sozinho. Toque em Baixar no navegador para instalar pelo instalador do sistema.': 'This phone did not let Spendle update itself. Tap Download in the browser to install with the system installer.',
+  'Falta espaço no celular para instalar a versão nova. Libere um pouco de espaço e toque em Atualizar agora.': 'There is not enough space on the phone to install the new version. Free up some space and tap Update now.',
   'Saiu uma versão nova do Spendle': 'A new version of Spendle is out',
   'Saiu a versão {0}.': 'Version {0} is out.',
   'Depois de baixar, feche o Spendle, descompacte o arquivo e troque a pasta antiga pela nova. Seus dados continuam na conta.': 'After downloading, close Spendle, unzip the file and replace the old folder with the new one. Your data stays in your account.',
@@ -240,6 +243,10 @@ const enStrings = <String, String>{
   '1ª parcela em {0}': '1st installment in {0}',
   '1ª parcela: {0} em {1}\n2ª parcela: {2} em {3}':
       '1st installment: {0} in {1}\n2nd installment: {2} in {3}',
+  '2ª parcela recebida em {0}': '2nd installment received in {0}',
+  'A 2ª parcela é o valor que você informou. Pela conta, seria {0}.': 'The 2nd installment is the amount you entered. By the calculation, it would be {0}.',
+  '2ª parcela recebida:': '2nd installment received:',
+  'Se a 2ª parcela já caiu, informe o valor exato do holerite. A empresa pode pagar um pouco diferente da conta (médias, adicionais). Em branco, o app calcula com o INSS e o Imposto de Renda.': 'If the 2nd installment has already been paid, enter the exact amount from your payslip. Your employer may pay a little differently from the calculation (averages, allowances). If blank, the app calculates it with INSS and Income Tax.',
   '2ª parcela em {0}': '2nd installment in {0}',
   'Abono ({0} dias vendidos) + 1/3': 'Sold days ({0}) + 1/3',
   'Adiantamento do 13º': '13th salary advance',

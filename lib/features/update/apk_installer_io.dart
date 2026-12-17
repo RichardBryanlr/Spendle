@@ -4,13 +4,14 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import 'apk_download.dart';
+import 'install_failure.dart';
 import 'update_info.dart';
 
 /// Canal com android/app/src/main/kotlin/.../UpdateInstaller.kt.
 const _channel = MethodChannel('spendle/updater');
 
 /// Resultado da instalação em andamento, avisado pelo código nativo.
-Completer<String?>? _pending;
+Completer<InstallFailure?>? _pending;
 bool _listening = false;
 
 void _listen() {
@@ -23,7 +24,12 @@ void _listen() {
     final pending = _pending;
     if (pending == null || pending.isCompleted) return;
     if (status == 'failure') {
-      pending.complete((args['message'] as String?) ?? 'Falha ao instalar');
+      pending.complete(
+        InstallFailure(
+          (args['message'] as String?) ?? 'Falha ao instalar',
+          code: (args['code'] as num?)?.toInt(),
+        ),
+      );
     } else {
       // success: o app é fechado pelo Android logo em seguida.
       // pending_user_action: o Android mostra a tela de confirmação dele.
@@ -121,14 +127,14 @@ Future<void> openInstallPermission() =>
 
 /// Entrega o APK ao instalador do Android. Devolve `null` quando a
 /// instalação seguiu (o app fecha para atualizar, ou o Android mostra a tela
-/// dele) e uma mensagem quando falhou.
-Future<String?> installApk(String path) async {
+/// dele) e o motivo quando falhou.
+Future<InstallFailure?> installApk(String path) async {
   _listen();
-  final pending = _pending = Completer<String?>();
+  final pending = _pending = Completer<InstallFailure?>();
   try {
     await _channel.invokeMethod<void>('install', {'path': path});
   } on PlatformException catch (e) {
-    return e.message ?? 'Falha ao instalar';
+    return InstallFailure(e.message ?? 'Falha ao instalar');
   }
   return pending.future.timeout(
     const Duration(minutes: 2),
