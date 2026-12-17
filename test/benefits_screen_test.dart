@@ -266,4 +266,52 @@ void main() {
     expect(saved.soldDays, 0);
     expect(saved.advance13th, isFalse);
   });
+
+  testWidgets('o Salário do início mostra só o salário; o 13º fica embaixo', (
+    tester,
+  ) async {
+    final repo = await open(tester);
+    await repo.settings.upsert(
+      const UserSettings(id: 'local', salaryCents: 350000),
+    );
+    final year = YearMonth.now().year;
+    await repo.salaryBenefits.upsert(
+      SalaryBenefit(
+        id: 'b13',
+        kind: SalaryBenefitKind.thirteenth,
+        monthlyCents: 400000,
+        year: year,
+      ),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    final calc = ThirteenthCalc.compute(monthlyCents: 400000, year: year);
+
+    // Em dezembro cai a 2ª parcela: o Salário continua 3.500 e a parcela
+    // aparece embaixo dele. O Saldo conta com ela.
+    container.read(selectedMonthProvider.notifier).goTo(YearMonth(year, 12));
+    await tester.pumpAndSettle();
+    expect(find.text(formatCents(350000)), findsOneWidget);
+    final note = find.byKey(const ValueKey('nota-ferias-13'));
+    expect(note, findsOneWidget);
+    expect(
+      tester.widget<Text>(note).data,
+      '+ ${formatCents(calc.secondCents)} de 13º',
+    );
+    expect(find.text(formatCents(350000 + calc.secondCents)), findsWidgets);
+
+    // Num mês sem férias nem 13º não aparece nada embaixo.
+    container.read(selectedMonthProvider.notifier).goTo(YearMonth(year, 3));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('nota-ferias-13')), findsNothing);
+    expect(find.text(formatCents(350000)), findsWidgets);
+
+    // Tocar na linha abre a tela de férias e 13º.
+    container.read(selectedMonthProvider.notifier).goTo(YearMonth(year, 12));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nota-ferias-13')));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Lançar férias ou 13º'), findsOneWidget);
+  });
 }
