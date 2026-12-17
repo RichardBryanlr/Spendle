@@ -998,6 +998,125 @@ class Company implements Entity {
   };
 }
 
+/// Uma pessoa que recebe um vale da empresa, e quanto recebe por mês.
+class VoucherRecipient {
+  const VoucherRecipient({
+    required this.id,
+    required this.name,
+    this.amountCents = 0,
+  });
+
+  factory VoucherRecipient.fromMap(Map<String, dynamic> map) =>
+      VoucherRecipient(
+        id: (map['id'] as String?) ?? '',
+        name: (map['name'] as String?) ?? '',
+        amountCents: _int(map['amount_cents']),
+      );
+
+  final String id;
+  final String name;
+  final int amountCents;
+
+  VoucherRecipient copyWith({String? name, int? amountCents}) =>
+      VoucherRecipient(
+        id: id,
+        name: name ?? this.name,
+        amountCents: amountCents ?? this.amountCents,
+      );
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'amount_cents': amountCents,
+  };
+}
+
+/// Vale que uma empresa paga para as pessoas (vale-refeição,
+/// vale-transporte...). A empresa não recebe vales: ela carrega o vale de
+/// cada pessoa todo mês. Os vales ficam na aba Vales da empresa, fora das
+/// despesas (migração 0024).
+class CompanyVoucher implements Entity {
+  const CompanyVoucher({
+    required this.id,
+    required this.companyId,
+    required this.name,
+    this.payDay = 1,
+    this.recipients = const [],
+    this.paidMonths = const {},
+    this.position = 0,
+  });
+
+  factory CompanyVoucher.fromMap(Map<String, dynamic> map) => CompanyVoucher(
+    id: map['id'] as String,
+    companyId: map['company_id'] as String,
+    name: (map['name'] as String?) ?? '',
+    payDay: _int(map['pay_day'], 1).clamp(1, 31),
+    recipients: [
+      for (final r in (map['recipients'] as List?) ?? const [])
+        if (r is Map) VoucherRecipient.fromMap(Map<String, dynamic>.from(r)),
+    ],
+    paidMonths: {
+      for (final m in (map['paid_months'] as List?) ?? const []) m as String,
+    },
+    position: _int(map['position']),
+  );
+
+  @override
+  final String id;
+
+  /// Empresa que paga o vale.
+  final String companyId;
+  final String name;
+
+  /// Dia do mês em que a empresa carrega o vale.
+  final int payDay;
+
+  /// Quem recebe e quanto, na ordem da lista.
+  final List<VoucherRecipient> recipients;
+
+  /// Meses ("2026-12") em que a empresa já carregou o vale.
+  final Set<String> paidMonths;
+  final int position;
+
+  /// Quanto a empresa paga deste vale por mês, somando todo mundo.
+  int get totalCents => recipients.fold<int>(0, (s, r) => s + r.amountCents);
+
+  bool isPaidIn(YearMonth month) => paidMonths.contains(month.toKey());
+
+  CompanyVoucher togglePaid(YearMonth month) {
+    final key = month.toKey();
+    final next = {...paidMonths};
+    next.contains(key) ? next.remove(key) : next.add(key);
+    return copyWith(paidMonths: next);
+  }
+
+  CompanyVoucher copyWith({
+    String? name,
+    int? payDay,
+    List<VoucherRecipient>? recipients,
+    Set<String>? paidMonths,
+  }) => CompanyVoucher(
+    id: id,
+    companyId: companyId,
+    name: name ?? this.name,
+    payDay: payDay ?? this.payDay,
+    recipients: recipients ?? this.recipients,
+    paidMonths: paidMonths ?? this.paidMonths,
+    position: position,
+  );
+
+  @override
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'company_id': companyId,
+    'name': name,
+    'pay_day': payDay,
+    'recipients': [for (final r in recipients) r.toMap()],
+    'paid_months': paidMonths.toList()..sort(),
+    'position': position,
+  };
+}
+
 /// Como uma casa divide as despesas.
 enum SplitMode {
   /// Sem divisão: cada um paga as contas que lançou na casa. Serve para quem
