@@ -8,6 +8,7 @@ import 'package:spendle/core/year_month.dart';
 import 'package:spendle/data/models/models.dart';
 import 'package:spendle/data/repositories/spendle_repository.dart';
 import 'package:spendle/features/expenses/expense_rows.dart';
+import 'package:spendle/features/shopping/market_bar.dart';
 import 'package:spendle/state/providers.dart';
 import 'package:spendle/ui/theme/spendle_theme.dart';
 import 'package:spendle/ui/widgets/spendle_widgets.dart';
@@ -227,9 +228,13 @@ void main() {
       await tester.tap(find.text('Compras'));
       await tester.pumpAndSettle();
       expect(find.text('Atacadão'), findsOneWidget);
-      expect(find.text('Feira'), findsOneWidget);
       expect(find.text('Banana'), findsNothing);
 
+      // A lista de mercados mostra o da casa, com a casinha.
+      await tester.tap(find.byType(MarketCard));
+      await tester.pumpAndSettle();
+      expect(find.text('Feira'), findsOneWidget);
+      expect(find.byTooltip('Lista da casa'), findsOneWidget);
       await tester.tap(find.text('Feira'));
       await tester.pumpAndSettle();
       expect(find.text('Banana'), findsOneWidget);
