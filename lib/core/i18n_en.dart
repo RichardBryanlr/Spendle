@@ -240,6 +240,10 @@ const enStrings = <String, String>{
   '1ª parcela em {0}': '1st installment in {0}',
   '1ª parcela: {0} em {1}\n2ª parcela: {2} em {3}':
       '1st installment: {0} in {1}\n2nd installment: {2} in {3}',
+  '2ª parcela recebida em {0}': '2nd installment received in {0}',
+  'A 2ª parcela é o valor que você informou. Pela conta, seria {0}.': 'The 2nd installment is the amount you entered. By the calculation, it would be {0}.',
+  '2ª parcela recebida:': '2nd installment received:',
+  'Se a 2ª parcela já caiu, informe o valor exato do holerite. A empresa pode pagar um pouco diferente da conta (médias, adicionais). Em branco, o app calcula com o INSS e o Imposto de Renda.': 'If the 2nd installment has already been paid, enter the exact amount from your payslip. Your employer may pay a little differently from the calculation (averages, allowances). If blank, the app calculates it with INSS and Income Tax.',
   '2ª parcela em {0}': '2nd installment in {0}',
   'Abono ({0} dias vendidos) + 1/3': 'Sold days ({0}) + 1/3',
   'Adiantamento do 13º': '13th salary advance',

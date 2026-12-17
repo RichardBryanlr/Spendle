@@ -87,6 +87,7 @@ ThirteenthCalc? thirteenthCalcOf(SalaryBenefit b, List<SalaryBenefit> all) {
     advancePaidCents: advance?.advance13thCents,
     advanceMonth: advance?.paymentMonth,
     firstPaidCents: b.firstInstallmentCents,
+    secondPaidCents: b.secondInstallmentCents,
   );
 }
 

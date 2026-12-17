@@ -238,6 +238,11 @@ const esStrings = <String, String>{
   '1ª parcela em {0}': '1ª cuota en {0}',
   '1ª parcela: {0} em {1}\n2ª parcela: {2} em {3}':
       '1ª cuota: {0} en {1}\n2ª cuota: {2} en {3}',
+  '2ª parcela recebida em {0}': '2ª cuota recibida en {0}',
+  'A 2ª parcela é o valor que você informou. Pela conta, seria {0}.':
+      'La 2ª cuota es el valor que indicaste. Según el cálculo, sería {0}.',
+  '2ª parcela recebida:': '2ª cuota recibida:',
+  'Se a 2ª parcela já caiu, informe o valor exato do holerite. A empresa pode pagar um pouco diferente da conta (médias, adicionais). Em branco, o app calcula com o INSS e o Imposto de Renda.': 'Si la 2ª cuota ya llegó, indica el valor exacto del recibo de sueldo. La empresa puede pagar un poco distinto del cálculo (promedios, adicionales). En blanco, la app la calcula con el INSS y el Impuesto a la Renta.',
   '2ª parcela em {0}': '2ª cuota en {0}',
   'Abono ({0} dias vendidos) + 1/3': 'Días vendidos ({0}) + 1/3',
   'Adiantamento do 13º': 'Adelanto del 13º',
