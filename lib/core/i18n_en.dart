@@ -1453,4 +1453,16 @@ const enStrings = <String, String>{
       'Tap someone\'s name to give them a nickname only you see.',
   'esta pessoa': 'this person',
   'É como você aparece para quem divide casas e metas com você.': 'This is how you appear to people who share households and goals with you.',
+  'Adicionar tipo': 'Add type',
+  'Compra': 'Purchase',
+  'Entra nos gastos com vale com a data da nota.':
+      'It goes into voucher spending with the receipt date.',
+  'Marque todos os tipos de gasto em que dá para usar este vale. Sem nada marcado, ele serve para tudo.': 'Tick every kind of spending this voucher can pay for. With nothing ticked, it works for everything.',
+  'Outro tipo': 'Other type',
+  'Para que o {0} serve?': 'What can {0} pay for?',
+  'Serve para tudo': 'Works for everything',
+  '{0} e mais {1}': '{0} and {1} more',
+  'Não achei esse produto. Digite o nome dele.':
+      'I couldn\'t find this product. Type its name.',
+  'Serve para {0}': 'Works for {0}',
 };

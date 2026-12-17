@@ -1451,4 +1451,16 @@ const esStrings = <String, String>{
   'esta pessoa': 'esta persona',
   'É como você aparece para quem divide casas e metas com você.':
       'Así te ven quienes comparten casas y metas contigo.',
+  'Adicionar tipo': 'Agregar tipo',
+  'Compra': 'Compra',
+  'Entra nos gastos com vale com a data da nota.':
+      'Entra en los gastos con vale con la fecha de la factura.',
+  'Marque todos os tipos de gasto em que dá para usar este vale. Sem nada marcado, ele serve para tudo.': 'Marca todos los tipos de gasto en los que se puede usar este vale. Sin nada marcado, sirve para todo.',
+  'Outro tipo': 'Otro tipo',
+  'Para que o {0} serve?': '¿Para qué sirve {0}?',
+  'Serve para tudo': 'Sirve para todo',
+  '{0} e mais {1}': '{0} y {1} más',
+  'Não achei esse produto. Digite o nome dele.':
+      'No encontré este producto. Escribe su nombre.',
+  'Serve para {0}': 'Sirve para {0}',
 };

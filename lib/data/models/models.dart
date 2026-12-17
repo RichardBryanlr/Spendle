@@ -476,6 +476,8 @@ class Voucher implements Entity {
     this.hasReloadDayColumn = false,
     this.paidMonths = const {},
     this.hasPaidMonthsColumn = false,
+    this.uses = const [],
+    this.hasUsesColumn = false,
     this.createdBy,
   });
 
@@ -491,6 +493,11 @@ class Voucher implements Entity {
       for (final m in (map['paid_months'] as List?) ?? const []) m as String,
     },
     hasPaidMonthsColumn: map.containsKey('paid_months'),
+    uses: [
+      for (final u in (map['uses'] as List?) ?? const [])
+        if ((u as String).trim().isNotEmpty) u.trim(),
+    ],
+    hasUsesColumn: map.containsKey('uses'),
     createdBy: map['user_id'] as String?,
   );
 
@@ -519,6 +526,22 @@ class Voucher implements Entity {
   /// O banco já tem a coluna paid_months dos vales (migração 0017).
   final bool hasPaidMonthsColumn;
 
+  /// Tipos de gasto em que o vale pode ser usado (Mercado, Gasolina...). Um
+  /// vale pode servir para vários. Vazio = serve para tudo, como os vales
+  /// sempre funcionaram.
+  final List<String> uses;
+
+  /// O banco já tem a coluna uses dos vales (migração 0023).
+  final bool hasUsesColumn;
+
+  /// O vale pode pagar um gasto do tipo [category].
+  bool servesFor(String category) {
+    if (uses.isEmpty) return true;
+    final c = category.trim().toLowerCase();
+    if (c.isEmpty) return true;
+    return uses.any((u) => u.toLowerCase() == c);
+  }
+
   /// Dono do vale (o banco preenche ao criar; só leitura no app). Só ele
   /// leva o vale para uma casa ou o traz de volta.
   final String? createdBy;
@@ -533,14 +556,24 @@ class Voucher implements Entity {
     return _with(paidMonths: next);
   }
 
-  Voucher copyWith({String? name, int? amountCents, int? reloadDay}) =>
-      _with(name: name, amountCents: amountCents, reloadDay: reloadDay);
+  Voucher copyWith({
+    String? name,
+    int? amountCents,
+    int? reloadDay,
+    List<String>? uses,
+  }) => _with(
+    name: name,
+    amountCents: amountCents,
+    reloadDay: reloadDay,
+    uses: uses,
+  );
 
   Voucher _with({
     String? name,
     int? amountCents,
     int? reloadDay,
     Set<String>? paidMonths,
+    List<String>? uses,
   }) => Voucher(
     id: id,
     name: name ?? this.name,
@@ -551,6 +584,8 @@ class Voucher implements Entity {
     hasReloadDayColumn: hasReloadDayColumn,
     paidMonths: paidMonths ?? this.paidMonths,
     hasPaidMonthsColumn: hasPaidMonthsColumn,
+    uses: uses ?? this.uses,
+    hasUsesColumn: hasUsesColumn,
     createdBy: createdBy,
   );
 
@@ -570,6 +605,9 @@ class Voucher implements Entity {
     // marca de pago não fica.
     if (hasPaidMonthsColumn || paidMonths.isNotEmpty)
       'paid_months': paidMonths.toList()..sort(),
+    // Mesma ideia: antes da migração 0023 os vales que servem para tudo
+    // continuam salvando.
+    if (hasUsesColumn || uses.isNotEmpty) 'uses': uses,
   };
 }
 
