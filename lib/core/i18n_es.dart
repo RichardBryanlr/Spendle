@@ -725,7 +725,17 @@ const esStrings = <String, String>{
   'Trocar de perfil': 'Cambiar de perfil',
   'Cadastrar mercado': 'Agregar supermercado',
   'Novo mercado': 'Nuevo supermercado',
-  'Renomear mercado': 'Renombrar supermercado',
+  'Código': 'Código',
+  'Nota': 'Factura',
+  'Mercado {0}. Toque para trocar de mercado':
+      'Supermercado {0}. Toca para cambiar de supermercado',
+  'Trocar': 'Cambiar',
+  'Mercados': 'Supermercados',
+  'Editar mercado': 'Editar supermercado',
+  'Cor principal': 'Color principal',
+  'O fundo do cartão do mercado': 'El fondo de la tarjeta del supermercado',
+  'Cor de destaque': 'Color de acento',
+  'A faixa e os detalhes do cartão': 'La franja y los detalles de la tarjeta',
   'Excluir mercado': 'Eliminar supermercado',
   'Ex.: Atacadão': 'Ej.: Mercadona',
   'Excluir o mercado "{0}" e a lista dele em todos os meses?':

@@ -47,7 +47,12 @@ class SupabaseTableRepository<T extends Entity> implements TableRepository<T> {
   /// Colunas de migrações recentes que o app grava só quando têm valor. Se
   /// o banco ainda não tem a coluna, grava sem ela em vez de dar erro: o
   /// app segue funcionando até a migração rodar.
-  static const optionalColumns = {'total_cents', 'spent_on'};
+  static const optionalColumns = {
+    'total_cents',
+    'spent_on',
+    'color',
+    'accent_color',
+  };
 
   static Future<void> _write(
     Map<String, dynamic> row,

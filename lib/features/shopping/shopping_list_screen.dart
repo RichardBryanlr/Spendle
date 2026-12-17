@@ -133,29 +133,34 @@ class ShoppingListScreen extends ConsumerWidget {
       title: space == null
           ? tr('Lista de compras')
           : tr('Lista de compras · {0}', [space]),
-      trailing: [
-        CircleIconButton(
-          icon: SpendleIcons.barcode,
-          tooltip: hasCameraScanner
-              ? tr('Ler código de barras')
-              : tr('Digitar o código'),
-          onPressed: () => scanProductToList(context, ref),
-        ),
-        CircleIconButton(
-          icon: SpendleIcons.receipt,
-          iconSize: 15,
-          tooltip: hasCameraScanner
-              ? tr('Ler nota fiscal e marcar itens')
-              : tr('Colar o link da nota'),
-          onPressed: () => importReceipt(context, ref),
-        ),
-      ],
       body: WithTip(
         tip: SpendleTip.shoppingList,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const MarketBar(),
+            // Os atalhos ficam ao lado do cartão do mercado, e não mais no
+            // topo junto do mês.
+            MarketBar(
+              shortcuts: [
+                MarketShortcut(
+                  icon: SpendleIcons.barcode,
+                  label: tr('Código'),
+                  tooltip: hasCameraScanner
+                      ? tr('Ler código de barras')
+                      : tr('Digitar o código'),
+                  onPressed: () => scanProductToList(context, ref),
+                ),
+                MarketShortcut(
+                  icon: SpendleIcons.receipt,
+                  iconSize: 16,
+                  label: tr('Nota'),
+                  tooltip: hasCameraScanner
+                      ? tr('Ler nota fiscal e marcar itens')
+                      : tr('Colar o link da nota'),
+                  onPressed: () => importReceipt(context, ref),
+                ),
+              ],
+            ),
             Expanded(
               child: AsyncBody(
                 value: items,

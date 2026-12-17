@@ -730,7 +730,17 @@ const enStrings = <String, String>{
   'Trocar de perfil': 'Switch profile',
   'Cadastrar mercado': 'Add a store',
   'Novo mercado': 'New store',
-  'Renomear mercado': 'Rename store',
+  'Código': 'Barcode',
+  'Nota': 'Receipt',
+  'Mercado {0}. Toque para trocar de mercado':
+      'Store {0}. Tap to switch stores',
+  'Trocar': 'Switch',
+  'Mercados': 'Stores',
+  'Editar mercado': 'Edit store',
+  'Cor principal': 'Main color',
+  'O fundo do cartão do mercado': 'The background of the store card',
+  'Cor de destaque': 'Accent color',
+  'A faixa e os detalhes do cartão': 'The stripe and details of the card',
   'Excluir mercado': 'Delete store',
   'Ex.: Atacadão': 'E.g.: Costco',
   'Excluir o mercado "{0}" e a lista dele em todos os meses?':

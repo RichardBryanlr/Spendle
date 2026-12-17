@@ -754,6 +754,8 @@ class Market implements Entity {
     this.householdId,
     this.companyId,
     this.createdBy,
+    this.color,
+    this.accentColor,
   });
 
   factory Market.fromMap(Map<String, dynamic> map) => Market(
@@ -763,7 +765,19 @@ class Market implements Entity {
     householdId: map['household_id'] as String?,
     companyId: map['company_id'] as String?,
     createdBy: map['user_id'] as String?,
+    color: _hexColor(map['color']),
+    accentColor: _hexColor(map['accent_color']),
   );
+
+  /// Cor guardada como texto hexadecimal ('1F4FA8'), ou null.
+  static int? _hexColor(Object? hex) {
+    if (hex is! String) return null;
+    final v = int.tryParse(hex.replaceAll('#', ''), radix: 16);
+    return v == null ? null : 0xFF000000 | (v & 0xFFFFFF);
+  }
+
+  static String _hex(int color) =>
+      (color & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
 
   @override
   final String id;
@@ -782,13 +796,25 @@ class Market implements Entity {
   /// pessoa leva a lista para uma casa ou a traz de volta.
   final String? createdBy;
 
-  Market copyWith({String? name, int? position}) => Market(
+  /// Cor principal e cor de destaque (ARGB) escolhidas para o mercado. Null
+  /// = usa a combinação pronta (ver `marketColorsOf`). Vêm da migração 0023.
+  final int? color;
+  final int? accentColor;
+
+  Market copyWith({
+    String? name,
+    int? position,
+    int? color,
+    int? accentColor,
+  }) => Market(
     id: id,
     name: name ?? this.name,
     position: position ?? this.position,
     householdId: householdId,
     companyId: companyId,
     createdBy: createdBy,
+    color: color ?? this.color,
+    accentColor: accentColor ?? this.accentColor,
   );
 
   @override
@@ -799,6 +825,10 @@ class Market implements Entity {
     'household_id': householdId,
     // Só vai quando existe, para funcionar também em banco sem empresas.
     'company_id': ?companyId,
+    // Só vão quando escolhidas; num banco sem a migração 0023 o mercado
+    // salva sem as cores.
+    if (color != null) 'color': _hex(color!),
+    if (accentColor != null) 'accent_color': _hex(accentColor!),
   };
 }
 
