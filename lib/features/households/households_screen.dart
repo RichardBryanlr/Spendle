@@ -12,7 +12,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
-import '../auth/auth.dart';
+import '../settings/people_names.dart';
 import '../tutorial/tutorial.dart';
 import 'house_sharing_screen.dart';
 import '../../core/i18n.dart';
@@ -24,12 +24,6 @@ import '../../data/friendly_error.dart';
 class HouseholdsScreen extends ConsumerWidget {
   const HouseholdsScreen({super.key});
 
-  String _defaultName(WidgetRef ref) {
-    final email = ref.read(authServiceProvider)?.currentEmail ?? '';
-    final name = email.split('@').first;
-    return name.isEmpty ? tr('Eu') : name[0].toUpperCase() + name.substring(1);
-  }
-
   Future<void> _create(BuildContext context, WidgetRef ref) async {
     final name = await showTextDialog(
       context,
@@ -40,7 +34,10 @@ class HouseholdsScreen extends ConsumerWidget {
     if (name == null || name.isEmpty || !context.mounted) return;
     final repo = ref.read(repositoryProvider);
     await runGuarded(context, () async {
-      final id = await repo.householdActions.create(name, _defaultName(ref));
+      final id = await repo.householdActions.create(
+        name,
+        await myDefaultName(ref),
+      );
       ref.read(selectedSpaceProvider.notifier).select(id);
     });
   }
@@ -57,7 +54,10 @@ class HouseholdsScreen extends ConsumerWidget {
     final repo = ref.read(repositoryProvider);
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
-      final id = await repo.householdActions.join(code, _defaultName(ref));
+      final id = await repo.householdActions.join(
+        code,
+        await myDefaultName(ref),
+      );
       ref.read(selectedSpaceProvider.notifier).select(id);
       messenger?.showSnackBar(
         SnackBar(content: Text(tr('Você entrou na casa!'))),
@@ -190,6 +190,13 @@ class _HouseCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = SpendleColors.of(context);
     final repo = ref.read(repositoryProvider);
+    final nicknames = ref.watch(nicknamesProvider);
+    // O apelido que você deu, senão o nome que a pessoa escolheu.
+    String nameOf(HouseholdMember m) {
+      final name = shownPersonName(nicknames, m.userId, m.displayName);
+      return name.isEmpty ? tr('Sem nome') : name;
+    }
+
     final me = members.where((m) => m.userId == userId).firstOrNull;
     // Só quem criou a casa troca o código e tira alguém (o banco confere).
     final isOwner = house.createdBy != null && house.createdBy == userId;
@@ -343,7 +350,7 @@ class _HouseCard extends ConsumerWidget {
                                     ? tr('Você')
                                     : m.displayName,
                               ])
-                            : m.displayName,
+                            : nameOf(m),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: c.text, fontSize: 14),
@@ -391,9 +398,7 @@ class _HouseCard extends ConsumerWidget {
                         tooltip: tr('Tirar da casa'),
                         size: 28,
                         onPressed: () async {
-                          final who = m.displayName.isEmpty
-                              ? tr('Sem nome')
-                              : m.displayName;
+                          final who = nameOf(m);
                           final ok = await confirmAction(
                             context,
                             title: tr('Tirar {0} da casa?', [who]),
@@ -411,6 +416,18 @@ class _HouseCard extends ConsumerWidget {
                             ),
                           );
                         },
+                      ),
+                    if (m.userId != userId)
+                      GhostIconButton(
+                        icon: SpendleIcons.pencil,
+                        tooltip: tr('Dar um apelido'),
+                        size: 28,
+                        onPressed: () => editNickname(
+                          context,
+                          ref,
+                          contactId: m.userId,
+                          ownName: m.displayName,
+                        ),
                       ),
                     if (m.userId == userId)
                       Builder(

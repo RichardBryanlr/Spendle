@@ -13,7 +13,7 @@ import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
-import '../auth/auth.dart';
+import '../settings/people_names.dart';
 import '../tutorial/tutorial.dart';
 import '../financing/financing_screen.dart'
     show MonthInputFormatter, formatMonthField, parseMonthField;
@@ -120,14 +120,6 @@ void _notActive(BuildContext context) => ScaffoldMessenger.maybeOf(context)
       ),
     );
 
-/// Nome que aparece para os outros participantes (a parte do e-mail antes
-/// do @, como nas casas). Dá para trocar depois na meta.
-String _defaultName(WidgetRef ref) {
-  final email = ref.read(authServiceProvider)?.currentEmail ?? '';
-  final name = email.split('@').first;
-  return name.isEmpty ? tr('Eu') : name[0].toUpperCase() + name.substring(1);
-}
-
 /// Cria uma meta e abre a tela dela.
 Future<void> createGoal(BuildContext context, WidgetRef ref) async {
   final result = await showSpendleDialog<_GoalFormResult>(
@@ -143,7 +135,7 @@ Future<void> createGoal(BuildContext context, WidgetRef ref) async {
       name: result.name,
       targetCents: result.targetCents,
       targetMonth: result.targetMonth,
-      displayName: _defaultName(ref),
+      displayName: await myDefaultName(ref),
     );
     refreshGoals(ref);
   });
@@ -165,7 +157,7 @@ Future<void> joinGoal(BuildContext context, WidgetRef ref) async {
   final repo = ref.read(repositoryProvider);
   final messenger = ScaffoldMessenger.maybeOf(context);
   try {
-    final id = await repo.goalActions.join(code, _defaultName(ref));
+    final id = await repo.goalActions.join(code, await myDefaultName(ref));
     refreshGoals(ref);
     messenger?.showSnackBar(
       SnackBar(content: Text(tr('Você entrou na meta!'))),
@@ -291,7 +283,10 @@ String _whoText(GoalView view, String userId) {
   if (others.isEmpty) return tr('Só sua');
   return tr('Com {0}', [
     others
-        .map((m) => m.displayName.isEmpty ? tr('Sem nome') : m.displayName)
+        .map((m) {
+          final name = view.nameOf(m.userId);
+          return name.isEmpty ? tr('Sem nome') : name;
+        })
         .join(', '),
   ]);
 }
@@ -491,12 +486,14 @@ Future<void> _showGoalMenu(
             items: [
               for (final m in view.members.where((m) => m.userId != userId))
                 (
-                  m.displayName.isEmpty ? tr('Sem nome') : m.displayName,
+                  view.nameOf(m.userId).isEmpty
+                      ? tr('Sem nome')
+                      : view.nameOf(m.userId),
                   SpendleIcons.user,
                   () async {
-                    final who = m.displayName.isEmpty
+                    final who = view.nameOf(m.userId).isEmpty
                         ? tr('Sem nome')
-                        : m.displayName;
+                        : view.nameOf(m.userId);
                     final ok = await confirmAction(
                       context,
                       title: tr('Tirar {0} da meta?', [who]),
@@ -716,10 +713,24 @@ class _GoalDetailBodyState extends ConsumerState<_GoalDetailBody> {
                   _PlainRow(
                     left: _personName(view, s.userId, userId),
                     right: formatCents(s.savedCents),
-                    onTap: s.userId != userId
-                        ? null
-                        : () => _rename(context, view, s.userId),
+                    onTap: s.userId == userId
+                        ? () => _rename(context, view, s.userId)
+                        : view.hasMember(s.userId)
+                        ? () => editNickname(
+                            context,
+                            ref,
+                            contactId: s.userId,
+                            ownName: view.ownNameOf(s.userId),
+                          )
+                        : null,
                   ),
+                const SizedBox(height: 8),
+                Text(
+                  tr(
+                    'Toque no nome de alguém para dar um apelido que só você vê.',
+                  ),
+                  style: muted.copyWith(fontSize: 12),
+                ),
                 const SizedBox(height: 24),
               ] else ...[
                 Center(

@@ -235,6 +235,56 @@ final emergencyFundUnavailableProvider = NotifierProvider<_Flag, bool>(
   _Flag.new,
 );
 
+/// O nome que a pessoa escolheu para si em Ajustes. null quando ainda não
+/// escolheu (ou sem a migração 0022 no servidor).
+final myProfileProvider = StreamProvider<Profile?>((ref) {
+  final userId = ref.watch(userIdProvider);
+  return ref
+      .watch(repositoryProvider)
+      .profiles
+      .watchAll()
+      .transform(_optionalTable(ref, namesUnavailableProvider))
+      .map((rows) => rows.where((p) => p.id == userId).firstOrNull);
+});
+
+/// Os apelidos que a pessoa deu, com a linha inteira (para trocar ou tirar).
+final contactNicknamesProvider = StreamProvider<List<ContactNickname>>((ref) {
+  return ref
+      .watch(repositoryProvider)
+      .nicknames
+      .watchAll()
+      .transform(_optionalTable(ref, namesUnavailableProvider));
+});
+
+/// Apelido de cada pessoa (id da conta → apelido). Vazio enquanto carrega:
+/// a tela mostra o nome de sempre e troca pelo apelido quando ele chega.
+final nicknamesProvider = Provider<Map<String, String>>((ref) {
+  final rows = ref.watch(contactNicknamesProvider).value ?? const [];
+  return {
+    for (final n in rows)
+      if (n.nickname.trim().isNotEmpty) n.contactId: n.nickname.trim(),
+  };
+});
+
+/// true quando as tabelas de nome e apelidos (migração 0022) não existem.
+final namesUnavailableProvider = NotifierProvider<_Flag, bool>(_Flag.new);
+
+/// Id fixo do apelido que [userId] deu a [contactId], para dois aparelhos
+/// mexerem na mesma linha.
+String nicknameId(String userId, String contactId) =>
+    _uuid.v5(Namespace.url.value, 'spendle:nickname:$userId:$contactId');
+
+/// O nome que aparece para uma pessoa: o apelido que você deu a ela, senão
+/// o nome que ela usa na casa ou meta. Vazio quando não há nenhum.
+String shownPersonName(
+  Map<String, String> nicknames,
+  String userId,
+  String displayName,
+) {
+  final nick = nicknames[userId]?.trim() ?? '';
+  return nick.isNotEmpty ? nick : displayName.trim();
+}
+
 /// Empresas do usuário. Se a tabela ainda não existe no banco (migração 0006
 /// não aplicada), a lista fica vazia e o resto do app continua igual.
 final companiesProvider = StreamProvider<List<Company>>((ref) {
@@ -383,6 +433,7 @@ class SpendleData {
     this.companies = const [],
     this.salaryBenefits = const [],
     this.emergencyMoves = const [],
+    this.nicknames = const {},
   });
 
   final String userId;
@@ -404,6 +455,9 @@ class SpendleData {
 
   /// O que entrou e saiu da reserva de emergência (só a pessoa).
   final List<EmergencyMove> emergencyMoves;
+
+  /// Apelidos que a pessoa deu a quem divide casas com ela (só ela vê).
+  final Map<String, String> nicknames;
 
   /// Quanto entrou na reserva menos quanto saiu, no mês.
   int emergencySavedIn(YearMonth month) => emergencyMoves
@@ -464,15 +518,16 @@ class SpendleData {
           allVoucherExpenses: voucherExpensesOf(householdId: householdId),
         );
 
-  /// Nome de quem lançou um gasto na casa (o que a pessoa pôs em "seu nome
-  /// na casa"). null quando não dá para saber.
+  /// Nome de quem lançou um gasto na casa: o apelido que você deu, senão o
+  /// que a pessoa pôs em "seu nome na casa". null quando não dá para saber.
   String? memberName(String householdId, String? userId) {
-    final name = membersOf(householdId)
-        .where((m) => m.userId == (userId ?? this.userId))
-        .firstOrNull
-        ?.displayName
-        .trim();
-    return name == null || name.isEmpty ? null : name;
+    final who = userId ?? this.userId;
+    final m = membersOf(householdId).where((m) => m.userId == who).firstOrNull;
+    if (m == null) return null;
+    final name = who == this.userId
+        ? m.displayName.trim()
+        : shownPersonName(nicknames, who, m.displayName);
+    return name.isEmpty ? null : name;
   }
 
   /// Total das despesas da casa no mês (mensais + avulsos).
@@ -638,6 +693,7 @@ final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
       companies: values[11].value as List<Company>,
       salaryBenefits: values[12].value as List<SalaryBenefit>,
       emergencyMoves: values[13].value as List<EmergencyMove>,
+      nicknames: ref.watch(nicknamesProvider),
     ),
   );
 });

@@ -21,6 +21,7 @@ import '../offline/offline_status.dart';
 import '../support/support.dart';
 import '../../core/i18n.dart';
 import 'language.dart';
+import 'people_names.dart';
 import 'privacy.dart';
 
 /// Itens das configurações: os mesmos no menu da engrenagem (computador)
@@ -52,6 +53,10 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
   return [
     if (showSupport)
       ('Apoiar o Spendle', SpendleIcons.heart, () => showSupportSheet(context)),
+    // O nome só faz sentido com conta: é o que os outros veem nas casas e
+    // metas compartilhadas.
+    if (auth != null)
+      ('Seu nome', SpendleIcons.user, () => editMyName(context, ref)),
     ('Alterar Tema', SpendleIcons.brush, changeTheme),
     ('Idioma', SpendleIcons.globe, () => showLanguagePicker(context)),
     ('Moeda', SpendleIcons.addMoney, () => showCurrencyPicker(context)),

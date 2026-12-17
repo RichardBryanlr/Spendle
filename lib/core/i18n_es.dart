@@ -1437,4 +1437,18 @@ const esStrings = <String, String>{
   'Você não faz parte dessa casa.': 'No formas parte de esta casa.',
   'de {0}': 'de {0}',
   '{0} por mês': '{0} al mes',
+  'Apelido para {0}': 'Apodo para {0}',
+  'Dar um apelido': 'Poner un apodo',
+  'Ex.: Gabriela': 'Ej.: Gabriela',
+  'Ex.: Meu amor': 'Ej.: Mi amor',
+  'Os apelidos ainda não foram ativados no servidor do Spendle.':
+      'Los apodos todavía no se activaron en el servidor de Spendle.',
+  'Os outros veem: {0}': 'Los demás ven: {0}',
+  'Seu nome': 'Tu nombre',
+  'Só você vê. Deixe em branco para voltar ao nome que a pessoa escolheu.': 'Solo tú lo ves. Déjalo en blanco para volver al nombre que la persona eligió.',
+  'Toque no nome de alguém para dar um apelido que só você vê.':
+      'Toca el nombre de alguien para ponerle un apodo que solo tú ves.',
+  'esta pessoa': 'esta persona',
+  'É como você aparece para quem divide casas e metas com você.':
+      'Así te ven quienes comparten casas y metas contigo.',
 };
