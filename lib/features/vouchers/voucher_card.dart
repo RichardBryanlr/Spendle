@@ -7,6 +7,7 @@ import '../../core/money.dart';
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../cards/card_carousel.dart';
 import '../cards/card_editor.dart';
@@ -314,16 +315,20 @@ class VoucherCardRow extends StatelessWidget {
     super.key,
     required this.vouchers,
     required this.spentByVoucher,
+    this.onAdd,
   });
 
   final List<Voucher> vouchers;
+
+  /// Mostra o cartão "Novo vale" no fim da fila, que chama isto.
+  final VoidCallback? onAdd;
 
   /// Quanto já saiu de cada vale no mês, pelo id do vale.
   final Map<String, int> spentByVoucher;
 
   @override
   Widget build(BuildContext context) {
-    if (vouchers.isEmpty) return const SizedBox.shrink();
+    if (vouchers.isEmpty && onAdd == null) return const SizedBox.shrink();
     return SizedBox(
       height: VoucherCardFace.height + 28,
       child: LayoutBuilder(
@@ -335,6 +340,16 @@ class VoucherCardRow extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                // O Novo vale vem primeiro, para estar sempre à vista mesmo
+                // quando os cartões passam da largura da tela.
+                if (onAdd case final add?)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: _NewVoucherTile(
+                      onTap: add,
+                      compact: vouchers.isNotEmpty,
+                    ),
+                  ),
                 for (final (i, v) in vouchers.indexed)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -346,6 +361,52 @@ class VoucherCardRow extends StatelessWidget {
                     ),
                   ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// O cartão "Novo vale", com a altura dos vales e o jeito do "Novo cartão"
+/// da tela de cartões. Com vales na fila ele fica estreito ([compact]).
+class _NewVoucherTile extends StatelessWidget {
+  const _NewVoucherTile({required this.onTap, this.compact = false});
+
+  final VoidCallback onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Semantics(
+      button: true,
+      label: tr('Novo vale'),
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const ValueKey('novo-vale'),
+        onTap: onTap,
+        child: SizedBox(
+          width: compact ? 84 : VoucherCardFace.width,
+          height: VoucherCardFace.height,
+          child: Glass(
+            radius: 16,
+            opacity: 0.35,
+            blur: 10,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SpendleIcon(SpendleIcons.plus, color: c.text, size: 22),
+                  const SizedBox(height: 4),
+                  Text(
+                    tr('Novo vale'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: c.text, fontSize: 13),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

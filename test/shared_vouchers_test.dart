@@ -366,7 +366,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Gerenciar vales'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Adicionar vale'));
+      await tester.tap(find.text('Novo vale'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field('Ex.: Vale-refeição'), 'VR');
+      await tester.tap(find.text('Criar vale'));
       await tester.pumpAndSettle();
       final all = await repo.vouchers.watchAll().first;
       final novo = all.where((v) => v.id != 'v1' && v.id != 'v2').single;

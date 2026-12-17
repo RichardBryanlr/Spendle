@@ -10,6 +10,7 @@ import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
 import '../expenses/expense_rows.dart' show householdTint;
+import 'new_voucher_dialog.dart';
 import 'voucher_card.dart';
 import 'voucher_uses.dart';
 import 'company_vouchers_screen.dart';
@@ -49,7 +50,7 @@ class ManageVouchersScreen extends ConsumerWidget {
               emptyArt: SpendleArt.emptyVouchers,
               emptyHint: house == null
                   ? tr(
-                      'Cadastre seu vale-refeição ou vale-alimentação com o + e o saldo dele aparece aqui todo mês.',
+                      'Cadastre seu vale-refeição ou vale-alimentação no botão Novo vale e o saldo dele aparece aqui todo mês.',
                     )
                   : tr(
                       'Os vales que você cadastrar aqui aparecem para todos da casa, com o saldo e os gastos atualizando na hora.',
@@ -170,22 +171,13 @@ class ManageVouchersScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  CircleIconButton(
-                    icon: SpendleIcons.plus,
-                    size: 32,
-                    tooltip: tr('Adicionar vale'),
-                    onPressed: () => save(
-                      Voucher(
-                        id: newId(),
-                        name: tr('Vale'),
-                        amountCents: 0,
-                        position: list.isEmpty ? 0 : list.last.position + 1,
-                        householdId: house?.id,
-                      ),
+                  Expanded(
+                    child: PillButton(
+                      label: tr('Novo vale'),
+                      icon: SpendleIcons.plus,
+                      onPressed: () => showNewVoucherDialog(context, ref),
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  const Expanded(child: SizedBox()),
                 ],
               ),
             );

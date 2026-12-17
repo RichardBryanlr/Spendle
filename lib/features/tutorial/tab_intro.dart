@@ -150,7 +150,7 @@ List<IntroScene> introScenes(
     IntroScene('Cada mercado tem a sua lista', _shoppingMarkets),
   ],
   TabIntro.vouchers => const [
-    IntroScene('Cadastre o vale na engrenagem', _voucherAdd, seconds: 5.5),
+    IntroScene('Crie o vale em Novo vale', _voucherAdd, seconds: 5.5),
     IntroScene('O gasto sai do saldo do vale', _voucherSpend, seconds: 5.5),
   ],
   TabIntro.settings => const [
@@ -1920,18 +1920,28 @@ Widget _vouchers(
 
 Widget _voucherAdd(BuildContext context, double t) {
   final c = SpendleColors.of(context);
-  // A tela de gerenciar vales entra pela direita e sai de novo.
+  // O botão Novo vale abre o formulário, que entra pela direita e sai.
   final manage = _showing(t, 0.16, 0.26, 0.84, 0.92);
   final name = _seg(t, 0.36, 0.46, Curves.linear);
   final value = _seg(t, 0.5, 0.64, Curves.linear);
   final created = _seg(t, 0.72, 0.8, Curves.easeOutBack);
   const save = Offset(100, 186);
+  const newVoucher = Offset(100, 100);
   return Stack(
     children: [
       _vouchers(
         context,
-        gearPressed: _tap(t, 0.13),
         children: [
+          if (t <= 0.86)
+            _button(
+              context,
+              50,
+              90,
+              100,
+              '+ Novo vale',
+              primary: false,
+              pressed: _tap(t, 0.13),
+            ),
           if (t > 0.86)
             _voucherCard(
               context,
@@ -1963,7 +1973,7 @@ Widget _voucherAdd(BuildContext context, double t) {
             color: c.window,
             child: Stack(
               children: [
-                _titleBar(context, 'Gerenciar Vales'),
+                _titleBar(context, 'Novo vale'),
                 _field(
                   context,
                   14,
@@ -1978,11 +1988,18 @@ Widget _voucherAdd(BuildContext context, double t) {
                   14,
                   80,
                   172,
-                  'Saldo',
+                  'Valor por mês',
                   _typedCents(_voucherStart, value, step: 1000),
                   typing: t >= 0.48 && t < 0.66,
                 ),
-                _button(context, 50, 176, 100, 'Salvar', pressed: _tap(t, 0.7)),
+                _button(
+                  context,
+                  50,
+                  176,
+                  100,
+                  'Criar vale',
+                  pressed: _tap(t, 0.7),
+                ),
                 if (created > 0)
                   _fade(created, [
                     _voucherCard(context, 40, 220, _voucherStart),
@@ -1994,7 +2011,7 @@ Widget _voucherAdd(BuildContext context, double t) {
       _finger(
         context,
         t < 0.5
-            ? _path(t, const Offset(120, 380), _gear, 0.02, 0.12)
+            ? _path(t, const Offset(120, 380), newVoucher, 0.02, 0.12)
             : _path(t, const Offset(150, 260), save, 0.6, 0.68),
         opacity:
             _showing(t, 0.02, 0.06, 0.14, 0.18) +

@@ -83,8 +83,7 @@ const esStrings = <String, String>{
   'Cada um paga a mesma parte das despesas da casa.':
       'Cada uno paga la misma parte de los gastos de la casa.',
   'Cadastre o valor, os juros e o prazo. A parcela do mês entra sozinha nas despesas e você vê quanto falta pagar.': 'Registra el valor, los intereses y el plazo. La cuota del mes entra sola en los gastos y ves cuánto falta pagar.',
-  'Cadastre seu vale-refeição ou vale-alimentação com o + e o saldo dele aparece aqui todo mês.':
-      'Registra tu vale de comida con el + y su saldo aparece aquí cada mes.',
+  'Cadastre seu vale-refeição ou vale-alimentação no botão Novo vale e o saldo dele aparece aqui todo mês.': 'Registra tu vale de comida con el botón Nuevo vale y su saldo aparece aquí cada mes.',
   'Cadastre seus cartões com a cor do banco. Compras parceladas entram na fatura certa de cada mês.': 'Registra tus tarjetas con el color del banco. Las compras en cuotas entran en la factura correcta de cada mes.',
   'Cadastre seus vales e o saldo de cada um. Os gastos com vale saem do saldo dele, sem mexer no seu salário.': 'Registra tus vales y el saldo de cada uno. Los gastos con vale salen de su saldo, sin tocar tu salario.',
   'Cancelar': 'Cancelar',
@@ -1307,7 +1306,9 @@ const esStrings = <String, String>{
   'Segure para marcar várias': 'Mantén pulsado para marcar varias',
   'Leia o código de barras': 'Escanea el código de barras',
   'Toque no item ao pegar': 'Toca el artículo al tomarlo',
-  'Cadastre o vale na engrenagem': 'Registra el vale en el engranaje',
+  'Crie o vale em Novo vale': 'Crea el vale en Nuevo vale',
+  '+ Novo vale': '+ Nuevo vale',
+  'Valor por mês': 'Monto por mes',
   'Toque para ver o tour completo': 'Toca para ver el tour completo',
   'Mensais': 'Mensuales',
   'Avulsos': 'Sueltos',
@@ -1545,4 +1546,8 @@ const esStrings = <String, String>{
   'Onde fica': 'Dónde queda',
   'Quem divide a casa também vê este gasto.':
       'Quien comparte la casa también ve este gasto.',
+  'Novo vale': 'Nuevo vale',
+  'Valor por mês:': 'Monto por mes:',
+  'Cai no dia:': 'Llega el día:',
+  'Criar vale': 'Crear vale',
 };
