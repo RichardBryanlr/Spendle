@@ -16,10 +16,20 @@ import '../../core/i18n.dart';
 /// Linha de "Despesas mensais":
 /// [Nome] [R$ 0,00] [1/3 ou -] (o) [engrenagem] [lixeira]
 class ExpenseRow extends ConsumerWidget {
-  const ExpenseRow({super.key, required this.expense, required this.month});
+  const ExpenseRow({
+    super.key,
+    required this.expense,
+    required this.month,
+    this.houseBadge,
+  });
 
   final Expense expense;
   final YearMonth month;
+
+  /// Despesa de uma casa mostrada na lista pessoal: a linha vira uma bolha
+  /// com esta etiqueta (o nome da casa e, se foi outra pessoa que lançou, o
+  /// nome dela).
+  final String? houseBadge;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,11 +80,14 @@ class ExpenseRow extends ConsumerWidget {
 
     final installment = expense.installmentLabel(month);
     final paid = expense.isPaidIn(month);
+    final badge = houseBadge;
+    final tint = badge == null ? null : householdTint(c);
     // No app do celular a linha só mostra; tocar abre o painel da despesa,
     // com todos os campos e o Excluir.
     if (isMobileApp(context)) {
       return ItemRow(
         done: paid,
+        tint: tint,
         onTap: readOnly
             ? null
             : () => showExpenseSheet(
@@ -83,7 +96,14 @@ class ExpenseRow extends ConsumerWidget {
                 expense: expense,
                 month: month,
               ),
-        name: PlainName(expense.name, muted: readOnly),
+        name: badge == null
+            ? PlainName(expense.name, muted: readOnly)
+            : BadgedName(
+                text: expense.name,
+                badge: badge,
+                tint: tint!,
+                muted: readOnly,
+              ),
         details: (_) => [
           PlainAmount(expense.amountIn(month), muted: readOnly),
           PendingMark(table: 'expenses', id: expense.id),
@@ -114,16 +134,24 @@ class ExpenseRow extends ConsumerWidget {
     }
     return ItemRow(
       done: paid,
-      name: NameCell(
-        value: expense.name,
-        readOnly: readOnly,
-        focusTitle: tr('Renomear despesa'),
-        details: [
-          formatCents(expense.amountIn(month)),
-          if (installment != null) tr('parcela {0}', [installment]),
-        ].join('  ·  '),
-        onRename: (t) => save(expense.copyWith(name: t)),
-      ),
+      tint: tint,
+      name: badge != null
+          ? HouseName(
+              text: expense.name,
+              badge: badge,
+              tint: tint!,
+              muted: readOnly,
+            )
+          : NameCell(
+              value: expense.name,
+              readOnly: readOnly,
+              focusTitle: tr('Renomear despesa'),
+              details: [
+                formatCents(expense.amountIn(month)),
+                if (installment != null) tr('parcela {0}', [installment]),
+              ].join('  ·  '),
+              onRename: (t) => save(expense.copyWith(name: t)),
+            ),
       details: (phone) => [
         SizedBox(
           width: phone ? 104 : (compact ? 80 : 92),
@@ -206,9 +234,12 @@ class ExpenseRow extends ConsumerWidget {
 
 /// Linha de "Gastos Avulsos": [Nome] [R$ 0,00] (o) [lixeira]
 class OneOffRow extends ConsumerWidget {
-  const OneOffRow({super.key, required this.item});
+  const OneOffRow({super.key, required this.item, this.houseBadge});
 
   final OneOffExpense item;
+
+  /// Gasto de uma casa mostrado na lista pessoal (ver [ExpenseRow.houseBadge]).
+  final String? houseBadge;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -218,14 +249,24 @@ class OneOffRow extends ConsumerWidget {
     final compact = isCompactWidth(context);
     Future<void> save(OneOffExpense e) =>
         runGuarded(context, () => repo.oneOffs.upsert(e));
+    final badge = houseBadge;
+    final tint = badge == null ? null : householdTint(c);
 
     if (isMobileApp(context)) {
       return ItemRow(
         done: item.paid,
+        tint: tint,
         onTap: readOnly
             ? null
             : () => showOneOffSheet(context, ref, item: item),
-        name: PlainName(item.name, muted: readOnly),
+        name: badge == null
+            ? PlainName(item.name, muted: readOnly)
+            : BadgedName(
+                text: item.name,
+                badge: badge,
+                tint: tint!,
+                muted: readOnly,
+              ),
         details: (_) => [
           PlainAmount(item.amountCents, muted: readOnly),
           PendingMark(table: 'one_off_expenses', id: item.id),
@@ -241,13 +282,21 @@ class OneOffRow extends ConsumerWidget {
     }
     return ItemRow(
       done: item.paid,
-      name: NameCell(
-        value: item.name,
-        readOnly: readOnly,
-        focusTitle: tr('Renomear gasto avulso'),
-        details: formatCents(item.amountCents),
-        onRename: (t) => save(item.copyWith(name: t)),
-      ),
+      tint: tint,
+      name: badge != null
+          ? HouseName(
+              text: item.name,
+              badge: badge,
+              tint: tint!,
+              muted: readOnly,
+            )
+          : NameCell(
+              value: item.name,
+              readOnly: readOnly,
+              focusTitle: tr('Renomear gasto avulso'),
+              details: formatCents(item.amountCents),
+              onRename: (t) => save(item.copyWith(name: t)),
+            ),
       details: (phone) => [
         SizedBox(
           width: phone ? 112 : (compact ? 80 : 92),
@@ -323,6 +372,35 @@ Color financingTint(SpendleColors c) => c.strong;
 /// Cor da bolha do que passou do vale: âmbar, a cor de alerta do app (a
 /// mesma da bolinha de fatura perto do limite).
 Color voucherOverflowTint(SpendleColors c) => SpendleColors.warning;
+
+/// Cor da bolha dos itens de uma casa na lista pessoal: um azul que não se
+/// confunde com o verde de pago, o âmbar do vale nem o vermelho de alerta.
+Color householdTint(SpendleColors c) => const Color(0xFF5B7CFA);
+
+/// Nome de um item da casa no computador, com a etiqueta da casa ao lado.
+/// O nome não se edita na linha (o valor sim): fica igual às outras bolhas.
+class HouseName extends StatelessWidget {
+  const HouseName({
+    super.key,
+    required this.text,
+    required this.badge,
+    required this.tint,
+    this.muted = false,
+  });
+
+  final String text;
+  final String badge;
+  final Color tint;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: isPhoneLayout(context)
+        ? EdgeInsets.zero
+        : const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+    child: BadgedName(text: text, badge: badge, tint: tint, muted: muted),
+  );
+}
 
 /// Nome de uma linha pintada, com a etiqueta da bolha ao lado.
 class BadgedName extends StatelessWidget {

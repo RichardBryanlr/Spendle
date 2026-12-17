@@ -29,6 +29,9 @@ class MarketBar extends ConsumerWidget {
       ref.watch(activeHouseholdProvider)?.id,
       ref.watch(shoppingCompanyIdProvider),
     );
+    final inPersonal =
+        ref.watch(activeHouseholdProvider) == null &&
+        ref.watch(shoppingCompanyIdProvider) == null;
 
     // Espaço sem mercados: só o convite para cadastrar o primeiro.
     if (markets.isEmpty) {
@@ -62,6 +65,13 @@ class MarketBar extends ConsumerWidget {
                     _MarketChip(
                       key: ValueKey(m.id),
                       label: m.name.isEmpty ? tr('Mercado') : m.name,
+                      // Mercado de uma casa, na barra do pessoal: casinha.
+                      icon: m.householdId != null && inPersonal
+                          ? SpendleIcons.house
+                          : null,
+                      tooltip: m.householdId != null && inPersonal
+                          ? tr('Lista da casa')
+                          : null,
                       selected: m.id == active?.id,
                       onTap: () {
                         if (m.id == active?.id) {
@@ -216,7 +226,13 @@ Future<void> addMarket(BuildContext context, WidgetRef ref) async {
   final repo = ref.read(repositoryProvider);
   final space = ref.read(activeHouseholdProvider)?.id;
   final company = ref.read(shoppingCompanyIdProvider);
-  final markets = ref.read(spaceMarketsProvider);
+  // Só os mercados deste espaço (no pessoal a barra mostra também os das
+  // casas, mas um mercado novo é pessoal).
+  final markets = marketsOfSpace(
+    ref.read(marketsProvider).value ?? const <Market>[],
+    space,
+    companyId: company,
+  );
   final market = Market(
     id: newId(),
     name: name.trim(),

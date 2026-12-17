@@ -1521,4 +1521,8 @@ const enStrings = <String, String>{
   'Uma faixa em diagonal no cartão. É opcional.':
       'A diagonal stripe on the card. It\'s optional.',
   'Sem segunda cor': 'No second color',
+  'Lista da casa': 'Household list',
+  'Onde fica': 'Where it goes',
+  'Quem divide a casa também vê este gasto.':
+      'Whoever shares the household also sees this expense.',
 };

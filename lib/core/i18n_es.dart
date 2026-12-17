@@ -1520,4 +1520,8 @@ const esStrings = <String, String>{
   'Uma faixa em diagonal no cartão. É opcional.':
       'Una franja en diagonal en la tarjeta. Es opcional.',
   'Sem segunda cor': 'Sin segundo color',
+  'Lista da casa': 'Lista de la casa',
+  'Onde fica': 'Dónde queda',
+  'Quem divide a casa também vê este gasto.':
+      'Quien comparte la casa también ve este gasto.',
 };
