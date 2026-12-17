@@ -140,4 +140,31 @@ void main() {
     expect(va.color, 0xFF1C1C1E);
     expect(find.text('Serve para Mercado · cai dia 7'), findsOneWidget);
   });
+
+  testWidgets('a bolinha do lápis no cartão abre a edição', (tester) async {
+    final repo = await openPhone(tester);
+    await repo.vouchers.upsert(
+      const Voucher(id: 'va', name: 'VA', amountCents: 50000),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vales'));
+    await tester.pumpAndSettle();
+
+    final bubble = find.byKey(const ValueKey('editar-cartao-va'));
+    expect(bubble, findsOneWidget);
+    // Fica no canto de cima à direita do cartão, e é fácil de acertar.
+    final card = tester.getRect(find.byKey(const ValueKey('vale-cartao-va')));
+    final rect = tester.getRect(bubble);
+    expect(rect.top, closeTo(card.top, 2));
+    expect(rect.right, closeTo(card.right, 2));
+    expect(rect.width, greaterThanOrEqualTo(44));
+
+    await tester.tap(bubble);
+    await tester.pumpAndSettle();
+    expect(find.text('Editar vale'), findsOneWidget);
+    await tester.enterText(field('VA'), 'VA Multi');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect((await repo.vouchers.watchAll().first).single.name, 'VA Multi');
+  });
 }

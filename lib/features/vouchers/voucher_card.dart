@@ -35,6 +35,7 @@ class VoucherCardFace extends StatelessWidget {
     this.accentColor,
     this.useAccent,
     this.plain = false,
+    this.roomTopRight = false,
   });
 
   final Voucher voucher;
@@ -42,6 +43,9 @@ class VoucherCardFace extends StatelessWidget {
 
   /// Só as cores e o chip, sem textos (o cartão pequeno da lista).
   final bool plain;
+
+  /// Deixa o canto de cima à direita livre para a bolinha do lápis.
+  final bool roomTopRight;
 
   /// Quanto já saiu do vale no mês.
   final int spentCents;
@@ -128,7 +132,7 @@ class VoucherCardFace extends StatelessWidget {
               Positioned(
                 left: 14,
                 // Com a faixa, o nome para antes dela.
-                right: accent == null ? 14 : width * 0.27,
+                right: accent != null ? width * 0.27 : (roomTopRight ? 44 : 14),
                 top: 12,
                 child: _FittingName(
                   voucher.name.isEmpty ? tr('Vale') : voucher.name,
@@ -437,6 +441,13 @@ class _VoucherCard3DState extends ConsumerState<_VoucherCard3D> {
 
   @override
   Widget build(BuildContext context) {
+    void edit() => showEditVoucherDialog(
+      context,
+      ref,
+      widget.voucher,
+      widget.index,
+      spentCents: widget.spentCents,
+    );
     return Tooltip(
       message: tr('Editar o {0}', [widget.voucher.name]),
       child: Card3D(
@@ -446,17 +457,79 @@ class _VoucherCard3DState extends ConsumerState<_VoucherCard3D> {
           if (p != _pointer) setState(() => _pointer = p);
         },
         child: GestureDetector(
-          onTap: () => showEditVoucherDialog(
-            context,
-            ref,
-            widget.voucher,
-            widget.index,
-            spentCents: widget.spentCents,
+          onTap: edit,
+          child: Stack(
+            children: [
+              VoucherCardFace(
+                voucher: widget.voucher,
+                index: widget.index,
+                spentCents: widget.spentCents,
+                roomTopRight: true,
+              ),
+              // A bolinha do lápis no canto: o jeito mais claro de editar.
+              Positioned(
+                top: 0,
+                right: 0,
+                child: _EditBubble(
+                  key: ValueKey('editar-cartao-${widget.voucher.id}'),
+                  tooltip: tr('Editar o {0}', [widget.voucher.name]),
+                  onTap: edit,
+                ),
+              ),
+            ],
           ),
-          child: VoucherCardFace(
-            voucher: widget.voucher,
-            index: widget.index,
-            spentCents: widget.spentCents,
+        ),
+      ),
+    );
+  }
+}
+
+/// Bolinha com um lápis no canto do cartão do vale. O círculo tem 30 px,
+/// mas a área de toque tem 44 px, para acertar fácil com o dedo.
+class _EditBubble extends StatelessWidget {
+  const _EditBubble({super.key, required this.tooltip, required this.onTap});
+
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Semantics(
+      button: true,
+      label: tooltip,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: tooltip,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: SizedBox(
+            width: phoneTapTarget,
+            height: phoneTapTarget,
+            child: Center(
+              child: Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: c.mainButtons,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.7),
+                    width: 1.5,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x33000000), blurRadius: 4),
+                  ],
+                ),
+                alignment: Alignment.center,
+                child: SpendleIcon(
+                  SpendleIcons.pencil,
+                  color: c.icons1,
+                  size: 13,
+                ),
+              ),
+            ),
           ),
         ),
       ),
