@@ -11,6 +11,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
 import '../expenses/expense_rows.dart' show householdTint;
 import 'voucher_card.dart';
+import 'voucher_form.dart';
 import 'voucher_uses.dart';
 import 'company_vouchers_screen.dart';
 
@@ -49,7 +50,7 @@ class ManageVouchersScreen extends ConsumerWidget {
               emptyArt: SpendleArt.emptyVouchers,
               emptyHint: house == null
                   ? tr(
-                      'Cadastre seu vale-refeição ou vale-alimentação com o + e o saldo dele aparece aqui todo mês.',
+                      'Cadastre seu vale-refeição ou vale-alimentação no botão Novo vale e o saldo dele aparece aqui todo mês.',
                     )
                   : tr(
                       'Os vales que você cadastrar aqui aparecem para todos da casa, com o saldo e os gastos atualizando na hora.',
@@ -70,92 +71,89 @@ class ManageVouchersScreen extends ConsumerWidget {
                     ),
                   ),
                 for (final (i, v) in list.indexed)
-                  ItemRow(
+                  // A bolinha do lápis fica na quina de cima à direita do
+                  // vale, um pouco para fora dela; tocar abre a edição.
+                  Stack(
                     key: ValueKey(v.id),
-                    // Vale de uma casa, visto no pessoal: bolha azul.
-                    tint: house == null && v.householdId != null
-                        ? householdTint(c)
-                        : null,
-                    // O cartão do vale, pequeno: tocar escolhe as cores.
-                    leading: VoucherCardSwatch(
-                      key: ValueKey('cor-${v.id}'),
-                      voucher: v,
-                      index: i,
-                    ),
-                    // Embaixo do nome: para que tipos de gasto o vale serve
-                    // (um vale pode servir para o mercado e a gasolina).
-                    name: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        NameCell(
-                          value: v.name,
-                          focusTitle: tr('Renomear vale'),
-                          details: formatCents(v.amountCents),
-                          onRename: (t) => save(v.copyWith(name: t)),
-                        ),
-                        _UsesButton(
-                          key: ValueKey('usos-${v.id}'),
-                          voucher: v,
-                          onPressed: () async {
-                            final uses = await pickVoucherUses(context, ref, v);
-                            if (uses != null && context.mounted) {
-                              await save(v.copyWith(uses: uses));
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                    details: (phone) => [
-                      SizedBox(
-                        width: phone ? 108 : 100,
-                        child: InlineField(
-                          value: formatCents(v.amountCents),
-                          money: true,
-                          textAlign: phone ? TextAlign.start : TextAlign.center,
-                          padding: phone
-                              ? phoneDetailPadding
-                              : InlineField.defaultPadding,
-                          onCommit: (t) =>
-                              save(v.copyWith(amountCents: parseCents(t))),
+                    clipBehavior: Clip.none,
+                    children: [
+                      // Espaço em cima e à direita para a bolinha caber
+                      // inteira, sem ser cortada pela borda da lista.
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12, right: 12),
+                        child: ItemRow(
+                          // Vale de uma casa, visto no pessoal: bolha azul.
+                          tint: house == null && v.householdId != null
+                              ? householdTint(c)
+                              : null,
+                          // O cartão do vale, pequeno: tocar escolhe as cores.
+                          leading: VoucherCardSwatch(
+                            key: ValueKey('cor-${v.id}'),
+                            voucher: v,
+                            index: i,
+                          ),
+                          // Embaixo do nome: para que tipos de gasto o vale serve
+                          // (um vale pode servir para o mercado e a gasolina).
+                          name: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              NameCell(
+                                value: v.name,
+                                focusTitle: tr('Renomear vale'),
+                                details: formatCents(v.amountCents),
+                                onRename: (t) => save(v.copyWith(name: t)),
+                              ),
+                              _UsesLine(
+                                key: ValueKey('usos-${v.id}'),
+                                voucher: v,
+                              ),
+                            ],
+                          ),
+                          details: (phone) => [
+                            SizedBox(
+                              width: phone ? 108 : 100,
+                              child: InlineField(
+                                value: formatCents(v.amountCents),
+                                money: true,
+                                textAlign: phone
+                                    ? TextAlign.start
+                                    : TextAlign.center,
+                                padding: phone
+                                    ? phoneDetailPadding
+                                    : InlineField.defaultPadding,
+                                onCommit: (t) => save(
+                                  v.copyWith(amountCents: parseCents(t)),
+                                ),
+                              ),
+                            ),
+                          ],
+                          actions: [
+                            GhostIconButton(
+                              icon: SpendleIcons.trash,
+                              tooltip: tr('Excluir'),
+                              onPressed: () async {
+                                if (await confirmDelete(context, v.name) &&
+                                    context.mounted) {
+                                  await runGuarded(
+                                    context,
+                                    () => repo.vouchers.delete(v.id),
+                                  );
+                                }
+                              },
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: PillButton(
-                          label: tr('Cai dia {0}', [v.reloadDay]),
-                          primary: false,
-                          height: phone ? 28 : 30,
-                          fontSize: 12,
-                          onPressed: () async {
-                            final text = await showTextDialog(
-                              context,
-                              title: tr('Dia em que o vale cai (1 a 31):'),
-                              initial: '${v.reloadDay}',
-                            );
-                            final day = int.tryParse(text?.trim() ?? '');
-                            if (day != null && context.mounted) {
-                              await save(
-                                v.copyWith(reloadDay: day.clamp(1, 31)),
-                              );
-                            }
-                          },
+                      Positioned(
+                        top: 12 + 5 - phoneTapTarget / 2,
+                        right: 12 + 5 - phoneTapTarget / 2,
+                        child: VoucherEditBubble(
+                          key: ValueKey('editar-${v.id}'),
+                          tooltip: tr('Editar o {0}', [v.name]),
+                          onTap: () =>
+                              showEditVoucherDialog(context, ref, v, i),
                         ),
-                      ),
-                    ],
-                    actions: [
-                      GhostIconButton(
-                        icon: SpendleIcons.trash,
-                        tooltip: tr('Excluir'),
-                        onPressed: () async {
-                          if (await confirmDelete(context, v.name) &&
-                              context.mounted) {
-                            await runGuarded(
-                              context,
-                              () => repo.vouchers.delete(v.id),
-                            );
-                          }
-                        },
                       ),
                     ],
                   ),
@@ -170,22 +168,13 @@ class ManageVouchersScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  CircleIconButton(
-                    icon: SpendleIcons.plus,
-                    size: 32,
-                    tooltip: tr('Adicionar vale'),
-                    onPressed: () => save(
-                      Voucher(
-                        id: newId(),
-                        name: tr('Vale'),
-                        amountCents: 0,
-                        position: list.isEmpty ? 0 : list.last.position + 1,
-                        householdId: house?.id,
-                      ),
+                  Expanded(
+                    child: PillButton(
+                      label: tr('Novo vale'),
+                      icon: SpendleIcons.plus,
+                      onPressed: () => showNewVoucherDialog(context, ref),
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  const Expanded(child: SizedBox()),
                 ],
               ),
             );
@@ -196,16 +185,12 @@ class ManageVouchersScreen extends ConsumerWidget {
   }
 }
 
-/// "Serve para Mercado e Gasolina": abre a escolha dos tipos de gasto.
-class _UsesButton extends StatelessWidget {
-  const _UsesButton({
-    super.key,
-    required this.voucher,
-    required this.onPressed,
-  });
+/// "Serve para Mercado e Gasolina · cai dia 5", embaixo do nome. Para mudar,
+/// a bolinha do lápis abre o vale inteiro.
+class _UsesLine extends StatelessWidget {
+  const _UsesLine({super.key, required this.voucher});
 
   final Voucher voucher;
-  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -217,30 +202,11 @@ class _UsesButton extends StatelessWidget {
         top: phone ? 2 : 0,
         bottom: phone ? 2 : 6,
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onPressed,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  voucherUsesLabel(voucher),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: c.text.withValues(alpha: 0.75),
-                    fontSize: 12.5,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              SpendleIcon(SpendleIcons.pencil, color: c.icons2, size: 11),
-            ],
-          ),
-        ),
+      child: Text(
+        tr('{0} · cai dia {1}', [voucherUsesLabel(voucher), voucher.reloadDay]),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: c.text.withValues(alpha: 0.75), fontSize: 12.5),
       ),
     );
   }

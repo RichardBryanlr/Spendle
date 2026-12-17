@@ -7,9 +7,11 @@ import '../../core/money.dart';
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../cards/card_carousel.dart';
 import '../cards/card_editor.dart';
+import 'voucher_form.dart';
 import 'voucher_uses.dart';
 
 /// Cor do cartão do vale: a que a pessoa escolheu ou uma padrão pela ordem
@@ -33,6 +35,7 @@ class VoucherCardFace extends StatelessWidget {
     this.accentColor,
     this.useAccent,
     this.plain = false,
+    this.roomTopRight = false,
   });
 
   final Voucher voucher;
@@ -40,6 +43,9 @@ class VoucherCardFace extends StatelessWidget {
 
   /// Só as cores e o chip, sem textos (o cartão pequeno da lista).
   final bool plain;
+
+  /// Deixa a quina de cima à direita livre para a bolinha do lápis.
+  final bool roomTopRight;
 
   /// Quanto já saiu do vale no mês.
   final int spentCents;
@@ -126,7 +132,7 @@ class VoucherCardFace extends StatelessWidget {
               Positioned(
                 left: 14,
                 // Com a faixa, o nome para antes dela.
-                right: accent == null ? 14 : width * 0.27,
+                right: accent != null ? width * 0.27 : (roomTopRight ? 30 : 14),
                 top: 12,
                 child: _FittingName(
                   voucher.name.isEmpty ? tr('Vale') : voucher.name,
@@ -314,16 +320,20 @@ class VoucherCardRow extends StatelessWidget {
     super.key,
     required this.vouchers,
     required this.spentByVoucher,
+    this.onAdd,
   });
 
   final List<Voucher> vouchers;
+
+  /// Mostra o cartão "Novo vale" no fim da fila, que chama isto.
+  final VoidCallback? onAdd;
 
   /// Quanto já saiu de cada vale no mês, pelo id do vale.
   final Map<String, int> spentByVoucher;
 
   @override
   Widget build(BuildContext context) {
-    if (vouchers.isEmpty) return const SizedBox.shrink();
+    if (vouchers.isEmpty && onAdd == null) return const SizedBox.shrink();
     return SizedBox(
       height: VoucherCardFace.height + 28,
       child: LayoutBuilder(
@@ -335,6 +345,16 @@ class VoucherCardRow extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                // O Novo vale vem primeiro, para estar sempre à vista mesmo
+                // quando os cartões passam da largura da tela.
+                if (onAdd case final add?)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: _NewVoucherTile(
+                      onTap: add,
+                      compact: vouchers.isNotEmpty,
+                    ),
+                  ),
                 for (final (i, v) in vouchers.indexed)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -346,6 +366,52 @@ class VoucherCardRow extends StatelessWidget {
                     ),
                   ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// O cartão "Novo vale", com a altura dos vales e o jeito do "Novo cartão"
+/// da tela de cartões. Com vales na fila ele fica estreito ([compact]).
+class _NewVoucherTile extends StatelessWidget {
+  const _NewVoucherTile({required this.onTap, this.compact = false});
+
+  final VoidCallback onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Semantics(
+      button: true,
+      label: tr('Novo vale'),
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const ValueKey('novo-vale'),
+        onTap: onTap,
+        child: SizedBox(
+          width: compact ? 84 : VoucherCardFace.width,
+          height: VoucherCardFace.height,
+          child: Glass(
+            radius: 16,
+            opacity: 0.35,
+            blur: 10,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SpendleIcon(SpendleIcons.plus, color: c.text, size: 22),
+                  const SizedBox(height: 4),
+                  Text(
+                    tr('Novo vale'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: c.text, fontSize: 13),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -375,26 +441,111 @@ class _VoucherCard3DState extends ConsumerState<_VoucherCard3D> {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tr('Escolher as cores do {0}', [widget.voucher.name]),
-      child: Card3D(
-        turn: 0,
-        pointer: _pointer,
-        onPointer: (p) {
-          if (p != _pointer) setState(() => _pointer = p);
-        },
-        child: GestureDetector(
-          onTap: () => showVoucherColorEditor(
-            context,
-            ref,
-            widget.voucher,
-            widget.index,
-            spentCents: widget.spentCents,
+    void edit() => showEditVoucherDialog(
+      context,
+      ref,
+      widget.voucher,
+      widget.index,
+      spentCents: widget.spentCents,
+    );
+    final card = Card3D(
+      turn: 0,
+      pointer: _pointer,
+      onPointer: (p) {
+        if (p != _pointer) setState(() => _pointer = p);
+      },
+      child: GestureDetector(
+        onTap: edit,
+        child: VoucherCardFace(
+          voucher: widget.voucher,
+          index: widget.index,
+          spentCents: widget.spentCents,
+          roomTopRight: true,
+        ),
+      ),
+    );
+    // A bolinha do lápis fica na quina de cima à direita, um pouco para fora
+    // do cartão (por isso o espaço em cima e à direita). Ela fica fora do
+    // cartão 3D para o brilho não passar por cima dela.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: _bubbleRoom, right: _bubbleRoom),
+          child: Tooltip(
+            message: tr('Editar o {0}', [widget.voucher.name]),
+            child: card,
           ),
-          child: VoucherCardFace(
-            voucher: widget.voucher,
-            index: widget.index,
-            spentCents: widget.spentCents,
+        ),
+        Positioned(
+          top: _bubbleRoom + 5 - phoneTapTarget / 2,
+          right: _bubbleRoom + 5 - phoneTapTarget / 2,
+          child: VoucherEditBubble(
+            key: ValueKey('editar-cartao-${widget.voucher.id}'),
+            tooltip: tr('Editar o {0}', [widget.voucher.name]),
+            onTap: edit,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Espaço em volta do cartão 3D para a bolinha do lápis passar da quina.
+const _bubbleRoom = 12.0;
+
+/// Bolinha com um lápis, na quina de cada vale em Gerenciar Vales e de cada
+/// cartão na tela de vales. O
+/// círculo tem 32 px, mas a área de toque tem 44 px, para acertar fácil com
+/// o dedo.
+class VoucherEditBubble extends StatelessWidget {
+  const VoucherEditBubble({
+    super.key,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Semantics(
+      button: true,
+      label: tooltip,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: tooltip,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: SizedBox(
+            width: phoneTapTarget,
+            height: phoneTapTarget,
+            child: Center(
+              child: Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: c.mainButtons,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.7),
+                    width: 1.5,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x33000000), blurRadius: 4),
+                  ],
+                ),
+                alignment: Alignment.center,
+                child: SpendleIcon(
+                  SpendleIcons.pencil,
+                  color: c.icons1,
+                  size: 14,
+                ),
+              ),
+            ),
           ),
         ),
       ),

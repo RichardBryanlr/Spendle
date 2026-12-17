@@ -108,8 +108,12 @@ void main() {
       findsOneWidget,
     );
 
-    // Tocar no cartão escolhe as cores: preto com uma faixa verde.
+    // Tocar no cartão abre a edição do vale, e de lá as cores: preto com
+    // uma faixa verde.
     await tester.tap(card);
+    await tester.pumpAndSettle();
+    expect(find.text('Editar vale'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('vale-cores')));
     await tester.pumpAndSettle();
     expect(find.text('Cores do Multi'), findsOneWidget);
     await tester.tap(
@@ -128,6 +132,9 @@ void main() {
           )
           .at(classicCardColors.indexOf(0xFF4A6B32)),
     );
+    await tester.tap(find.text('Salvar').last);
+    await tester.pumpAndSettle();
+    // Salvar a edição depois não volta a cor antiga.
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
 
@@ -141,8 +148,12 @@ void main() {
     // Dá para voltar a uma cor só.
     await tester.tap(find.byKey(const ValueKey('vale-cartao-va')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('vale-cores')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('vale-sem-segunda-cor')));
-    await tester.tap(find.text('Salvar'));
+    await tester.tap(find.text('Salvar').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
     va = (await repo.vouchers.watchAll().first).single;
     expect(va.color, 0xFF1C1C1E);

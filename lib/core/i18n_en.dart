@@ -83,7 +83,7 @@ const enStrings = <String, String>{
   'Cada um paga a mesma parte das despesas da casa.':
       'Everyone pays the same share of the household expenses.',
   'Cadastre o valor, os juros e o prazo. A parcela do mês entra sozinha nas despesas e você vê quanto falta pagar.': 'Enter the amount, interest and term. The monthly installment goes into your expenses by itself and you see how much is left to pay.',
-  'Cadastre seu vale-refeição ou vale-alimentação com o + e o saldo dele aparece aqui todo mês.': 'Add your meal or food voucher with + and its balance shows here every month.',
+  'Cadastre seu vale-refeição ou vale-alimentação no botão Novo vale e o saldo dele aparece aqui todo mês.': 'Add your meal or food voucher with the New voucher button and its balance shows here every month.',
   'Cadastre seus cartões com a cor do banco. Compras parceladas entram na fatura certa de cada mês.': 'Add your cards with the bank\'s colour. Purchases in installments go into the right bill each month.',
   'Cadastre seus vales e o saldo de cada um. Os gastos com vale saem do saldo dele, sem mexer no seu salário.': 'Add your vouchers and the balance of each. Voucher spending comes out of its balance, without touching your salary.',
   'Cancelar': 'Cancel',
@@ -1311,7 +1311,9 @@ const enStrings = <String, String>{
   'Segure para marcar várias': 'Hold to select several',
   'Leia o código de barras': 'Scan the barcode',
   'Toque no item ao pegar': 'Tap an item as you pick it up',
-  'Cadastre o vale na engrenagem': 'Add your voucher with the gear',
+  'Crie o vale em Novo vale': 'Create your voucher with New voucher',
+  '+ Novo vale': '+ New voucher',
+  'Valor por mês': 'Amount per month',
   'Toque para ver o tour completo': 'Tap to see the full tour',
   'Mensais': 'Monthly',
   'Avulsos': 'One-off',
@@ -1546,4 +1548,12 @@ const enStrings = <String, String>{
   'Onde fica': 'Where it goes',
   'Quem divide a casa também vê este gasto.':
       'Whoever shares the household also sees this expense.',
+  'Novo vale': 'New voucher',
+  'Valor por mês:': 'Amount per month:',
+  'Cai no dia:': 'Arrives on day:',
+  'Criar vale': 'Create voucher',
+  'Editar vale': 'Edit voucher',
+  'Editar o {0}': 'Edit {0}',
+  'Cores do cartão': 'Card colors',
+  '{0} · cai dia {1}': '{0} · arrives on day {1}',
 };
