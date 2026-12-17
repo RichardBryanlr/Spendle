@@ -292,12 +292,10 @@ class MarketCardFace extends StatelessWidget {
     final pair = colors ?? marketColorsOf(market);
     final base = Color(pair.color);
     final accent = Color(pair.accent);
-    final hsl = HSLColor.fromColor(base);
-    final darker = hsl
-        .withLightness((hsl.lightness - 0.14).clamp(0.0, 1.0))
-        .toColor();
-    final fg = _isLight(base) ? const Color(0xFF1B1B1B) : Colors.white;
-    final onAccent = _isLight(accent) ? const Color(0xFF1B1B1B) : Colors.white;
+    final tones = cardTones(base);
+    final darker = tones.darker;
+    final fg = tones.text;
+    final onAccent = textOn(accent);
     // A cor de destaque só pinta texto se tiver contraste com o fundo.
     final detail = _contrast(accent, base) >= 2.2 ? accent : fg;
     final name = market.name.isEmpty ? tr('Mercado') : market.name;
@@ -449,8 +447,6 @@ class MarketCardFace extends StatelessWidget {
     );
   }
 }
-
-bool _isLight(Color c) => c.computeLuminance() > 0.45;
 
 double _contrast(Color a, Color b) {
   final la = a.computeLuminance();

@@ -1570,6 +1570,7 @@ const esStrings = <String, String>{
       'A este ritmo, juntas la meta sugerida en {0} meses.',
   'A sugestão de quanto guardar por mês é metade do que sobrou depois das contas, em média, neste mês e nos dois anteriores. Sem gastos lançados, ela é 10% do seu salário líquido. É só uma sugestão: nada é guardado sozinho.': 'La sugerencia de cuánto ahorrar por mes es la mitad de lo que te sobró después de las cuentas, en promedio, este mes y los dos anteriores. Sin gastos registrados, es el 10% de tu salario neto. Es solo una sugerencia: nada se ahorra solo.',
   'Sugestão por mês': 'Sugerencia por mes',
+  'Apagada ou viva': 'Apagado o vivo',
   'Não achei esse produto. Digite o nome dele, que o Spendle guarda para a próxima vez.': 'No encontré este producto. Escribe su nombre y Spendle lo recordará la próxima vez.',
   'Esse número não é de um código de barras de produto. Confira os 13 números embaixo das barras.': 'Ese número no es un código de barras de producto. Revisa los 13 números debajo de las barras.',
   'Aproximar': 'Acercar',

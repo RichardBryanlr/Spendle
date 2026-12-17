@@ -264,7 +264,37 @@ String? nicknameForBank({
   return null;
 }
 
-bool _isLightColor(Color c) => c.computeLuminance() > 0.45;
+/// O texto escuro dos cartões.
+const cardDarkText = Color(0xFF1B1B1B);
+
+/// Contraste entre duas cores, de 1 (iguais) a 21 (preto e branco).
+double colorContrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
+}
+
+/// Brilho a partir do qual o cartão é claro de verdade (amarelo, verde-limão,
+/// tons pastel) e a letra fica escura. Abaixo dele, inclusive em cores vivas
+/// como laranja e vermelho, a letra fica branca, com uma sombra leve.
+const lightCardLuminance = 0.45;
+
+/// Texto escuro em fundos claros de verdade e branco nos outros.
+Color textOn(Color bg) =>
+    bg.computeLuminance() > lightCardLuminance ? cardDarkText : Colors.white;
+
+/// O fim do gradiente de um cartão de cor [base] e a cor do texto dele.
+/// Em cartões claros de verdade a letra é escura, e o gradiente escurece
+/// menos para o valor, que fica no canto escuro, continuar nítido. Nos
+/// outros a letra é branca.
+({Color darker, Color text}) cardTones(Color base) {
+  final hsl = HSLColor.fromColor(base);
+  Color darken(double by) =>
+      hsl.withLightness((hsl.lightness - by).clamp(0.0, 1.0)).toColor();
+  return textOn(base) == cardDarkText
+      ? (darker: darken(0.07), text: cardDarkText)
+      : (darker: darken(0.14), text: Colors.white);
+}
 
 class _BankChip extends StatelessWidget {
   const _BankChip({
@@ -281,7 +311,7 @@ class _BankChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final color = Color(brand.color);
-    final fg = _isLightColor(color) ? const Color(0xFF1B1B1B) : Colors.white;
+    final fg = textOn(color);
     return Semantics(
       button: true,
       selected: selected,
@@ -485,13 +515,7 @@ class ColorDot extends StatelessWidget {
           ],
         ),
         child: selected
-            ? Icon(
-                Icons.check,
-                size: 18,
-                color: _isLightColor(color)
-                    ? const Color(0xFF1B1B1B)
-                    : Colors.white,
-              )
+            ? Icon(Icons.check, size: 18, color: textOn(color))
             : null,
       ),
     );
@@ -549,8 +573,9 @@ class CustomColorDot extends StatelessWidget {
   }
 }
 
-/// Cor personalizada: uma barra com todas as cores (matiz) e outra do claro
-/// ao escuro. Arrastar ou tocar nas barras muda a cor.
+/// Cor personalizada: uma barra com todas as cores (matiz), outra de apagada
+/// a viva (saturação) e outra do claro ao escuro. Arrastar ou tocar nas
+/// barras muda a cor.
 class CustomColorPicker extends StatelessWidget {
   const CustomColorPicker({
     super.key,
@@ -564,7 +589,10 @@ class CustomColorPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hsl = HSLColor.fromColor(color);
-    final saturation = hsl.saturation < 0.15 ? 0.75 : hsl.saturation;
+    final saturation = hsl.saturation;
+    // Ao escolher a cor partindo de um cinza, ela já vem viva.
+    final hueSaturation = saturation < 0.15 ? 0.85 : saturation;
+    final mid = hsl.lightness.clamp(0.3, 0.7);
     return Column(
       children: [
         _GradientSlider(
@@ -572,15 +600,27 @@ class CustomColorPicker extends StatelessWidget {
           value: hsl.hue / 360,
           colors: [
             for (var h = 0; h <= 360; h += 30)
-              HSLColor.fromAHSL(1, h.toDouble(), 0.85, 0.5).toColor(),
+              HSLColor.fromAHSL(1, h.toDouble(), 1, 0.5).toColor(),
           ],
           onChanged: (v) => onChanged(
             HSLColor.fromAHSL(
               1,
               (v * 360).clamp(0, 359.9),
-              saturation,
+              hueSaturation,
               hsl.lightness.clamp(0.12, 0.88),
             ).toColor(),
+          ),
+        ),
+        const SizedBox(height: 10),
+        _GradientSlider(
+          label: tr('Apagada ou viva'),
+          value: saturation,
+          colors: [
+            HSLColor.fromAHSL(1, hsl.hue, 0, mid).toColor(),
+            HSLColor.fromAHSL(1, hsl.hue, 1, mid).toColor(),
+          ],
+          onChanged: (v) => onChanged(
+            HSLColor.fromAHSL(1, hsl.hue, v, hsl.lightness).toColor(),
           ),
         ),
         const SizedBox(height: 10),

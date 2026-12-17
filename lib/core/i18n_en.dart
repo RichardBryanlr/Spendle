@@ -1571,6 +1571,7 @@ const enStrings = <String, String>{
       'At this pace, you save the suggested goal in {0} months.',
   'A sugestão de quanto guardar por mês é metade do que sobrou depois das contas, em média, neste mês e nos dois anteriores. Sem gastos lançados, ela é 10% do seu salário líquido. É só uma sugestão: nada é guardado sozinho.': 'The suggested monthly amount is half of what was left after your bills, on average, this month and the two before. With no expenses added, it is 10% of your take-home salary. It is only a suggestion: nothing is saved on its own.',
   'Sugestão por mês': 'Suggested per month',
+  'Apagada ou viva': 'Muted or vivid',
   'Não achei esse produto. Digite o nome dele, que o Spendle guarda para a próxima vez.': 'I couldn\'t find this product. Type its name, and Spendle will remember it next time.',
   'Esse número não é de um código de barras de produto. Confira os 13 números embaixo das barras.': 'That number isn\'t a product barcode. Check the 13 digits under the bars.',
   'Aproximar': 'Zoom in',

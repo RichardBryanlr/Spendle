@@ -19,7 +19,20 @@ import 'voucher_uses.dart';
 int voucherCardColor(Voucher v, int index) =>
     v.color ?? classicCardColors[index % classicCardColors.length];
 
-bool _isLight(Color c) => c.computeLuminance() > 0.45;
+/// Sombra do letreiro: só no branco, para destacar do fundo. No escuro ela
+/// borraria a letra.
+List<Shadow> _textShadow(Color text, Color shadowColor) => text == cardDarkText
+    ? const <Shadow>[]
+    : [
+        Shadow(color: shadowColor.withValues(alpha: 0.6), blurRadius: 4),
+        // Uma sombra curta, logo embaixo da letra, para o branco ficar
+        // nítido também em cores vivas médias, como laranja.
+        Shadow(
+          color: Colors.black.withValues(alpha: 0.22),
+          offset: const Offset(0, 0.8),
+          blurRadius: 1.2,
+        ),
+      ];
 
 /// Desenho do cartão de um vale, no mesmo jeito dos cartões de crédito
 /// ([CardFace]): gradiente, brilho, chip e, quando o vale tem uma segunda
@@ -65,16 +78,14 @@ class VoucherCardFace extends StatelessWidget {
         ? (accentColor ?? voucher.accentColor)
         : null;
     final accent = accentValue == null ? null : Color(accentValue);
-    final hsl = HSLColor.fromColor(base);
-    final darker = hsl
-        .withLightness((hsl.lightness - 0.14).clamp(0.0, 1.0))
-        .toColor();
-    final fg = _isLight(base) ? const Color(0xFF1B1B1B) : Colors.white;
-    final soft = fg.withValues(alpha: 0.72);
+    final tones = cardTones(base);
+    final darker = tones.darker;
+    final fg = tones.text;
+    final soft = fg.withValues(alpha: fg == cardDarkText ? 0.82 : 0.72);
     final left = voucher.amountCents - spentCents;
-    final shadow = [
-      Shadow(color: darker.withValues(alpha: 0.6), blurRadius: 4),
-    ];
+    // O letreiro branco ganha uma sombra para destacar; o escuro fica sem,
+    // para ficar nítido.
+    final shadow = _textShadow(fg, darker);
 
     return Container(
       width: width,
@@ -145,41 +156,53 @@ class VoucherCardFace extends StatelessWidget {
                 ),
               ),
             const Positioned(left: 14, top: 38, child: CardChip()),
+            // Embaixo, para que o vale serve à esquerda e o que sobra à
+            // direita, numa linha só: o texto da esquerda ocupa só o que o
+            // valor deixa, então um nunca passa por cima do outro. Com
+            // segunda cor, o valor fica em cima da faixa, com a letra que
+            // combina com ela.
             if (!plain)
               Positioned(
                 left: 14,
-                width: accent == null ? width * 0.54 : width * 0.36,
-                bottom: 11,
-                child: Text(
-                  voucherUsesLabel(voucher),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: soft,
-                    fontSize: 9,
-                    height: 1.2,
-                    shadows: shadow,
-                  ),
-                ),
-              ),
-            // O que sobra fica embaixo à direita: em cima da faixa, quando o
-            // vale tem segunda cor, com a letra que combina com ela.
-            if (!plain)
-              Positioned(
                 right: 14,
-                width: width * 0.42,
                 bottom: 11,
-                child: _LeftAmount(
-                  cents: left,
-                  background: accent ?? base,
-                  shadowColor: accent == null
-                      ? darker
-                      : HSLColor.fromColor(accent)
-                            .withLightness(
-                              (HSLColor.fromColor(accent).lightness - 0.2)
-                                  .clamp(0.0, 1.0),
-                            )
-                            .toColor(),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.bottomLeft,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: accent == null
+                                ? double.infinity
+                                : width * 0.36,
+                          ),
+                          child: Text(
+                            voucherUsesLabel(voucher),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: soft,
+                              fontSize: 9,
+                              height: 1.2,
+                              shadows: shadow,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: width * 0.42),
+                      child: _LeftAmount(
+                        cents: left,
+                        background: accent,
+                        faceText: fg,
+                        faceShadow: shadow,
+                      ),
+                    ),
+                  ],
                 ),
               ),
           ],
@@ -271,20 +294,33 @@ class _LeftAmount extends StatelessWidget {
   const _LeftAmount({
     required this.cents,
     required this.background,
-    required this.shadowColor,
+    required this.faceText,
+    required this.faceShadow,
   });
 
   final int cents;
-  final Color background;
-  final Color shadowColor;
+
+  /// A segunda cor, quando o valor fica em cima da faixa; null quando fica
+  /// no próprio cartão.
+  final Color? background;
+  final Color faceText;
+  final List<Shadow> faceShadow;
 
   @override
   Widget build(BuildContext context) {
-    final fg = _isLight(background) ? const Color(0xFF1B1B1B) : Colors.white;
-    final soft = fg.withValues(alpha: 0.72);
-    final shadow = _isLight(background)
-        ? const <Shadow>[]
-        : [Shadow(color: shadowColor.withValues(alpha: 0.6), blurRadius: 4)];
+    final band = background;
+    final fg = band == null ? faceText : textOn(band);
+    final soft = fg.withValues(alpha: fg == cardDarkText ? 0.82 : 0.72);
+    final shadow = band == null
+        ? faceShadow
+        : _textShadow(
+            fg,
+            HSLColor.fromColor(band)
+                .withLightness(
+                  (HSLColor.fromColor(band).lightness - 0.2).clamp(0.0, 1.0),
+                )
+                .toColor(),
+          );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       mainAxisSize: MainAxisSize.min,
