@@ -63,7 +63,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  test('sem a coluna do bruto (migração 0024), o app não manda o campo', () {
+  test('sem a coluna do bruto (migração 0025), o app não manda o campo', () {
     final old = UserSettings.fromMap({'user_id': 'eu', 'salary_cents': 1});
     expect(old.grossSalaryCents, isNull);
     expect(old.toMap().containsKey('gross_salary_cents'), isFalse);

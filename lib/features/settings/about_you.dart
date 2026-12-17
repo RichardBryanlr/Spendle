@@ -92,7 +92,7 @@ Future<void> showAboutYou(
 }
 
 /// Grava as respostas: o líquido e o bruto em Ajustes e o nome nas casas e
-/// metas. O bruto vai numa gravação separada: sem a migração 0024 o servidor
+/// metas. O bruto vai numa gravação separada: sem a migração 0025 o servidor
 /// recusa só ele, e o líquido fica salvo.
 Future<void> saveAboutYou(WidgetRef ref, AboutYou answer) async {
   final repo = ref.read(repositoryProvider);

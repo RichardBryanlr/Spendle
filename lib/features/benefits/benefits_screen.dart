@@ -420,7 +420,7 @@ Future<void> editBenefit(
     saved = true;
   });
   // Ainda sem o bruto em Ajustes: guarda o que a pessoa digitou, para não
-  // perguntar de novo. Sem a migração 0024 (coluna nula) não manda.
+  // perguntar de novo. Sem a migração 0025 (coluna nula) não manda.
   if (saved &&
       settings != null &&
       settings.grossSalaryCents == 0 &&
