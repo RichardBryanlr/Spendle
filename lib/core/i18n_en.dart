@@ -1427,10 +1427,10 @@ const enStrings = <String, String>{
   'Nenhuma conta rolando neste mês.': 'No bills running this month.',
   'Nenhuma lista. Crie um mercado na lista de compras.':
       'No lists. Create a store in the shopping list.',
-  'O que a casa vê': 'What the household sees',
+  'Compartilhar com a casa': 'Share with household',
   'Quem está em "{0}" passa a ver essa lista, com os itens de todos os meses, e pode pôr e marcar itens. Só você tira da casa.': 'Everyone in "{0}" will see this list, with the items of every month, and can add and check items. Only you can take it out of the household.',
   'Quem está em "{0}" passa a ver o vale e os gastos já lançados nele, e pode lançar gastos também. O vale continua sendo seu: só você tira da casa.': 'Everyone in "{0}" will see the voucher and the expenses already logged on it, and can log expenses too. The voucher is still yours: only you can take it out of the household.',
-  'Quem está em "{0}" vê só o que estiver ligado aqui. O resto continua só seu: gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.': 'People in "{0}" see only what is turned on here. Everything else stays yours alone: personal expenses, cards, salary, income, savings, goals and businesses.',
+  'Escolha o que você divide com "{0}". O que ficar desligado continua só seu, assim como gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.': 'Choose what you share with "{0}". Anything switched off stays only yours, as do personal expenses, cards, salary, income, reserve, goals and companies.',
   'Só meu': 'Only mine',
   'Só quem lançou pode mudar onde isso fica.':
       'Only the person who added it can change where it goes.',

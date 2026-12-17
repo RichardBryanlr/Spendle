@@ -483,7 +483,7 @@ class _HouseCard extends ConsumerWidget {
                 ),
               const SizedBox(height: 12),
               PillButton(
-                label: tr('O que a casa vê'),
+                label: tr('Compartilhar com a casa'),
                 icon: SpendleIcons.people,
                 primary: false,
                 height: 36,
