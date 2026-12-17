@@ -19,10 +19,12 @@ import '../notifications/notification_purchases.dart';
 import '../notifications/notifications_screen.dart';
 import '../offline/offline_status.dart';
 import '../support/support.dart';
+import '../../state/usage_stats_providers.dart';
 import '../../core/i18n.dart';
 import 'language.dart';
 import 'about_you.dart';
 import 'privacy.dart';
+import 'usage_stats_screen.dart';
 
 /// Itens das configurações: os mesmos no menu da engrenagem (computador)
 /// e na aba Ajustes (celular).
@@ -114,6 +116,11 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
         () => pushScreen(context, const SupportAdminScreen()),
       ),
     (
+      'Ajudar a melhorar o Spendle',
+      SpendleIcons.sparkle,
+      () => pushScreen(context, const UsageStatsScreen()),
+    ),
+    (
       'Baixar meus dados',
       SpendleIcons.downArrow,
       () => exportMyData(context, ref),
@@ -141,6 +148,7 @@ List<(String, SpendleIcons?, VoidCallback)> settingsItems(
           if (!await forgetOfflineDataBeforeSignOut(context, sync)) return;
           await runCleanup([
             ref.read(notificationPurchasesProvider.notifier).clearDevice,
+            ref.read(usageStatsConsentProvider.notifier).clearDevice,
             auth.signOut,
           ]);
         },

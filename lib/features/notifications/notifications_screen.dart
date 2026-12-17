@@ -170,7 +170,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
               style: text.copyWith(color: c.muted),
             )
           else ...[
-            _SwitchRow(
+            SettingsSwitchRow(
               label: tr('Ler notificações de compra'),
               hint: s.enabled ? null : tr('Começa desligado'),
               value: s.enabled,
@@ -181,7 +181,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
               _AccessWarning(onOpen: bridge.openAccessSettings),
             ],
             const SizedBox(height: 10),
-            _SwitchRow(
+            SettingsSwitchRow(
               label: tr('Adicionar sozinho quando souber o tipo'),
               hint: tr(
                 'Débito, à vista ou "em 3x" entram direto. As outras esperam você marcar.',
@@ -209,8 +209,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
   }
 }
 
-class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({
+class SettingsSwitchRow extends StatelessWidget {
+  const SettingsSwitchRow({
+    super.key,
     required this.label,
     required this.value,
     required this.onChanged,

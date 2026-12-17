@@ -213,7 +213,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ajustes'));
     await tester.pumpAndSettle();
-    for (final label in ['Privacidade', 'Baixar meus dados']) {
+    for (final label in ['Privacidade', 'Seus dados e a conta']) {
       await tester.scrollUntilVisible(
         find.text(label),
         100,
@@ -221,6 +221,10 @@ void main() {
       );
       expect(find.text(label), findsOneWidget, reason: label);
     }
+    await tester.tap(find.text('Seus dados e a conta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Baixar meus dados'), findsOneWidget);
+    expect(find.text('Ajudar a melhorar o Spendle'), findsOneWidget);
     // Sem login (modo demonstração) não há conta para excluir, e sem o
     // endereço do site não há links para a política.
     expect(find.text('Excluir a conta'), findsNothing);
