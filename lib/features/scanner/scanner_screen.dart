@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -9,6 +10,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
+import 'product_code.dart';
 
 enum ScanKind {
   /// Código de barras de produto (EAN).
@@ -24,7 +26,8 @@ enum ScanKind {
 Future<String?> scanCode(BuildContext context, ScanKind kind) async {
   if (!hasCameraScanner) {
     final code = await typeCode(context, kind);
-    return code == null || code.isEmpty ? null : code;
+    if (code == null || code.isEmpty || !context.mounted) return null;
+    return kind == ScanKind.barcode ? checkTypedBarcode(context, code) : code;
   }
   return Navigator.of(context).push<String>(
     MaterialPageRoute(
@@ -43,6 +46,31 @@ Future<String?> typeCode(BuildContext context, ScanKind kind) => showTextDialog(
   okLabel: tr('Usar'),
 );
 
+/// O código de barras digitado, só com os números, se for de um produto.
+/// Se não for (faltou um número, trocou um, ou é o código curto da fábrica
+/// que alguns tubos têm), avisa e devolve null.
+String? checkTypedBarcode(BuildContext context, String typed) {
+  final code = productBarcode(typed);
+  if (code == null) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text(
+          tr(
+            'Esse número não é de um código de barras de produto. Confira os 13 números embaixo das barras.',
+          ),
+        ),
+      ),
+    );
+  }
+  return code;
+}
+
+/// Quanto tempo sem ler nada até mostrar a ajuda de onde fica o código.
+const scannerHelpDelay = Duration(seconds: 6);
+
+/// Quanto o botão de aproximar dá de zoom (0 a 1 do zoom da câmera).
+const scannerZoomIn = 0.35;
+
 class ScannerScreen extends StatefulWidget {
   const ScannerScreen({super.key, required this.kind});
 
@@ -55,22 +83,51 @@ class ScannerScreen extends StatefulWidget {
 class _ScannerScreenState extends State<ScannerScreen> {
   late final MobileScannerController _controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
+    // Só os códigos que os mercados usam para o produto. O Code 128 saiu:
+    // ele lia códigos internos de lote e de caixa, que nenhuma base conhece.
     formats: widget.kind == ScanKind.barcode
         ? const [
             BarcodeFormat.ean13,
             BarcodeFormat.ean8,
             BarcodeFormat.upcA,
             BarcodeFormat.upcE,
-            BarcodeFormat.code128,
           ]
         : const [BarcodeFormat.qrCode],
+    // No Android a câmera abria em 640x480, pouco para códigos pequenos
+    // como o de um tubo de pasta de dente.
+    cameraResolution: const Size(1920, 1080),
+    // No Android, aproxima sozinho quando o código está longe.
+    autoZoom: true,
   );
   bool _done = false;
+  bool _zoomed = false;
+  bool _showHelp = false;
+  Timer? _helpTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.kind == ScanKind.barcode) {
+      _helpTimer = Timer(scannerHelpDelay, () {
+        if (mounted && !_done) setState(() => _showHelp = true);
+      });
+    }
+  }
 
   @override
   void dispose() {
+    _helpTimer?.cancel();
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _toggleZoom() async {
+    setState(() => _zoomed = !_zoomed);
+    try {
+      await _controller.setZoomScale(_zoomed ? scannerZoomIn : 0);
+    } catch (_) {
+      // Câmera sem zoom: fica como está.
+    }
   }
 
   void _finish(String value) {
@@ -81,8 +138,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
   }
 
   Future<void> _typeCode() async {
-    final code = await typeCode(context, widget.kind);
-    if (code != null && code.isNotEmpty && mounted) _finish(code);
+    final typed = await typeCode(context, widget.kind);
+    if (typed == null || typed.isEmpty || !mounted) return;
+    final code = widget.kind == ScanKind.barcode
+        ? checkTypedBarcode(context, typed)
+        : typed;
+    if (code != null) _finish(code);
   }
 
   @override
@@ -97,12 +158,15 @@ class _ScannerScreenState extends State<ScannerScreen> {
         children: [
           MobileScanner(
             controller: _controller,
+            // Um toque na imagem foca ali: ajuda com códigos pequenos e
+            // embalagens curvas.
+            tapToFocus: true,
             onDetect: (capture) {
-              final value = capture.barcodes
-                  .map((b) => b.rawValue)
-                  .whereType<String>()
-                  .firstOrNull;
-              if (value != null && value.isNotEmpty) _finish(value);
+              final value = pickScannedCode(
+                widget.kind,
+                capture.barcodes.map((b) => b.rawValue),
+              );
+              if (value != null) _finish(value);
             },
             errorBuilder: (context, error) => ColoredBox(
               color: c.window,
@@ -129,11 +193,27 @@ class _ScannerScreenState extends State<ScannerScreen> {
             onClose: () => Navigator.of(context).pop(),
             onTorch: _controller.toggleTorch,
             onTypeCode: _typeCode,
+            onZoom: _toggleZoom,
+            zoomed: _zoomed,
+            showHelp: _showHelp,
           ),
         ],
       ),
     );
   }
+}
+
+/// O código que vale entre os que a câmera achou: para produto, o primeiro
+/// com o dígito verificador certo (só os números); para a nota, o primeiro
+/// que não está vazio.
+String? pickScannedCode(ScanKind kind, Iterable<String?> values) {
+  for (final v in values) {
+    if (v == null || v.isEmpty) continue;
+    if (kind == ScanKind.receipt) return v;
+    final code = productBarcode(v);
+    if (code != null) return code;
+  }
+  return null;
 }
 
 /// Tudo o que fica por cima da câmera: o fundo do tema em volta da janela
@@ -148,12 +228,22 @@ class ScannerOverlay extends StatelessWidget {
     required this.onClose,
     required this.onTorch,
     required this.onTypeCode,
+    this.onZoom,
+    this.zoomed = false,
+    this.showHelp = false,
   });
 
   final ScanKind kind;
   final VoidCallback onClose;
   final VoidCallback onTorch;
   final VoidCallback onTypeCode;
+
+  /// Aproxima ou afasta a câmera (só no código de barras).
+  final VoidCallback? onZoom;
+  final bool zoomed;
+
+  /// Mostra onde procurar o código quando a câmera demora a ler.
+  final bool showHelp;
 
   /// Tamanho da janela de leitura numa tela de [screen].
   static Size windowFor(ScanKind kind, Size screen) => kind == ScanKind.barcode
@@ -254,17 +344,24 @@ class ScannerOverlay extends StatelessWidget {
                     left: 24,
                     right: 24,
                     top: bottom + 24,
-                    child: Center(
-                      child: IntrinsicWidth(
-                        child: PillButton(
-                          label: isBarcode
-                              ? tr('Digitar o código')
-                              : tr('Colar o link da nota'),
-                          icon: SpendleIcons.pencil,
-                          primary: false,
-                          onPressed: onTypeCode,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IntrinsicWidth(
+                          child: PillButton(
+                            label: isBarcode
+                                ? tr('Digitar o código')
+                                : tr('Colar o link da nota'),
+                            icon: SpendleIcons.pencil,
+                            primary: false,
+                            onPressed: onTypeCode,
+                          ),
                         ),
-                      ),
+                        if (isBarcode && showHelp) ...[
+                          const SizedBox(height: 16),
+                          _ScanHelp(color: c),
+                        ],
+                      ],
                     ),
                   ),
                 ],
@@ -287,6 +384,18 @@ class ScannerOverlay extends StatelessWidget {
                     onTap: onClose,
                   ),
                   const Spacer(),
+                  if (isBarcode && onZoom != null) ...[
+                    _RoundButton(
+                      icon: Icon(
+                        zoomed ? Icons.zoom_out : Icons.zoom_in,
+                        color: c.icons1,
+                        size: 24,
+                      ),
+                      tooltip: zoomed ? tr('Afastar') : tr('Aproximar'),
+                      onTap: onZoom!,
+                    ),
+                    const SizedBox(width: 12),
+                  ],
                   _RoundButton(
                     icon: Icon(
                       Icons.flashlight_on_outlined,
@@ -301,6 +410,67 @@ class ScannerOverlay extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Ajuda que aparece quando a câmera demora a ler: onde fica o código do
+/// produto e o que fazer com código pequeno. Alguns tubos têm, no verso,
+/// só um código curto da fábrica, sem números embaixo, que não é o do
+/// produto.
+class _ScanHelp extends StatelessWidget {
+  const _ScanHelp({required this.color});
+
+  final SpendleColors color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color;
+    final style = TextStyle(
+      color: SpendleColors.readableOn(c.text, c.window),
+      fontSize: 13.5,
+      height: 1.4,
+    );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 360),
+      child: Glass(
+        radius: 18,
+        blur: 0,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                tr('Não está lendo?'),
+                style: style.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                tr(
+                  'Procure o código com 13 números embaixo das barras. No Brasil ele começa com 789.',
+                ),
+                style: style,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                tr(
+                  'Código curto e sem números, como no verso de alguns tubos, não é o do produto: veja a caixa ou a ponta do tubo.',
+                ),
+                style: style,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                tr(
+                  'Código pequeno: afaste um pouco, use o botão de aproximar e toque na imagem para focar.',
+                ),
+                style: style,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

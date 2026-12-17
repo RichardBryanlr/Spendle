@@ -1,6 +1,7 @@
 /// Memória de produtos: nome pelo código de barras e último preço pago.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -9,11 +10,14 @@ import 'package:http/http.dart' as http;
 
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
+import '../scanner/product_code.dart';
 
 /// Produto já conhecido pelo código de barras ou pelo nome.
 Product? findProduct(List<Product> products, {String? barcode, String? name}) {
   if (barcode != null && barcode.isNotEmpty) {
-    final byCode = products.where((p) => p.barcode == barcode).firstOrNull;
+    final byCode = products
+        .where((p) => sameBarcode(p.barcode, barcode))
+        .firstOrNull;
     if (byCode != null) return byCode;
   }
   if (name != null && name.trim().isNotEmpty) {
@@ -46,7 +50,7 @@ int? lastPriceInMarket(
       continue;
     }
     final same =
-        (barcode != null && barcode.isNotEmpty && i.barcode == barcode) ||
+        sameBarcode(i.barcode, barcode) ||
         (key != null && normalizeProductName(i.name) == key);
     if (!same) continue;
     if (best == null || best.month.isBefore(i.month)) best = i;
@@ -101,15 +105,58 @@ Future<void> rememberPrice(
   await ref.read(repositoryProvider).products.upsert(product);
 }
 
-/// Busca o nome do produto na base aberta Open Food Facts.
-/// Devolve null se não encontrar ou se estiver sem internet.
-Future<String?> lookupProductName(String barcode) async {
+/// Bases abertas de produtos, todas da Open Food Facts e com a mesma API:
+/// comida, cosméticos e higiene (onde ficam Colgate e Palmolive), outros
+/// produtos (limpeza, casa) e comida de bicho. Antes só a primeira era
+/// consultada, e quase nada de higiene e limpeza era achado.
+const productDatabases = [
+  'world.openfoodfacts.org',
+  'world.openbeautyfacts.org',
+  'world.openproductsfacts.org',
+  'world.openpetfoodfacts.org',
+];
+
+/// Cliente HTTP da busca de nomes; os testes trocam por um de mentira.
+@visibleForTesting
+http.Client Function() productLookupClient = http.Client.new;
+
+/// Busca o nome do produto nas bases abertas de [productDatabases], todas
+/// ao mesmo tempo: fica com o primeiro nome que chegar. Devolve null se
+/// nenhuma conhece o código ou se estiver sem internet.
+Future<String?> lookupProductName(String barcode, {http.Client? client}) async {
+  final code = searchBarcode(barcode);
+  if (code.length < 8) return null;
+  final c = client ?? productLookupClient();
   try {
-    final uri = Uri.parse(
-      'https://world.openfoodfacts.org/api/v2/product/$barcode.json'
-      '?fields=product_name,product_name_pt,brands,quantity',
-    );
-    final r = await http
+    final found = Completer<String?>();
+    var pending = productDatabases.length;
+    for (final host in productDatabases) {
+      unawaited(
+        _lookupIn(c, host, code).then((name) {
+          pending--;
+          if (found.isCompleted) return;
+          if (name != null) {
+            found.complete(name);
+          } else if (pending == 0) {
+            found.complete(null);
+          }
+        }),
+      );
+    }
+    return await found.future;
+  } finally {
+    if (client == null) c.close();
+  }
+}
+
+Future<String?> _lookupIn(http.Client client, String host, String code) async {
+  try {
+    final uri = Uri.https(host, '/api/v2/product/$code.json', {
+      'fields':
+          'product_name_pt,product_name,generic_name_pt,generic_name,'
+          'brands,quantity',
+    });
+    final r = await client
         .get(
           uri,
           headers: kIsWeb
@@ -120,23 +167,33 @@ Future<String?> lookupProductName(String barcode) async {
     if (r.statusCode != 200) return null;
     final json = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
     if (json['status'] != 1) return null;
-    final p = json['product'] as Map<String, dynamic>;
-    var name = ((p['product_name_pt'] as String?)?.trim().isNotEmpty ?? false)
-        ? (p['product_name_pt'] as String).trim()
-        : ((p['product_name'] as String?) ?? '').trim();
-    if (name.isEmpty) return null;
-    final brand = ((p['brands'] as String?) ?? '').split(',').first.trim();
-    final qty = ((p['quantity'] as String?) ?? '').trim();
-    if (brand.isNotEmpty && !name.toLowerCase().contains(brand.toLowerCase())) {
-      name = '$name $brand';
-    }
-    if (qty.isNotEmpty && !name.toLowerCase().contains(qty.toLowerCase())) {
-      name = '$name $qty';
-    }
-    return name;
+    return productNameFrom(json['product'] as Map<String, dynamic>);
   } catch (_) {
     return null;
   }
+}
+
+/// Monta o nome a partir do produto da base: o nome em português, se tiver,
+/// mais a marca e o tamanho quando o nome não os traz.
+@visibleForTesting
+String? productNameFrom(Map<String, dynamic> p) {
+  String text(String key) => ((p[key] as String?) ?? '').trim();
+  var name = [
+    'product_name_pt',
+    'product_name',
+    'generic_name_pt',
+    'generic_name',
+  ].map(text).firstWhere((n) => n.isNotEmpty, orElse: () => '');
+  final brand = text('brands').split(',').first.trim();
+  final qty = text('quantity');
+  if (name.isEmpty) return null;
+  if (brand.isNotEmpty && !name.toLowerCase().contains(brand.toLowerCase())) {
+    name = '$name $brand';
+  }
+  if (qty.isNotEmpty && !name.toLowerCase().contains(qty.toLowerCase())) {
+    name = '$name $qty';
+  }
+  return name;
 }
 
 /// O item da lista de compras e o item da nota são o mesmo produto?

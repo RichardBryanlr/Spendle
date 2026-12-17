@@ -1477,8 +1477,6 @@ const enStrings = <String, String>{
   'Para que o {0} serve?': 'What can {0} pay for?',
   'Serve para tudo': 'Works for everything',
   '{0} e mais {1}': '{0} and {1} more',
-  'Não achei esse produto. Digite o nome dele.':
-      'I couldn\'t find this product. Type its name.',
   'Serve para {0}': 'Works for {0}',
   'A empresa não recebe vales: ela paga para as pessoas. Cadastre os vales que ela paga, como vale-refeição e vale-transporte, e quanto vai para cada pessoa.': 'A company doesn\'t receive vouchers: it pays them to people. Add the vouchers it pays, like meal and transit vouchers, and how much goes to each person.',
   'O que a empresa paga de vale para cada pessoa. Os vales ficam só aqui, fora das despesas; marque o círculo quando carregar o vale do mês.': 'What the company pays in vouchers to each person. Vouchers stay here only, outside the expenses; tick the circle when you load the month\'s voucher.',
@@ -1573,4 +1571,13 @@ const enStrings = <String, String>{
       'At this pace, you save the suggested goal in {0} months.',
   'A sugestão de quanto guardar por mês é metade do que sobrou depois das contas, em média, neste mês e nos dois anteriores. Sem gastos lançados, ela é 10% do seu salário líquido. É só uma sugestão: nada é guardado sozinho.': 'The suggested monthly amount is half of what was left after your bills, on average, this month and the two before. With no expenses added, it is 10% of your take-home salary. It is only a suggestion: nothing is saved on its own.',
   'Sugestão por mês': 'Suggested per month',
+  'Não achei esse produto. Digite o nome dele, que o Spendle guarda para a próxima vez.': 'I couldn\'t find this product. Type its name, and Spendle will remember it next time.',
+  'Esse número não é de um código de barras de produto. Confira os 13 números embaixo das barras.': 'That number isn\'t a product barcode. Check the 13 digits under the bars.',
+  'Aproximar': 'Zoom in',
+  'Afastar': 'Zoom out',
+  'Não está lendo?': 'Not reading?',
+  'Procure o código com 13 números embaixo das barras. No Brasil ele começa com 789.': 'Look for the code with 13 digits under the bars. In Brazil it starts with 789.',
+  'Código curto e sem números, como no verso de alguns tubos, não é o do produto: veja a caixa ou a ponta do tubo.': 'A short code with no digits, like on the back of some tubes, isn\'t the product code: check the box or the end of the tube.',
+  'Código pequeno: afaste um pouco, use o botão de aproximar e toque na imagem para focar.': 'Small code: move back a little, use the zoom button and tap the image to focus.',
+  'Não achei o código {0} nas bases abertas de produtos. Da próxima vez que você ler esse código, o Spendle já sabe o nome.': 'I couldn\'t find code {0} in the open product databases. Next time you scan this code, Spendle will know its name.',
 };
