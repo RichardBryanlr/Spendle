@@ -343,6 +343,8 @@ const enStrings = <String, String>{
   'Gastos sem vale além dos vales':
       'Spending without a voucher beyond the vouchers',
   'Passou do valor do vale e já entrou na fatura. Some se os gastos voltarem a caber nele.': "Went over the voucher's amount and is already in the bill. It goes away if spending fits in the voucher again.",
+  'Passou do valor do vale da casa. Quem pagar marca o círculo: o valor fica só com essa pessoa e some da lista das outras.': "Went over the home voucher's amount. Whoever pays ticks the circle: the amount stays only with that person and leaves everyone else's list.",
+  'Eu paguei': 'I paid',
   'Gerenciar Vales': 'Manage Vouchers',
   'Gerenciar casa': 'Manage home',
   'Gerenciar vales': 'Manage vouchers',

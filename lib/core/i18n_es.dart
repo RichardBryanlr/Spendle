@@ -341,6 +341,8 @@ const esStrings = <String, String>{
   'Excedeu o {0}': 'Excedió el {0}',
   'Gastos sem vale além dos vales': 'Gastos sin vale más allá de los vales',
   'Passou do valor do vale e já entrou na fatura. Some se os gastos voltarem a caber nele.': 'Superó el valor del vale y ya entró en la factura. Desaparece si los gastos vuelven a caber en él.',
+  'Passou do valor do vale da casa. Quem pagar marca o círculo: o valor fica só com essa pessoa e some da lista das outras.': 'Superó el valor del vale de la casa. Quien pague marca el círculo: el valor queda solo con esa persona y desaparece de la lista de los demás.',
+  'Eu paguei': 'Yo pagué',
   'Gerenciar Vales': 'Administrar Vales',
   'Gerenciar casa': 'Administrar casa',
   'Gerenciar vales': 'Administrar vales',

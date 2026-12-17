@@ -450,6 +450,10 @@ class BadgedName extends StatelessWidget {
 /// sozinha quando os gastos voltam a caber no vale. O círculo marca como
 /// pago no mês (guardado no vale, migração 0017); tocar na linha abre os
 /// gastos com vale.
+///
+/// Num vale da casa a linha aparece para todos da casa, com o nome da casa
+/// na etiqueta, e o círculo diz "Eu paguei": quem marca fica com o valor e a
+/// linha some da lista das outras pessoas (migração 0028).
 class VoucherOverflowRow extends ConsumerWidget {
   const VoucherOverflowRow({
     super.key,
@@ -476,6 +480,12 @@ class VoucherOverflowRow extends ConsumerWidget {
     final voucher = overflow.voucher;
     final month = ref.watch(selectedMonthProvider);
     final paid = voucher?.isPaidIn(month) ?? false;
+    final house = voucher?.householdId;
+    final data = house == null ? null : ref.watch(spendleDataProvider).value;
+    final houseName = house == null
+        ? null
+        : data?.households.where((h) => h.id == house).firstOrNull?.name ??
+              tr('Casa');
     final card = GhostIconButton(
       icon: SpendleIcons.card,
       tooltip: tr('Gastos com vales'),
@@ -484,9 +494,13 @@ class VoucherOverflowRow extends ConsumerWidget {
       onPressed: onOpen,
     );
     return Tooltip(
-      message: tr(
-        'Passou do valor do vale e já entrou na fatura. Some se os gastos voltarem a caber nele.',
-      ),
+      message: house == null
+          ? tr(
+              'Passou do valor do vale e já entrou na fatura. Some se os gastos voltarem a caber nele.',
+            )
+          : tr(
+              'Passou do valor do vale da casa. Quem pagar marca o círculo: o valor fica só com essa pessoa e some da lista das outras.',
+            ),
       child: ItemRow(
         done: paid,
         onTap: onOpen,
@@ -500,7 +514,9 @@ class VoucherOverflowRow extends ConsumerWidget {
                 : const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
             child: BadgedName(
               text: label,
-              badge: tr('Vale'),
+              badge: houseName == null
+                  ? tr('Vale')
+                  : '${tr('Vale')} · $houseName',
               tint: tint,
               muted: readOnly,
             ),
@@ -536,15 +552,19 @@ class VoucherOverflowRow extends ConsumerWidget {
           else
             RoundCheck(
               value: paid,
-              tooltip: tr('Pago'),
-              onChanged: readOnly
+              tooltip: house == null ? tr('Pago') : tr('Eu paguei'),
+              onChanged: readOnly || (house != null && data == null)
                   ? null
                   : (_) => runGuarded(
                       context,
                       () => ref
                           .read(repositoryProvider)
                           .vouchers
-                          .upsert(voucher.togglePaid(month)),
+                          .upsert(
+                            house == null
+                                ? voucher.togglePaid(month)
+                                : voucher.togglePaidBy(month, data!.userId),
+                          ),
                     ),
             ),
           if (!mobile) ...[if (!phone) SizedBox(width: compact ? 4 : 6), card],
