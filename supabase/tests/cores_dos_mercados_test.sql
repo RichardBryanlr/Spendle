@@ -1,4 +1,4 @@
--- Testes da migração 0025 (as duas cores de cada mercado).
+-- Testes da migração 0027 (as duas cores de cada mercado).
 -- Rode com supabase/tests/run_tests.sh.
 \set ON_ERROR_STOP 1
 \set QUIET 1

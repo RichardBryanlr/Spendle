@@ -797,7 +797,7 @@ class Market implements Entity {
   final String? createdBy;
 
   /// Cor principal e cor de destaque (ARGB) escolhidas para o mercado. Null
-  /// = usa a combinação pronta (ver `marketColorsOf`). Vêm da migração 0025.
+  /// = usa a combinação pronta (ver `marketColorsOf`). Vêm da migração 0027.
   final int? color;
   final int? accentColor;
 
@@ -825,7 +825,7 @@ class Market implements Entity {
     'household_id': householdId,
     // Só vai quando existe, para funcionar também em banco sem empresas.
     'company_id': ?companyId,
-    // Só vão quando escolhidas; num banco sem a migração 0025 o mercado
+    // Só vão quando escolhidas; num banco sem a migração 0027 o mercado
     // salva sem as cores.
     if (color != null) 'color': _hex(color!),
     if (accentColor != null) 'accent_color': _hex(accentColor!),
