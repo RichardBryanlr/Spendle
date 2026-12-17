@@ -402,7 +402,6 @@ class _ListPaymentDialogState extends State<ListPaymentDialog> {
             Row(
               children: [
                 Expanded(
-                  flex: 3,
                   child: PillDropdown<String>(
                     key: ValueKey('lista-pagamento-$k'),
                     label: voucher?.name ?? tr('Outro pagamento'),
@@ -418,8 +417,8 @@ class _ListPaymentDialogState extends State<ListPaymentDialog> {
                 ),
                 if (split) ...[
                   const SizedBox(width: 8),
-                  Expanded(
-                    flex: 2,
+                  SizedBox(
+                    width: 96,
                     child: last
                         ? Tooltip(
                             message: tr('O resto do total'),
