@@ -597,6 +597,126 @@ class FinancingRow extends ConsumerWidget {
   }
 }
 
+/// Linha de um vale que a empresa paga para as pessoas, na lista de
+/// despesas mensais da empresa:
+/// [Nome · Vale distribuído] [R$ total] [n pessoas] (o) [engrenagem]
+/// O círculo marca que a empresa já carregou o vale no mês. Os valores e
+/// quem recebe mudam na tela dos vales da empresa.
+class CompanyVoucherRow extends ConsumerWidget {
+  const CompanyVoucherRow({
+    super.key,
+    required this.voucher,
+    required this.month,
+    required this.onOpen,
+  });
+
+  final CompanyVoucher voucher;
+  final YearMonth month;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = SpendleColors.of(context);
+    final v = voucher;
+    final readOnly = ref.watch(isReadOnlyMonthProvider);
+    final compact = isCompactWidth(context);
+    final paid = v.isPaidIn(month);
+    final phone = isPhoneLayout(context);
+    final mobile = isMobileApp(context);
+    final tint = financingTint(c);
+    final n = v.recipients.length;
+    final people = n == 1 ? tr('1 pessoa') : tr('{0} pessoas', [n]);
+    final style = TextStyle(
+      color: readOnly ? c.muted : c.text.withValues(alpha: 0.7),
+      fontSize: 13,
+    );
+    return ItemRow(
+      done: paid,
+      tint: tint,
+      onTap: mobile ? onOpen : null,
+      name: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onOpen,
+        child: Padding(
+          padding: phone
+              ? EdgeInsets.zero
+              : const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          child: BadgedName(
+            text: v.name,
+            badge: tr('Vale distribuído'),
+            tint: tint,
+            muted: readOnly,
+          ),
+        ),
+      ),
+      details: (phone) => [
+        SizedBox(
+          width: amountColumnWidth(context),
+          child: Padding(
+            padding: phone ? phoneDetailPadding : InlineField.defaultPadding,
+            child: Text(
+              formatCents(v.totalCents),
+              maxLines: 1,
+              textAlign: phone ? TextAlign.start : TextAlign.center,
+              style: TextStyle(
+                color: readOnly ? c.muted : c.text,
+                fontSize: 14,
+              ),
+            ),
+          ),
+        ),
+        if (phone)
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(people, maxLines: 1, style: style),
+            ),
+          )
+        else
+          SizedBox(
+            width: compact ? 32 : 44,
+            child: Tooltip(
+              message: tr('Quantas pessoas recebem este vale'),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('$n', style: style),
+              ),
+            ),
+          ),
+        PendingMark(table: 'company_vouchers', id: v.id),
+        if (!phone) SizedBox(width: compact ? 4 : 6),
+      ],
+      actions: [
+        RoundCheck(
+          value: paid,
+          tooltip: tr('Carregado'),
+          onChanged: readOnly
+              ? null
+              : (_) => runGuarded(
+                  context,
+                  () => ref
+                      .read(repositoryProvider)
+                      .companyVouchers
+                      .upsert(v.togglePaid(month)),
+                ),
+        ),
+        if (!phone) SizedBox(width: compact ? 4 : 6),
+        if (!mobile)
+          GhostIconButton(
+            icon: SpendleIcons.gear,
+            tooltip: tr('Vales da empresa'),
+            size: compact ? 26 : 30,
+            onPressed: onOpen,
+          ),
+        // O vale se apaga na tela dos vales da empresa; o espaço da lixeira
+        // fica vazio para as colunas baterem com as despesas.
+        if (!mobile) const EmptyActionSlot(),
+      ],
+    );
+  }
+}
+
 /// Nome de uma linha no app do celular: só texto (tocar na linha abre o
 /// painel do item).
 class PlainName extends StatelessWidget {

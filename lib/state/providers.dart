@@ -305,6 +305,25 @@ final companiesProvider = StreamProvider<List<Company>>((ref) {
 /// true quando a tabela de empresas não pôde ser lida.
 final companiesUnavailableProvider = NotifierProvider<_Flag, bool>(_Flag.new);
 
+/// Vales que as empresas pagam para as pessoas. Sem a migração 0023 no
+/// servidor, a lista fica vazia e [companyVouchersUnavailableProvider] avisa
+/// a tela.
+final companyVouchersProvider = StreamProvider<List<CompanyVoucher>>((ref) {
+  return ref
+      .watch(repositoryProvider)
+      .companyVouchers
+      .watchAll()
+      .map(
+        (list) => [...list]..sort((a, b) => a.position.compareTo(b.position)),
+      )
+      .transform(_optionalTable(ref, companyVouchersUnavailableProvider));
+});
+
+/// true quando a tabela de vales das empresas (migração 0023) não existe.
+final companyVouchersUnavailableProvider = NotifierProvider<_Flag, bool>(
+  _Flag.new,
+);
+
 // ---------------------------------------------------------------------------
 // Espaço (pessoal ou casa) e cartão selecionados
 // ---------------------------------------------------------------------------
@@ -431,6 +450,7 @@ class SpendleData {
     required this.products,
     this.financings = const [],
     this.companies = const [],
+    this.companyVouchers = const [],
     this.salaryBenefits = const [],
     this.emergencyMoves = const [],
     this.nicknames = const {},
@@ -449,6 +469,13 @@ class SpendleData {
   final List<Product> products;
   final List<Financing> financings;
   final List<Company> companies;
+
+  /// Vales que as empresas pagam para as pessoas.
+  final List<CompanyVoucher> companyVouchers;
+
+  /// Vales que a empresa [companyId] paga, na ordem da lista.
+  List<CompanyVoucher> companyVouchersOf(String companyId) =>
+      companyVouchers.where((v) => v.companyId == companyId).toList();
 
   /// Férias e 13º que o usuário lançou (só no pessoal).
   final List<SalaryBenefit> salaryBenefits;
@@ -588,8 +615,9 @@ class SpendleData {
     allVoucherExpenses: const [],
   );
 
-  /// Resumo de uma empresa: receita no lugar do salário, sem vales, casas
-  /// nem financiamentos (esses continuam no pessoal).
+  /// Resumo de uma empresa: receita no lugar do salário, e os vales que ela
+  /// paga para as pessoas como despesa. Sem vales pessoais, casas nem
+  /// financiamentos (esses continuam no pessoal).
   MonthSummary companySummary(Company company, YearMonth month) =>
       MonthSummary.compute(
         month: month,
@@ -599,6 +627,7 @@ class SpendleData {
         vouchers: const [],
         allVoucherExpenses: const [],
         allExtraIncomes: extrasOf(companyId: company.id),
+        companyVouchers: companyVouchersOf(company.id),
       );
 
   /// Resumo de uma casa: renda = soma das rendas informadas.
@@ -638,6 +667,7 @@ void reloadAllData(WidgetRef ref) {
   ref.invalidate(productsProvider);
   ref.invalidate(financingsProvider);
   ref.invalidate(companiesProvider);
+  ref.invalidate(companyVouchersProvider);
   ref.invalidate(shoppingItemsProvider);
   ref.invalidate(marketsProvider);
   ref.invalidate(salaryBenefitsProvider);
@@ -663,6 +693,7 @@ final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
     ref.watch(companiesProvider),
     ref.watch(salaryBenefitsProvider),
     ref.watch(emergencyMovesProvider),
+    ref.watch(companyVouchersProvider),
   ];
   // Um erro depois que os dados já chegaram (a internet caiu um instante)
   // não apaga a tela: ela continua com o que já tinha e se atualiza quando a
@@ -693,6 +724,7 @@ final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
       companies: values[11].value as List<Company>,
       salaryBenefits: values[12].value as List<SalaryBenefit>,
       emergencyMoves: values[13].value as List<EmergencyMove>,
+      companyVouchers: values[14].value as List<CompanyVoucher>,
       nicknames: ref.watch(nicknamesProvider),
     ),
   );
@@ -738,8 +770,9 @@ final spaceSummaryProvider = Provider<AsyncValue<MonthSummary>>((ref) {
 // Vales (pessoais ou da casa aberta)
 // ---------------------------------------------------------------------------
 
-/// Casa cujos vales estão abertos: a casa aberta na tela inicial. No pessoal e
-/// nas empresas (que não têm vales) ficam os vales pessoais.
+/// Casa cujos vales estão abertos: a casa aberta na tela inicial. No pessoal
+/// ficam os vales pessoais. Numa empresa a aba Vales mostra os vales que ela
+/// paga ([companyVouchersProvider]), não estes.
 final voucherHouseholdIdProvider = Provider<String?>(
   (ref) => ref.watch(activeHouseholdProvider)?.id,
 );

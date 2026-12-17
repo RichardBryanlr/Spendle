@@ -30,6 +30,7 @@ class SpendleRepository {
     required this.householdActions,
     TableRepository<Financing>? financings,
     TableRepository<Company>? companies,
+    TableRepository<CompanyVoucher>? companyVouchers,
     TableRepository<Market>? markets,
     TableRepository<Goal>? goals,
     TableRepository<GoalMember>? goalMembers,
@@ -52,6 +53,7 @@ class SpendleRepository {
        profiles = profiles ?? MemoryTableRepository(),
        nicknames = nicknames ?? MemoryTableRepository(),
        companies = companies ?? MemoryTableRepository(),
+       companyVouchers = companyVouchers ?? MemoryTableRepository(),
        markets = markets ?? MemoryTableRepository(),
        goals = goals ?? MemoryTableRepository(),
        goalMembers = goalMembers ?? MemoryTableRepository(),
@@ -92,6 +94,7 @@ class SpendleRepository {
       'products',
       'financings',
       'companies',
+      'company_vouchers',
       'salary_benefits',
       'emergency_funds',
       'emergency_moves',
@@ -139,6 +142,7 @@ class SpendleRepository {
       products: table('products', Product.fromMap),
       financings: table('financings', Financing.fromMap),
       companies: table('companies', Company.fromMap),
+      companyVouchers: table('company_vouchers', CompanyVoucher.fromMap),
       markets: table('markets', Market.fromMap),
       goals: table('goals', Goal.fromMap),
       goalMembers: table('goal_members', GoalMember.fromMap),
@@ -223,6 +227,9 @@ class SpendleRepository {
 
   /// Empresas do usuário (tabela da migração 0006).
   final TableRepository<Company> companies;
+
+  /// Vales que cada empresa paga para as pessoas (migração 0023).
+  final TableRepository<CompanyVoucher> companyVouchers;
   final TableRepository<Market> markets;
   final HouseholdActions householdActions;
 
@@ -272,6 +279,7 @@ class SpendleRepository {
       'emergency_moves': await rows(emergencyMoves),
       'profiles': await rows(profiles),
       'contact_nicknames': await rows(nicknames),
+      'company_vouchers': await rows(companyVouchers),
     };
   }
 }

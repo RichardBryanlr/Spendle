@@ -252,22 +252,32 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     showTabIntroIfNeeded(context, intro);
   }
 
-  void _shopcartMenu() => showPillMenu(
-    context,
-    items: [
-      (
-        tr('Compras Relacionadas a Vales'),
-        null,
-        () => _openTab(const VoucherExpensesScreen(), TabIntro.vouchers),
-      ),
-      (
-        tr('Lista de compras'),
-        null,
-        () => _openTab(const ShoppingListScreen(), TabIntro.shopping),
-      ),
-      (tr('Gerenciar Vales'), null, () => _open(const ManageVouchersScreen())),
-    ],
-  );
+  void _shopcartMenu() {
+    // Numa empresa os vales são os que ela paga para as pessoas: uma tela
+    // só, sem gastos com vale.
+    final company = ref.read(activeCompanyProvider) != null;
+    showPillMenu(
+      context,
+      items: [
+        (
+          company ? tr('Vales da empresa') : tr('Compras Relacionadas a Vales'),
+          null,
+          () => _openTab(const VoucherExpensesScreen(), TabIntro.vouchers),
+        ),
+        (
+          tr('Lista de compras'),
+          null,
+          () => _openTab(const ShoppingListScreen(), TabIntro.shopping),
+        ),
+        if (!company)
+          (
+            tr('Gerenciar Vales'),
+            null,
+            () => _open(const ManageVouchersScreen()),
+          ),
+      ],
+    );
+  }
 
   /// Botão "Receita extra do mês": no modo pessoal abre um menu com a
   /// receita extra avulsa, as férias e o 13º. Numa empresa vai direto ao
@@ -683,6 +693,16 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                       month: s.month,
                                       onOpen: () =>
                                           _open(const FinancingScreen()),
+                                    ),
+                                  // Vales que a empresa paga para as
+                                  // pessoas, já somados na fatura dela.
+                                  for (final v in s.companyVouchers)
+                                    CompanyVoucherRow(
+                                      key: ValueKey('vale-empresa-${v.id}'),
+                                      voucher: v,
+                                      month: s.month,
+                                      onOpen: () =>
+                                          _open(const VoucherExpensesScreen()),
                                     ),
                                 ]
                               : [
