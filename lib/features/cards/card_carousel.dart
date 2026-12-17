@@ -148,7 +148,7 @@ class _CardCarouselState extends ConsumerState<CardCarousel> {
                 opacity: opacity,
                 child: Transform.scale(
                   scale: scale,
-                  child: _Card3D(
+                  child: Card3D(
                     turn: (i - _page).clamp(-1.5, 1.5),
                     pointer: centered ? _pointer : null,
                     onPointer: (p) {
@@ -303,7 +303,7 @@ class CardFace extends StatelessWidget {
               left: 14,
               top: 38,
               child: card != null
-                  ? const _Chip()
+                  ? const CardChip()
                   : SpendleIcon(SpendleIcons.card, color: soft, size: 20),
             ),
             Positioned(
@@ -354,8 +354,8 @@ class CardFace extends StatelessWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip();
+class CardChip extends StatelessWidget {
+  const CardChip({super.key});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -521,10 +521,11 @@ Future<void> showCardEditor(
   await runGuarded(context, () => repo.cards.upsert(saved));
 }
 
-/// Cartão em 3D: vira de lado ao deslizar o carrossel, inclina para onde o
+/// Cartão em 3D (também usado nos cartões dos vales): vira de lado ao deslizar o carrossel, inclina para onde o
 /// dedo (ou o mouse) está e tem um brilho que corre conforme o ângulo.
-class _Card3D extends StatelessWidget {
-  const _Card3D({
+class Card3D extends StatelessWidget {
+  const Card3D({
+    super.key,
     required this.turn,
     required this.pointer,
     required this.onPointer,
@@ -828,7 +829,7 @@ class _CardRowState extends ConsumerState<CardCarousel> {
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    _Card3D(
+                                    Card3D(
                                       turn: 0,
                                       pointer: hovered ? _pointer : null,
                                       onPointer: (p) {

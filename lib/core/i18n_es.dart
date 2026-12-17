@@ -1489,4 +1489,12 @@ const esStrings = <String, String>{
   'É o que você lançou na casa. Já está descontado do seu saldo.':
       'Es lo que agregaste a la casa. Ya está descontado de tu saldo.',
   'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Las cuentas y gastos sueltos activados aparecen para la casa. Como la casa no tiene división, cada uno sigue pagando las cuentas que agregó. Para el auto, activa sus cuentas (seguro, impuestos, combustible).',
+  'Passou': 'Se pasó',
+  'Escolher as cores do {0}': 'Elegir los colores de {0}',
+  'Cores do {0}': 'Colores de {0}',
+  'Cor do cartão': 'Color de la tarjeta',
+  'Segunda cor': 'Segundo color',
+  'Uma faixa em diagonal no cartão. É opcional.':
+      'Una franja en diagonal en la tarjeta. Es opcional.',
+  'Sem segunda cor': 'Sin segundo color',
 };

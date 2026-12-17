@@ -16,6 +16,7 @@ import '../../ui/platform/device_kind.dart';
 import '../scanner/scanner_screen.dart';
 import '../shopping/product_memory.dart';
 import 'manage_vouchers_screen.dart';
+import 'voucher_card.dart';
 import 'voucher_receipt.dart';
 import 'voucher_uses.dart';
 
@@ -75,10 +76,20 @@ class VoucherExpensesScreen extends ConsumerWidget {
       body: AsyncBody(
         value: summary,
         builder: (s) {
+          // Os vales em cartões 3D, com o que sobra de cada um no mês.
+          final spent = <String, int>{};
+          for (final e in s.voucherExpenses) {
+            final id = e.voucherId;
+            if (id != null) spent[id] = (spent[id] ?? 0) + e.amountCents;
+          }
+          final cards = VoucherCardRow(
+            vouchers: vouchers,
+            spentByVoucher: spent,
+          );
           // No app do celular a tela mostra só a lista e os totais; o + abre
           // o formulário num painel de baixo.
           if (isMobileApp(context)) {
-            return _GroupedList(
+            final list = _GroupedList(
               summary: s,
               vouchers: vouchers,
               onAdd: ref.watch(voucherReadOnlyMonthProvider)
@@ -93,10 +104,18 @@ class VoucherExpensesScreen extends ConsumerWidget {
                       ),
                     ),
             );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                cards,
+                Expanded(child: list),
+              ],
+            );
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              cards,
               _NewVoucherExpenseForm(
                 key: ValueKey(s.month),
                 month: s.month,

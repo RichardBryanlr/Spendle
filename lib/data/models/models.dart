@@ -478,6 +478,9 @@ class Voucher implements Entity {
     this.hasPaidMonthsColumn = false,
     this.uses = const [],
     this.hasUsesColumn = false,
+    this.color,
+    this.accentColor,
+    this.hasColorColumn = false,
     this.createdBy,
   });
 
@@ -498,8 +501,23 @@ class Voucher implements Entity {
         if ((u as String).trim().isNotEmpty) u.trim(),
     ],
     hasUsesColumn: map.containsKey('uses'),
+    color: _voucherHex(map['color']),
+    accentColor: _voucherHex(map['accent_color']),
+    hasColorColumn: map.containsKey('color'),
     createdBy: map['user_id'] as String?,
   );
+
+  static int? _voucherHex(Object? hex) {
+    final v = int.tryParse(
+      ((hex as String?) ?? '').replaceAll('#', ''),
+      radix: 16,
+    );
+    return v == null ? null : 0xFF000000 | v;
+  }
+
+  static String? _toHex(int? color) => color == null
+      ? null
+      : (color & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
 
   @override
   final String id;
@@ -533,6 +551,15 @@ class Voucher implements Entity {
 
   /// O banco já tem a coluna uses dos vales (migração 0025).
   final bool hasUsesColumn;
+
+  /// Cor ARGB do cartão do vale (null = a cor padrão pela posição).
+  final int? color;
+
+  /// Segunda cor do cartão, numa faixa em diagonal (null = só uma cor).
+  final int? accentColor;
+
+  /// O banco já tem as colunas de cor dos vales (migração 0025).
+  final bool hasColorColumn;
 
   /// O vale pode pagar um gasto do tipo [category].
   bool servesFor(String category) {
@@ -568,12 +595,19 @@ class Voucher implements Entity {
     uses: uses,
   );
 
+  /// Troca as cores do cartão (null na segunda = cartão de uma cor só).
+  Voucher withColors(int color, int? accentColor) =>
+      _with(color: color, accentColor: accentColor, setColors: true);
+
   Voucher _with({
     String? name,
     int? amountCents,
     int? reloadDay,
     Set<String>? paidMonths,
     List<String>? uses,
+    int? color,
+    int? accentColor,
+    bool setColors = false,
   }) => Voucher(
     id: id,
     name: name ?? this.name,
@@ -586,6 +620,9 @@ class Voucher implements Entity {
     hasPaidMonthsColumn: hasPaidMonthsColumn,
     uses: uses ?? this.uses,
     hasUsesColumn: hasUsesColumn,
+    color: setColors ? color : this.color,
+    accentColor: setColors ? accentColor : this.accentColor,
+    hasColorColumn: hasColorColumn,
     createdBy: createdBy,
   );
 
@@ -608,6 +645,10 @@ class Voucher implements Entity {
     // Mesma ideia: antes da migração 0025 os vales que servem para tudo
     // continuam salvando.
     if (hasUsesColumn || uses.isNotEmpty) 'uses': uses,
+    // As cores também: sem a coluna, o vale salva com a cor padrão.
+    if (hasColorColumn || color != null) 'color': _toHex(color),
+    if (hasColorColumn || accentColor != null)
+      'accent_color': _toHex(accentColor),
   };
 }
 

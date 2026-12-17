@@ -9,6 +9,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
+import 'voucher_card.dart';
 import 'voucher_uses.dart';
 
 /// "Gerenciar Vales": [n] [Nome] [R$ 0,00] [lixeira], total e (+).
@@ -66,13 +67,11 @@ class ManageVouchersScreen extends ConsumerWidget {
                 for (final (i, v) in list.indexed)
                   ItemRow(
                     key: ValueKey(v.id),
-                    leading: CircleAvatar(
-                      radius: 11,
-                      backgroundColor: c.mainButtons,
-                      child: Text(
-                        '${i + 1}',
-                        style: TextStyle(color: c.icons1, fontSize: 11),
-                      ),
+                    // O cartão do vale, pequeno: tocar escolhe as cores.
+                    leading: VoucherCardSwatch(
+                      key: ValueKey('cor-${v.id}'),
+                      voucher: v,
+                      index: i,
                     ),
                     // Embaixo do nome: para que tipos de gasto o vale serve
                     // (um vale pode servir para o mercado e a gasolina).

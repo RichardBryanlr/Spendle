@@ -172,12 +172,12 @@ class _CardEditorFormState extends State<CardEditorForm> {
         ),
         const SizedBox(height: 14),
         FieldLabel(tr('Cor'), icon: SpendleIcons.brush),
-        _ColorGroup(
+        CardColorGroup(
           title: tr('Escolha uma cor ou toque no arco-íris para criar a sua'),
           colors: classicCardColors,
           selected: _color,
           onPick: _pickColor,
-          trailing: _CustomDot(
+          trailing: CustomColorDot(
             open: _custom,
             onTap: () => setState(() => _custom = !_custom),
           ),
@@ -398,8 +398,9 @@ class _DayStepper extends StatelessWidget {
   }
 }
 
-class _ColorGroup extends StatelessWidget {
-  const _ColorGroup({
+class CardColorGroup extends StatelessWidget {
+  const CardColorGroup({
+    super.key,
     required this.title,
     required this.colors,
     required this.selected,
@@ -503,8 +504,8 @@ class _ColorDot extends StatelessWidget {
 }
 
 /// Bolinha com o arco-íris que abre a cor personalizada.
-class _CustomDot extends StatelessWidget {
-  const _CustomDot({required this.open, required this.onTap});
+class CustomColorDot extends StatelessWidget {
+  const CustomColorDot({super.key, required this.open, required this.onTap});
 
   final bool open;
   final VoidCallback onTap;
