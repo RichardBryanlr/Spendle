@@ -11,13 +11,14 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../scanner/scanner_screen.dart';
+import '../shopping/list_payment.dart';
 import '../shopping/product_memory.dart';
 import 'nfce.dart';
 import '../../core/i18n.dart';
 import '../../data/friendly_error.dart';
 import '../expenses/installment_value.dart';
 
-enum _Target { oneOff, card }
+enum _Target { oneOff, card, voucher }
 
 class _Choice {
   const _Choice({
@@ -27,9 +28,13 @@ class _Choice {
     required this.installments,
     required this.updatePrices,
     required this.checkList,
+    this.voucher,
   });
 
   final _Target target;
+
+  /// Vale escolhido na opção "No vale".
+  final Voucher? voucher;
   final String name;
   final String? cardId;
   final int installments;
@@ -38,8 +43,9 @@ class _Choice {
 }
 
 /// Fluxo completo: câmera → baixa a nota → mostra o resumo → lança como
-/// gasto avulso ou despesa no cartão (à vista ou parcelada), atualiza os
-/// preços dos produtos e marca os itens da lista de compras.
+/// gasto avulso, despesa no cartão (à vista ou parcelada) ou gasto com vale,
+/// atualiza os preços dos produtos e marca os itens da lista de compras como
+/// comprados e já lançados.
 Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
   final receipt = await scanReceipt(context);
   if (receipt == null || !context.mounted) return;
@@ -61,11 +67,32 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
     ref.read(lastCardsProvider.notifier).remember(company?.id, choice.cardId);
   }
 
+  final launchedId = newId();
   await runGuarded(context, () async {
-    if (choice.target == _Target.oneOff) {
+    if (choice.target == _Target.voucher && choice.voucher != null) {
+      final expense = listVoucherExpense(
+        name: choice.name,
+        amountCents: receipt.totalCents,
+        voucher: choice.voucher!,
+        date: date,
+        householdId: ref.read(voucherHouseholdIdProvider),
+      );
+      await repo.voucherExpenses.upsert(
+        VoucherExpense(
+          id: launchedId,
+          month: expense.month,
+          date: expense.date,
+          category: expense.category,
+          name: expense.name,
+          amountCents: expense.amountCents,
+          voucherId: expense.voucherId,
+          householdId: expense.householdId,
+        ),
+      );
+    } else if (choice.target == _Target.oneOff) {
       await repo.oneOffs.upsert(
         OneOffExpense(
-          id: newId(),
+          id: launchedId,
           month: YearMonth.fromDate(date),
           name: choice.name,
           amountCents: receipt.totalCents,
@@ -81,7 +108,7 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
       final n = choice.installments;
       await repo.expenses.upsert(
         Expense(
-          id: newId(),
+          id: launchedId,
           name: choice.name,
           amountCents: installmentFromTotal(receipt.totalCents, n),
           totalCents: n > 1 ? receipt.totalCents : null,
@@ -101,6 +128,7 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
       receipt,
       updatePrices: choice.updatePrices,
       checkList: choice.checkList,
+      launchedExpenseId: launchedId,
     );
   });
 
@@ -151,12 +179,15 @@ Future<Receipt?> scanReceipt(BuildContext context) async {
 }
 
 /// Depois de lançar uma nota: guarda os preços dos produtos e marca na lista
-/// de compras do mês os itens que vieram nela.
+/// de compras do mês os itens que vieram nela. Com [launchedExpenseId], os
+/// itens achados também ficam como já lançados nesse gasto, para o "Lançar
+/// no vale" da lista não cobrar de novo.
 Future<void> applyReceiptToShopping(
   WidgetRef ref,
   Receipt receipt, {
   required bool updatePrices,
   required bool checkList,
+  String? launchedExpenseId,
 }) async {
   final repo = ref.read(repositoryProvider);
   final house = ref.read(activeHouseholdProvider);
@@ -193,7 +224,9 @@ Future<void> applyReceiptToShopping(
               i.householdId == house?.id &&
               i.companyId == company?.id &&
               effectiveMarketId(i, markets) == market &&
-              !i.checked,
+              // Já marcado à mão no mercado também entra (vira lançado);
+              // o que já foi lançado num gasto fica como está.
+              !i.launched,
         );
     for (final item in list) {
       final match = receipt.items
@@ -201,7 +234,14 @@ Future<void> applyReceiptToShopping(
           .firstOrNull;
       if (match != null) {
         await repo.shoppingItems.upsert(
-          item.copyWith(checked: true, priceCents: match.unitCents),
+          item.copyWith(
+            checked: true,
+            priceCents: match.unitCents,
+            // Sem a migração 0029 o banco não guarda a marca.
+            launchedExpenseId: item.hasLaunchedColumn
+                ? launchedExpenseId
+                : null,
+          ),
         );
       }
     }
@@ -260,6 +300,12 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
   final _installments = TextEditingController(text: '1');
   _Target _target = _Target.oneOff;
   late String? _cardId = ref.read(newExpenseCardProvider);
+
+  /// Vales que servem para Mercado (empresa não recebe vale).
+  late final List<Voucher> _vouchers = ref.read(activeCompanyProvider) != null
+      ? const []
+      : listVouchers(ref.read(spaceVouchersProvider).value ?? const []);
+  late String? _voucherId = defaultListVoucher(_vouchers);
   bool _updatePrices = true;
   bool _checkList = true;
 
@@ -296,12 +342,36 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
         PillTextField(controller: _name, height: 40),
         const SizedBox(height: 14),
         PillTabs(
-          labels: const ['Gasto avulso', 'No cartão'],
+          labels: [
+            'Gasto avulso',
+            'No cartão',
+            if (_vouchers.isNotEmpty) 'No vale',
+          ],
           index: _target.index,
           onChanged: (i) => setState(() => _target = _Target.values[i]),
         ),
         const SizedBox(height: 12),
-        if (house == null && cards.isNotEmpty)
+        if (_target == _Target.voucher)
+          Row(
+            children: [
+              Text(tr('Vale: '), style: small),
+              Expanded(
+                child: PillDropdown<String>(
+                  key: const ValueKey('nota-lista-vale'),
+                  label:
+                      _vouchers
+                          .where((v) => v.id == _voucherId)
+                          .firstOrNull
+                          ?.name ??
+                      tr('Vales'),
+                  items: [for (final v in _vouchers) (v.id, v.name)],
+                  onSelected: (id) => setState(() => _voucherId = id),
+                  isSelected: (id) => id == _voucherId,
+                ),
+              ),
+            ],
+          ),
+        if (_target != _Target.voucher && house == null && cards.isNotEmpty)
           Row(
             children: [
               Text(tr('Cartão: '), style: small),
@@ -348,7 +418,7 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
             ],
           ),
         ],
-        if (house != null)
+        if (house != null && _target != _Target.voucher)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
@@ -378,6 +448,7 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
               installments: _target == _Target.card ? _n : 1,
               updatePrices: _updatePrices,
               checkList: _checkList,
+              voucher: _vouchers.where((v) => v.id == _voucherId).firstOrNull,
             ),
           ),
         ),

@@ -801,6 +801,8 @@ class ShoppingItem implements Entity {
     this.householdId,
     this.companyId,
     this.marketId,
+    this.launchedExpenseId,
+    this.hasLaunchedColumn = false,
   });
 
   factory ShoppingItem.fromMap(Map<String, dynamic> map) => ShoppingItem(
@@ -814,6 +816,8 @@ class ShoppingItem implements Entity {
     householdId: map['household_id'] as String?,
     companyId: map['company_id'] as String?,
     marketId: map['market_id'] as String?,
+    launchedExpenseId: map['launched_expense_id'] as String?,
+    hasLaunchedColumn: map.containsKey('launched_expense_id'),
   );
 
   @override
@@ -839,6 +843,17 @@ class ShoppingItem implements Entity {
   /// aparece no primeiro mercado do espaço.
   final String? marketId;
 
+  /// Gasto em que este item já foi lançado (no vale, pela lista, ou pela
+  /// nota fiscal). null = ainda não virou gasto. O banco limpa quando o
+  /// gasto é apagado (migração 0029).
+  final String? launchedExpenseId;
+
+  /// O banco já tem a coluna launched_expense_id (migração 0029).
+  final bool hasLaunchedColumn;
+
+  /// Já virou gasto: não entra de novo no "Lançar no vale".
+  bool get launched => launchedExpenseId != null;
+
   int get totalCents => priceCents * quantity;
 
   ShoppingItem copyWith({
@@ -847,6 +862,7 @@ class ShoppingItem implements Entity {
     int? quantity,
     bool? checked,
     String? marketId,
+    String? launchedExpenseId,
   }) => ShoppingItem(
     id: id,
     month: month,
@@ -858,6 +874,8 @@ class ShoppingItem implements Entity {
     householdId: householdId,
     companyId: companyId,
     marketId: marketId ?? this.marketId,
+    launchedExpenseId: launchedExpenseId ?? this.launchedExpenseId,
+    hasLaunchedColumn: hasLaunchedColumn,
   );
 
   @override
@@ -874,6 +892,10 @@ class ShoppingItem implements Entity {
     // Só vai quando há mercado: assim a lista continua salvando mesmo antes
     // de a migração 0007 (coluna market_id) ser aplicada no banco.
     'market_id': ?marketId,
+    // Mesma ideia: antes da migração 0029 a lista continua salvando; só a
+    // marca de "já lançado" não fica.
+    if (hasLaunchedColumn || launchedExpenseId != null)
+      'launched_expense_id': launchedExpenseId,
   };
 }
 

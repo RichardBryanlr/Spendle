@@ -54,13 +54,14 @@ Future<void> importReceiptAsVoucherExpense(
 
   final messenger = ScaffoldMessenger.maybeOf(context);
   final date = receipt.date ?? DateTime.now();
+  final expenseId = newId();
   await runGuarded(context, () async {
     await ref
         .read(repositoryProvider)
         .voucherExpenses
         .upsert(
           VoucherExpense(
-            id: newId(),
+            id: expenseId,
             month: YearMonth.fromDate(date),
             date: date,
             category: choice.category,
@@ -75,6 +76,7 @@ Future<void> importReceiptAsVoucherExpense(
       receipt,
       updatePrices: choice.updatePrices,
       checkList: choice.checkList,
+      launchedExpenseId: expenseId,
     );
   });
   messenger?.showSnackBar(
