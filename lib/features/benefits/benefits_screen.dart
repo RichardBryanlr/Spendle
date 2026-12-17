@@ -258,13 +258,26 @@ class BenefitCard extends ConsumerWidget {
               fact(tr('INSS'), t.inssCents, minus: true),
               fact(tr('Imposto de Renda'), t.irrfCents, minus: true),
               fact(
-                tr('2ª parcela em {0}', [t.secondMonth.longLabel()]),
+                t.secondInformed
+                    ? tr('2ª parcela recebida em {0}', [
+                        t.secondMonth.longLabel(),
+                      ])
+                    : tr('2ª parcela em {0}', [t.secondMonth.longLabel()]),
                 t.secondCents,
               ),
               fact(tr('Líquido'), t.netCents, bold: true),
             ];
+      if (t != null && t.secondInformed) {
+        note = tr(
+          'A 2ª parcela é o valor que você informou. Pela conta, seria {0}.',
+          [formatCents(t.calculatedSecondCents)],
+        );
+      }
       if (t != null && !t.tables.isExactFor(t.year)) {
-        note = tr('Conta feita com as tabelas de {0}.', [t.tables.year]);
+        final tables = tr('Conta feita com as tabelas de {0}.', [
+          t.tables.year,
+        ]);
+        note = note == null ? tables : '$note $tables';
       }
     }
 
@@ -621,6 +634,11 @@ class _BenefitFormState extends State<BenefitForm> {
         ? ''
         : formatCents(_b!.firstInstallmentCents!),
   );
+  late final _second = TextEditingController(
+    text: _b?.secondInstallmentCents == null
+        ? ''
+        : formatCents(_b!.secondInstallmentCents!),
+  );
 
   DateTime? get _lastAdmission =>
       widget.all.map((b) => b.admissionDate).whereType<DateTime>().lastOrNull;
@@ -655,6 +673,12 @@ class _BenefitFormState extends State<BenefitForm> {
     return v > 0 ? v : null;
   }
 
+  /// 2ª parcela recebida; vazio ou zero = o app calcula.
+  int? get _secondCents {
+    final v = _second.text.trim().isEmpty ? 0 : parseCents(_second.text);
+    return v > 0 ? v : null;
+  }
+
   bool get _valid {
     if (_salaryCents <= 0 || _deps == null) return false;
     if (_vacation) {
@@ -680,6 +704,8 @@ class _BenefitFormState extends State<BenefitForm> {
       months: _vacation ? 12 : _monthsValue!,
       admissionDate: _vacation ? null : _admissionDate,
       firstInstallmentCents: _vacation ? null : _firstCents,
+      secondInstallmentCents: _vacation ? null : _secondCents,
+      hasSecondInstallmentColumn: base.hasSecondInstallmentColumn,
     );
   }
 
@@ -739,6 +765,7 @@ class _BenefitFormState extends State<BenefitForm> {
       _admission,
       _months,
       _first,
+      _second,
     ]) {
       c.dispose();
     }
@@ -785,7 +812,8 @@ class _BenefitFormState extends State<BenefitForm> {
     if (_vacation) return b.soldDays > 0 || b.advance13th;
     return b.months != 12 ||
         b.admissionDate != null ||
-        b.firstInstallmentCents != null;
+        b.firstInstallmentCents != null ||
+        b.secondInstallmentCents != null;
   }
 
   Widget _money(
@@ -902,6 +930,15 @@ class _BenefitFormState extends State<BenefitForm> {
           hint: tr('o app calcula'),
           info: tr(
             'Se a 1ª parcela já caiu, informe o valor exato do holerite. Em branco, o app calcula metade do 13º.',
+          ),
+        ),
+        gap,
+        _money(
+          tr('2ª parcela recebida:'),
+          _second,
+          hint: tr('o app calcula'),
+          info: tr(
+            'Se a 2ª parcela já caiu, informe o valor exato do holerite. A empresa pode pagar um pouco diferente da conta (médias, adicionais). Em branco, o app calcula com o INSS e o Imposto de Renda.',
           ),
         ),
         gap,
