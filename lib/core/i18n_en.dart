@@ -1590,6 +1590,12 @@ const enStrings = <String, String>{
   'Procure o código com 13 números embaixo das barras. No Brasil ele começa com 789.': 'Look for the code with 13 digits under the bars. In Brazil it starts with 789.',
   'Código curto e sem números, como no verso de alguns tubos, não é o do produto: veja a caixa ou a ponta do tubo.': 'A short code with no digits, like on the back of some tubes, isn\'t the product code: check the box or the end of the tube.',
   'Código pequeno: afaste um pouco, use o botão de aproximar e toque na imagem para focar.': 'Small code: move back a little, use the zoom button and tap the image to focus.',
+  'Produto lido': 'Product scanned',
+  'Procurando o nome do código {0}. Se souber, já pode digitar.':
+      'Looking up the name for code {0}. If you know it, you can type it now.',
+  'Achei o nome nas bases abertas de produtos. Confira e toque em Adicionar.':
+      'I found the name in the open product databases. Check it and tap Add.',
+  'Procurando o nome…': 'Looking up the name…',
   'Não achei o código {0} nas bases abertas de produtos. Da próxima vez que você ler esse código, o Spendle já sabe o nome.': 'I couldn\'t find code {0} in the open product databases. Next time you scan this code, Spendle will know its name.',
   'Crie uma meta, como um apartamento ou uma viagem, e registre cada valor que guardar. Para guardar com alguém, mesmo sem morar junto, mande o código da meta: a pessoa vê só a meta, não as suas despesas.': 'Create a goal, like an apartment or a trip, and log every amount you put aside. To save with someone, even if you don\'t live together, send them the goal\'s code: they see only the goal, not your expenses.',
   'Vocês passam a ver esta meta e o que cada um guarda nela. As despesas de cada um continuam separadas.': 'You\'ll both see this goal and what each of you saves in it. Each person\'s expenses stay separate.',
