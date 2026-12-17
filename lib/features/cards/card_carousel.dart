@@ -20,8 +20,6 @@ import '../../core/i18n.dart';
 int defaultCardColor(int position) =>
     classicCardColors[position % classicCardColors.length];
 
-bool _isLight(Color c) => c.computeLuminance() > lightCardThreshold;
-
 /// Carrossel de cartões no topo da tela inicial. Deslizar escolhe o cartão
 /// e filtra a lista e a fatura; o primeiro item ("Todos") mostra tudo.
 class CardCarousel extends ConsumerStatefulWidget {
@@ -208,14 +206,9 @@ class CardFace extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final base = card == null ? c.mainButtons : Color(card!.color);
-    final hsl = HSLColor.fromColor(base);
-    final darker = hsl
-        .withLightness((hsl.lightness - 0.14).clamp(0.0, 1.0))
-        .toColor();
-    final light = _isLight(base);
-    final fg = card == null
-        ? c.icons1
-        : (light ? const Color(0xFF1B1B1B) : Colors.white);
+    final tones = cardTones(base);
+    final darker = tones.darker;
+    final fg = card == null ? c.icons1 : tones.text;
     final soft = fg.withValues(alpha: 0.72);
 
     return Container(

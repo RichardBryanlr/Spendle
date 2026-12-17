@@ -264,12 +264,42 @@ String? nicknameForBank({
   return null;
 }
 
-/// Acima deste brilho o texto do cartão fica escuro, abaixo fica branco.
-/// É onde o texto escuro passa a ler melhor que o branco, inclusive em
-/// cores vivas como laranja e amarelo.
-const lightCardThreshold = 0.3;
+/// O texto escuro dos cartões.
+const cardDarkText = Color(0xFF1B1B1B);
 
-bool _isLightColor(Color c) => c.computeLuminance() > lightCardThreshold;
+/// Contraste entre duas cores, de 1 (iguais) a 21 (preto e branco).
+double colorContrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
+}
+
+/// Texto escuro ou branco, o que tiver mais contraste com [bg].
+Color textOn(Color bg) =>
+    colorContrast(cardDarkText, bg) > colorContrast(Colors.white, bg)
+    ? cardDarkText
+    : Colors.white;
+
+/// O fim do gradiente de um cartão de cor [base] e a cor do texto dele.
+/// O texto (escuro ou branco) é o que fica mais nítido no cartão todo, do
+/// canto claro ao escuro. Com texto escuro o gradiente escurece menos, para
+/// o valor, que fica no canto escuro, continuar nítido em cores vivas como
+/// laranja e amarelo.
+({Color darker, Color text}) cardTones(Color base) {
+  final hsl = HSLColor.fromColor(base);
+  Color darken(double by) =>
+      hsl.withLightness((hsl.lightness - by).clamp(0.0, 1.0)).toColor();
+  final deep = darken(0.14);
+  final gentle = darken(0.07);
+  final white = colorContrast(Colors.white, base);
+  final dark = [
+    colorContrast(cardDarkText, base),
+    colorContrast(cardDarkText, gentle),
+  ].reduce((a, b) => a < b ? a : b);
+  return dark > white
+      ? (darker: gentle, text: cardDarkText)
+      : (darker: deep, text: Colors.white);
+}
 
 class _BankChip extends StatelessWidget {
   const _BankChip({
@@ -286,7 +316,7 @@ class _BankChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final color = Color(brand.color);
-    final fg = _isLightColor(color) ? const Color(0xFF1B1B1B) : Colors.white;
+    final fg = textOn(color);
     return Semantics(
       button: true,
       selected: selected,
@@ -490,13 +520,7 @@ class ColorDot extends StatelessWidget {
           ],
         ),
         child: selected
-            ? Icon(
-                Icons.check,
-                size: 18,
-                color: _isLightColor(color)
-                    ? const Color(0xFF1B1B1B)
-                    : Colors.white,
-              )
+            ? Icon(Icons.check, size: 18, color: textOn(color))
             : null,
       ),
     );
