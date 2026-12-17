@@ -13,6 +13,7 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../settings/people_names.dart';
+import '../goals/goals_screen.dart';
 import '../tutorial/tutorial.dart';
 import 'house_sharing_screen.dart';
 import '../../core/i18n.dart';
@@ -155,6 +156,27 @@ class _EmptyHouses extends StatelessWidget {
                 color: c.text.withValues(alpha: 0.75),
                 fontSize: 13,
                 height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 14),
+            // Casal que não mora junto não precisa de casa para guardar
+            // junto: a meta conjunta não mostra as despesas de ninguém.
+            Text(
+              tr(
+                'Não moram juntos? Para guardar para uma viagem ou um carro, crie uma meta conjunta. Cada um continua com as próprias despesas.',
+              ),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: c.text.withValues(alpha: 0.75),
+                fontSize: 13,
+                height: 1.45,
+              ),
+            ),
+            TextButton(
+              onPressed: () => pushScreen(context, const GoalsScreen()),
+              child: Text(
+                tr('Abrir metas'),
+                style: TextStyle(color: c.strong, fontWeight: FontWeight.bold),
               ),
             ),
           ],
