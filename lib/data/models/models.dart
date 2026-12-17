@@ -490,6 +490,8 @@ class Voucher implements Entity {
     this.hasReloadDayColumn = false,
     this.paidMonths = const {},
     this.hasPaidMonthsColumn = false,
+    this.overflowPayer = const {},
+    this.hasOverflowPayerColumn = false,
     this.uses = const [],
     this.hasUsesColumn = false,
     this.color,
@@ -510,6 +512,11 @@ class Voucher implements Entity {
       for (final m in (map['paid_months'] as List?) ?? const []) m as String,
     },
     hasPaidMonthsColumn: map.containsKey('paid_months'),
+    overflowPayer: {
+      for (final e in ((map['overflow_payer'] as Map?) ?? const {}).entries)
+        if (e.value is String) e.key as String: e.value as String,
+    },
+    hasOverflowPayerColumn: map.containsKey('overflow_payer'),
     uses: [
       for (final u in (map['uses'] as List?) ?? const [])
         if ((u as String).trim().isNotEmpty) u.trim(),
@@ -558,6 +565,15 @@ class Voucher implements Entity {
   /// O banco já tem a coluna paid_months dos vales (migração 0017).
   final bool hasPaidMonthsColumn;
 
+  /// Num vale da casa: quem pagou no mercado o que passou do vale em cada mês
+  /// ("2026-12" para o id da pessoa). O excedente fica só na lista dessa
+  /// pessoa. Pagar no mercado não é o "Pago" do círculo: quem paga no
+  /// crédito só marca Pago quando paga a fatura ([paidMonths]).
+  final Map<String, String> overflowPayer;
+
+  /// O banco já tem a coluna overflow_payer dos vales (migração 0028).
+  final bool hasOverflowPayerColumn;
+
   /// Tipos de gasto em que o vale pode ser usado (Mercado, Gasolina...). Um
   /// vale pode servir para vários. Vazio = serve para tudo, como os vales
   /// sempre funcionaram.
@@ -590,11 +606,26 @@ class Voucher implements Entity {
   /// O que passou do vale em [month] está marcado como pago.
   bool isPaidIn(YearMonth month) => paidMonths.contains(month.toKey());
 
+  /// Quem pagou no mercado o que passou deste vale da casa em [month] (null:
+  /// ainda não se sabe).
+  String? payerIn(YearMonth month) => overflowPayer[month.toKey()];
+
   Voucher togglePaid(YearMonth month) {
     final key = month.toKey();
     final next = {...paidMonths};
     next.contains(key) ? next.remove(key) : next.add(key);
     return _with(paidMonths: next);
+  }
+
+  /// Vale da casa: diz quem pagou no mercado o que passou em [month] (null:
+  /// ainda não se sabe). Trocar a pessoa tira o Pago do mês, porque ele era
+  /// de quem pagava antes.
+  Voucher withPayer(YearMonth month, String? userId) {
+    final key = month.toKey();
+    if (overflowPayer[key] == userId) return this;
+    final next = {...overflowPayer};
+    userId == null ? next.remove(key) : next[key] = userId;
+    return _with(overflowPayer: next, paidMonths: {...paidMonths}..remove(key));
   }
 
   Voucher copyWith({
@@ -618,6 +649,7 @@ class Voucher implements Entity {
     int? amountCents,
     int? reloadDay,
     Set<String>? paidMonths,
+    Map<String, String>? overflowPayer,
     List<String>? uses,
     int? color,
     int? accentColor,
@@ -632,6 +664,8 @@ class Voucher implements Entity {
     hasReloadDayColumn: hasReloadDayColumn,
     paidMonths: paidMonths ?? this.paidMonths,
     hasPaidMonthsColumn: hasPaidMonthsColumn,
+    overflowPayer: overflowPayer ?? this.overflowPayer,
+    hasOverflowPayerColumn: hasOverflowPayerColumn,
     uses: uses ?? this.uses,
     hasUsesColumn: hasUsesColumn,
     color: setColors ? color : this.color,
@@ -656,6 +690,10 @@ class Voucher implements Entity {
     // marca de pago não fica.
     if (hasPaidMonthsColumn || paidMonths.isNotEmpty)
       'paid_months': paidMonths.toList()..sort(),
+    // Quem pagou o excedente de um vale da casa: antes da migração 0028 o
+    // vale continua salvando; só essa informação não fica.
+    if (hasOverflowPayerColumn || overflowPayer.isNotEmpty)
+      'overflow_payer': overflowPayer,
     // Mesma ideia: antes da migração 0025 os vales que servem para tudo
     // continuam salvando.
     if (hasUsesColumn || uses.isNotEmpty) 'uses': uses,

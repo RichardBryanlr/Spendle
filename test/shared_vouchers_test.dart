@@ -144,7 +144,9 @@ void main() {
       final p = sample().personalSummary(now);
       expect(p.voucherBudget, 50000);
       expect(p.voucherExpenses.map((e) => e.name), ['Padaria']);
-      expect(p.voucherOverflow, 0);
+      // Só o que passou do vale da casa, enquanto ninguém marcou que pagou.
+      expect(p.voucherOverflows.single.voucher?.id, 'v2');
+      expect(p.voucherOverflow, 10000);
     });
 
     test('a casa vê só os vales e os gastos dela', () {
@@ -178,6 +180,74 @@ void main() {
       expect(editado.householdId, 'h1');
       expect(editado.toMap()['household_id'], 'h1');
       expect(vaCasa.copyWith(name: 'VA').householdId, 'h1');
+    });
+  });
+
+  group('quem pagou o que passou do vale da casa', () {
+    SpendleData withPayer(String? payer, {String me = 'mae'}) {
+      final d = sample();
+      return SpendleData(
+        userId: me,
+        settings: d.settings,
+        expenses: d.expenses,
+        oneOffs: d.oneOffs,
+        vouchers: [vrPessoal, vaCasa.withPayer(now, payer)],
+        voucherExpenses: d.voucherExpenses,
+        extras: d.extras,
+        cards: d.cards,
+        households: d.households,
+        members: d.members,
+        products: d.products,
+      );
+    }
+
+    test('ninguém sabe quem pagou: aparece para os dois e entra na fatura', () {
+      for (final me in ['mae', 'filho']) {
+        final p = withPayer(null, me: me).personalSummary(now);
+        expect(p.voucherOverflows.single.amountCents, 10000, reason: me);
+        expect(p.billTotal, 10000, reason: me);
+      }
+    });
+
+    test('quem pagou fica com o valor; some da lista da outra pessoa', () {
+      final mae = withPayer('mae', me: 'mae').personalSummary(now);
+      expect(mae.voucherOverflows.single.voucher!.payerIn(now), 'mae');
+      // Pagou no mercado, mas o Pago é ela quem marca (na fatura).
+      expect(mae.voucherOverflows.single.voucher!.isPaidIn(now), isFalse);
+      expect(mae.billTotal, 10000);
+      final filho = withPayer('mae', me: 'filho').personalSummary(now);
+      expect(filho.voucherOverflows, isEmpty);
+      expect(filho.billTotal, 0);
+    });
+
+    test('trocar quem pagou tira o Pago, e cada mês tem o seu', () {
+      final pago = vaCasa.withPayer(now, 'mae').togglePaid(now);
+      expect(pago.payerIn(now), 'mae');
+      expect(pago.isPaidIn(now), isTrue);
+      expect(pago.payerIn(now.next), isNull);
+      final outro = pago.withPayer(now, 'filho');
+      expect(outro.payerIn(now), 'filho');
+      expect(outro.isPaidIn(now), isFalse);
+      expect(pago.withPayer(now, null).payerIn(now), isNull);
+      // A mesma pessoa de novo não muda nada.
+      expect(pago.withPayer(now, 'mae').isPaidIn(now), isTrue);
+    });
+
+    test('overflow_payer só vai para o banco depois da migração 0028', () {
+      expect(vaCasa.toMap().containsKey('overflow_payer'), isFalse);
+      final m = vaCasa.withPayer(now, 'mae').toMap();
+      expect(m['overflow_payer'], {now.toKey(): 'mae'});
+      expect(Voucher.fromMap(m).payerIn(now), 'mae');
+      final comColuna = Voucher.fromMap({
+        ...vaCasa.toMap(),
+        'overflow_payer': {},
+      });
+      expect(comColuna.toMap()['overflow_payer'], isEmpty);
+      // Voltar para "ainda não sei" também precisa chegar ao banco.
+      expect(
+        Voucher.fromMap(m).withPayer(now, null).toMap()['overflow_payer'],
+        isEmpty,
+      );
     });
   });
 
@@ -471,6 +541,118 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Excedeu o VR pessoal'), findsNothing);
+    });
+
+    testWidgets('o que passou do vale da casa: escolher quem pagou, marcar '
+        'Pago, e some da lista de quem não pagou', (tester) async {
+      final repo = await openWithHouse(tester);
+      for (final t in SpendleTip.values) {
+        await Tutorial.instance.markSeen(t);
+      }
+      // Ana lança uma feira que passa R\$ 100,00 do VA da casa.
+      await repo.voucherExpenses.upsert(
+        gasto(
+          'e2',
+          'Feira',
+          70000,
+          voucherId: 'v2',
+          householdId: 'h1',
+          userId: 'filho',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gastos Avulsos'));
+      await tester.pumpAndSettle();
+      Finder row() => find.ancestor(
+        of: find.text('Excedeu o VA da casa'),
+        matching: find.byType(VoucherOverflowRow),
+      );
+      Future<Voucher> va() async => (await repo.vouchers.watchAll().first)
+          .firstWhere((v) => v.id == 'v2');
+      expect(row(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: row(),
+          matching: find.widgetWithText(
+            RowBadge,
+            'Vale · Casa Silva · quem pagou?',
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      // Tocar na linha pergunta quem pagou no mercado.
+      await tester.tap(find.text('Excedeu o VA da casa'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Quem pagou o que passou do VA da casa?'),
+        findsOneWidget,
+      );
+      expect(find.text('Ana'), findsOneWidget);
+      await tester.tap(find.text('Eu'));
+      await tester.pumpAndSettle();
+      expect((await va()).payerIn(now), 'local');
+      expect((await va()).isPaidIn(now), isFalse);
+      expect(
+        find.descendant(
+          of: row(),
+          matching: find.widgetWithText(RowBadge, 'Vale · Casa Silva'),
+        ),
+        findsOneWidget,
+      );
+
+      // Paguei a fatura: o círculo Pago.
+      await tester.tap(
+        find.descendant(of: row(), matching: find.byType(RoundCheck)),
+      );
+      await tester.pumpAndSettle();
+      expect((await va()).isPaidIn(now), isTrue);
+      expect(
+        tester
+            .widget<RowCard>(
+              find.descendant(of: row(), matching: find.byType(RowCard)),
+            )
+            .dimmed,
+        isTrue,
+      );
+
+      // Na verdade foi a Ana: some daqui.
+      await tester.tap(find.text('Excedeu o VA da casa'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ana'));
+      await tester.pumpAndSettle();
+      expect((await va()).payerIn(now), 'filho');
+      expect(find.text('Excedeu o VA da casa'), findsNothing);
+    });
+
+    testWidgets('marcar Pago sem saber quem pagou: foi quem marcou', (
+      tester,
+    ) async {
+      final repo = await openWithHouse(tester);
+      for (final t in SpendleTip.values) {
+        await Tutorial.instance.markSeen(t);
+      }
+      await repo.voucherExpenses.upsert(
+        gasto('e2', 'Feira', 70000, voucherId: 'v2', householdId: 'h1'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gastos Avulsos'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Excedeu o VA da casa'),
+            matching: find.byType(VoucherOverflowRow),
+          ),
+          matching: find.byType(RoundCheck),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final va = (await repo.vouchers.watchAll().first).firstWhere(
+        (v) => v.id == 'v2',
+      );
+      expect(va.payerIn(now), 'local');
+      expect(va.isPaidIn(now), isTrue);
     });
   });
 }

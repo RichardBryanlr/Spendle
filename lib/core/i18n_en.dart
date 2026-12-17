@@ -343,6 +343,17 @@ const enStrings = <String, String>{
   'Gastos sem vale além dos vales':
       'Spending without a voucher beyond the vouchers',
   'Passou do valor do vale e já entrou na fatura. Some se os gastos voltarem a caber nele.': "Went over the voucher's amount and is already in the bill. It goes away if spending fits in the voucher again.",
+  'quem pagou?': 'who paid?',
+  'Outra pessoa': 'Someone else',
+  'Ainda não sei': 'I don\'t know yet',
+  'Ver gastos com vale': 'See voucher spending',
+  'Quem pagou o que passou do {0}?': 'Who paid what went over {0}?',
+  'Fica só na lista de quem pagou. O círculo Pago é para quando a conta for paga de fato (no crédito, quando pagar a fatura).': 'It stays only in the list of whoever paid. The Paid circle is for when the bill is actually paid (on credit, when you pay the card bill).',
+  'Passou do valor do vale da casa. Fica só na lista de quem pagou no mercado: o Spendle acha pela notificação do cartão, ou toque para escolher.': 'Went over the home voucher\'s amount. It stays only in the list of whoever paid at the store: Spendle finds it from the card notification, or tap to choose.',
+  'Pagou o que passou do {0} (vale da casa)':
+      'Paid what went over {0} (home voucher)',
+  'O que passou do vale volta a aparecer para todos da casa, até alguém dizer quem pagou.': 'What went over the voucher shows for everyone in the home again, until someone says who paid.',
+  'vale': 'voucher',
   'Gerenciar Vales': 'Manage Vouchers',
   'Gerenciar casa': 'Manage home',
   'Gerenciar vales': 'Manage vouchers',

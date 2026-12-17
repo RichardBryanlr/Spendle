@@ -666,13 +666,26 @@ class SpendleData {
     return name == null ? house : '$house · $name';
   }
 
+  /// O que passou dos vales das casas da pessoa em [month] e aparece na lista
+  /// dela: enquanto ninguém marcou que pagou, para todos da casa; depois,
+  /// só para quem pagou. Só os vales (o que passou de gastos sem vale da
+  /// casa não tem onde guardar quem pagou).
+  List<VoucherOverflow> houseVoucherOverflows(YearMonth month) => [
+    for (final h in myHouseholds)
+      for (final o in voucherSummary(month, householdId: h.id).voucherOverflows)
+        if (o.voucher != null &&
+            (o.voucher!.payerIn(month) ?? userId) == userId)
+          o,
+  ];
+
   /// Resumo pessoal (o que a tela inicial mostra sem filtro de cartão).
   MonthSummary personalSummary(YearMonth month) => MonthSummary.compute(
     month: month,
     settings: settings,
     allExpenses: personalExpenses,
     allOneOffs: personalOneOffs,
-    // Os vales de uma casa não entram no saldo pessoal de ninguém.
+    // Os vales de uma casa não entram no saldo pessoal de ninguém; só o que
+    // passou deles ([houseVoucherOverflows]).
     vouchers: vouchersOf(),
     allVoucherExpenses: voucherExpensesOf(),
     allExtraIncomes: extrasOf(),
@@ -682,6 +695,7 @@ class SpendleData {
     emergencySaved: emergencySavedIn(month),
     allHouseExpenses: houseExpensesForPersonal,
     allHouseOneOffs: houseOneOffsForPersonal,
+    houseVoucherOverflows: houseVoucherOverflows(month),
   );
 
   /// Só as despesas de um cartão (para o carrossel), pessoal ou da

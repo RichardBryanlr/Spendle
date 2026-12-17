@@ -85,6 +85,13 @@ class _NotificationPurchasesWatcherState
     if (!ref.watch(notificationBridgeProvider).supported) {
       return const SizedBox.shrink();
     }
+    // Um gasto novo no vale da casa (lançado aqui ou por quem mora junto)
+    // pode mostrar que uma compra no cartão já lida pagou o que passou dele.
+    ref.listen(spendleDataProvider, (prev, next) {
+      if (prev?.value != null && next.value != null) {
+        ref.read(notificationPurchasesProvider.notifier).linkVoucherExcess();
+      }
+    });
     // Primeira busca assim que os dados (cartões) carregam.
     final hasData = ref.watch(spendleDataProvider).hasValue;
     if (hasData && !_synced) {

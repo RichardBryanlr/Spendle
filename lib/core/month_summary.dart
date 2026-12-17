@@ -97,6 +97,7 @@ class MonthSummary {
     int emergencySaved = 0,
     List<Expense> allHouseExpenses = const [],
     List<OneOffExpense> allHouseOneOffs = const [],
+    List<VoucherOverflow> houseVoucherOverflows = const [],
   }) {
     final expenses = allExpenses.where((e) => e.appearsIn(month)).toList();
     final oneOffs = allOneOffs.where((e) => e.month == month).toList();
@@ -161,6 +162,9 @@ class MonthSummary {
     if (loose > leftover) {
       overflows.add(VoucherOverflow(null, loose - leftover));
     }
+    // O que passou dos vales das casas e cabe a esta pessoa (ninguém marcou
+    // que pagou, ou foi ela): entra na fatura como o dos vales pessoais.
+    overflows.addAll(houseVoucherOverflows);
     final overflow = _sum(overflows.map((o) => o.amountCents));
 
     final extra = allExtraIncomes
@@ -248,7 +252,9 @@ class MonthSummary {
   final int voucherOverflow;
 
   /// O que passou de cada vale no mês (a soma é [voucherOverflow]). Aparece
-  /// como linha só de leitura nos gastos avulsos; não é um gasto salvo.
+  /// como linha só de leitura nos gastos avulsos; não é um gasto salvo. No
+  /// pessoal entram também os vales das casas que ainda não têm quem pagou
+  /// ou que a própria pessoa pagou.
   final List<VoucherOverflow> voucherOverflows;
 
   /// Soma das parcelas de financiamento do mês.
