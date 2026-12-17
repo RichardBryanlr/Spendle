@@ -1554,4 +1554,21 @@ const esStrings = <String, String>{
   'Editar o {0}': 'Editar {0}',
   'Cores do cartão': 'Colores de la tarjeta',
   '{0} · cai dia {1}': '{0} · llega el día {1}',
+  'Sugestão para guardar por mês': 'Sugerencia para ahorrar por mes',
+  'Metade do que sobrou em média por mês depois das contas ({0}). Muda conforme você lança gastos.': 'La mitad de lo que te sobró en promedio cada mes después de las cuentas ({0}). Cambia a medida que registras gastos.',
+  '10% do seu salário líquido, porque você ainda não lançou gastos. Muda quando você lançar.': 'El 10% de tu salario neto, porque todavía no registraste gastos. Cambia cuando los registres.',
+  'Nos últimos meses não sobrou dinheiro depois das contas. Quando sobrar, guarde uma parte aqui.': 'En los últimos meses no te sobró dinero después de las cuentas. Cuando te sobre, guarda una parte aquí.',
+  'Sua reserva já chegou na meta. Não precisa guardar mais por mês.':
+      'Tu reserva ya llegó a la meta. No hace falta seguir ahorrando cada mes.',
+  'Coloque seu salário em Ajustes, Sobre você, para ver quanto guardar por mês.':
+      'Pon tu salario en Ajustes, Sobre ti, para ver cuánto ahorrar por mes.',
+  'Nesse ritmo, você chega na meta em 1 mês.':
+      'A este ritmo, llegas a la meta en 1 mes.',
+  'Nesse ritmo, você chega na meta em {0} meses.':
+      'A este ritmo, llegas a la meta en {0} meses.',
+  'Nesse ritmo, você junta a meta sugerida em 1 mês.':
+      'A este ritmo, juntas la meta sugerida en 1 mes.',
+  'Nesse ritmo, você junta a meta sugerida em {0} meses.':
+      'A este ritmo, juntas la meta sugerida en {0} meses.',
+  'A sugestão de quanto guardar por mês é metade do que sobrou depois das contas, em média, neste mês e nos dois anteriores. Sem gastos lançados, ela é 10% do seu salário líquido. É só uma sugestão: nada é guardado sozinho.': 'La sugerencia de cuánto ahorrar por mes es la mitad de lo que te sobró después de las cuentas, en promedio, este mes y los dos anteriores. Sin gastos registrados, es el 10% de tu salario neto. Es solo una sugerencia: nada se ahorra solo.',
 };
