@@ -529,7 +529,7 @@ class _VoucherColorEditorState extends State<VoucherColorEditor> {
         ),
         const SizedBox(height: 18),
         FieldLabel(tr('Cor do cartão'), icon: SpendleIcons.brush),
-        CardColorGroup(
+        ColorGroup(
           key: const ValueKey('vale-cor'),
           title: tr('Escolha uma cor ou toque no arco-íris para criar a sua'),
           colors: classicCardColors,
@@ -550,7 +550,7 @@ class _VoucherColorEditorState extends State<VoucherColorEditor> {
           ),
         const SizedBox(height: 16),
         FieldLabel(tr('Segunda cor'), icon: SpendleIcons.brush),
-        CardColorGroup(
+        ColorGroup(
           key: const ValueKey('vale-segunda-cor'),
           title: tr('Uma faixa em diagonal no cartão. É opcional.'),
           colors: classicCardColors,

@@ -172,7 +172,7 @@ class _CardEditorFormState extends State<CardEditorForm> {
         ),
         const SizedBox(height: 14),
         FieldLabel(tr('Cor'), icon: SpendleIcons.brush),
-        CardColorGroup(
+        ColorGroup(
           title: tr('Escolha uma cor ou toque no arco-íris para criar a sua'),
           colors: classicCardColors,
           selected: _color,
@@ -398,8 +398,8 @@ class _DayStepper extends StatelessWidget {
   }
 }
 
-class CardColorGroup extends StatelessWidget {
-  const CardColorGroup({
+class ColorGroup extends StatelessWidget {
+  const ColorGroup({
     super.key,
     required this.title,
     required this.colors,
@@ -435,7 +435,7 @@ class CardColorGroup extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (final value in colors)
-              _ColorDot(
+              ColorDot(
                 color: Color(value),
                 selected: value == selected,
                 onTap: () => onPick(value),
@@ -448,8 +448,9 @@ class CardColorGroup extends StatelessWidget {
   }
 }
 
-class _ColorDot extends StatelessWidget {
-  const _ColorDot({
+class ColorDot extends StatelessWidget {
+  const ColorDot({
+    super.key,
     required this.color,
     required this.selected,
     required this.onTap,

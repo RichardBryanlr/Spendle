@@ -521,7 +521,7 @@ Future<void> showCardEditor(
   await runGuarded(context, () => repo.cards.upsert(saved));
 }
 
-/// Cartão em 3D (também usado nos cartões dos vales): vira de lado ao deslizar o carrossel, inclina para onde o
+/// Cartão em 3D: vira de lado ao deslizar o carrossel, inclina para onde o
 /// dedo (ou o mouse) está e tem um brilho que corre conforme o ângulo.
 class Card3D extends StatelessWidget {
   const Card3D({
@@ -530,6 +530,8 @@ class Card3D extends StatelessWidget {
     required this.pointer,
     required this.onPointer,
     required this.child,
+    this.tilt = 0,
+    this.radius = 16,
   });
 
   /// Distância até o meio do carrossel (negativo = à esquerda).
@@ -539,6 +541,12 @@ class Card3D extends StatelessWidget {
   final Offset? pointer;
   final ValueChanged<Offset?> onPointer;
   final Widget child;
+
+  /// Inclinação para trás que o cartão tem parado (eixo X, em radianos).
+  final double tilt;
+
+  /// Cantos do cartão, para o brilho não passar da borda.
+  final double radius;
 
   static const _maxTurn = 0.75; // ~43 graus nas laterais
   static const _maxTilt = 0.32; // ~18 graus com o dedo
@@ -563,7 +571,7 @@ class Card3D extends StatelessWidget {
         // Ângulos: virar (eixo Y) pelo carrossel e pelo dedo; o dedo também
         // inclina para cima e para baixo (eixo X).
         final ry = turn * _maxTurn + tilt.dx * _maxTilt;
-        final rx = -tilt.dy * _maxTilt;
+        final rx = this.tilt - tilt.dy * _maxTilt;
         final matrix = Matrix4.identity()
           ..setEntry(3, 2, 0.0032)
           ..rotateX(rx)
@@ -598,7 +606,7 @@ class Card3D extends StatelessWidget {
                   Positioned.fill(
                     child: IgnorePointer(
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(radius),
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: RadialGradient(
@@ -619,7 +627,7 @@ class Card3D extends StatelessWidget {
                   Positioned.fill(
                     child: IgnorePointer(
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(radius),
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(

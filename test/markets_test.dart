@@ -4,10 +4,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:spendle/core/market_colors.dart';
 import 'package:spendle/core/money.dart';
 import 'package:spendle/core/year_month.dart';
 import 'package:spendle/data/models/models.dart';
+import 'package:spendle/features/cards/card_editor.dart' show ColorDot;
 import 'package:spendle/features/receipts/receipt_import.dart';
+import 'package:spendle/features/shopping/market_bar.dart';
 import 'package:spendle/features/shopping/product_memory.dart';
 import 'package:spendle/state/providers.dart';
 
@@ -44,6 +47,41 @@ void main() {
   const carrefour = Market(id: 'm2', name: 'Carrefour', position: 1);
 
   group('regras dos mercados', () {
+    test('redes conhecidas já vêm com as cores delas', () {
+      expect(knownColorsFor('Assaí Atacadista')?.color, 0xFF15428E);
+      expect(knownColorsFor('ASSAI')?.accent, 0xFFF6A800);
+      expect(knownColorsFor('Atacadão')?.color, 0xFF009846);
+      expect(knownColorsFor('Carrefour Bairro')?.accent, 0xFFE30613);
+      expect(knownColorsFor("Sam's Club")?.color, 0xFF0067A0);
+      expect(knownColorsFor('Sams Club')?.color, 0xFF0067A0);
+      // Só a palavra inteira: "Samsung" não é o Sams.
+      expect(knownColorsFor('Samsung'), isNull);
+      expect(knownColorsFor('Mercadinho da esquina'), isNull);
+      // Os outros ganham uma combinação pronta pela posição.
+      expect(
+        suggestedMarketColors('Cestto', 1).color,
+        classicMarketColors[1].color,
+      );
+    });
+
+    test('as cores escolhidas valem mais que as da rede e vão em hex', () {
+      const m = Market(
+        id: 'x',
+        name: 'Assaí',
+        color: 0xFF112233,
+        accentColor: 0xFFAABBCC,
+      );
+      expect(marketColorsOf(m).color, 0xFF112233);
+      expect(m.toMap()['color'], '112233');
+      expect(m.toMap()['accent_color'], 'AABBCC');
+      final back = Market.fromMap({...m.toMap(), 'id': 'x'});
+      expect(back.color, 0xFF112233);
+      expect(back.accentColor, 0xFFAABBCC);
+      // Sem cor escolhida, nada vai para o banco e valem as da rede.
+      const plain = Market(id: 'y', name: 'Assaí');
+      expect(plain.toMap().containsKey('color'), isFalse);
+      expect(marketColorsOf(plain).color, 0xFF15428E);
+    });
     test('cada espaço tem os seus mercados, na ordem da barra', () {
       const casa = Market(id: 'm3', name: 'Feira', householdId: 'h1');
       final list = marketsOfSpace([carrefour, casa, atacadao], null);
@@ -146,10 +184,30 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Abre a lista de mercados tocando no cartão do mercado aberto.
+  Future<void> openMarkets(WidgetTester tester) async {
+    await tester.tap(find.byType(MarketCard));
+    await tester.pumpAndSettle();
+  }
+
+  /// Troca de mercado pela lista que o cartão abre.
+  Future<void> pickMarket(WidgetTester tester, String name) async {
+    await openMarkets(tester);
+    // O cartão mostra só o mercado aberto; o nome está na lista.
+    await tester.tap(find.text(name).last);
+    await tester.pumpAndSettle();
+  }
+
   Future<void> newMarket(WidgetTester tester, String name) async {
-    await tester.tap(find.byTooltip('Novo mercado'));
+    if (find.byType(MarketCard).evaluate().isEmpty) {
+      await tester.tap(find.byTooltip('Novo mercado'));
+    } else {
+      await openMarkets(tester);
+      await tester.tap(find.text('Novo mercado'));
+    }
     await tester.pumpAndSettle();
     await tester.enterText(field('Ex.: Atacadão'), name);
+    await tester.pump();
     await tester.tap(find.text('Adicionar'));
     await tester.pumpAndSettle();
   }
@@ -202,8 +260,7 @@ void main() {
     await openShopping(tester);
     expect(find.text('Leite'), findsOneWidget);
 
-    await tester.tap(find.text('Carrefour'));
-    await tester.pumpAndSettle();
+    await pickMarket(tester, 'Carrefour');
     expect(find.text('Leite'), findsNothing);
     expect(find.text('Nada anotado para Carrefour'), findsOneWidget);
 
@@ -225,8 +282,7 @@ void main() {
     expect(added.priceCents, 2590);
     expect(find.text('Arroz'), findsOneWidget);
 
-    await tester.tap(find.text('Atacadão'));
-    await tester.pumpAndSettle();
+    await pickMarket(tester, 'Atacadão');
     expect(find.text('Arroz'), findsNothing);
     expect(find.text('Leite'), findsOneWidget);
   });
@@ -243,10 +299,9 @@ void main() {
     );
     await openShopping(tester);
 
-    // Tocar no mercado já aberto mostra o menu.
-    await tester.tap(find.text('Atacadão'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Renomear mercado'));
+    // Tocar no cartão do mercado aberto mostra a lista e as ações.
+    await openMarkets(tester);
+    await tester.tap(find.text('Editar mercado'));
     await tester.pumpAndSettle();
     await tester.enterText(field('Atacadão'), 'Assaí');
     await tester.tap(find.text('Salvar'));
@@ -270,13 +325,67 @@ void main() {
     expect(find.text('Café'), findsOneWidget);
   });
 
+  testWidgets('mercado novo com nome de rede já nasce nas cores dela', (
+    tester,
+  ) async {
+    final repo = await openPhone(tester);
+    await openShopping(tester);
+    await newMarket(tester, 'Assaí');
+    final assai = (await repo.markets.watchAll().first).single;
+    expect(assai.color, 0xFF15428E);
+    expect(assai.accentColor, 0xFFF6A800);
+  });
+
+  testWidgets('editar troca as cores do mercado', (tester) async {
+    final repo = await openPhone(tester);
+    await repo.markets.upsert(atacadao);
+    await openShopping(tester);
+    await openMarkets(tester);
+    await tester.tap(find.text('Editar mercado'));
+    await tester.pumpAndSettle();
+    // A primeira bolinha de cada grupo: principal e destaque.
+    final dots = find.byType(ColorDot);
+    await tester.tap(dots.at(0));
+    await tester.pump();
+    await tester.tap(dots.at(marketColorChoices.length));
+    await tester.pump();
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    final saved = (await repo.markets.watchAll().first).single;
+    expect(saved.name, 'Atacadão');
+    expect(saved.color, marketColorChoices.first);
+    expect(saved.accentColor, marketAccentChoices.first);
+  });
+
+  testWidgets('deslizar o cartão troca de mercado', (tester) async {
+    final repo = await openPhone(tester);
+    await repo.markets.upsert(atacadao);
+    await repo.markets.upsert(carrefour);
+    await repo.shoppingItems.upsert(
+      ShoppingItem(id: 'a1', month: now, name: 'Leite', marketId: 'm1'),
+    );
+    await repo.shoppingItems.upsert(
+      ShoppingItem(id: 'c1', month: now, name: 'Café', marketId: 'm2'),
+    );
+    await openShopping(tester);
+    expect(find.text('Leite'), findsOneWidget);
+
+    await tester.fling(find.byType(MarketCard), const Offset(-200, 0), 800);
+    await tester.pumpAndSettle();
+    expect(find.text('Café'), findsOneWidget);
+    expect(find.text('Leite'), findsNothing);
+
+    await tester.fling(find.byType(MarketCard), const Offset(200, 0), 800);
+    await tester.pumpAndSettle();
+    expect(find.text('Leite'), findsOneWidget);
+  });
+
   testWidgets('o mercado escolhido fica guardado no aparelho', (tester) async {
     final repo = await openPhone(tester);
     await repo.markets.upsert(atacadao);
     await repo.markets.upsert(carrefour);
     await openShopping(tester);
-    await tester.tap(find.text('Carrefour'));
-    await tester.pumpAndSettle();
+    await pickMarket(tester, 'Carrefour');
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('shopping.market.'), 'm2');
   });
