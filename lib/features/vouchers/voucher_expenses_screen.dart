@@ -15,6 +15,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import '../../ui/platform/device_kind.dart';
 import '../scanner/scanner_screen.dart';
 import '../shopping/product_memory.dart';
+import 'company_vouchers_screen.dart';
 import 'manage_vouchers_screen.dart';
 import 'voucher_card.dart';
 import 'voucher_receipt.dart';
@@ -33,11 +34,16 @@ export 'voucher_uses.dart' show defaultCategories;
 ///
 /// Com uma casa aberta na tela inicial, mostra os vales e os gastos da casa:
 /// o que alguém da casa lança aparece na hora para os outros.
+///
+/// Com uma empresa aberta, mostra os vales que ela paga para as pessoas
+/// ([CompanyVouchersScreen]): uma empresa não recebe vales.
 class VoucherExpensesScreen extends ConsumerWidget {
   const VoucherExpensesScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final company = ref.watch(activeCompanyProvider);
+    if (company != null) return CompanyVouchersScreen(company: company);
     final summary = ref.watch(voucherSummaryProvider);
     final vouchers =
         ref.watch(spaceVouchersProvider).value ?? const <Voucher>[];

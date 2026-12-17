@@ -324,6 +324,9 @@ Future<void> deleteCompany(
     for (final card in data?.cards ?? const <SpendleCard>[]) {
       if (mine(card.companyId)) await repo.cards.delete(card.id);
     }
+    for (final v in data?.companyVouchers ?? const <CompanyVoucher>[]) {
+      if (mine(v.companyId)) await repo.companyVouchers.delete(v.id);
+    }
     await repo.companies.delete(company.id);
   });
 }
@@ -338,7 +341,7 @@ Future<bool> confirmDeleteCompany(BuildContext context, String name) async {
         DialogLabel(tr('Excluir a empresa "{0}"?', [name])),
         Text(
           tr(
-            'As despesas, gastos avulsos, cartões, receitas e a lista de compras dela também serão excluídos. Suas finanças pessoais não mudam.',
+            'As despesas, gastos avulsos, cartões, receitas, vales e a lista de compras dela também serão excluídos. Suas finanças pessoais não mudam.',
           ),
           textAlign: TextAlign.center,
           style: TextStyle(color: SpendleColors.of(ctx).muted, fontSize: 12),

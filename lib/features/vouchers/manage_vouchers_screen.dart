@@ -11,6 +11,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
 import 'voucher_card.dart';
 import 'voucher_uses.dart';
+import 'company_vouchers_screen.dart';
 
 /// "Gerenciar Vales": [n] [Nome] [R$ 0,00] [lixeira], total e (+).
 ///
@@ -21,6 +22,9 @@ class ManageVouchersScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Numa empresa os vales são os que ela paga para as pessoas.
+    final company = ref.watch(activeCompanyProvider);
+    if (company != null) return CompanyVouchersScreen(company: company);
     final c = SpendleColors.of(context);
     final vouchers = ref.watch(spaceVouchersProvider);
     final house = ref.watch(activeHouseholdProvider);
