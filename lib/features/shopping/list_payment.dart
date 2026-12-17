@@ -209,7 +209,7 @@ Future<void> payShoppingList(BuildContext context, WidgetRef ref) async {
     // Os itens guardam o primeiro gasto: apagar esse gasto libera a lista
     // para lançar de novo.
     for (final item in payment.pending) {
-      // Sem a migração 0029 o banco não guarda a marca; os gastos entram.
+      // Sem a migração 0030 o banco não guarda a marca; os gastos entram.
       if (!item.hasLaunchedColumn) continue;
       await repo.shoppingItems.upsert(
         item.copyWith(launchedExpenseId: ids.first),

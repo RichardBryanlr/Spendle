@@ -1,4 +1,4 @@
--- Testes da migração 0029 (itens da lista que já viraram gasto).
+-- Testes da migração 0030 (itens da lista que já viraram gasto).
 -- Rode com supabase/tests/run_tests.sh.
 \set ON_ERROR_STOP 1
 \set QUIET 1
@@ -6,7 +6,7 @@ set client_min_messages = warning;
 \o /dev/null
 
 -- Roda de novo: a migração pode rodar duas vezes.
-\i supabase/migrations/0029_lista_lancada.sql
+\i supabase/migrations/0030_lista_lancada.sql
 set client_min_messages = warning;
 
 insert into auth.users (id, email) values

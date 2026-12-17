@@ -845,10 +845,10 @@ class ShoppingItem implements Entity {
 
   /// Gasto em que este item já foi lançado (no vale, pela lista, ou pela
   /// nota fiscal). null = ainda não virou gasto. O banco limpa quando o
-  /// gasto é apagado (migração 0029).
+  /// gasto é apagado (migração 0030).
   final String? launchedExpenseId;
 
-  /// O banco já tem a coluna launched_expense_id (migração 0029).
+  /// O banco já tem a coluna launched_expense_id (migração 0030).
   final bool hasLaunchedColumn;
 
   /// Já virou gasto: não entra de novo no "Lançar no vale".
@@ -892,7 +892,7 @@ class ShoppingItem implements Entity {
     // Só vai quando há mercado: assim a lista continua salvando mesmo antes
     // de a migração 0007 (coluna market_id) ser aplicada no banco.
     'market_id': ?marketId,
-    // Mesma ideia: antes da migração 0029 a lista continua salvando; só a
+    // Mesma ideia: antes da migração 0030 a lista continua salvando; só a
     // marca de "já lançado" não fica.
     if (hasLaunchedColumn || launchedExpenseId != null)
       'launched_expense_id': launchedExpenseId,

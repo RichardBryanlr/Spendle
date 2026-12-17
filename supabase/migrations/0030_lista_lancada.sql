@@ -10,7 +10,7 @@
 -- pessoa da casa, em qualquer aparelho), um gatilho limpa a marca dos itens
 -- e eles voltam a poder ser lançados.
 --
--- Rode depois da 0028 (e das outras que já rodou). Pode rodar de novo sem
+-- Rode depois da 0028. Não depende da 0029 (13º), pode rodar antes ou depois dela. Pode rodar de novo sem
 -- problema. Antes desta migração o app funciona, mas os itens não guardam
 -- que já foram lançados.
 

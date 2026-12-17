@@ -237,7 +237,7 @@ Future<void> applyReceiptToShopping(
           item.copyWith(
             checked: true,
             priceCents: match.unitCents,
-            // Sem a migração 0029 o banco não guarda a marca.
+            // Sem a migração 0030 o banco não guarda a marca.
             launchedExpenseId: item.hasLaunchedColumn
                 ? launchedExpenseId
                 : null,
