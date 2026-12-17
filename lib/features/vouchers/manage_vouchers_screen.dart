@@ -9,6 +9,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
+import '../expenses/expense_rows.dart' show householdTint;
 
 /// "Gerenciar Vales": [n] [Nome] [R$ 0,00] [lixeira], total e (+).
 ///
@@ -65,6 +66,10 @@ class ManageVouchersScreen extends ConsumerWidget {
                 for (final (i, v) in list.indexed)
                   ItemRow(
                     key: ValueKey(v.id),
+                    // Vale de uma casa, visto no pessoal: bolha azul.
+                    tint: house == null && v.householdId != null
+                        ? householdTint(c)
+                        : null,
                     leading: CircleAvatar(
                       radius: 11,
                       backgroundColor: c.mainButtons,

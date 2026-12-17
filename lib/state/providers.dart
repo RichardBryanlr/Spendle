@@ -13,6 +13,7 @@ import 'package:uuid/uuid.dart';
 
 import '../core/benefit_payments.dart';
 import '../core/household_split.dart';
+import '../core/i18n.dart';
 import '../core/insights.dart';
 import '../core/month_summary.dart';
 import '../core/voucher_cycle.dart';
@@ -518,6 +519,31 @@ class SpendleData {
           allVoucherExpenses: voucherExpensesOf(householdId: householdId),
         );
 
+  /// Vales pessoais e os das casas da pessoa: os que ela usa no dia a dia.
+  List<Voucher> get myVouchers {
+    final houses = {for (final h in myHouseholds) h.id};
+    return vouchers
+        .where((v) => v.householdId == null || houses.contains(v.householdId))
+        .toList();
+  }
+
+  /// A tela de gastos com vale no pessoal: os vales pessoais e os das casas,
+  /// com todos os gastos deles. O Saldo continua só com os vales pessoais
+  /// ([personalSummary]).
+  MonthSummary myVoucherSummary(YearMonth month) {
+    final houses = {for (final h in myHouseholds) h.id};
+    return MonthSummary.compute(
+      month: month,
+      settings: settings,
+      allExpenses: const [],
+      allOneOffs: const [],
+      vouchers: myVouchers,
+      allVoucherExpenses: voucherExpenses
+          .where((e) => e.householdId == null || houses.contains(e.householdId))
+          .toList(),
+    );
+  }
+
   /// Nome de quem lançou um gasto na casa: o apelido que você deu, senão o
   /// que a pessoa pôs em "seu nome na casa". null quando não dá para saber.
   String? memberName(String householdId, String? userId) {
@@ -570,10 +596,48 @@ class SpendleData {
     return out;
   }
 
-  /// Quanto o usuário paga, somando todas as casas.
-  int myHouseholdShare(YearMonth month) => households
+  /// Casas de que o usuário faz parte.
+  List<Household> get myHouseholds => households
       .where((h) => membersOf(h.id).any((m) => m.userId == userId))
-      .fold<int>(0, (s, h) => s + splitOf(h, month).shareOf(userId));
+      .toList();
+
+  /// Quanto o usuário paga, somando todas as casas.
+  int myHouseholdShare(YearMonth month) => myHouseholds.fold<int>(
+    0,
+    (s, h) => s + splitOf(h, month).shareOf(userId),
+  );
+
+  /// Se um item da casa aparece na lista pessoal como bolha: numa casa sem
+  /// divisão, só o que a própria pessoa lançou (é o que ela paga); nas outras,
+  /// tudo, porque ela paga uma parte de cada conta.
+  bool _showsInPersonal(String? householdId, String? createdBy) {
+    final h = myHouseholds.where((h) => h.id == householdId).firstOrNull;
+    if (h == null) return false;
+    if (h.splitMode != SplitMode.none) return true;
+    return (createdBy ?? userId) == userId;
+  }
+
+  /// Despesas mensais das casas que entram como bolhas na lista pessoal.
+  List<Expense> get houseExpensesForPersonal => expenses
+      .where((e) => _showsInPersonal(e.householdId, e.createdBy))
+      .toList();
+
+  /// Gastos avulsos das casas que entram como bolhas na lista pessoal.
+  List<OneOffExpense> get houseOneOffsForPersonal => oneOffs
+      .where((e) => _showsInPersonal(e.householdId, e.createdBy))
+      .toList();
+
+  /// Etiqueta da bolha de um item da casa na lista pessoal: o nome da casa e,
+  /// quando foi outra pessoa que lançou, o nome dela.
+  String houseBadge(String householdId, String? createdBy) {
+    final house =
+        households.where((h) => h.id == householdId).firstOrNull?.name ??
+        tr('Casa');
+    final who = createdBy ?? userId;
+    if (who == userId) return house;
+    final name = memberName(householdId, who);
+    return name == null ? house : '$house · $name';
+  }
 
   /// Resumo pessoal (o que a tela inicial mostra sem filtro de cartão).
   MonthSummary personalSummary(YearMonth month) => MonthSummary.compute(
@@ -589,6 +653,8 @@ class SpendleData {
     allFinancings: financings,
     benefitPayments: benefitPayments(salaryBenefits),
     emergencySaved: emergencySavedIn(month),
+    allHouseExpenses: houseExpensesForPersonal,
+    allHouseOneOffs: houseOneOffsForPersonal,
   );
 
   /// Só as despesas de um cartão (para o carrossel), pessoal ou da
@@ -766,12 +832,17 @@ final voucherHouseholdIdProvider = Provider<String?>(
   (ref) => ref.watch(activeHouseholdProvider)?.id,
 );
 
-/// Vales do espaço aberto (pessoais ou da casa), na ordem da lista.
+/// Vales do espaço aberto, na ordem da lista. No pessoal entram também os
+/// vales das casas da pessoa (dividir um vale com quem mora junto é o caso
+/// mais comum); numa casa aberta, só os dela.
 final spaceVouchersProvider = Provider<AsyncValue<List<Voucher>>>((ref) {
   final house = ref.watch(voucherHouseholdIdProvider);
-  return ref
-      .watch(vouchersProvider)
-      .whenData((list) => list.where((v) => v.householdId == house).toList());
+  if (house != null) {
+    return ref
+        .watch(vouchersProvider)
+        .whenData((list) => list.where((v) => v.householdId == house).toList());
+  }
+  return ref.watch(spendleDataProvider).whenData((d) => d.myVouchers);
 });
 
 /// Gastos com vale do mês selecionado, no espaço aberto (pessoal ou casa).
@@ -780,7 +851,11 @@ final voucherSummaryProvider = Provider<AsyncValue<MonthSummary>>((ref) {
   final house = ref.watch(voucherHouseholdIdProvider);
   return ref
       .watch(spendleDataProvider)
-      .whenData((d) => d.voucherSummary(month, householdId: house));
+      .whenData(
+        (d) => house == null
+            ? d.myVoucherSummary(month)
+            : d.voucherSummary(month, householdId: house),
+      );
 });
 
 /// Na tela dos vales, os meses antes do mês de vale de hoje são só leitura.
@@ -870,21 +945,37 @@ List<Market> marketsOfSpace(
             : a.name.toLowerCase().compareTo(b.name.toLowerCase()),
       );
 
+/// Mercados da barra. No pessoal vêm também os mercados das casas da pessoa
+/// (depois dos pessoais), para a lista de compras dividida ficar à mão sem
+/// trocar de perfil.
 final spaceMarketsProvider = Provider<List<Market>>((ref) {
   final space = ref.watch(activeHouseholdProvider)?.id;
-  return marketsOfSpace(
-    ref.watch(marketsProvider).value ?? const [],
-    space,
-    companyId: ref.watch(shoppingCompanyIdProvider),
-  );
+  final company = ref.watch(shoppingCompanyIdProvider);
+  final all = ref.watch(marketsProvider).value ?? const <Market>[];
+  final own = marketsOfSpace(all, space, companyId: company);
+  if (space != null || company != null) return own;
+  final houses =
+      ref.watch(spendleDataProvider).value?.myHouseholds ?? const <Household>[];
+  return [...own, for (final h in houses) ...marketsOfSpace(all, h.id)];
 });
 
 /// Em qual mercado o item aparece. Item sem mercado (de antes dos mercados,
-/// ou cujo mercado sumiu) aparece no primeiro mercado do espaço.
+/// ou cujo mercado sumiu) aparece no primeiro mercado do espaço dele.
 String? effectiveMarketId(ShoppingItem item, List<Market> spaceMarkets) {
   if (spaceMarkets.any((m) => m.id == item.marketId)) return item.marketId;
-  return spaceMarkets.firstOrNull?.id;
+  return spaceMarkets
+      .where((m) => m.householdId == item.householdId)
+      .firstOrNull
+      ?.id;
 }
+
+/// Casa onde fica um item novo da lista de compras: a do mercado aberto
+/// (um mercado da casa no pessoal) ou a casa aberta.
+final shoppingHouseholdIdProvider = Provider<String?>(
+  (ref) =>
+      ref.watch(activeMarketProvider)?.householdId ??
+      ref.watch(activeHouseholdProvider)?.id,
+);
 
 /// Mercado escolhido em cada espaço (chave em [marketSpaceKey]). Fica guardado
 /// neste aparelho, para a lista abrir no último mercado usado.
@@ -941,8 +1032,8 @@ final monthShoppingItemsProvider = Provider<AsyncValue<List<ShoppingItem>>>((
   ref,
 ) {
   final month = ref.watch(selectedMonthProvider);
-  final space = ref.watch(activeHouseholdProvider)?.id;
-  final company = ref.watch(activeCompanyProvider)?.id;
+  final space = ref.watch(shoppingHouseholdIdProvider);
+  final company = space == null ? ref.watch(activeCompanyProvider)?.id : null;
   final markets = ref.watch(spaceMarketsProvider);
   final market = ref.watch(activeMarketProvider)?.id;
   return ref

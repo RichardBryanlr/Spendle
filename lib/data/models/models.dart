@@ -626,6 +626,8 @@ class VoucherExpense implements Entity {
     int? amountCents,
     String? voucherId,
     bool clearVoucher = false,
+    String? householdId,
+    bool clearHousehold = false,
   }) {
     final newDate = date ?? this.date;
     return VoucherExpense(
@@ -636,7 +638,7 @@ class VoucherExpense implements Entity {
       name: name ?? this.name,
       amountCents: amountCents ?? this.amountCents,
       voucherId: clearVoucher ? null : (voucherId ?? this.voucherId),
-      householdId: householdId,
+      householdId: clearHousehold ? null : (householdId ?? this.householdId),
       userId: userId,
     );
   }

@@ -684,6 +684,18 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                       onOpen: () =>
                                           _open(const FinancingScreen()),
                                     ),
+                                  // Contas das casas, em bolhas azuis: o que
+                                  // a pessoa paga nelas já sai do Saldo.
+                                  for (final e in s.houseExpenses)
+                                    ExpenseRow(
+                                      key: ValueKey('casa-${e.id}'),
+                                      expense: e,
+                                      month: s.month,
+                                      houseBadge: data?.houseBadge(
+                                        e.householdId!,
+                                        e.createdBy,
+                                      ),
+                                    ),
                                 ]
                               : [
                                   for (final o in s.oneOffs)
@@ -694,6 +706,15 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                         readOnly,
                                       ),
                                       child: OneOffRow(item: o),
+                                    ),
+                                  for (final o in s.houseOneOffs)
+                                    OneOffRow(
+                                      key: ValueKey('casa-${o.id}'),
+                                      item: o,
+                                      houseBadge: data?.houseBadge(
+                                        o.householdId!,
+                                        o.createdBy,
+                                      ),
                                     ),
                                   // O que passou dos vales, já somado
                                   // na fatura (o círculo marca como pago).

@@ -1477,4 +1477,8 @@ const esStrings = <String, String>{
   'É o que você lançou na casa. Já está descontado do seu saldo.':
       'Es lo que agregaste a la casa. Ya está descontado de tu saldo.',
   'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Las cuentas y gastos sueltos activados aparecen para la casa. Como la casa no tiene división, cada uno sigue pagando las cuentas que agregó. Para el auto, activa sus cuentas (seguro, impuestos, combustible).',
+  'Lista da casa': 'Lista de la casa',
+  'Onde fica': 'Dónde queda',
+  'Quem divide a casa também vê este gasto.':
+      'Quien comparte la casa también ve este gasto.',
 };

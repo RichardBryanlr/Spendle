@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n.dart';
+import '../expenses/expense_rows.dart' show householdTint;
 import '../../core/money.dart';
 import '../../core/month_summary.dart';
 import '../../core/voucher_cycle.dart';
@@ -165,7 +166,13 @@ class _NewVoucherExpenseFormState
       name: _name.text.trim(),
       amountCents: parseCents(_value.text),
       voucherId: _voucherId,
-      householdId: ref.read(voucherHouseholdIdProvider),
+      // Um gasto num vale da casa fica na casa, para quem divide o vale ver.
+      householdId:
+          widget.vouchers
+              .where((v) => v.id == _voucherId)
+              .firstOrNull
+              ?.householdId ??
+          ref.read(voucherHouseholdIdProvider),
     );
     await runGuarded(
       context,
@@ -555,8 +562,12 @@ class _VoucherExpenseRow extends ConsumerWidget {
               ?.memberName(house, expense.userId);
 
     final compact = isCompactWidth(context);
+    // No pessoal, os gastos dos vales da casa vêm numa bolha azul.
+    final inHouseBubble =
+        house != null && ref.watch(activeHouseholdProvider) == null;
     return ItemRow(
       nameFlex: 3,
+      tint: inHouseBubble ? householdTint(c) : null,
       leading: who == null
           ? null
           : Tooltip(
@@ -596,9 +607,25 @@ class _VoucherExpenseRow extends ConsumerWidget {
                   (null, tr('Sem vale')),
                   for (final v in vouchers) (v.id, v.name),
                 ],
-                onSelected: (v) => save(
-                  expense.copyWith(voucherId: v, clearVoucher: v == null),
-                ),
+                onSelected: (v) {
+                  // Trocar para um vale de outro lugar (pessoal ou casa) leva
+                  // o gasto junto, se foi a própria pessoa que lançou.
+                  final to = vouchers.where((x) => x.id == v).firstOrNull;
+                  final me = ref.read(userIdProvider);
+                  final mine = expense.userId == null || expense.userId == me;
+                  final move =
+                      to != null &&
+                      mine &&
+                      to.householdId != expense.householdId;
+                  save(
+                    expense.copyWith(
+                      voucherId: v,
+                      clearVoucher: v == null,
+                      householdId: move ? to.householdId : null,
+                      clearHousehold: move && to.householdId == null,
+                    ),
+                  );
+                },
                 isSelected: (v) => v == expense.voucherId,
               );
         return [
