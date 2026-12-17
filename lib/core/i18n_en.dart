@@ -697,7 +697,6 @@ const enStrings = <String, String>{
   '{0}× de {1}': '{0}× of {1}',
   'À vista': 'Paid in full',
   // Empresas
-  'As despesas, gastos avulsos, cartões, receitas e a lista de compras dela também serão excluídos. Suas finanças pessoais não mudam.': 'Its expenses, one-off expenses, cards, income and shopping list will be deleted too. Your personal finances stay the same.',
   'Contas de cada empresa, longe das suas':
       "Each company's bills, apart from yours",
   'Criar empresa': 'Create company',
@@ -1437,10 +1436,10 @@ const enStrings = <String, String>{
   'Nenhuma conta rolando neste mês.': 'No bills running this month.',
   'Nenhuma lista. Crie um mercado na lista de compras.':
       'No lists. Create a store in the shopping list.',
-  'O que a casa vê': 'What the household sees',
+  'Compartilhar com a casa': 'Share with household',
   'Quem está em "{0}" passa a ver essa lista, com os itens de todos os meses, e pode pôr e marcar itens. Só você tira da casa.': 'Everyone in "{0}" will see this list, with the items of every month, and can add and check items. Only you can take it out of the household.',
   'Quem está em "{0}" passa a ver o vale e os gastos já lançados nele, e pode lançar gastos também. O vale continua sendo seu: só você tira da casa.': 'Everyone in "{0}" will see the voucher and the expenses already logged on it, and can log expenses too. The voucher is still yours: only you can take it out of the household.',
-  'Quem está em "{0}" vê só o que estiver ligado aqui. O resto continua só seu: gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.': 'People in "{0}" see only what is turned on here. Everything else stays yours alone: personal expenses, cards, salary, income, savings, goals and businesses.',
+  'Escolha o que você divide com "{0}". O que ficar desligado continua só seu, assim como gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.': 'Choose what you share with "{0}". Anything switched off stays only yours, as do personal expenses, cards, salary, income, reserve, goals and companies.',
   'Só meu': 'Only mine',
   'Só quem lançou pode mudar onde isso fica.':
       'Only the person who added it can change where it goes.',
@@ -1463,4 +1462,53 @@ const enStrings = <String, String>{
       'Tap someone\'s name to give them a nickname only you see.',
   'esta pessoa': 'this person',
   'É como você aparece para quem divide casas e metas com você.': 'This is how you appear to people who share households and goals with you.',
+  'A empresa não recebe vales: ela paga para as pessoas. Cadastre os vales que ela paga, como vale-refeição e vale-transporte, e quanto vai para cada pessoa.': 'A company doesn\'t receive vouchers: it pays them to people. Add the vouchers it pays, like meal and transit vouchers, and how much goes to each person.',
+  'O que a empresa paga de vale para cada pessoa. Os vales ficam só aqui, fora das despesas; marque o círculo quando carregar o vale do mês.': 'What the company pays in vouchers to each person. Vouchers stay here only, outside the expenses; tick the circle when you load the month\'s voucher.',
+  'As despesas, gastos avulsos, cartões, receitas, vales e a lista de compras dela também serão excluídos. Suas finanças pessoais não mudam.': 'Its expenses, one-off expenses, cards, income, vouchers and shopping list will be deleted too. Your personal finances stay the same.',
+  'Carregado em {0}': 'Loaded in {0}',
+  'Dia em que a empresa carrega o vale (1 a 31):':
+      'Day the company loads the voucher (1 to 31):',
+  'Ex.: Ana': 'E.g.: Ana',
+  'Ex.: Vale-refeição': 'E.g.: Meal voucher',
+  'Nenhum vale distribuído': 'No vouchers handed out',
+  'Ninguém recebe este vale ainda.': 'Nobody gets this voucher yet.',
+  'Nome de quem recebe': 'Name of who gets it',
+  'O banco de dados ainda não tem a tabela de vales das empresas. Rode a migração 0024 no Supabase e abra o app de novo.': 'The database doesn\'t have the company vouchers table yet. Run migration 0024 in Supabase and open the app again.',
+  'Pessoa': 'Person',
+  'Qual vale a empresa paga?': 'Which voucher does the company pay?',
+  'Quanto {0} recebe por mês?': 'How much does {0} get per month?',
+  'Quem recebe o {0}?': 'Who gets the {0}?',
+  'Tirar do vale': 'Remove from voucher',
+  'Total por mês': 'Total per month',
+  'Total · 1 pessoa': 'Total · 1 person',
+  'Total · {0} pessoas': 'Total · {0} people',
+  'Vales da empresa': 'Company vouchers',
+  'Vales da empresa ainda não ativados': 'Company vouchers not turned on yet',
+  'Vales da empresa · {0}': 'Company vouchers · {0}',
+  'Sem divisão': 'No split',
+  'Nada na casa': 'Nothing in the household',
+  'Tudo na casa': 'Everything in the household',
+  '{0} de {1} na casa': '{0} of {1} in the household',
+  'Toque num tipo para ver os itens e escolher um por um. Só quem lançou um item consegue tirar da casa.': 'Tap a type to see its items and pick them one by one. Only whoever added an item can take it out of the household.',
+  'Levar 1 item de "{0}" para a casa?':
+      'Move 1 item from "{0}" to the household?',
+  'Levar {0} itens de "{1}" para a casa?':
+      'Move {0} items from "{1}" to the household?',
+  'Tirar 1 item de "{0}" da casa?':
+      'Take 1 item from "{0}" out of the household?',
+  'Tirar {0} itens de "{1}" da casa?':
+      'Take {0} items from "{1}" out of the household?',
+  'Quem está em "{0}" passa a ver: {1}.': 'People in "{0}" will see: {1}.',
+  'Os gastos já lançados nos vales vão junto.':
+      'The spending already added to the vouchers goes along.',
+  'Os itens das listas, de todos os meses, vão junto.':
+      'The list items, from every month, go along.',
+  'Eles entram na divisão da casa.': 'They go into the household split.',
+  'Voltam a ser só seus: {0}.': 'These go back to being only yours: {0}.',
+  'Levar para a casa': 'Move to household',
+  '{0}: agora aparece para a casa.': '{0}: now shown to the household.',
+  '{0}: voltou a ser só seu.': '{0}: back to being only yours.',
+  'Ninguém divide nada: cada um paga as contas que lançou na casa. A casa serve para ver e usar juntos os vales, as listas e as contas ligadas.': 'Nothing is split: each person pays the bills they added to the household. The household is for seeing and using together the vouchers, lists and bills that are switched on.',
+  'É o que você lançou na casa. Já está descontado do seu saldo.': 'It\'s what you added to the household. It\'s already taken out of your balance.',
+  'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Bills and one-off expenses that are switched on show up for the household. Since the household has no split, each person keeps paying the bills they added. For the car, switch on its bills (insurance, taxes, fuel).',
 };

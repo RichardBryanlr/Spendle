@@ -356,7 +356,7 @@ class _HouseCard extends ConsumerWidget {
                         style: TextStyle(color: c.text, fontSize: 14),
                       ),
                     ),
-                    if (house.splitMode != SplitMode.equal)
+                    if (house.splitMode.usesIncome)
                       Tooltip(
                         message: m.userId == userId
                             ? tr('Editar sua renda')
@@ -466,7 +466,7 @@ class _HouseCard extends ConsumerWidget {
                 ]),
                 style: small,
               ),
-              if (house.splitMode != SplitMode.equal &&
+              if (house.splitMode.usesIncome &&
                   me != null &&
                   me.incomeCents == 0)
                 Padding(
@@ -483,7 +483,7 @@ class _HouseCard extends ConsumerWidget {
                 ),
               const SizedBox(height: 12),
               PillButton(
-                label: tr('O que a casa vê'),
+                label: tr('Compartilhar com a casa'),
                 icon: SpendleIcons.people,
                 primary: false,
                 height: 36,
@@ -548,6 +548,9 @@ class _HouseCard extends ConsumerWidget {
   }
 
   String _modeHelp(SplitMode mode) => switch (mode) {
+    SplitMode.none => tr(
+      'Ninguém divide nada: cada um paga as contas que lançou na casa. A casa serve para ver e usar juntos os vales, as listas e as contas ligadas.',
+    ),
     SplitMode.equal => tr('Cada um paga a mesma parte das despesas da casa.'),
     SplitMode.proportional => tr(
       'Quem ganha mais paga mais: a parte de cada um segue a proporção da renda informada.',

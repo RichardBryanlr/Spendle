@@ -225,6 +225,12 @@ void main() {
       100,
       scrollable: find.byType(Scrollable).last,
     );
+    // No meio da tela, longe da beirada de baixo.
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Sair da casa')),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sair da casa'));
     await tester.pumpAndSettle();
 

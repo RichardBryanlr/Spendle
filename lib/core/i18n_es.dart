@@ -692,7 +692,6 @@ const esStrings = <String, String>{
   '{0}× de {1}': '{0}× de {1}',
   'À vista': 'Al contado',
   // Empresas
-  'As despesas, gastos avulsos, cartões, receitas e a lista de compras dela também serão excluídos. Suas finanças pessoais não mudam.': 'Sus gastos, gastos sueltos, tarjetas, ingresos y lista de compras también se eliminarán. Tus finanzas personales no cambian.',
   'Contas de cada empresa, longe das suas':
       'Cuentas de cada empresa, aparte de las tuyas',
   'Criar empresa': 'Crear empresa',
@@ -1434,10 +1433,10 @@ const esStrings = <String, String>{
   'Nenhuma conta rolando neste mês.': 'Ninguna cuenta corriendo este mes.',
   'Nenhuma lista. Crie um mercado na lista de compras.':
       'Ninguna lista. Crea un mercado en la lista de compras.',
-  'O que a casa vê': 'Lo que ve la casa',
+  'Compartilhar com a casa': 'Compartir con la casa',
   'Quem está em "{0}" passa a ver essa lista, com os itens de todos os meses, e pode pôr e marcar itens. Só você tira da casa.': 'Quien está en "{0}" pasa a ver esta lista, con los artículos de todos los meses, y puede agregar y marcar artículos. Solo tú la sacas de la casa.',
   'Quem está em "{0}" passa a ver o vale e os gastos já lançados nele, e pode lançar gastos também. O vale continua sendo seu: só você tira da casa.': 'Quien está en "{0}" pasa a ver el vale y los gastos ya anotados en él, y también puede anotar gastos. El vale sigue siendo tuyo: solo tú lo sacas de la casa.',
-  'Quem está em "{0}" vê só o que estiver ligado aqui. O resto continua só seu: gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.': 'Quien está en "{0}" ve solo lo que esté activado aquí. El resto sigue siendo solo tuyo: gastos personales, tarjetas, salario, ingresos, reserva, metas y empresas.',
+  'Escolha o que você divide com "{0}". O que ficar desligado continua só seu, assim como gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.': 'Elige lo que compartes con "{0}". Lo que quede apagado sigue siendo solo tuyo, igual que los gastos personales, tarjetas, salario, ingresos, reserva, metas y empresas.',
   'Só meu': 'Solo mío',
   'Só quem lançou pode mudar onde isso fica.':
       'Solo quien lo anotó puede cambiar dónde queda.',
@@ -1461,4 +1460,54 @@ const esStrings = <String, String>{
   'esta pessoa': 'esta persona',
   'É como você aparece para quem divide casas e metas com você.':
       'Así te ven quienes comparten casas y metas contigo.',
+  'A empresa não recebe vales: ela paga para as pessoas. Cadastre os vales que ela paga, como vale-refeição e vale-transporte, e quanto vai para cada pessoa.': 'Una empresa no recibe vales: los paga a las personas. Agrega los vales que paga, como vale de comida y de transporte, y cuánto va para cada persona.',
+  'O que a empresa paga de vale para cada pessoa. Os vales ficam só aqui, fora das despesas; marque o círculo quando carregar o vale do mês.': 'Lo que la empresa paga en vales a cada persona. Los vales quedan solo aquí, fuera de los gastos; marca el círculo cuando cargues el vale del mes.',
+  'As despesas, gastos avulsos, cartões, receitas, vales e a lista de compras dela também serão excluídos. Suas finanças pessoais não mudam.': 'Sus gastos, gastos sueltos, tarjetas, ingresos, vales y lista de compras también se eliminarán. Tus finanzas personales no cambian.',
+  'Carregado em {0}': 'Cargado en {0}',
+  'Dia em que a empresa carrega o vale (1 a 31):':
+      'Día en que la empresa carga el vale (1 a 31):',
+  'Ex.: Ana': 'Ej.: Ana',
+  'Ex.: Vale-refeição': 'Ej.: Vale de comida',
+  'Nenhum vale distribuído': 'Ningún vale distribuido',
+  'Ninguém recebe este vale ainda.': 'Nadie recibe este vale todavía.',
+  'Nome de quem recebe': 'Nombre de quien lo recibe',
+  'O banco de dados ainda não tem a tabela de vales das empresas. Rode a migração 0024 no Supabase e abra o app de novo.': 'La base de datos todavía no tiene la tabla de vales de las empresas. Ejecuta la migración 0024 en Supabase y abre la app de nuevo.',
+  'Pessoa': 'Persona',
+  'Qual vale a empresa paga?': '¿Qué vale paga la empresa?',
+  'Quanto {0} recebe por mês?': '¿Cuánto recibe {0} por mes?',
+  'Quem recebe o {0}?': '¿Quién recibe el {0}?',
+  'Tirar do vale': 'Quitar del vale',
+  'Total por mês': 'Total por mes',
+  'Total · 1 pessoa': 'Total · 1 persona',
+  'Total · {0} pessoas': 'Total · {0} personas',
+  'Vales da empresa': 'Vales de la empresa',
+  'Vales da empresa ainda não ativados':
+      'Vales de la empresa todavía no activados',
+  'Vales da empresa · {0}': 'Vales de la empresa · {0}',
+  'Sem divisão': 'Sin división',
+  'Nada na casa': 'Nada en la casa',
+  'Tudo na casa': 'Todo en la casa',
+  '{0} de {1} na casa': '{0} de {1} en la casa',
+  'Toque num tipo para ver os itens e escolher um por um. Só quem lançou um item consegue tirar da casa.': 'Toca un tipo para ver sus elementos y elegirlos uno por uno. Solo quien agregó un elemento puede sacarlo de la casa.',
+  'Levar 1 item de "{0}" para a casa?':
+      '¿Llevar 1 elemento de "{0}" a la casa?',
+  'Levar {0} itens de "{1}" para a casa?':
+      '¿Llevar {0} elementos de "{1}" a la casa?',
+  'Tirar 1 item de "{0}" da casa?': '¿Sacar 1 elemento de "{0}" de la casa?',
+  'Tirar {0} itens de "{1}" da casa?':
+      '¿Sacar {0} elementos de "{1}" de la casa?',
+  'Quem está em "{0}" passa a ver: {1}.': 'Quienes están en "{0}" verán: {1}.',
+  'Os gastos já lançados nos vales vão junto.':
+      'Los gastos ya registrados en los vales van también.',
+  'Os itens das listas, de todos os meses, vão junto.':
+      'Los elementos de las listas, de todos los meses, van también.',
+  'Eles entram na divisão da casa.': 'Entran en la división de la casa.',
+  'Voltam a ser só seus: {0}.': 'Vuelven a ser solo tuyos: {0}.',
+  'Levar para a casa': 'Llevar a la casa',
+  '{0}: agora aparece para a casa.': '{0}: ahora aparece para la casa.',
+  '{0}: voltou a ser só seu.': '{0}: volvió a ser solo tuyo.',
+  'Ninguém divide nada: cada um paga as contas que lançou na casa. A casa serve para ver e usar juntos os vales, as listas e as contas ligadas.': 'Nadie divide nada: cada uno paga las cuentas que agregó a la casa. La casa sirve para ver y usar juntos los vales, las listas y las cuentas activadas.',
+  'É o que você lançou na casa. Já está descontado do seu saldo.':
+      'Es lo que agregaste a la casa. Ya está descontado de tu saldo.',
+  'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Las cuentas y gastos sueltos activados aparecen para la casa. Como la casa no tiene división, cada uno sigue pagando las cuentas que agregó. Para el auto, activa sus cuentas (seguro, impuestos, combustible).',
 };
