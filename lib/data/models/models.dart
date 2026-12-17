@@ -56,7 +56,7 @@ class UserSettings implements Entity {
   final int salaryCents;
 
   /// Salário bruto (antes de INSS e IR), para as férias e o 13º. Nulo quando
-  /// o servidor ainda não tem a coluna (migração 0025): aí o app não manda
+  /// o servidor ainda não tem a coluna (migração 0026): aí o app não manda
   /// o campo, para não recusarem o salário líquido junto.
   final int? grossSalaryCents;
 

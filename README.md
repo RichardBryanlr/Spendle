@@ -22,7 +22,7 @@ sem moldura, e na web aparece centralizado.
 
 | Onde | O que faz |
 |------|-----------|
-| **Tela inicial** | Salário, receita extra do mês, Reserva Livre, abas *Despesas mensais* / *Gastos avulsos*, Fatura com bolinha de status (toque nela para ver o que cada cor quer dizer) e Saldo. Arraste para os lados para trocar de mês. Na primeira abertura o app pergunta o seu nome, o salário bruto e o líquido (Ajustes > Sobre você); o bruto já preenche as férias e o 13º (migração 0025). |
+| **Tela inicial** | Salário, receita extra do mês, Reserva Livre, abas *Despesas mensais* / *Gastos avulsos*, Fatura com bolinha de status (toque nela para ver o que cada cor quer dizer) e Saldo. Arraste para os lados para trocar de mês. Na primeira abertura o app pergunta o seu nome, o salário bruto e o líquido (Ajustes > Sobre você); o bruto já preenche as férias e o 13º (migração 0026). |
 | **Despesas** | Parcelas (`2/10`), marcar como pago, renomear tocando no nome, excluir várias segurando a linha (celular) ou pela lixeira (computador). |
 | **Cartões** | Carrossel de cartões com banco, cor e dia de fechamento; a fatura e a lista filtram pelo cartão escolhido. |
 | **Perfis** | Botão redondo no canto superior esquerdo: *Pessoal*, cada **empresa** e cada **casa compartilhada**. |

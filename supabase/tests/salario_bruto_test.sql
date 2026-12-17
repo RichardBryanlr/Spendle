@@ -1,4 +1,4 @@
--- Testes da migração 0025 (o salário bruto em Ajustes).
+-- Testes da migração 0026 (o salário bruto em Ajustes).
 -- Rode com supabase/tests/run_tests.sh.
 \set ON_ERROR_STOP 1
 \set QUIET 1
@@ -51,7 +51,7 @@ select public.t_ok(
   (select gross_salary_cents from public.user_settings where user_id = :lia::uuid) = 500000,
   'o bruto fica na conta de quem salvou');
 
--- Quem já tinha Ajustes salvos antes da 0025 fica com o bruto zerado.
+-- Quem já tinha Ajustes salvos antes da 0026 fica com o bruto zerado.
 select public.t_as(:teo, $$insert into public.user_settings (salary_cents) values (300000) returning user_id$$);
 select public.t_ok(
   (select gross_salary_cents from public.user_settings where user_id = :teo::uuid) = 0,
