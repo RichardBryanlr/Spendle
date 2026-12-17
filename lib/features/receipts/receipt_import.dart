@@ -41,38 +41,8 @@ class _Choice {
 /// gasto avulso ou despesa no cartão (à vista ou parcelada), atualiza os
 /// preços dos produtos e marca os itens da lista de compras.
 Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
-  final code = await scanCode(context, ScanKind.receipt);
-  if (code == null || !context.mounted) return;
-
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  final navigator = Navigator.of(context);
-  showSpendleDialog<void>(
-    context,
-    builder: (_) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        CircularProgressIndicator(),
-        SizedBox(height: 16),
-        DialogLabel(tr('Lendo a nota fiscal...')),
-      ],
-    ),
-  );
-
-  Receipt receipt;
-  try {
-    receipt = await fetchReceipt(code);
-  } catch (e) {
-    navigator.pop();
-    messenger?.showSnackBar(
-      SnackBar(
-        content: Text(e is ReceiptException ? e.message : friendlyError(e)),
-        duration: const Duration(seconds: 6),
-      ),
-    );
-    return;
-  }
-  navigator.pop();
-  if (!context.mounted) return;
+  final receipt = await scanReceipt(context);
+  if (receipt == null || !context.mounted) return;
 
   final choice = await showSpendleDialog<_Choice>(
     context,
@@ -81,6 +51,7 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
   );
   if (choice == null || !context.mounted) return;
 
+  final messenger = ScaffoldMessenger.maybeOf(context);
   final data = ref.read(spendleDataProvider).value;
   final repo = ref.read(repositoryProvider);
   final house = ref.read(activeHouseholdProvider);
@@ -125,52 +96,12 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
         ),
       );
     }
-
-    if (choice.updatePrices) {
-      for (final item in receipt.items) {
-        await rememberPrice(
-          ref,
-          name: item.name,
-          priceCents: item.unitCents,
-          barcode: item.barcode,
-          on: date,
-        );
-      }
-    }
-
-    if (choice.checkList) {
-      final month = YearMonth.fromDate(date);
-      // Lista do mercado com o nome da loja da nota; se nenhum mercado
-      // combinar, a do mercado aberto.
-      final markets = marketsOfSpace(
-        ref.read(marketsProvider).value ?? const <Market>[],
-        house?.id,
-        companyId: company?.id,
-      );
-      final market =
-          marketForStore(markets, receipt.store)?.id ??
-          ref.read(activeMarketProvider)?.id;
-      final list =
-          (ref.read(shoppingItemsProvider).value ?? const <ShoppingItem>[])
-              .where(
-                (i) =>
-                    i.month == month &&
-                    i.householdId == house?.id &&
-                    i.companyId == company?.id &&
-                    effectiveMarketId(i, markets) == market &&
-                    !i.checked,
-              );
-      for (final item in list) {
-        final match = receipt.items
-            .where((r) => namesMatch(item.name, r.name))
-            .firstOrNull;
-        if (match != null) {
-          await repo.shoppingItems.upsert(
-            item.copyWith(checked: true, priceCents: match.unitCents),
-          );
-        }
-      }
-    }
+    await applyReceiptToShopping(
+      ref,
+      receipt,
+      updatePrices: choice.updatePrices,
+      checkList: choice.checkList,
+    );
   });
 
   messenger?.showSnackBar(
@@ -180,6 +111,101 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
       ),
     ),
   );
+}
+
+/// Abre a câmera no QR Code da nota fiscal e baixa a nota, mostrando
+/// "Lendo a nota fiscal..." enquanto isso. Devolve null se a pessoa
+/// cancelar ou a nota não puder ser lida (o aviso já aparece na tela).
+Future<Receipt?> scanReceipt(BuildContext context) async {
+  final code = await scanCode(context, ScanKind.receipt);
+  if (code == null || !context.mounted) return null;
+
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final navigator = Navigator.of(context);
+  showSpendleDialog<void>(
+    context,
+    builder: (_) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CircularProgressIndicator(),
+        SizedBox(height: 16),
+        DialogLabel(tr('Lendo a nota fiscal...')),
+      ],
+    ),
+  );
+
+  try {
+    final receipt = await fetchReceipt(code);
+    navigator.pop();
+    return receipt;
+  } catch (e) {
+    navigator.pop();
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(e is ReceiptException ? e.message : friendlyError(e)),
+        duration: const Duration(seconds: 6),
+      ),
+    );
+    return null;
+  }
+}
+
+/// Depois de lançar uma nota: guarda os preços dos produtos e marca na lista
+/// de compras do mês os itens que vieram nela.
+Future<void> applyReceiptToShopping(
+  WidgetRef ref,
+  Receipt receipt, {
+  required bool updatePrices,
+  required bool checkList,
+}) async {
+  final repo = ref.read(repositoryProvider);
+  final house = ref.read(activeHouseholdProvider);
+  final company = house == null ? ref.read(activeCompanyProvider) : null;
+  final date = receipt.date ?? DateTime.now();
+  if (updatePrices) {
+    for (final item in receipt.items) {
+      await rememberPrice(
+        ref,
+        name: item.name,
+        priceCents: item.unitCents,
+        barcode: item.barcode,
+        on: date,
+      );
+    }
+  }
+
+  if (checkList) {
+    final month = YearMonth.fromDate(date);
+    // Lista do mercado com o nome da loja da nota; se nenhum mercado
+    // combinar, a do mercado aberto.
+    final markets = marketsOfSpace(
+      ref.read(marketsProvider).value ?? const <Market>[],
+      house?.id,
+      companyId: company?.id,
+    );
+    final market =
+        marketForStore(markets, receipt.store)?.id ??
+        ref.read(activeMarketProvider)?.id;
+    final list =
+        (ref.read(shoppingItemsProvider).value ?? const <ShoppingItem>[]).where(
+          (i) =>
+              i.month == month &&
+              i.householdId == house?.id &&
+              i.companyId == company?.id &&
+              effectiveMarketId(i, markets) == market &&
+              !i.checked,
+        );
+    for (final item in list) {
+      final match = receipt.items
+          .where((r) => namesMatch(item.name, r.name))
+          .firstOrNull;
+      if (match != null) {
+        await repo.shoppingItems.upsert(
+          item.copyWith(checked: true, priceCents: match.unitCents),
+        );
+      }
+    }
+  }
 }
 
 String _titleCase(String s) => s
@@ -264,57 +290,7 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          formatCents(r.totalCents),
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: c.text,
-            fontWeight: FontWeight.bold,
-            fontSize: 26,
-          ),
-        ),
-        Text(
-          '${shortStoreName(r.store)}${r.date != null ? ' · ${formatBrDate(r.date!)}' : ''} · '
-          '${r.items.length == 1 ? tr('1 item') : tr('{0} itens', [r.items.length])}',
-          textAlign: TextAlign.center,
-          style: small,
-        ),
-        const SizedBox(height: 12),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.22,
-          ),
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              for (final item in r.items)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _titleCase(item.name),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: c.text, fontSize: 12.5),
-                        ),
-                      ),
-                      if (item.quantity != 1)
-                        Text(
-                          ' ${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 3).replaceAll('.', ',')}× ',
-                          style: small,
-                        ),
-                      Text(
-                        formatCents(item.totalCents),
-                        style: TextStyle(color: c.text, fontSize: 12.5),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
+        ReceiptSummary(receipt: r),
         const SizedBox(height: 14),
         DialogLabel(tr('Nome do lançamento:'), size: 14),
         PillTextField(controller: _name, height: 40),
@@ -382,12 +358,12 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
             ),
           ),
         const SizedBox(height: 12),
-        _CheckLine(
+        ReceiptCheckLine(
           label: tr('Guardar os preços para a lista de compras'),
           value: _updatePrices,
           onChanged: (v) => setState(() => _updatePrices = v),
         ),
-        _CheckLine(
+        ReceiptCheckLine(
           label: tr('Marcar os itens comprados na lista'),
           value: _checkList,
           onChanged: (v) => setState(() => _checkList = v),
@@ -410,8 +386,9 @@ class _ReceiptDialogState extends ConsumerState<_ReceiptDialog> {
   }
 }
 
-class _CheckLine extends StatelessWidget {
-  const _CheckLine({
+class ReceiptCheckLine extends StatelessWidget {
+  const ReceiptCheckLine({
+    super.key,
     required this.label,
     required this.value,
     required this.onChanged,
@@ -443,4 +420,75 @@ class _CheckLine extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Topo dos painéis de nota fiscal: o total, a loja, a data e os itens.
+class ReceiptSummary extends StatelessWidget {
+  const ReceiptSummary({super.key, required this.receipt});
+
+  final Receipt receipt;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final r = receipt;
+    final small = TextStyle(color: c.text.withValues(alpha: 0.7), fontSize: 12);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          formatCents(r.totalCents),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: c.text,
+            fontWeight: FontWeight.bold,
+            fontSize: 26,
+          ),
+        ),
+        Text(
+          '${shortStoreName(r.store)}${r.date != null ? ' · ${formatBrDate(r.date!)}' : ''} · '
+          '${r.items.length == 1 ? tr('1 item') : tr('{0} itens', [r.items.length])}',
+          textAlign: TextAlign.center,
+          style: small,
+        ),
+        const SizedBox(height: 12),
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.22,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final item in r.items)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _titleCase(item.name),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.text, fontSize: 12.5),
+                        ),
+                      ),
+                      if (item.quantity != 1)
+                        Text(
+                          ' ${item.quantity.toStringAsFixed(item.quantity % 1 == 0 ? 0 : 3).replaceAll('.', ',')}× ',
+                          style: small,
+                        ),
+                      Text(
+                        formatCents(item.totalCents),
+                        style: TextStyle(color: c.text, fontSize: 12.5),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }

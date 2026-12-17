@@ -10,6 +10,8 @@ import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
 import '../expenses/expense_rows.dart' show householdTint;
+import 'voucher_card.dart';
+import 'voucher_uses.dart';
 import 'company_vouchers_screen.dart';
 
 /// "Gerenciar Vales": [n] [Nome] [R$ 0,00] [lixeira], total e (+).
@@ -74,19 +76,35 @@ class ManageVouchersScreen extends ConsumerWidget {
                     tint: house == null && v.householdId != null
                         ? householdTint(c)
                         : null,
-                    leading: CircleAvatar(
-                      radius: 11,
-                      backgroundColor: c.mainButtons,
-                      child: Text(
-                        '${i + 1}',
-                        style: TextStyle(color: c.icons1, fontSize: 11),
-                      ),
+                    // O cartão do vale, pequeno: tocar escolhe as cores.
+                    leading: VoucherCardSwatch(
+                      key: ValueKey('cor-${v.id}'),
+                      voucher: v,
+                      index: i,
                     ),
-                    name: NameCell(
-                      value: v.name,
-                      focusTitle: tr('Renomear vale'),
-                      details: formatCents(v.amountCents),
-                      onRename: (t) => save(v.copyWith(name: t)),
+                    // Embaixo do nome: para que tipos de gasto o vale serve
+                    // (um vale pode servir para o mercado e a gasolina).
+                    name: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        NameCell(
+                          value: v.name,
+                          focusTitle: tr('Renomear vale'),
+                          details: formatCents(v.amountCents),
+                          onRename: (t) => save(v.copyWith(name: t)),
+                        ),
+                        _UsesButton(
+                          key: ValueKey('usos-${v.id}'),
+                          voucher: v,
+                          onPressed: () async {
+                            final uses = await pickVoucherUses(context, ref, v);
+                            if (uses != null && context.mounted) {
+                              await save(v.copyWith(uses: uses));
+                            }
+                          },
+                        ),
+                      ],
                     ),
                     details: (phone) => [
                       SizedBox(
@@ -172,6 +190,56 @@ class ManageVouchersScreen extends ConsumerWidget {
               ),
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// "Serve para Mercado e Gasolina": abre a escolha dos tipos de gasto.
+class _UsesButton extends StatelessWidget {
+  const _UsesButton({
+    super.key,
+    required this.voucher,
+    required this.onPressed,
+  });
+
+  final Voucher voucher;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final phone = isPhoneLayout(context);
+    return Padding(
+      padding: EdgeInsets.only(
+        left: phone ? 0 : 4,
+        top: phone ? 2 : 0,
+        bottom: phone ? 2 : 6,
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  voucherUsesLabel(voucher),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: c.text.withValues(alpha: 0.75),
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              SpendleIcon(SpendleIcons.pencil, color: c.icons2, size: 11),
+            ],
+          ),
         ),
       ),
     );

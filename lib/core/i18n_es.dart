@@ -1460,6 +1460,18 @@ const esStrings = <String, String>{
   'esta pessoa': 'esta persona',
   'É como você aparece para quem divide casas e metas com você.':
       'Así te ven quienes comparten casas y metas contigo.',
+  'Adicionar tipo': 'Agregar tipo',
+  'Compra': 'Compra',
+  'Entra nos gastos com vale com a data da nota.':
+      'Entra en los gastos con vale con la fecha de la factura.',
+  'Marque todos os tipos de gasto em que dá para usar este vale. Sem nada marcado, ele serve para tudo.': 'Marca todos los tipos de gasto en los que se puede usar este vale. Sin nada marcado, sirve para todo.',
+  'Outro tipo': 'Otro tipo',
+  'Para que o {0} serve?': '¿Para qué sirve {0}?',
+  'Serve para tudo': 'Sirve para todo',
+  '{0} e mais {1}': '{0} y {1} más',
+  'Não achei esse produto. Digite o nome dele.':
+      'No encontré este producto. Escribe su nombre.',
+  'Serve para {0}': 'Sirve para {0}',
   'A empresa não recebe vales: ela paga para as pessoas. Cadastre os vales que ela paga, como vale-refeição e vale-transporte, e quanto vai para cada pessoa.': 'Una empresa no recibe vales: los paga a las personas. Agrega los vales que paga, como vale de comida y de transporte, y cuánto va para cada persona.',
   'O que a empresa paga de vale para cada pessoa. Os vales ficam só aqui, fora das despesas; marque o círculo quando carregar o vale do mês.': 'Lo que la empresa paga en vales a cada persona. Los vales quedan solo aquí, fuera de los gastos; marca el círculo cuando cargues el vale del mes.',
   'As despesas, gastos avulsos, cartões, receitas, vales e a lista de compras dela também serão excluídos. Suas finanças pessoais não mudam.': 'Sus gastos, gastos sueltos, tarjetas, ingresos, vales y lista de compras también se eliminarán. Tus finanzas personales no cambian.',
@@ -1517,6 +1529,14 @@ const esStrings = <String, String>{
   'Salário líquido:': 'Sueldo neto:',
   'O que cai na sua conta num mês normal. O app usa na renda do mês.': 'Lo que llega a tu cuenta en un mes normal. La app lo usa como ingreso del mes.',
   'Seu nome e seu salário': 'Tu nombre y tu sueldo',
+  'Passou': 'Se pasó',
+  'Escolher as cores do {0}': 'Elegir los colores de {0}',
+  'Cores do {0}': 'Colores de {0}',
+  'Cor do cartão': 'Color de la tarjeta',
+  'Segunda cor': 'Segundo color',
+  'Uma faixa em diagonal no cartão. É opcional.':
+      'Una franja en diagonal en la tarjeta. Es opcional.',
+  'Sem segunda cor': 'Sin segundo color',
   'Lista da casa': 'Lista de la casa',
   'Onde fica': 'Dónde queda',
   'Quem divide a casa também vê este gasto.':

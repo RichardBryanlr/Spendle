@@ -1462,6 +1462,18 @@ const enStrings = <String, String>{
       'Tap someone\'s name to give them a nickname only you see.',
   'esta pessoa': 'this person',
   'É como você aparece para quem divide casas e metas com você.': 'This is how you appear to people who share households and goals with you.',
+  'Adicionar tipo': 'Add type',
+  'Compra': 'Purchase',
+  'Entra nos gastos com vale com a data da nota.':
+      'It goes into voucher spending with the receipt date.',
+  'Marque todos os tipos de gasto em que dá para usar este vale. Sem nada marcado, ele serve para tudo.': 'Tick every kind of spending this voucher can pay for. With nothing ticked, it works for everything.',
+  'Outro tipo': 'Other type',
+  'Para que o {0} serve?': 'What can {0} pay for?',
+  'Serve para tudo': 'Works for everything',
+  '{0} e mais {1}': '{0} and {1} more',
+  'Não achei esse produto. Digite o nome dele.':
+      'I couldn\'t find this product. Type its name.',
+  'Serve para {0}': 'Works for {0}',
   'A empresa não recebe vales: ela paga para as pessoas. Cadastre os vales que ela paga, como vale-refeição e vale-transporte, e quanto vai para cada pessoa.': 'A company doesn\'t receive vouchers: it pays them to people. Add the vouchers it pays, like meal and transit vouchers, and how much goes to each person.',
   'O que a empresa paga de vale para cada pessoa. Os vales ficam só aqui, fora das despesas; marque o círculo quando carregar o vale do mês.': 'What the company pays in vouchers to each person. Vouchers stay here only, outside the expenses; tick the circle when you load the month\'s voucher.',
   'As despesas, gastos avulsos, cartões, receitas, vales e a lista de compras dela também serão excluídos. Suas finanças pessoais não mudam.': 'Its expenses, one-off expenses, cards, income, vouchers and shopping list will be deleted too. Your personal finances stay the same.',
@@ -1518,6 +1530,14 @@ const enStrings = <String, String>{
   'Salário líquido:': 'Net salary:',
   'O que cai na sua conta num mês normal. O app usa na renda do mês.': 'What reaches your account in a normal month. The app uses it as the month\'s income.',
   'Seu nome e seu salário': 'Your name and your salary',
+  'Passou': 'Over by',
+  'Escolher as cores do {0}': 'Choose the colors of {0}',
+  'Cores do {0}': 'Colors of {0}',
+  'Cor do cartão': 'Card color',
+  'Segunda cor': 'Second color',
+  'Uma faixa em diagonal no cartão. É opcional.':
+      'A diagonal stripe on the card. It\'s optional.',
+  'Sem segunda cor': 'No second color',
   'Lista da casa': 'Household list',
   'Onde fica': 'Where it goes',
   'Quem divide a casa também vê este gasto.':
