@@ -546,7 +546,29 @@ class SpendleData {
         mode: h.splitMode,
         totalCents: householdTotal(h.id, month),
         members: membersOf(h.id),
+        authoredCents: h.splitMode == SplitMode.none
+            ? householdAuthored(h.id, month)
+            : const {},
       );
+
+  /// Quanto cada pessoa lançou na casa no mês (mensais + avulsos), para o
+  /// modo "sem divisão". Sem autor (dados locais) conta como de quem usa.
+  Map<String, int> householdAuthored(String householdId, YearMonth month) {
+    final out = <String, int>{};
+    void add(String? who, int cents) =>
+        out.update(who ?? userId, (v) => v + cents, ifAbsent: () => cents);
+    for (final x in expenses) {
+      if (x.householdId == householdId && x.appearsIn(month)) {
+        add(x.createdBy, x.amountCents);
+      }
+    }
+    for (final x in oneOffs) {
+      if (x.householdId == householdId && x.month == month) {
+        add(x.createdBy, x.amountCents);
+      }
+    }
+    return out;
+  }
 
   /// Quanto o usuário paga, somando todas as casas.
   int myHouseholdShare(YearMonth month) => households

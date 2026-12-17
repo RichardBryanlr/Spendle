@@ -1451,4 +1451,30 @@ const esStrings = <String, String>{
   'esta pessoa': 'esta persona',
   'É como você aparece para quem divide casas e metas com você.':
       'Así te ven quienes comparten casas y metas contigo.',
+  'Sem divisão': 'Sin división',
+  'Nada na casa': 'Nada en la casa',
+  'Tudo na casa': 'Todo en la casa',
+  '{0} de {1} na casa': '{0} de {1} en la casa',
+  'Toque num tipo para ver os itens e escolher um por um. Só quem lançou um item consegue tirar da casa.': 'Toca un tipo para ver sus elementos y elegirlos uno por uno. Solo quien agregó un elemento puede sacarlo de la casa.',
+  'Levar 1 item de "{0}" para a casa?':
+      '¿Llevar 1 elemento de "{0}" a la casa?',
+  'Levar {0} itens de "{1}" para a casa?':
+      '¿Llevar {0} elementos de "{1}" a la casa?',
+  'Tirar 1 item de "{0}" da casa?': '¿Sacar 1 elemento de "{0}" de la casa?',
+  'Tirar {0} itens de "{1}" da casa?':
+      '¿Sacar {0} elementos de "{1}" de la casa?',
+  'Quem está em "{0}" passa a ver: {1}.': 'Quienes están en "{0}" verán: {1}.',
+  'Os gastos já lançados nos vales vão junto.':
+      'Los gastos ya registrados en los vales van también.',
+  'Os itens das listas, de todos os meses, vão junto.':
+      'Los elementos de las listas, de todos los meses, van también.',
+  'Eles entram na divisão da casa.': 'Entran en la división de la casa.',
+  'Voltam a ser só seus: {0}.': 'Vuelven a ser solo tuyos: {0}.',
+  'Levar para a casa': 'Llevar a la casa',
+  '{0}: agora aparece para a casa.': '{0}: ahora aparece para la casa.',
+  '{0}: voltou a ser só seu.': '{0}: volvió a ser solo tuyo.',
+  'Ninguém divide nada: cada um paga as contas que lançou na casa. A casa serve para ver e usar juntos os vales, as listas e as contas ligadas.': 'Nadie divide nada: cada uno paga las cuentas que agregó a la casa. La casa sirve para ver y usar juntos los vales, las listas y las cuentas activadas.',
+  'É o que você lançou na casa. Já está descontado do seu saldo.':
+      'Es lo que agregaste a la casa. Ya está descontado de tu saldo.',
+  'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Las cuentas y gastos sueltos activados aparecen para la casa. Como la casa no tiene división, cada uno sigue pagando las cuentas que agregó. Para el auto, activa sus cuentas (seguro, impuestos, combustible).',
 };

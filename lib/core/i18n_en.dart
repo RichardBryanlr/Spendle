@@ -1453,4 +1453,30 @@ const enStrings = <String, String>{
       'Tap someone\'s name to give them a nickname only you see.',
   'esta pessoa': 'this person',
   'É como você aparece para quem divide casas e metas com você.': 'This is how you appear to people who share households and goals with you.',
+  'Sem divisão': 'No split',
+  'Nada na casa': 'Nothing in the household',
+  'Tudo na casa': 'Everything in the household',
+  '{0} de {1} na casa': '{0} of {1} in the household',
+  'Toque num tipo para ver os itens e escolher um por um. Só quem lançou um item consegue tirar da casa.': 'Tap a type to see its items and pick them one by one. Only whoever added an item can take it out of the household.',
+  'Levar 1 item de "{0}" para a casa?':
+      'Move 1 item from "{0}" to the household?',
+  'Levar {0} itens de "{1}" para a casa?':
+      'Move {0} items from "{1}" to the household?',
+  'Tirar 1 item de "{0}" da casa?':
+      'Take 1 item from "{0}" out of the household?',
+  'Tirar {0} itens de "{1}" da casa?':
+      'Take {0} items from "{1}" out of the household?',
+  'Quem está em "{0}" passa a ver: {1}.': 'People in "{0}" will see: {1}.',
+  'Os gastos já lançados nos vales vão junto.':
+      'The spending already added to the vouchers goes along.',
+  'Os itens das listas, de todos os meses, vão junto.':
+      'The list items, from every month, go along.',
+  'Eles entram na divisão da casa.': 'They go into the household split.',
+  'Voltam a ser só seus: {0}.': 'These go back to being only yours: {0}.',
+  'Levar para a casa': 'Move to household',
+  '{0}: agora aparece para a casa.': '{0}: now shown to the household.',
+  '{0}: voltou a ser só seu.': '{0}: back to being only yours.',
+  'Ninguém divide nada: cada um paga as contas que lançou na casa. A casa serve para ver e usar juntos os vales, as listas e as contas ligadas.': 'Nothing is split: each person pays the bills they added to the household. The household is for seeing and using together the vouchers, lists and bills that are switched on.',
+  'É o que você lançou na casa. Já está descontado do seu saldo.': 'It\'s what you added to the household. It\'s already taken out of your balance.',
+  'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Bills and one-off expenses that are switched on show up for the household. Since the household has no split, each person keeps paying the bills they added. For the car, switch on its bills (insurance, taxes, fuel).',
 };
