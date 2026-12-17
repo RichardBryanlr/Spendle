@@ -1571,4 +1571,5 @@ const esStrings = <String, String>{
   'Nesse ritmo, você junta a meta sugerida em {0} meses.':
       'A este ritmo, juntas la meta sugerida en {0} meses.',
   'A sugestão de quanto guardar por mês é metade do que sobrou depois das contas, em média, neste mês e nos dois anteriores. Sem gastos lançados, ela é 10% do seu salário líquido. É só uma sugestão: nada é guardado sozinho.': 'La sugerencia de cuánto ahorrar por mes es la mitad de lo que te sobró después de las cuentas, en promedio, este mes y los dos anteriores. Sin gastos registrados, es el 10% de tu salario neto. Es solo una sugerencia: nada se ahorra solo.',
+  'Sugestão por mês': 'Sugerencia por mes',
 };

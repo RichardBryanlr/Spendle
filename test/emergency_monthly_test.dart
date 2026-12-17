@@ -236,10 +236,7 @@ void main() {
     final box = find.byKey(const ValueKey('reserva-sugestao-mensal'));
     expect(box, findsOneWidget);
     expect(
-      find.descendant(
-        of: box,
-        matching: find.text('Sugestão para guardar por mês'),
-      ),
+      find.descendant(of: box, matching: find.text('Sugestão por mês')),
       findsOneWidget,
     );
     // 4.000 - 2.300 - 150 = 1.550 de sobra → metade, arredondada: 770.
@@ -247,10 +244,13 @@ void main() {
       find.descendant(of: box, matching: find.textContaining('770,00')),
       findsOneWidget,
     );
-    expect(
-      find.descendant(of: box, matching: find.textContaining('1.550,00')),
-      findsOneWidget,
-    );
+    // O porquê fica no (i) da sugestão.
+    expect(find.textContaining('1.550,00'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('reserva-sugestao-duvida')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1.550,00'), findsOneWidget);
+    await tester.tap(find.text('Entendi'));
+    await tester.pumpAndSettle();
     // 13.800 / 770 → 18 meses até a meta sugerida.
     expect(
       find.text('Nesse ritmo, você junta a meta sugerida em 18 meses.'),
@@ -269,13 +269,22 @@ void main() {
       find.descendant(of: box, matching: find.textContaining('400,00')),
       findsOneWidget,
     );
-    expect(
-      find.descendant(
-        of: box,
-        matching: find.textContaining('10% do seu salário líquido'),
-      ),
-      findsOneWidget,
-    );
+    await tester.tap(find.byKey(const ValueKey('reserva-sugestao-duvida')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('10% do seu salário líquido'), findsOneWidget);
+  });
+
+  testWidgets('a explicação da reserva fica no botão de dúvida', (
+    tester,
+  ) async {
+    await _openReserve(tester);
+    const rule = 'O costume é guardar de 3 a 6 meses';
+    expect(find.textContaining(rule), findsNothing);
+    expect(find.textContaining('nada é guardado sozinho'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('reserva-duvida')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(rule), findsOneWidget);
+    expect(find.textContaining('nada é guardado sozinho'), findsOneWidget);
   });
 
   testWidgets('a sugestão muda ao lançar um gasto', (tester) async {

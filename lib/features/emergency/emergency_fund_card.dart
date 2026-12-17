@@ -140,13 +140,25 @@ class EmergencyFundCard extends ConsumerWidget {
                   SpendleIcon(SpendleIcons.shield, color: c.strong, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      tr('Sua reserva'),
-                      style: TextStyle(
-                        color: c.text,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            tr('Sua reserva'),
+                            style: TextStyle(
+                              color: c.text,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        InfoButton(
+                          key: const ValueKey('reserva-duvida'),
+                          title: tr('Reserva de emergência'),
+                          builder: (_) => emergencyInfo(),
+                        ),
+                      ],
                     ),
                   ),
                   if (!empty)
@@ -348,15 +360,29 @@ class _MonthlySave extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  tr('Sugestão para guardar por mês'),
-                  style: TextStyle(
-                    color: c.text.withValues(alpha: 0.85),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        tr('Sugestão por mês'),
+                        style: TextStyle(
+                          color: c.text.withValues(alpha: 0.85),
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    if (s.cents > 0)
+                      InfoButton(
+                        key: const ValueKey('reserva-sugestao-duvida'),
+                        title: tr('Sugestão para guardar por mês'),
+                        info: why,
+                        size: 15,
+                      ),
+                  ],
                 ),
               ),
+              const SizedBox(width: 8),
               if (s.cents > 0)
                 Text(
                   formatCents(s.cents),
@@ -368,8 +394,11 @@ class _MonthlySave extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(why, style: muted),
+          // Com valor, o porquê fica no (i); sem valor, ele é o recado.
+          if (s.cents <= 0) ...[
+            const SizedBox(height: 4),
+            Text(why, style: muted),
+          ],
           if (pace != null) ...[
             const SizedBox(height: 2),
             Text(pace, style: muted),
@@ -415,7 +444,7 @@ class _Bar extends StatelessWidget {
   }
 }
 
-/// O que o (i) da reserva de emergência explica.
+/// O que o (i) ao lado de "Sua reserva" explica.
 Widget emergencyInfo() => Column(
   mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.stretch,

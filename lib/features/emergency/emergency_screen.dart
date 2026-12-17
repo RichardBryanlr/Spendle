@@ -22,7 +22,7 @@ class EmergencyFundScreen extends StatelessWidget {
       tip: SpendleTip.emergency,
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
-        children: [const EmergencyFundCard(), emergencyInfo()],
+        children: const [EmergencyFundCard()],
       ),
     ),
   );
