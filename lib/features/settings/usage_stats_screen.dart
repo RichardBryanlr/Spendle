@@ -65,7 +65,7 @@ class UsageStatsScreen extends ConsumerWidget {
               children: [
                 Text(
                   tr(
-                    'Se você quiser, o Spendle pode usar um resumo do seu mês, em faixas e sem o seu nome, para entender como pessoas diferentes gastam e melhorar as contas do app.',
+                    'Se você quiser, o Spendle pode usar um resumo do seu mês, em faixas e sem o seu nome, para acertar as contas do app com o que acontece de verdade.',
                   ),
                   style: text.copyWith(fontWeight: FontWeight.w600),
                 ),
@@ -132,12 +132,22 @@ class UsageStatsScreen extends ConsumerWidget {
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final (label, value) in describeMonthStats(stats))
-                        _StatRow(label: label, value: value),
+                      for (final (i, group) in describeMonthStats(
+                        stats,
+                      ).indexed) ...[
+                        if (i > 0)
+                          Divider(
+                            height: 18,
+                            color: c.text.withValues(alpha: 0.12),
+                          ),
+                        _GroupHeader(group: group),
+                        for (final (label, value) in group.rows)
+                          _StatRow(label: label, value: value),
+                      ],
                       const SizedBox(height: 4),
                       Text(
                         tr(
-                          'Os pesos são partes da renda do mês. Delivery já está dentro dos avulsos, e assinaturas dentro das despesas fixas.',
+                          'As partes são da renda do mês. Delivery já está dentro dos avulsos, e assinaturas dentro das despesas fixas.',
                         ),
                         style: TextStyle(
                           color: c.text.withValues(alpha: 0.7),
@@ -158,6 +168,42 @@ class UsageStatsScreen extends ConsumerWidget {
               onPressed: () => openPolicyPage(privacyPolicyUrl()),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.group});
+
+  final StatsGroup group;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            group.title,
+            style: TextStyle(
+              color: c.strong,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            group.purpose,
+            style: TextStyle(
+              color: c.text.withValues(alpha: 0.7),
+              fontSize: 11.5,
+              height: 1.35,
+            ),
+          ),
         ],
       ),
     );
