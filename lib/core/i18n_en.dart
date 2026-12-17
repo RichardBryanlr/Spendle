@@ -1427,10 +1427,10 @@ const enStrings = <String, String>{
   'Nenhuma conta rolando neste mês.': 'No bills running this month.',
   'Nenhuma lista. Crie um mercado na lista de compras.':
       'No lists. Create a store in the shopping list.',
-  'O que a casa vê': 'What the household sees',
+  'Compartilhar com a casa': 'Share with household',
   'Quem está em "{0}" passa a ver essa lista, com os itens de todos os meses, e pode pôr e marcar itens. Só você tira da casa.': 'Everyone in "{0}" will see this list, with the items of every month, and can add and check items. Only you can take it out of the household.',
   'Quem está em "{0}" passa a ver o vale e os gastos já lançados nele, e pode lançar gastos também. O vale continua sendo seu: só você tira da casa.': 'Everyone in "{0}" will see the voucher and the expenses already logged on it, and can log expenses too. The voucher is still yours: only you can take it out of the household.',
-  'Quem está em "{0}" vê só o que estiver ligado aqui. O resto continua só seu: gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.': 'People in "{0}" see only what is turned on here. Everything else stays yours alone: personal expenses, cards, salary, income, savings, goals and businesses.',
+  'Escolha o que você divide com "{0}". O que ficar desligado continua só seu, assim como gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.': 'Choose what you share with "{0}". Anything switched off stays only yours, as do personal expenses, cards, salary, income, reserve, goals and companies.',
   'Só meu': 'Only mine',
   'Só quem lançou pode mudar onde isso fica.':
       'Only the person who added it can change where it goes.',
@@ -1465,4 +1465,30 @@ const enStrings = <String, String>{
   'Não achei esse produto. Digite o nome dele.':
       'I couldn\'t find this product. Type its name.',
   'Serve para {0}': 'Works for {0}',
+  'Sem divisão': 'No split',
+  'Nada na casa': 'Nothing in the household',
+  'Tudo na casa': 'Everything in the household',
+  '{0} de {1} na casa': '{0} of {1} in the household',
+  'Toque num tipo para ver os itens e escolher um por um. Só quem lançou um item consegue tirar da casa.': 'Tap a type to see its items and pick them one by one. Only whoever added an item can take it out of the household.',
+  'Levar 1 item de "{0}" para a casa?':
+      'Move 1 item from "{0}" to the household?',
+  'Levar {0} itens de "{1}" para a casa?':
+      'Move {0} items from "{1}" to the household?',
+  'Tirar 1 item de "{0}" da casa?':
+      'Take 1 item from "{0}" out of the household?',
+  'Tirar {0} itens de "{1}" da casa?':
+      'Take {0} items from "{1}" out of the household?',
+  'Quem está em "{0}" passa a ver: {1}.': 'People in "{0}" will see: {1}.',
+  'Os gastos já lançados nos vales vão junto.':
+      'The spending already added to the vouchers goes along.',
+  'Os itens das listas, de todos os meses, vão junto.':
+      'The list items, from every month, go along.',
+  'Eles entram na divisão da casa.': 'They go into the household split.',
+  'Voltam a ser só seus: {0}.': 'These go back to being only yours: {0}.',
+  'Levar para a casa': 'Move to household',
+  '{0}: agora aparece para a casa.': '{0}: now shown to the household.',
+  '{0}: voltou a ser só seu.': '{0}: back to being only yours.',
+  'Ninguém divide nada: cada um paga as contas que lançou na casa. A casa serve para ver e usar juntos os vales, as listas e as contas ligadas.': 'Nothing is split: each person pays the bills they added to the household. The household is for seeing and using together the vouchers, lists and bills that are switched on.',
+  'É o que você lançou na casa. Já está descontado do seu saldo.': 'It\'s what you added to the household. It\'s already taken out of your balance.',
+  'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Bills and one-off expenses that are switched on show up for the household. Since the household has no split, each person keeps paying the bills they added. For the car, switch on its bills (insurance, taxes, fuel).',
 };

@@ -1424,10 +1424,10 @@ const esStrings = <String, String>{
   'Nenhuma conta rolando neste mês.': 'Ninguna cuenta corriendo este mes.',
   'Nenhuma lista. Crie um mercado na lista de compras.':
       'Ninguna lista. Crea un mercado en la lista de compras.',
-  'O que a casa vê': 'Lo que ve la casa',
+  'Compartilhar com a casa': 'Compartir con la casa',
   'Quem está em "{0}" passa a ver essa lista, com os itens de todos os meses, e pode pôr e marcar itens. Só você tira da casa.': 'Quien está en "{0}" pasa a ver esta lista, con los artículos de todos los meses, y puede agregar y marcar artículos. Solo tú la sacas de la casa.',
   'Quem está em "{0}" passa a ver o vale e os gastos já lançados nele, e pode lançar gastos também. O vale continua sendo seu: só você tira da casa.': 'Quien está en "{0}" pasa a ver el vale y los gastos ya anotados en él, y también puede anotar gastos. El vale sigue siendo tuyo: solo tú lo sacas de la casa.',
-  'Quem está em "{0}" vê só o que estiver ligado aqui. O resto continua só seu: gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.': 'Quien está en "{0}" ve solo lo que esté activado aquí. El resto sigue siendo solo tuyo: gastos personales, tarjetas, salario, ingresos, reserva, metas y empresas.',
+  'Escolha o que você divide com "{0}". O que ficar desligado continua só seu, assim como gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.': 'Elige lo que compartes con "{0}". Lo que quede apagado sigue siendo solo tuyo, igual que los gastos personales, tarjetas, salario, ingresos, reserva, metas y empresas.',
   'Só meu': 'Solo mío',
   'Só quem lançou pode mudar onde isso fica.':
       'Solo quien lo anotó puede cambiar dónde queda.',
@@ -1463,4 +1463,30 @@ const esStrings = <String, String>{
   'Não achei esse produto. Digite o nome dele.':
       'No encontré este producto. Escribe su nombre.',
   'Serve para {0}': 'Sirve para {0}',
+  'Sem divisão': 'Sin división',
+  'Nada na casa': 'Nada en la casa',
+  'Tudo na casa': 'Todo en la casa',
+  '{0} de {1} na casa': '{0} de {1} en la casa',
+  'Toque num tipo para ver os itens e escolher um por um. Só quem lançou um item consegue tirar da casa.': 'Toca un tipo para ver sus elementos y elegirlos uno por uno. Solo quien agregó un elemento puede sacarlo de la casa.',
+  'Levar 1 item de "{0}" para a casa?':
+      '¿Llevar 1 elemento de "{0}" a la casa?',
+  'Levar {0} itens de "{1}" para a casa?':
+      '¿Llevar {0} elementos de "{1}" a la casa?',
+  'Tirar 1 item de "{0}" da casa?': '¿Sacar 1 elemento de "{0}" de la casa?',
+  'Tirar {0} itens de "{1}" da casa?':
+      '¿Sacar {0} elementos de "{1}" de la casa?',
+  'Quem está em "{0}" passa a ver: {1}.': 'Quienes están en "{0}" verán: {1}.',
+  'Os gastos já lançados nos vales vão junto.':
+      'Los gastos ya registrados en los vales van también.',
+  'Os itens das listas, de todos os meses, vão junto.':
+      'Los elementos de las listas, de todos los meses, van también.',
+  'Eles entram na divisão da casa.': 'Entran en la división de la casa.',
+  'Voltam a ser só seus: {0}.': 'Vuelven a ser solo tuyos: {0}.',
+  'Levar para a casa': 'Llevar a la casa',
+  '{0}: agora aparece para a casa.': '{0}: ahora aparece para la casa.',
+  '{0}: voltou a ser só seu.': '{0}: volvió a ser solo tuyo.',
+  'Ninguém divide nada: cada um paga as contas que lançou na casa. A casa serve para ver e usar juntos os vales, as listas e as contas ligadas.': 'Nadie divide nada: cada uno paga las cuentas que agregó a la casa. La casa sirve para ver y usar juntos los vales, las listas y las cuentas activadas.',
+  'É o que você lançou na casa. Já está descontado do seu saldo.':
+      'Es lo que agregaste a la casa. Ya está descontado de tu saldo.',
+  'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Las cuentas y gastos sueltos activados aparecen para la casa. Como la casa no tiene división, cada uno sigue pagando las cuentas que agregó. Para el auto, activa sus cuentas (seguro, impuestos, combustible).',
 };

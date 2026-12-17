@@ -251,6 +251,8 @@ class MemoryHouseholdActions implements HouseholdActions {
       id: _id(),
       name: name.trim().isEmpty ? tr('Casa') : name.trim(),
       inviteCode: code,
+      // Como no banco (0023): casa nova começa sem divisão.
+      splitMode: SplitMode.none,
       createdBy: userId,
     );
     await households.upsert(h);

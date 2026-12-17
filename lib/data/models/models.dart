@@ -531,7 +531,7 @@ class Voucher implements Entity {
   /// sempre funcionaram.
   final List<String> uses;
 
-  /// O banco já tem a coluna uses dos vales (migração 0023).
+  /// O banco já tem a coluna uses dos vales (migração 0025).
   final bool hasUsesColumn;
 
   /// O vale pode pagar um gasto do tipo [category].
@@ -605,7 +605,7 @@ class Voucher implements Entity {
     // marca de pago não fica.
     if (hasPaidMonthsColumn || paidMonths.isNotEmpty)
       'paid_months': paidMonths.toList()..sort(),
-    // Mesma ideia: antes da migração 0023 os vales que servem para tudo
+    // Mesma ideia: antes da migração 0025 os vales que servem para tudo
     // continuam salvando.
     if (hasUsesColumn || uses.isNotEmpty) 'uses': uses,
   };
@@ -1036,6 +1036,10 @@ class Company implements Entity {
 
 /// Como uma casa divide as despesas.
 enum SplitMode {
+  /// Sem divisão: cada um paga as contas que lançou na casa. Serve para quem
+  /// mora junto mas não divide igual (um paga o aluguel, o outro o mercado).
+  none('none', 'Sem divisão'),
+
   /// Partes iguais.
   equal('equal', 'Partes iguais'),
 
@@ -1048,6 +1052,9 @@ enum SplitMode {
   const SplitMode(this.key, this.label);
   final String key;
   final String label;
+
+  /// Os modos que pedem a renda de cada um.
+  bool get usesIncome => this == proportional || this == pooled;
 
   static SplitMode parse(String? key) =>
       values.firstWhere((m) => m.key == key, orElse: () => SplitMode.equal);

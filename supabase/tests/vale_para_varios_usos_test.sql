@@ -1,4 +1,4 @@
--- Testes da migração 0023 (um vale pode servir para mais de um tipo de
+-- Testes da migração 0025 (um vale pode servir para mais de um tipo de
 -- gasto). Rode com supabase/tests/run_tests.sh.
 \set ON_ERROR_STOP 1
 \set QUIET 1

@@ -8,7 +8,7 @@
 -- Lista vazia quer dizer "serve para tudo", que é como os vales sempre
 -- funcionaram. Por isso os vales que já existem continuam iguais.
 --
--- Rode depois da 0022 (a ordem com as outras não importa). Pode rodar de
+-- Rode depois da 0023 (a ordem com as outras não importa). Pode rodar de
 -- novo sem problema. Antes desta migração o app continua funcionando; só
 -- não dá para escolher para que o vale serve.
 

@@ -14,6 +14,7 @@ class HouseholdSplit {
 
   /// Calcula quanto cada pessoa paga de [totalCents] no modo [mode].
   ///
+  /// * none: sem divisão, cada um paga o que lançou ([authoredCents]);
   /// * equal: total ÷ pessoas;
   /// * proportional: cada um paga a fração da própria renda na renda total
   ///   (sem renda informada, cai para partes iguais);
@@ -24,6 +25,7 @@ class HouseholdSplit {
     required SplitMode mode,
     required int totalCents,
     required List<HouseholdMember> members,
+    Map<String, int> authoredCents = const {},
   }) {
     final people = [...members]..sort((a, b) => a.userId.compareTo(b.userId));
     final income = people.fold<int>(0, (s, m) => s + m.incomeCents);
@@ -43,6 +45,15 @@ class HouseholdSplit {
     }
 
     switch (mode) {
+      case SplitMode.none:
+        return HouseholdSplit(
+          mode: mode,
+          totalCents: totalCents,
+          incomeCents: income,
+          shares: {
+            for (final m in people) m.userId: authoredCents[m.userId] ?? 0,
+          },
+        );
       case SplitMode.equal:
         return HouseholdSplit(
           mode: mode,
