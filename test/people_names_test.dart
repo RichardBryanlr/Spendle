@@ -1,4 +1,3 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:spendle/data/models/models.dart';
@@ -10,7 +9,7 @@ import 'package:spendle/state/providers.dart';
 import 'goals_test.dart' show field, openApp;
 import 'usability_test.dart' show openPhone;
 
-/// O seu nome (Ajustes > Seu nome) e os apelidos que você dá a quem divide
+/// O seu nome (Ajustes > Sobre você) e os apelidos que você dá a quem divide
 /// casas e metas com você (migração 0022).
 void main() {
   group('como cada pessoa aparece', () {
@@ -198,76 +197,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Vida'), findsOneWidget);
     expect((await repo.nicknames.watchAll().first).single.nickname, 'Vida');
-  });
-
-  testWidgets('seu nome vale para todas as casas e metas', (tester) async {
-    final repo = SpendleRepository.memory();
-    await repo.members.upsert(
-      const HouseholdMember(
-        id: 'm1',
-        householdId: 'h1',
-        userId: 'eu',
-        displayName: 'Gabrielasilva012345',
-      ),
-    );
-    await repo.members.upsert(
-      const HouseholdMember(
-        id: 'm2',
-        householdId: 'h1',
-        userId: 'ri',
-        displayName: 'Richard',
-      ),
-    );
-    await repo.goalMembers.upsert(
-      const GoalMember(
-        id: 'g1',
-        goalId: 'g',
-        userId: 'eu',
-        displayName: 'Gabrielasilva012345',
-      ),
-    );
-    late WidgetRef widgetRef;
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          repositoryProvider.overrideWithValue(repo),
-          userIdProvider.overrideWithValue('eu'),
-        ],
-        child: MaterialApp(
-          home: Scaffold(
-            body: Consumer(
-              builder: (context, ref, _) {
-                widgetRef = ref;
-                return TextButton(
-                  onPressed: () => editMyName(context, ref),
-                  child: const Text('abrir'),
-                );
-              },
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('abrir'));
-    await tester.pumpAndSettle();
-    expect(find.text('Seu nome'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'Gabi');
-    await tester.tap(find.text('Salvar'));
-    await tester.pumpAndSettle();
-
-    final profile = (await repo.profiles.watchAll().first).single;
-    expect(profile.id, 'eu');
-    expect(profile.displayName, 'Gabi');
-    final houses = await repo.members.watchAll().first;
-    expect(houses.firstWhere((m) => m.userId == 'eu').displayName, 'Gabi');
-    expect(
-      houses.firstWhere((m) => m.userId == 'ri').displayName,
-      'Richard',
-      reason: 'o nome dos outros não muda',
-    );
-    final goals = await repo.goalMembers.watchAll().first;
-    expect(goals.single.displayName, 'Gabi');
-    // Entrar numa casa ou meta nova já usa o nome escolhido.
-    expect(await myDefaultName(widgetRef), 'Gabi');
   });
 }

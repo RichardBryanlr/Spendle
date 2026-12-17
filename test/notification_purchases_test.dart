@@ -87,6 +87,7 @@ void main() {
   setUp(
     () => SharedPreferences.setMockInitialValues({
       'tutorial.welcome_seen': true,
+      'tutorial.about_you_seen': true,
       'tutorial.intros_seen': [
         'home',
         'shopping',
@@ -401,6 +402,7 @@ void main() {
       // com uma lista de bancos antiga.
       SharedPreferences.setMockInitialValues({
         'tutorial.welcome_seen': true,
+        'tutorial.about_you_seen': true,
         'tutorial.intros_seen': [
           'home',
           'shopping',
@@ -679,6 +681,7 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({
         'tutorial.welcome_seen': true,
+        'tutorial.about_you_seen': true,
         'tutorial.intros_seen': [
           'home',
           'shopping',
@@ -722,6 +725,7 @@ void main() {
     testWidgets('busca de novo logo depois de abrir o app', (tester) async {
       SharedPreferences.setMockInitialValues({
         'tutorial.welcome_seen': true,
+        'tutorial.about_you_seen': true,
         'tutorial.intros_seen': [
           'home',
           'shopping',

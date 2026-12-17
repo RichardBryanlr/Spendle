@@ -24,6 +24,9 @@ export 'tutorial.dart' show TabIntro;
 
 bool _open = false;
 
+/// Uma apresentação está aberta agora (outra pergunta espera a vez).
+bool get tabIntroOpen => _open;
+
 /// Mostra a apresentação se ela ainda não foi vista neste aparelho.
 Future<void> showTabIntroIfNeeded(BuildContext context, TabIntro intro) async {
   final tutorial = Tutorial.instance;

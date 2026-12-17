@@ -1479,4 +1479,11 @@ const enStrings = <String, String>{
   'Ninguém divide nada: cada um paga as contas que lançou na casa. A casa serve para ver e usar juntos os vales, as listas e as contas ligadas.': 'Nothing is split: each person pays the bills they added to the household. The household is for seeing and using together the vouchers, lists and bills that are switched on.',
   'É o que você lançou na casa. Já está descontado do seu saldo.': 'It\'s what you added to the household. It\'s already taken out of your balance.',
   'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Bills and one-off expenses that are switched on show up for the household. Since the household has no split, each person keeps paying the bills they added. For the car, switch on its bills (insurance, taxes, fuel).',
+  'Sobre você': 'About you',
+  'O Spendle usa isso para preencher as contas por você. Dá para mudar depois em Ajustes.': 'Spendle uses this to fill in the numbers for you. You can change it later in Settings.',
+  'Seu nome:': 'Your name:',
+  'O salário da carteira, antes dos descontos de INSS e Imposto de Renda. O app usa nas férias e no 13º.': 'Your contract salary, before social security and income tax. The app uses it for vacation pay and the 13th salary.',
+  'Salário líquido:': 'Net salary:',
+  'O que cai na sua conta num mês normal. O app usa na renda do mês.': 'What reaches your account in a normal month. The app uses it as the month\'s income.',
+  'Seu nome e seu salário': 'Your name and your salary',
 };

@@ -23,6 +23,7 @@ import '../../ui/widgets/window_header.dart';
 import '../expenses/bulk_delete.dart';
 import '../expenses/expense_rows.dart';
 import '../expenses/expense_sheet.dart';
+import '../settings/about_you.dart';
 import '../settings/settings_screen.dart';
 import '../shopping/shopping_list_screen.dart';
 import '../vouchers/manage_vouchers_screen.dart';
@@ -234,12 +235,13 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       UpdateController.instance.start();
       // Primeira vez: a apresentação animada do Início (o tour completo
-      // fica em Ajustes).
-      showTabIntroIfNeeded(context, TabIntro.home);
+      // fica em Ajustes) e depois o nome e os salários.
+      await showTabIntroIfNeeded(context, TabIntro.home);
+      if (mounted) await showAboutYouIfNeeded(context, ref);
     });
   }
 
@@ -453,7 +455,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final v = await showMoneyDialog(
       context,
       title: tr('Sua renda para a divisão:'),
-      cents: me.incomeCents,
+      cents: me.incomeCents > 0
+          ? me.incomeCents
+          : ref.read(settingsProvider).value?.salaryCents ?? 0,
     );
     if (v != null && mounted) {
       await runGuarded(

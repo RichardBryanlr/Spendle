@@ -1477,4 +1477,11 @@ const esStrings = <String, String>{
   'É o que você lançou na casa. Já está descontado do seu saldo.':
       'Es lo que agregaste a la casa. Ya está descontado de tu saldo.',
   'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Las cuentas y gastos sueltos activados aparecen para la casa. Como la casa no tiene división, cada uno sigue pagando las cuentas que agregó. Para el auto, activa sus cuentas (seguro, impuestos, combustible).',
+  'Sobre você': 'Sobre ti',
+  'O Spendle usa isso para preencher as contas por você. Dá para mudar depois em Ajustes.': 'Spendle lo usa para completar las cuentas por ti. Puedes cambiarlo después en Ajustes.',
+  'Seu nome:': 'Tu nombre:',
+  'O salário da carteira, antes dos descontos de INSS e Imposto de Renda. O app usa nas férias e no 13º.': 'El sueldo del contrato, antes de los descuentos de seguridad social e impuesto a la renta. La app lo usa en las vacaciones y el aguinaldo.',
+  'Salário líquido:': 'Sueldo neto:',
+  'O que cai na sua conta num mês normal. O app usa na renda do mês.': 'Lo que llega a tu cuenta en un mes normal. La app lo usa como ingreso del mes.',
+  'Seu nome e seu salário': 'Tu nombre y tu sueldo',
 };

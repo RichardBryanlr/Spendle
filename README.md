@@ -22,12 +22,12 @@ sem moldura, e na web aparece centralizado.
 
 | Onde | O que faz |
 |------|-----------|
-| **Tela inicial** | Salário, receita extra do mês, Reserva Livre, abas *Despesas mensais* / *Gastos avulsos*, Fatura com bolinha de status (toque nela para ver o que cada cor quer dizer) e Saldo. Arraste para os lados para trocar de mês. |
+| **Tela inicial** | Salário, receita extra do mês, Reserva Livre, abas *Despesas mensais* / *Gastos avulsos*, Fatura com bolinha de status (toque nela para ver o que cada cor quer dizer) e Saldo. Arraste para os lados para trocar de mês. Na primeira abertura o app pergunta o seu nome, o salário bruto e o líquido (Ajustes > Sobre você); o bruto já preenche as férias e o 13º (migração 0024). |
 | **Despesas** | Parcelas (`2/10`), marcar como pago, renomear tocando no nome, excluir várias segurando a linha (celular) ou pela lixeira (computador). |
 | **Cartões** | Carrossel de cartões com banco, cor e dia de fechamento; a fatura e a lista filtram pelo cartão escolhido. |
 | **Perfis** | Botão redondo no canto superior esquerdo: *Pessoal*, cada **empresa** e cada **casa compartilhada**. |
 | **Empresas** | Receita, despesas, avulsos, cartões e lista de compras separados das finanças pessoais (Ajustes › Empresas). |
-| **Casas compartilhadas** | Despesas da casa vistas por todos os membros, com código de convite e divisão igual, proporcional à renda ou por sobra. Quem sai escolhe o destino de cada conta que ainda rola (só para si, cópia para os dois ou fica na casa), e ninguém apaga nem leva embora a conta lançada por outra pessoa (migração 0019). Cada pessoa escolhe o próprio nome em Ajustes > Seu nome, e pode dar apelidos a quem divide casas e metas com ela, que só ela vê (migração 0022). |
+| **Casas compartilhadas** | Despesas da casa vistas por todos os membros, com código de convite e divisão igual, proporcional à renda ou por sobra. Quem sai escolhe o destino de cada conta que ainda rola (só para si, cópia para os dois ou fica na casa), e ninguém apaga nem leva embora a conta lançada por outra pessoa (migração 0019). Cada pessoa escolhe o próprio nome em Ajustes > Sobre você, e pode dar apelidos a quem divide casas e metas com ela, que só ela vê (migração 0022). |
 | **Vales** | Vale-refeição e vale-alimentação, gastos por data e o que passa do vale entra na fatura. |
 | **Lista de compras** | Um ou mais **mercados** por perfil, preço sugerido por mercado, leitor de código de barras (nome do produto pela Open Food Facts) e leitura da **nota fiscal (NFC-e)** para marcar o que foi comprado. |
 | **Financiamentos** | Casa, carro etc., em SAC ou Price, com amortização; a parcela entra na fatura do mês. |

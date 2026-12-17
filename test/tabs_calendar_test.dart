@@ -25,6 +25,7 @@ void main() {
   });
   setUp(
     () => SharedPreferences.setMockInitialValues({
+      'tutorial.about_you_seen': true,
       'tutorial.intros_seen': [
         'home',
         'shopping',
@@ -342,6 +343,7 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({
         'expenses.lastCard.pessoal': 'n',
+        'tutorial.about_you_seen': true,
         'tutorial.intros_seen': [
           'home',
           'shopping',
