@@ -397,7 +397,9 @@ Future<void> editBenefit(
   required List<SalaryBenefit> all,
   SalaryBenefit? current,
 }) async {
-  final netSalary = ref.read(settingsProvider).value?.salaryCents ?? 0;
+  final settings = ref.read(settingsProvider).value;
+  final netSalary = settings?.salaryCents ?? 0;
+  final gross = settings?.grossSalaryCents ?? 0;
   final result = await showSpendleDialog<SalaryBenefit>(
     context,
     width: 460,
@@ -407,14 +409,30 @@ Future<void> editBenefit(
       all: all,
       current: current,
       netSalaryCents: netSalary,
+      grossSalaryCents: gross,
     ),
   );
   if (result == null || !context.mounted) return;
+  final repo = ref.read(repositoryProvider);
   var saved = false;
   await runGuarded(context, () async {
-    await ref.read(repositoryProvider).salaryBenefits.upsert(result);
+    await repo.salaryBenefits.upsert(result);
     saved = true;
   });
+  // Ainda sem o bruto em Ajustes: guarda o que a pessoa digitou, para não
+  // perguntar de novo. Sem a migração 0026 (coluna nula) não manda.
+  if (saved &&
+      settings != null &&
+      settings.grossSalaryCents == 0 &&
+      result.monthlyCents > 0 &&
+      context.mounted) {
+    await runGuarded(
+      context,
+      () => repo.settings.upsert(
+        settings.copyWith(grossSalaryCents: result.monthlyCents),
+      ),
+    );
+  }
   // Depois de lançar as férias, diz quanto guardar para a volta.
   final calc = vacationCalcOf(result);
   if (!saved || calc == null || !context.mounted) return;
@@ -541,6 +559,7 @@ class BenefitForm extends StatefulWidget {
     required this.all,
     this.current,
     this.netSalaryCents = 0,
+    this.grossSalaryCents = 0,
   });
 
   final SalaryBenefitKind kind;
@@ -551,6 +570,10 @@ class BenefitForm extends StatefulWidget {
   /// Salário líquido de um mês normal (Ajustes), para sugerir quanto guardar
   /// das férias. Zero = usa o líquido das próprias férias.
   final int netSalaryCents;
+
+  /// Salário bruto de Ajustes (Sobre você), que preenche o campo de um
+  /// lançamento novo. Zero = repete o do último lançado.
+  final int grossSalaryCents;
 
   @override
   State<BenefitForm> createState() => _BenefitFormState();
@@ -565,7 +588,12 @@ class _BenefitFormState extends State<BenefitForm> {
   bool get _vacation => widget.kind == SalaryBenefitKind.vacation;
 
   late final _salary = TextEditingController(
-    text: formatCents(_b?.monthlyCents ?? _last?.monthlyCents ?? 0),
+    text: formatCents(
+      _b?.monthlyCents ??
+          (widget.grossSalaryCents > 0 ? widget.grossSalaryCents : null) ??
+          _last?.monthlyCents ??
+          0,
+    ),
   );
   late final _variable = TextEditingController(
     text: formatCents(_b?.variableAvgCents ?? _last?.variableAvgCents ?? 0),

@@ -189,11 +189,13 @@ class Tutorial extends ChangeNotifier {
   static const _welcomeKey = 'tutorial.welcome_seen';
   static const _tipsKey = 'tutorial.tips_seen';
   static const _introsKey = 'tutorial.intros_seen';
+  static const _aboutYouKey = 'tutorial.about_you_seen';
 
   SharedPreferences? _prefs;
   Future<void>? _loading;
   bool _loaded = false;
   bool _welcomeSeen = true;
+  bool _aboutYouSeen = true;
   Set<String> _tipsSeen = {};
   Set<String> _introsSeen = {};
 
@@ -204,6 +206,9 @@ class Tutorial extends ChangeNotifier {
 
   bool get loaded => _loaded;
   bool get welcomeSeen => _welcomeSeen;
+
+  /// A pergunta "Sobre você" (nome e salários) já abriu neste aparelho.
+  bool get aboutYouSeen => _aboutYouSeen;
 
   bool shouldShow(SpendleTip tip) => _loaded && !_tipsSeen.contains(tip.name);
 
@@ -222,12 +227,14 @@ class Tutorial extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       _prefs = prefs;
       _welcomeSeen = prefs.getBool(_welcomeKey) ?? false;
+      _aboutYouSeen = prefs.getBool(_aboutYouKey) ?? false;
       _tipsSeen = (prefs.getStringList(_tipsKey) ?? const []).toSet();
       _introsSeen = (prefs.getStringList(_introsKey) ?? const []).toSet();
       _loaded = true;
     } catch (_) {
       _prefs = null;
       _welcomeSeen = true;
+      _aboutYouSeen = true;
       _loaded = false;
     }
     notifyListeners();
@@ -237,6 +244,12 @@ class Tutorial extends ChangeNotifier {
     _welcomeSeen = true;
     notifyListeners();
     await _prefs?.setBool(_welcomeKey, true);
+  }
+
+  Future<void> markAboutYouSeen() async {
+    _aboutYouSeen = true;
+    notifyListeners();
+    await _prefs?.setBool(_aboutYouKey, true);
   }
 
   Future<void> markSeen(SpendleTip tip) async {
@@ -287,6 +300,7 @@ class Tutorial extends ChangeNotifier {
     _loading = null;
     _loaded = false;
     _welcomeSeen = true;
+    _aboutYouSeen = true;
     _tipsSeen = {};
     _introsSeen = {};
     _quiet = false;

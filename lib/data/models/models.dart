@@ -31,6 +31,7 @@ class UserSettings implements Entity {
   const UserSettings({
     required this.id,
     this.salaryCents = 0,
+    this.grossSalaryCents,
     this.reserveCents = 0,
     this.closingDay = 1,
     this.themeName = 'musgo_lima',
@@ -39,6 +40,9 @@ class UserSettings implements Entity {
   factory UserSettings.fromMap(Map<String, dynamic> map) => UserSettings(
     id: map['user_id'] as String,
     salaryCents: _int(map['salary_cents']),
+    grossSalaryCents: map['gross_salary_cents'] == null
+        ? null
+        : _int(map['gross_salary_cents']),
     reserveCents: _int(map['reserve_cents']),
     closingDay: _int(map['closing_day'], 1),
     themeName: (map['theme'] as String?) ?? 'musgo_lima',
@@ -47,7 +51,14 @@ class UserSettings implements Entity {
   /// Para as configurações o id é o próprio `user_id`.
   @override
   final String id;
+
+  /// Salário líquido de um mês normal (o que cai na conta).
   final int salaryCents;
+
+  /// Salário bruto (antes de INSS e IR), para as férias e o 13º. Nulo quando
+  /// o servidor ainda não tem a coluna (migração 0026): aí o app não manda
+  /// o campo, para não recusarem o salário líquido junto.
+  final int? grossSalaryCents;
 
   /// Reserva para lazer / gastos avulsos.
   final int reserveCents;
@@ -58,12 +69,14 @@ class UserSettings implements Entity {
 
   UserSettings copyWith({
     int? salaryCents,
+    int? grossSalaryCents,
     int? reserveCents,
     int? closingDay,
     String? themeName,
   }) => UserSettings(
     id: id,
     salaryCents: salaryCents ?? this.salaryCents,
+    grossSalaryCents: grossSalaryCents ?? this.grossSalaryCents,
     reserveCents: reserveCents ?? this.reserveCents,
     closingDay: closingDay ?? this.closingDay,
     themeName: themeName ?? this.themeName,
@@ -73,6 +86,7 @@ class UserSettings implements Entity {
   Map<String, dynamic> toMap() => {
     'user_id': id,
     'salary_cents': salaryCents,
+    if (grossSalaryCents != null) 'gross_salary_cents': grossSalaryCents,
     'reserve_cents': reserveCents,
     'closing_day': closingDay,
     'theme': themeName,

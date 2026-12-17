@@ -362,7 +362,15 @@ class _HouseCard extends ConsumerWidget {
                                   final v = await showMoneyDialog(
                                     context,
                                     title: tr('Sua renda para a divisão:'),
-                                    cents: m.incomeCents,
+                                    // Ainda sem renda: sugere o salário
+                                    // líquido de Ajustes.
+                                    cents: m.incomeCents > 0
+                                        ? m.incomeCents
+                                        : ref
+                                                  .read(settingsProvider)
+                                                  .value
+                                                  ?.salaryCents ??
+                                              0,
                                   );
                                   if (v != null) {
                                     await saveMe(m.copyWith(incomeCents: v));

@@ -6,6 +6,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/desktop_scope.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../auth/auth.dart';
 import '../home/desktop_shell.dart';
 import '../plan/plan_screen.dart';
 import '../support/support.dart';
@@ -33,6 +34,7 @@ String formatAppVersion(String version, String build) => build.isEmpty
 
 /// Uma linha curta embaixo de cada item de Ajustes, para dizer o que tem lá.
 const _settingsHints = <String, String>{
+  'Sobre você': 'Seu nome e seu salário',
   'Financiamentos': 'Casa, carro e parcelas que faltam',
   'Resumo do mês': 'Para onde foi o dinheiro este mês',
   'Metas': 'Guarde dinheiro para um objetivo',
@@ -62,7 +64,7 @@ const settingsSections = <(String, List<String>)>[
   ('Apoio', ['Apoiar o Spendle']),
   (
     'Preferências',
-    ['Seu nome', 'Alterar Tema', 'Idioma', 'Moeda', 'Sugestões'],
+    ['Sobre você', 'Alterar Tema', 'Idioma', 'Moeda', 'Sugestões'],
   ),
   (
     'Planejar',
@@ -91,7 +93,7 @@ const _ownerOnly = {'Dados do apoio'};
 
 /// Explicação curta de cada item; idioma e moeda mostram a escolha atual.
 String? _hintFor(String label, {String? myName}) => switch (label) {
-  'Seu nome' when myName != null => tr('Os outros veem: {0}', [myName]),
+  'Sobre você' when myName != null => tr('Os outros veem: {0}', [myName]),
   'Idioma' => I18n.instance.language.nativeName,
   'Moeda' =>
     '${I18n.instance.currency.symbol} · ${tr(I18n.instance.currency.name)}',
@@ -122,7 +124,7 @@ class SettingsScreen extends ConsumerWidget {
       ref,
     ).where((i) => !elsewhere.contains(i.$1)).toList();
     final version = ref.watch(appVersionProvider).value;
-    final myName = items.any((i) => i.$1 == 'Seu nome')
+    final myName = ref.watch(authServiceProvider) != null
         ? myShownName(ref)
         : null;
     final signOut = items.where((i) => i.$1 == 'Sair da conta').firstOrNull;

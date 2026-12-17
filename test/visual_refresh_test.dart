@@ -305,6 +305,7 @@ void main() {
     testWidgets('dica some com Entendi e não volta', (tester) async {
       SharedPreferences.setMockInitialValues({
         'tutorial.welcome_seen': true,
+        'tutorial.about_you_seen': true,
         'tutorial.intros_seen': [TabIntro.cards.name],
       });
       Tutorial.instance.resetForTest();

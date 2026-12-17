@@ -27,6 +27,7 @@ import 'package:spendle/ui/widgets/info_button.dart';
 /// Tudo visto: nenhuma apresentação nem dica atrapalha o teste.
 Map<String, Object> get _allSeen => {
   'tutorial.welcome_seen': true,
+  'tutorial.about_you_seen': true,
   'tutorial.tips_seen': [for (final t in SpendleTip.values) t.name],
   'tutorial.intros_seen': [for (final i in TabIntro.values) i.name],
 };
@@ -200,6 +201,7 @@ void main() {
     await _openHome(
       tester,
       prefs: {
+        'tutorial.about_you_seen': true,
         'tutorial.intros_seen': [TabIntro.home.name],
       },
     );
@@ -246,6 +248,7 @@ void main() {
       await _openHome(
         tester,
         prefs: {
+          'tutorial.about_you_seen': true,
           'tutorial.intros_seen': [TabIntro.home.name],
         },
       );
