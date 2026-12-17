@@ -18,7 +18,7 @@ import '../scanner/scanner_screen.dart';
 import '../shopping/product_memory.dart';
 import 'company_vouchers_screen.dart';
 import 'manage_vouchers_screen.dart';
-import 'new_voucher_dialog.dart';
+import 'voucher_form.dart';
 import 'voucher_card.dart';
 import 'voucher_receipt.dart';
 import 'voucher_uses.dart';

@@ -149,15 +149,24 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Gerenciar vales'));
       await tester.pumpAndSettle();
-      expect(find.text('Serve para Mercado e Gasolina'), findsOneWidget);
-      expect(find.text('Serve para tudo'), findsOneWidget);
+      expect(
+        find.text('Serve para Mercado e Gasolina · cai dia 1'),
+        findsOneWidget,
+      );
+      expect(find.text('Serve para tudo · cai dia 1'), findsOneWidget);
 
-      await tester.tap(find.text('Serve para tudo'));
+      await tester.ensureVisible(find.byKey(const ValueKey('editar-vx')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('editar-vx')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('vale-usos')));
       await tester.pumpAndSettle();
       expect(find.text('Para que o Vale antigo serve?'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('uso-Mercado')));
       await tester.tap(find.byKey(const ValueKey('uso-Farmácia')));
       await tester.enterText(field('Outro tipo'), 'Uber');
+      await tester.tap(find.text('Salvar').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
 
@@ -166,7 +175,7 @@ void main() {
       );
       expect(vx.uses, ['Mercado', 'Farmácia', 'Uber']);
       expect(
-        find.text('Serve para Mercado, Farmácia e mais 1'),
+        find.text('Serve para Mercado, Farmácia e mais 1 · cai dia 1'),
         findsOneWidget,
       );
     });

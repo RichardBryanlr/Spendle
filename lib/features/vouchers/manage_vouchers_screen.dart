@@ -10,8 +10,8 @@ import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../../core/i18n.dart';
 import '../expenses/expense_rows.dart' show householdTint;
-import 'new_voucher_dialog.dart';
 import 'voucher_card.dart';
+import 'voucher_form.dart';
 import 'voucher_uses.dart';
 import 'company_vouchers_screen.dart';
 
@@ -95,16 +95,7 @@ class ManageVouchersScreen extends ConsumerWidget {
                           details: formatCents(v.amountCents),
                           onRename: (t) => save(v.copyWith(name: t)),
                         ),
-                        _UsesButton(
-                          key: ValueKey('usos-${v.id}'),
-                          voucher: v,
-                          onPressed: () async {
-                            final uses = await pickVoucherUses(context, ref, v);
-                            if (uses != null && context.mounted) {
-                              await save(v.copyWith(uses: uses));
-                            }
-                          },
-                        ),
+                        _UsesLine(key: ValueKey('usos-${v.id}'), voucher: v),
                       ],
                     ),
                     details: (phone) => [
@@ -124,23 +115,14 @@ class ManageVouchersScreen extends ConsumerWidget {
                       const SizedBox(width: 8),
                       Flexible(
                         child: PillButton(
-                          label: tr('Cai dia {0}', [v.reloadDay]),
+                          key: ValueKey('editar-${v.id}'),
+                          label: tr('Editar'),
+                          icon: SpendleIcons.pencil,
                           primary: false,
-                          height: phone ? 28 : 30,
-                          fontSize: 12,
-                          onPressed: () async {
-                            final text = await showTextDialog(
-                              context,
-                              title: tr('Dia em que o vale cai (1 a 31):'),
-                              initial: '${v.reloadDay}',
-                            );
-                            final day = int.tryParse(text?.trim() ?? '');
-                            if (day != null && context.mounted) {
-                              await save(
-                                v.copyWith(reloadDay: day.clamp(1, 31)),
-                              );
-                            }
-                          },
+                          height: phone ? 36 : 34,
+                          fontSize: 13,
+                          onPressed: () =>
+                              showEditVoucherDialog(context, ref, v, i),
                         ),
                       ),
                     ],
@@ -188,16 +170,12 @@ class ManageVouchersScreen extends ConsumerWidget {
   }
 }
 
-/// "Serve para Mercado e Gasolina": abre a escolha dos tipos de gasto.
-class _UsesButton extends StatelessWidget {
-  const _UsesButton({
-    super.key,
-    required this.voucher,
-    required this.onPressed,
-  });
+/// "Serve para Mercado e Gasolina · cai dia 5", embaixo do nome. Para mudar,
+/// o botão Editar abre o vale inteiro.
+class _UsesLine extends StatelessWidget {
+  const _UsesLine({super.key, required this.voucher});
 
   final Voucher voucher;
-  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -209,30 +187,11 @@ class _UsesButton extends StatelessWidget {
         top: phone ? 2 : 0,
         bottom: phone ? 2 : 6,
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onPressed,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  voucherUsesLabel(voucher),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: c.text.withValues(alpha: 0.75),
-                    fontSize: 12.5,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              SpendleIcon(SpendleIcons.pencil, color: c.icons2, size: 11),
-            ],
-          ),
-        ),
+      child: Text(
+        tr('{0} · cai dia {1}', [voucherUsesLabel(voucher), voucher.reloadDay]),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: c.text.withValues(alpha: 0.75), fontSize: 12.5),
       ),
     );
   }

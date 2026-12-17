@@ -11,6 +11,7 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../cards/card_carousel.dart';
 import '../cards/card_editor.dart';
+import 'voucher_form.dart';
 import 'voucher_uses.dart';
 
 /// Cor do cartão do vale: a que a pessoa escolheu ou uma padrão pela ordem
@@ -437,7 +438,7 @@ class _VoucherCard3DState extends ConsumerState<_VoucherCard3D> {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: tr('Escolher as cores do {0}', [widget.voucher.name]),
+      message: tr('Editar o {0}', [widget.voucher.name]),
       child: Card3D(
         turn: 0,
         pointer: _pointer,
@@ -445,7 +446,7 @@ class _VoucherCard3DState extends ConsumerState<_VoucherCard3D> {
           if (p != _pointer) setState(() => _pointer = p);
         },
         child: GestureDetector(
-          onTap: () => showVoucherColorEditor(
+          onTap: () => showEditVoucherDialog(
             context,
             ref,
             widget.voucher,

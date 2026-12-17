@@ -93,4 +93,51 @@ void main() {
     expect(vr.reloadDay, 10);
     expect(vr.position, 4);
   });
+
+  testWidgets('o botão Editar abre o vale inteiro para mudar', (tester) async {
+    final repo = await openPhone(tester);
+    await repo.vouchers.upsert(
+      Voucher.fromMap({
+        'id': 'va',
+        'name': 'VA',
+        'amount_cents': 50000,
+        'position': 0,
+        'reload_day': 1,
+        'color': '1C1C1E',
+      }),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vales'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Gerenciar vales'));
+    await tester.pumpAndSettle();
+    expect(find.text('Serve para tudo · cai dia 1'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('editar-va')));
+    await tester.pumpAndSettle();
+    expect(find.text('Editar vale'), findsOneWidget);
+    await tester.enterText(field('VA'), 'VA Multi');
+    // O campo de dinheiro soma o que se digita no fim.
+    await tester.enterText(
+      field(formatCents(50000)).last,
+      '${formatCents(50000)}5',
+    );
+    await tester.enterText(field('1'), '7');
+    await tester.tap(find.byKey(const ValueKey('vale-usos')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('uso-Mercado')));
+    await tester.tap(find.text('Salvar').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Serve para Mercado'), findsOneWidget);
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    final va = (await repo.vouchers.watchAll().first).single;
+    expect(va.name, 'VA Multi');
+    expect(va.amountCents, 500005);
+    expect(va.reloadDay, 7);
+    expect(va.uses, ['Mercado']);
+    expect(va.color, 0xFF1C1C1E);
+    expect(find.text('Serve para Mercado · cai dia 7'), findsOneWidget);
+  });
 }

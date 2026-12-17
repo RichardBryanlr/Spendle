@@ -1552,4 +1552,8 @@ const enStrings = <String, String>{
   'Valor por mês:': 'Amount per month:',
   'Cai no dia:': 'Arrives on day:',
   'Criar vale': 'Create voucher',
+  'Editar vale': 'Edit voucher',
+  'Editar o {0}': 'Edit {0}',
+  'Cores do cartão': 'Card colors',
+  '{0} · cai dia {1}': '{0} · arrives on day {1}',
 };

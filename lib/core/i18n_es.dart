@@ -1550,4 +1550,8 @@ const esStrings = <String, String>{
   'Valor por mês:': 'Monto por mes:',
   'Cai no dia:': 'Llega el día:',
   'Criar vale': 'Crear vale',
+  'Editar vale': 'Editar vale',
+  'Editar o {0}': 'Editar {0}',
+  'Cores do cartão': 'Colores de la tarjeta',
+  '{0} · cai dia {1}': '{0} · llega el día {1}',
 };
