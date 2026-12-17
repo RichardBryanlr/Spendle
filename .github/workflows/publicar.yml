@@ -3,8 +3,10 @@
 #   - APK Android numa Release do GitHub; o link fixo
 #     .../releases/latest/download/spendle.apk sempre aponta para o mais novo
 #   - <site>/version.json, que o app Android lê para se atualizar sozinho
-#   - versão Windows (spendle-windows.zip) na mesma Release; o link fixo
-#     .../releases/latest/download/spendle-windows.zip aponta para a mais nova
+#   - versão Windows (spendle-windows.zip e a impressão digital dele,
+#     spendle-windows.zip.sha256) na mesma Release; o link fixo
+#     .../releases/latest/download/spendle-windows.zip aponta para a mais nova.
+#     O app do Windows baixa o .zip, confere e se troca sozinho.
 #
 # Segredos necessários (Settings > Secrets and variables > Actions):
 #   SUPABASE_URL, SUPABASE_ANON_KEY
@@ -252,4 +254,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v${VERSION}-build.${{ github.run_number }}"
-          gh release upload "$tag" build/spendle-windows.zip --clobber
+          # Ao rodar de novo a mesma build, o .zip que já está na Release
+          # fica (computadores podem já ter baixado), como o APK, e a
+          # impressão digital passa a ser a dele.
+          novo=true
+          if gh release view "$tag" --json assets --jq '.assets[].name' | tr -d '\r' | grep -qx spendle-windows.zip; then
+            gh release download "$tag" --pattern spendle-windows.zip --output build/spendle-windows.zip --clobber
+            novo=false
+          fi
+          # O app do Windows confere o .zip baixado com esta impressão digital
+          # antes de se trocar pela versão nova. Ela sobe antes do .zip, para
+          # o app nunca achar o .zip sem ela.
+          (cd build && sha256sum spendle-windows.zip > spendle-windows.zip.sha256)
+          gh release upload "$tag" build/spendle-windows.zip.sha256 --clobber
+          if [ "$novo" = "true" ]; then
+            gh release upload "$tag" build/spendle-windows.zip
+          fi

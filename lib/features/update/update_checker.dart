@@ -12,6 +12,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import 'apk_installer.dart';
 import 'update_info.dart';
+import 'windows_updater.dart';
 import '../../ui/platform/desktop_window.dart';
 import '../../ui/platform/device_kind.dart';
 import '../../ui/widgets/desktop_title_bar.dart';
@@ -23,22 +24,30 @@ import '../../data/friendly_error.dart';
 final updateNavigatorKey = GlobalKey<NavigatorState>();
 
 enum UpdatePhase {
-  /// Ainda não procurou, ou não se aplica (web, computador).
+  /// Ainda não procurou, ou não se aplica (web, Mac, Linux).
   idle,
   checking,
   upToDate,
   downloading,
 
-  /// APK baixado inteiro, esperando instalar.
+  /// Versão nova baixada inteira (o APK, ou a pasta do Windows), esperando
+  /// instalar.
   ready,
 
-  /// Windows: versão nova publicada, para baixar pelo navegador.
+  /// Windows: versão nova publicada que o app não consegue trocar sozinho
+  /// (pasta sem permissão, .zip sem impressão digital): para baixar pelo
+  /// navegador.
   available,
   installing,
   failed,
 }
 
-/// Atualizador do app Android.
+/// Atualizador do app Android e do app do Windows.
+///
+/// No Windows o caminho é o mesmo (procura, baixa com a faixa no topo,
+/// instala sozinho na abertura seguinte), mas a troca é feita pelo próprio
+/// Spendle, que troca a pasta dele pela da versão nova e abre de novo (veja
+/// windows_updater_io.dart).
 ///
 /// O que mudou em relação à primeira versão (que procurava só ao abrir o
 /// app, baixava sem mostrar nada e, se algo falhasse, mandava baixar pelo
@@ -62,6 +71,10 @@ class UpdateController extends ChangeNotifier {
   factory UpdateController.test() => UpdateController._();
 
   UpdatePhase phase = UpdatePhase.idle;
+
+  /// Nos testes, [install] segue o caminho do Windows.
+  @visibleForTesting
+  bool testAsWindows = false;
 
   /// 0 a 1 durante o download (null quando o total não é conhecido).
   double? progress;
@@ -96,15 +109,15 @@ class UpdateController extends ChangeNotifier {
       defaultTargetPlatform == TargetPlatform.android &&
       AppConfig.siteUrl.isNotEmpty;
 
-  /// Windows publicado: o app não se troca sozinho, mas avisa quando sai
-  /// uma versão nova e abre o download no navegador.
-  static bool get notifyOnly =>
+  /// App do Windows publicado: baixa e troca a própria pasta pela da versão
+  /// nova. Quando não consegue, avisa e abre o download no navegador.
+  static bool get windowsApp =>
       !kIsWeb &&
       defaultTargetPlatform == TargetPlatform.windows &&
       AppConfig.siteUrl.isNotEmpty;
 
   /// Procura versões novas (Android ou Windows).
-  static bool get checks => supported || notifyOnly;
+  static bool get checks => supported || windowsApp;
 
   /// Com o app aberto por dias no computador, procura também de hora em
   /// hora, além de cada vez que a janela volta para a frente.
@@ -124,6 +137,41 @@ class UpdateController extends ChangeNotifier {
     }
   }
 
+  /// Windows: a impressão digital publicada ao lado do .zip, ou null.
+  @visibleForTesting
+  Future<String?> Function(Uri zip) zipSha = _fetchZipSha;
+
+  static Future<String?> _fetchZipSha(Uri zip) async {
+    try {
+      final res = await http
+          .get(windowsShaUriFor(zip))
+          .timeout(const Duration(seconds: 10));
+      return res.statusCode == 200 ? parseShaFile(res.body) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Passos do Windows, trocáveis nos testes (veja windows_updater_io.dart).
+  @visibleForTesting
+  Future<String?> Function() replaceProblem = windowsReplaceProblem;
+  @visibleForTesting
+  Future<String?> Function(int build) stagedApp = stagedWindowsApp;
+  @visibleForTesting
+  Future<String> Function(
+    Uri zip,
+    int build, {
+    required String sha256,
+    void Function(int received, int? total)? onProgress,
+  })
+  downloadApp = downloadWindowsUpdate;
+  @visibleForTesting
+  Future<String?> Function(String staged, int build) applyUpdate =
+      applyWindowsUpdate;
+  @visibleForTesting
+  Future<void> Function({int? keepBuild}) deleteOldApps =
+      deleteOldWindowsUpdates;
+
   void hideBanner() => _set(() => bannerHidden = true);
 
   void _set(VoidCallback change) {
@@ -136,12 +184,22 @@ class UpdateController extends ChangeNotifier {
   Future<void> start() async {
     if (!checks || _started) return;
     _started = true;
-    if (supported) await _loadNotes();
+    await _loadNotes();
+    // Windows, abrindo depois de uma troca: apaga a pasta antiga e conta se
+    // algo deu errado.
+    final swapProblem = windowsApp
+        ? await finishWindowsUpdate().catchError((_) => null)
+        : null;
     _lifecycle = AppLifecycleListener(onResume: () => check());
-    if (notifyOnly) {
+    if (windowsApp) {
       _periodic = Timer.periodic(const Duration(hours: 1), (_) => check());
     }
     await check(coldStart: true);
+    // Depois da procura, que limpa o último erro quando acha a versão.
+    if (swapProblem != null && phase != UpdatePhase.upToDate) {
+      _set(() => lastError = swapProblem);
+      await _saveNotes();
+    }
   }
 
   @override
@@ -208,8 +266,8 @@ class UpdateController extends ChangeNotifier {
       return;
     }
 
-    if (notifyOnly) {
-      await offerDownload(found);
+    if (windowsApp) {
+      await windowsFound(found, coldStart: coldStart);
       return;
     }
 
@@ -251,14 +309,7 @@ class UpdateController extends ChangeNotifier {
             found.apkUri,
             found.fileName,
             sha256: found.sha256,
-            onProgress: (got, total) {
-              final p = total == null || total == 0 ? null : got / total;
-              // Avisa a tela só quando muda 1 ponto, para não redesenhar a
-              // cada pedacinho baixado.
-              if (p == null || progress == null || (p - progress!) >= 0.01) {
-                _set(() => progress = p);
-              }
-            },
+            onProgress: _onProgress,
           );
     } on ApkChecksumException {
       _badApk = apkKey;
@@ -298,11 +349,11 @@ class UpdateController extends ChangeNotifier {
     }
   }
 
-  /// Windows: mostra a versão nova [found] com o botão de baixar, quando o
-  /// .zip dela já está publicado. Sem versão nova (ou com o .zip ainda
-  /// subindo), fica como a mais nova até a próxima procura.
+  /// Windows: com uma versão nova [found] publicada, baixa e deixa pronta
+  /// para trocar. Quando o app não consegue se trocar sozinho, ou o .zip não
+  /// tem impressão digital, mostra o botão de baixar pelo navegador.
   @visibleForTesting
-  Future<void> offerDownload(UpdateInfo? found) async {
+  Future<void> windowsFound(UpdateInfo? found, {bool coldStart = false}) async {
     final zip = found?.windowsZipUri;
     if (found == null ||
         zip == null ||
@@ -311,18 +362,118 @@ class UpdateController extends ChangeNotifier {
       _set(() {
         phase = UpdatePhase.upToDate;
         update = null;
+        apkPath = null;
         lastError = null;
+        _attempt = 0;
+      });
+      unawaited(deleteOldApps().catchError((_) {}));
+      return;
+    }
+    if (update?.build != found.build) bannerHidden = false;
+
+    final problem = await replaceProblem().catchError(
+      (Object e) => tr('Não deu para conferir a pasta do Spendle ({0}).', [e]),
+    );
+    if (problem != null) {
+      _set(() {
+        update = found;
+        phase = UpdatePhase.available;
+        lastError = problem;
         _attempt = 0;
       });
       return;
     }
+
+    final alreadyHad = await stagedApp(found.build).catchError((_) => null);
+    final String path;
+    if (alreadyHad != null) {
+      path = alreadyHad;
+    } else {
+      final sha = await zipSha(zip);
+      if (sha == null) {
+        // Sem como conferir o arquivo: não troca nada sozinho.
+        _set(() {
+          update = found;
+          phase = UpdatePhase.available;
+          lastError = null;
+          _attempt = 0;
+        });
+        return;
+      }
+      final key = '${found.build}:$sha';
+      if (_badApk == key) {
+        _set(() => update = found);
+        _fail(_mismatchMessage(found.build));
+        return;
+      }
+      _set(() {
+        update = found;
+        phase = UpdatePhase.downloading;
+        progress = 0;
+      });
+      try {
+        await deleteOldApps(keepBuild: found.build);
+        path = await downloadApp(
+          zip,
+          found.build,
+          sha256: sha,
+          onProgress: _onProgress,
+        );
+      } on ApkChecksumException {
+        _badApk = key;
+        _fail(_mismatchMessage(found.build));
+        return;
+      } on FormatException catch (e) {
+        _badApk = key;
+        _fail(
+          tr(
+            'O arquivo da versão {0} não abriu ({1}). Toque em Procurar atualização para baixar de novo.',
+            [found.build, e.message],
+          ),
+        );
+        return;
+      } catch (e) {
+        _fail(
+          tr(
+            'O download da versão {0} parou ({1}). Continua de onde parou na próxima tentativa.',
+            [found.build, friendlyError(e)],
+          ),
+          retry: true,
+        );
+        return;
+      }
+    }
+    _attempt = 0;
     _set(() {
-      if (update?.build != found.build) bannerHidden = false;
       update = found;
-      phase = UpdatePhase.available;
+      apkPath = path;
+      phase = UpdatePhase.ready;
+      progress = 1;
       lastError = null;
-      _attempt = 0;
     });
+    unawaited(_saveNotes());
+
+    // Já estava baixada de antes e o app acabou de abrir: troca sozinho.
+    if (shouldAutoInstall(
+      coldStart: coldStart,
+      alreadyDownloaded: alreadyHad != null,
+      canInstall: true,
+      build: found.build,
+      autoTriedBuild: _autoTriedBuild,
+    )) {
+      _autoTriedBuild = found.build;
+      await _saveNotes();
+      await install();
+    }
+  }
+
+  void _onProgress(int got, int? total) {
+    final p = total == null || total == 0 ? null : got / total;
+    // Avisa a tela só quando muda 1 ponto, para não redesenhar a cada
+    // pedacinho baixado.
+    if (p == null || progress == null || (p - progress!) >= 0.01) {
+      _set(() => progress = p);
+    }
   }
 
   String _mismatchMessage(int build) => tr(
@@ -337,7 +488,7 @@ class UpdateController extends ChangeNotifier {
         phase = UpdatePhase.failed;
       }
     });
-    if (supported) unawaited(_saveNotes());
+    if (checks) unawaited(_saveNotes());
     if (retry && _attempt < 4) {
       _attempt++;
       _retry = Timer(retryDelay(_attempt), () => check(manual: true));
@@ -345,8 +496,10 @@ class UpdateController extends ChangeNotifier {
   }
 
   /// Instala o APK baixado. Na primeira vez o Android pede para liberar o
-  /// Spendle a instalar atualizações.
+  /// Spendle a instalar atualizações. No Windows, troca a pasta do app pela
+  /// da versão nova: a janela fecha e abre de novo sozinha.
   Future<void> install() async {
+    if (windowsApp || testAsWindows) return _installWindows();
     final path = apkPath;
     final context = updateNavigatorKey.currentState?.overlay?.context;
     if (path == null || context == null) return;
@@ -397,11 +550,27 @@ class UpdateController extends ChangeNotifier {
     }
   }
 
+  Future<void> _installWindows() async {
+    final path = apkPath;
+    final build = update?.build;
+    if (path == null || build == null) return;
+    _set(() => phase = UpdatePhase.installing);
+    final error = await applyUpdate(
+      path,
+      build,
+    ).catchError((Object e) => tr('Não deu para instalar ({0}).', [e]));
+    // Sem erro, a janela está fechando e o Spendle abre de novo, já na
+    // versão nova.
+    if (error == null) return;
+    _set(() => phase = UpdatePhase.ready);
+    _fail(error);
+  }
+
   /// Último recurso: baixar o APK pelo navegador, como antes. No Windows,
   /// é o jeito de atualizar: baixa o .zip da versão nova.
   Future<void> openInBrowser() async {
     final apk = update?.apkUri ?? Uri.tryParse(AppConfig.apkUrl);
-    final uri = notifyOnly
+    final uri = windowsApp
         ? (update?.windowsZipUri ?? (apk == null ? null : windowsZipFor(apk)))
         : apk;
     if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -707,6 +876,19 @@ class UpdateSettingsCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   u.lastError!,
+                  style: TextStyle(
+                    color: c.onField.withValues(alpha: 0.75),
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+              if (u.phase == UpdatePhase.ready &&
+                  UpdateController.windowsApp) ...[
+                const SizedBox(height: 6),
+                Text(
+                  tr(
+                    'Ao atualizar, o Spendle fecha e abre de novo sozinho, já na versão nova. Seus dados continuam como estão.',
+                  ),
                   style: TextStyle(
                     color: c.onField.withValues(alpha: 0.75),
                     fontSize: 11,

@@ -126,11 +126,16 @@ void main() {
     testWidgets('versão nova publicada: faixa com o botão Baixar', (
       tester,
     ) async {
+      // Sem a impressão digital do .zip, o app não se troca sozinho e
+      // oferece o navegador.
       final c = UpdateController.test()
         ..installedBuild = 63
-        ..zipPublished = (_) async => true;
+        ..zipPublished = ((_) async => true)
+        ..zipSha = ((_) async => null)
+        ..replaceProblem = (() async => null)
+        ..stagedApp = ((_) async => null);
       addTearDown(c.dispose);
-      await c.offerDownload(info);
+      await c.windowsFound(info);
       expect(c.phase, UpdatePhase.available);
       await tester.pumpWidget(banner(c));
       await tester.pumpAndSettle();
@@ -147,12 +152,13 @@ void main() {
       Uri? asked;
       final c = UpdateController.test()
         ..installedBuild = 63
+        ..deleteOldApps = (({keepBuild}) async {})
         ..zipPublished = (uri) async {
           asked = uri;
           return false;
         };
       addTearDown(c.dispose);
-      await c.offerDownload(info);
+      await c.windowsFound(info);
       expect(asked, info.windowsZipUri);
       expect(c.phase, UpdatePhase.upToDate);
       expect(c.update, isNull);
@@ -164,12 +170,13 @@ void main() {
     test('sem versão nova, ou build instalada desconhecida: nada', () async {
       final c = UpdateController.test()
         ..installedBuild = 0
+        ..deleteOldApps = (({keepBuild}) async {})
         ..zipPublished = (_) async => true;
       addTearDown(c.dispose);
-      await c.offerDownload(info);
+      await c.windowsFound(info);
       expect(c.phase, UpdatePhase.upToDate);
       c.installedBuild = 64;
-      await c.offerDownload(null);
+      await c.windowsFound(null);
       expect(c.phase, UpdatePhase.upToDate);
     });
   });

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'apk_download.dart';
 import 'install_failure.dart';
 import 'update_info.dart';
+import 'windows_updater_io.dart' show windowsUpdatesDir;
 
 /// Canal com android/app/src/main/kotlin/.../UpdateInstaller.kt.
 const _channel = MethodChannel('spendle/updater');
@@ -39,6 +40,13 @@ void _listen() {
 }
 
 Future<Directory> _updatesDir() async {
+  // No Windows não há o código nativo do Android: as anotações ficam junto
+  // dos downloads da versão nova.
+  if (Platform.isWindows) {
+    final dir = await windowsUpdatesDir();
+    await dir.create(recursive: true);
+    return dir;
+  }
   final path = await _channel.invokeMethod<String>('updatesDir');
   return Directory(path!);
 }
