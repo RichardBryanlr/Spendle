@@ -44,7 +44,7 @@ class VoucherCardFace extends StatelessWidget {
   /// Só as cores e o chip, sem textos (o cartão pequeno da lista).
   final bool plain;
 
-  /// Deixa o canto de cima à direita livre para a bolinha do lápis.
+  /// Deixa a quina de cima à direita livre para a bolinha do lápis.
   final bool roomTopRight;
 
   /// Quanto já saiu do vale no mês.
@@ -132,7 +132,7 @@ class VoucherCardFace extends StatelessWidget {
               Positioned(
                 left: 14,
                 // Com a faixa, o nome para antes dela.
-                right: accent != null ? width * 0.27 : (roomTopRight ? 44 : 14),
+                right: accent != null ? width * 0.27 : (roomTopRight ? 30 : 14),
                 top: 12,
                 child: _FittingName(
                   voucher.name.isEmpty ? tr('Vale') : voucher.name,
@@ -448,46 +448,62 @@ class _VoucherCard3DState extends ConsumerState<_VoucherCard3D> {
       widget.index,
       spentCents: widget.spentCents,
     );
-    return Tooltip(
-      message: tr('Editar o {0}', [widget.voucher.name]),
-      child: Card3D(
-        turn: 0,
-        pointer: _pointer,
-        onPointer: (p) {
-          if (p != _pointer) setState(() => _pointer = p);
-        },
-        child: GestureDetector(
-          onTap: edit,
-          child: Stack(
-            children: [
-              VoucherCardFace(
-                voucher: widget.voucher,
-                index: widget.index,
-                spentCents: widget.spentCents,
-                roomTopRight: true,
-              ),
-              // A bolinha do lápis no canto: o jeito mais claro de editar.
-              Positioned(
-                top: 0,
-                right: 0,
-                child: _EditBubble(
-                  key: ValueKey('editar-cartao-${widget.voucher.id}'),
-                  tooltip: tr('Editar o {0}', [widget.voucher.name]),
-                  onTap: edit,
-                ),
-              ),
-            ],
-          ),
+    final card = Card3D(
+      turn: 0,
+      pointer: _pointer,
+      onPointer: (p) {
+        if (p != _pointer) setState(() => _pointer = p);
+      },
+      child: GestureDetector(
+        onTap: edit,
+        child: VoucherCardFace(
+          voucher: widget.voucher,
+          index: widget.index,
+          spentCents: widget.spentCents,
+          roomTopRight: true,
         ),
       ),
+    );
+    // A bolinha do lápis fica na quina de cima à direita, um pouco para fora
+    // do cartão (por isso o espaço em cima e à direita). Ela fica fora do
+    // cartão 3D para o brilho não passar por cima dela.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: _bubbleRoom, right: _bubbleRoom),
+          child: Tooltip(
+            message: tr('Editar o {0}', [widget.voucher.name]),
+            child: card,
+          ),
+        ),
+        Positioned(
+          top: _bubbleRoom + 5 - phoneTapTarget / 2,
+          right: _bubbleRoom + 5 - phoneTapTarget / 2,
+          child: VoucherEditBubble(
+            key: ValueKey('editar-cartao-${widget.voucher.id}'),
+            tooltip: tr('Editar o {0}', [widget.voucher.name]),
+            onTap: edit,
+          ),
+        ),
+      ],
     );
   }
 }
 
-/// Bolinha com um lápis no canto do cartão do vale. O círculo tem 30 px,
-/// mas a área de toque tem 44 px, para acertar fácil com o dedo.
-class _EditBubble extends StatelessWidget {
-  const _EditBubble({super.key, required this.tooltip, required this.onTap});
+/// Espaço em volta do cartão 3D para a bolinha do lápis passar da quina.
+const _bubbleRoom = 12.0;
+
+/// Bolinha com um lápis, na quina de cada vale em Gerenciar Vales e de cada
+/// cartão na tela de vales. O
+/// círculo tem 32 px, mas a área de toque tem 44 px, para acertar fácil com
+/// o dedo.
+class VoucherEditBubble extends StatelessWidget {
+  const VoucherEditBubble({
+    super.key,
+    required this.tooltip,
+    required this.onTap,
+  });
 
   final String tooltip;
   final VoidCallback onTap;
@@ -509,8 +525,8 @@ class _EditBubble extends StatelessWidget {
             height: phoneTapTarget,
             child: Center(
               child: Container(
-                width: 30,
-                height: 30,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
                   color: c.mainButtons,
                   shape: BoxShape.circle,
@@ -526,7 +542,7 @@ class _EditBubble extends StatelessWidget {
                 child: SpendleIcon(
                   SpendleIcons.pencil,
                   color: c.icons1,
-                  size: 13,
+                  size: 14,
                 ),
               ),
             ),

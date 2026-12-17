@@ -6,6 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spendle/core/money.dart';
 import 'package:spendle/data/models/models.dart';
 
+import 'package:spendle/features/vouchers/voucher_card.dart';
+import 'package:spendle/ui/widgets/spendle_widgets.dart' show ItemRow;
+
 import 'mobile_shell_test.dart' show field;
 import 'usability_test.dart' show openPhone;
 
@@ -94,7 +97,9 @@ void main() {
     expect(vr.position, 4);
   });
 
-  testWidgets('o botão Editar abre o vale inteiro para mudar', (tester) async {
+  testWidgets('a bolinha do lápis abre o vale inteiro para mudar', (
+    tester,
+  ) async {
     final repo = await openPhone(tester);
     await repo.vouchers.upsert(
       Voucher.fromMap({
@@ -141,7 +146,9 @@ void main() {
     expect(find.text('Serve para Mercado · cai dia 7'), findsOneWidget);
   });
 
-  testWidgets('a bolinha do lápis no cartão abre a edição', (tester) async {
+  testWidgets('a bolinha do lápis fica na quina do vale em Gerenciar', (
+    tester,
+  ) async {
     final repo = await openPhone(tester);
     await repo.vouchers.upsert(
       const Voucher(id: 'va', name: 'VA', amountCents: 50000),
@@ -149,14 +156,34 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Vales'));
     await tester.pumpAndSettle();
+    // Na tela de vales o cartão também tem a bolinha, na quina dele.
+    final cardBubble = find.byKey(const ValueKey('editar-cartao-va'));
+    final cardRect = tester.getRect(
+      find.descendant(
+        of: find.byKey(const ValueKey('vale-cartao-va')),
+        matching: find.byType(VoucherCardFace),
+      ),
+    );
+    final cardBubbleRect = tester.getRect(cardBubble);
+    expect(cardBubbleRect.center.dx, closeTo(cardRect.right - 5, 1));
+    expect(cardBubbleRect.center.dy, closeTo(cardRect.top + 5, 1));
+    await tester.tap(cardBubble);
+    await tester.pumpAndSettle();
+    expect(find.text('Editar vale'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
 
-    final bubble = find.byKey(const ValueKey('editar-cartao-va'));
-    expect(bubble, findsOneWidget);
-    // Fica no canto de cima à direita do cartão, e é fácil de acertar.
-    final card = tester.getRect(find.byKey(const ValueKey('vale-cartao-va')));
+    await tester.tap(find.byTooltip('Gerenciar vales'));
+    await tester.pumpAndSettle();
+    expect(find.text('Editar'), findsNothing);
+
+    final bubble = find.byKey(const ValueKey('editar-va'));
+    final row = find.byType(ItemRow);
+    final rowRect = tester.getRect(row);
     final rect = tester.getRect(bubble);
-    expect(rect.top, closeTo(card.top, 2));
-    expect(rect.right, closeTo(card.right, 2));
+    // O centro fica perto da quina, e o círculo passa um pouco para fora.
+    expect(rect.center.dx, closeTo(rowRect.right - 5, 1));
+    expect(rect.center.dy, closeTo(rowRect.top + 5, 1));
     expect(rect.width, greaterThanOrEqualTo(44));
 
     await tester.tap(bubble);

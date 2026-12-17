@@ -71,74 +71,89 @@ class ManageVouchersScreen extends ConsumerWidget {
                     ),
                   ),
                 for (final (i, v) in list.indexed)
-                  ItemRow(
+                  // A bolinha do lápis fica na quina de cima à direita do
+                  // vale, um pouco para fora dela; tocar abre a edição.
+                  Stack(
                     key: ValueKey(v.id),
-                    // Vale de uma casa, visto no pessoal: bolha azul.
-                    tint: house == null && v.householdId != null
-                        ? householdTint(c)
-                        : null,
-                    // O cartão do vale, pequeno: tocar escolhe as cores.
-                    leading: VoucherCardSwatch(
-                      key: ValueKey('cor-${v.id}'),
-                      voucher: v,
-                      index: i,
-                    ),
-                    // Embaixo do nome: para que tipos de gasto o vale serve
-                    // (um vale pode servir para o mercado e a gasolina).
-                    name: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        NameCell(
-                          value: v.name,
-                          focusTitle: tr('Renomear vale'),
-                          details: formatCents(v.amountCents),
-                          onRename: (t) => save(v.copyWith(name: t)),
-                        ),
-                        _UsesLine(key: ValueKey('usos-${v.id}'), voucher: v),
-                      ],
-                    ),
-                    details: (phone) => [
-                      SizedBox(
-                        width: phone ? 108 : 100,
-                        child: InlineField(
-                          value: formatCents(v.amountCents),
-                          money: true,
-                          textAlign: phone ? TextAlign.start : TextAlign.center,
-                          padding: phone
-                              ? phoneDetailPadding
-                              : InlineField.defaultPadding,
-                          onCommit: (t) =>
-                              save(v.copyWith(amountCents: parseCents(t))),
+                    clipBehavior: Clip.none,
+                    children: [
+                      // Espaço em cima e à direita para a bolinha caber
+                      // inteira, sem ser cortada pela borda da lista.
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12, right: 12),
+                        child: ItemRow(
+                          // Vale de uma casa, visto no pessoal: bolha azul.
+                          tint: house == null && v.householdId != null
+                              ? householdTint(c)
+                              : null,
+                          // O cartão do vale, pequeno: tocar escolhe as cores.
+                          leading: VoucherCardSwatch(
+                            key: ValueKey('cor-${v.id}'),
+                            voucher: v,
+                            index: i,
+                          ),
+                          // Embaixo do nome: para que tipos de gasto o vale serve
+                          // (um vale pode servir para o mercado e a gasolina).
+                          name: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              NameCell(
+                                value: v.name,
+                                focusTitle: tr('Renomear vale'),
+                                details: formatCents(v.amountCents),
+                                onRename: (t) => save(v.copyWith(name: t)),
+                              ),
+                              _UsesLine(
+                                key: ValueKey('usos-${v.id}'),
+                                voucher: v,
+                              ),
+                            ],
+                          ),
+                          details: (phone) => [
+                            SizedBox(
+                              width: phone ? 108 : 100,
+                              child: InlineField(
+                                value: formatCents(v.amountCents),
+                                money: true,
+                                textAlign: phone
+                                    ? TextAlign.start
+                                    : TextAlign.center,
+                                padding: phone
+                                    ? phoneDetailPadding
+                                    : InlineField.defaultPadding,
+                                onCommit: (t) => save(
+                                  v.copyWith(amountCents: parseCents(t)),
+                                ),
+                              ),
+                            ),
+                          ],
+                          actions: [
+                            GhostIconButton(
+                              icon: SpendleIcons.trash,
+                              tooltip: tr('Excluir'),
+                              onPressed: () async {
+                                if (await confirmDelete(context, v.name) &&
+                                    context.mounted) {
+                                  await runGuarded(
+                                    context,
+                                    () => repo.vouchers.delete(v.id),
+                                  );
+                                }
+                              },
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: PillButton(
+                      Positioned(
+                        top: 12 + 5 - phoneTapTarget / 2,
+                        right: 12 + 5 - phoneTapTarget / 2,
+                        child: VoucherEditBubble(
                           key: ValueKey('editar-${v.id}'),
-                          label: tr('Editar'),
-                          icon: SpendleIcons.pencil,
-                          primary: false,
-                          height: phone ? 36 : 34,
-                          fontSize: 13,
-                          onPressed: () =>
+                          tooltip: tr('Editar o {0}', [v.name]),
+                          onTap: () =>
                               showEditVoucherDialog(context, ref, v, i),
                         ),
-                      ),
-                    ],
-                    actions: [
-                      GhostIconButton(
-                        icon: SpendleIcons.trash,
-                        tooltip: tr('Excluir'),
-                        onPressed: () async {
-                          if (await confirmDelete(context, v.name) &&
-                              context.mounted) {
-                            await runGuarded(
-                              context,
-                              () => repo.vouchers.delete(v.id),
-                            );
-                          }
-                        },
                       ),
                     ],
                   ),
@@ -171,7 +186,7 @@ class ManageVouchersScreen extends ConsumerWidget {
 }
 
 /// "Serve para Mercado e Gasolina · cai dia 5", embaixo do nome. Para mudar,
-/// o botão Editar abre o vale inteiro.
+/// a bolinha do lápis abre o vale inteiro.
 class _UsesLine extends StatelessWidget {
   const _UsesLine({super.key, required this.voucher});
 
