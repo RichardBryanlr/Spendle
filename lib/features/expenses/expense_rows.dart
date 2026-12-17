@@ -633,7 +633,7 @@ Future<void> _askPayer(
         ),
         for (final (id, name) in [...people, (null, tr('Ainda não sei'))]) ...[
           PillButton(
-            label: id == current ? '$name ✓' : name,
+            label: name,
             primary: id == current,
             onPressed: () {
               Navigator.of(ctx).pop();
