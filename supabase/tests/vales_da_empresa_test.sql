@@ -1,4 +1,4 @@
--- Testes da migração 0023 (vales que a empresa paga para as pessoas).
+-- Testes da migração 0024 (vales que a empresa paga para as pessoas).
 -- Rode com supabase/tests/run_tests.sh.
 \set ON_ERROR_STOP 1
 \set QUIET 1

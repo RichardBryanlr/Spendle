@@ -1,5 +1,5 @@
 -- Spendle: vales que uma empresa paga para as pessoas.
--- Rode depois da 0022 (e das outras que já rodou). Pode rodar de novo sem
+-- Rode depois da 0023 (e das outras que já rodou). Pode rodar de novo sem
 -- problema: só cria o que ainda falta.
 --
 -- Antes, numa empresa, a aba Vales mostrava os vales pessoais, como se a
@@ -69,7 +69,7 @@ begin
 end $$;
 
 -- "Baixar meus dados" leva os vales das empresas também ----------------------
--- É a mesma função da 0022, só com a tabela nova na lista.
+-- É a mesma função da 0022, só com a tabela nova na lista (a 0023 não a muda).
 create or replace function public.export_my_data()
 returns jsonb
 language plpgsql

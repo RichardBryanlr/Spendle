@@ -1462,7 +1462,7 @@ const esStrings = <String, String>{
   'Nenhum vale distribuído': 'Ningún vale distribuido',
   'Ninguém recebe este vale ainda.': 'Nadie recibe este vale todavía.',
   'Nome de quem recebe': 'Nombre de quien lo recibe',
-  'O banco de dados ainda não tem a tabela de vales das empresas. Rode a migração 0023 no Supabase e abra o app de novo.': 'La base de datos todavía no tiene la tabla de vales de las empresas. Ejecuta la migración 0023 en Supabase y abre la app de nuevo.',
+  'O banco de dados ainda não tem a tabela de vales das empresas. Rode a migração 0024 no Supabase e abra o app de novo.': 'La base de datos todavía no tiene la tabla de vales de las empresas. Ejecuta la migración 0024 en Supabase y abre la app de nuevo.',
   'O que a empresa paga de vale para cada pessoa. O total entra nas despesas da empresa todo mês; marque o círculo quando carregar o vale do mês.': 'Lo que la empresa paga en vales a cada persona. El total entra en los gastos de la empresa cada mes; marca el círculo cuando cargues el vale del mes.',
   'Pessoa': 'Persona',
   'Qual vale a empresa paga?': '¿Qué vale paga la empresa?',
@@ -1479,4 +1479,30 @@ const esStrings = <String, String>{
       'Vales de la empresa todavía no activados',
   'Vales da empresa · {0}': 'Vales de la empresa · {0}',
   '{0} pessoas': '{0} personas',
+  'Sem divisão': 'Sin división',
+  'Nada na casa': 'Nada en la casa',
+  'Tudo na casa': 'Todo en la casa',
+  '{0} de {1} na casa': '{0} de {1} en la casa',
+  'Toque num tipo para ver os itens e escolher um por um. Só quem lançou um item consegue tirar da casa.': 'Toca un tipo para ver sus elementos y elegirlos uno por uno. Solo quien agregó un elemento puede sacarlo de la casa.',
+  'Levar 1 item de "{0}" para a casa?':
+      '¿Llevar 1 elemento de "{0}" a la casa?',
+  'Levar {0} itens de "{1}" para a casa?':
+      '¿Llevar {0} elementos de "{1}" a la casa?',
+  'Tirar 1 item de "{0}" da casa?': '¿Sacar 1 elemento de "{0}" de la casa?',
+  'Tirar {0} itens de "{1}" da casa?':
+      '¿Sacar {0} elementos de "{1}" de la casa?',
+  'Quem está em "{0}" passa a ver: {1}.': 'Quienes están en "{0}" verán: {1}.',
+  'Os gastos já lançados nos vales vão junto.':
+      'Los gastos ya registrados en los vales van también.',
+  'Os itens das listas, de todos os meses, vão junto.':
+      'Los elementos de las listas, de todos los meses, van también.',
+  'Eles entram na divisão da casa.': 'Entran en la división de la casa.',
+  'Voltam a ser só seus: {0}.': 'Vuelven a ser solo tuyos: {0}.',
+  'Levar para a casa': 'Llevar a la casa',
+  '{0}: agora aparece para a casa.': '{0}: ahora aparece para la casa.',
+  '{0}: voltou a ser só seu.': '{0}: volvió a ser solo tuyo.',
+  'Ninguém divide nada: cada um paga as contas que lançou na casa. A casa serve para ver e usar juntos os vales, as listas e as contas ligadas.': 'Nadie divide nada: cada uno paga las cuentas que agregó a la casa. La casa sirve para ver y usar juntos los vales, las listas y las cuentas activadas.',
+  'É o que você lançou na casa. Já está descontado do seu saldo.':
+      'Es lo que agregaste a la casa. Ya está descontado de tu saldo.',
+  'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Las cuentas y gastos sueltos activados aparecen para la casa. Como la casa no tiene división, cada uno sigue pagando las cuentas que agregó. Para el auto, activa sus cuentas (seguro, impuestos, combustible).',
 };

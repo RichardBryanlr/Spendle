@@ -398,9 +398,13 @@ List<Insight> buildInsights(InsightInput input) {
     out.add(
       Insight(
         tr('Sua parte em {0}: {1}', [name, formatCents(share)]),
-        tr('Divisão: {0}. Já está descontada do seu saldo.', [
-          mode.label.toLowerCase(),
-        ]),
+        mode == SplitMode.none
+            ? tr(
+                'É o que você lançou na casa. Já está descontado do seu saldo.',
+              )
+            : tr('Divisão: {0}. Já está descontada do seu saldo.', [
+                mode.label.toLowerCase(),
+              ]),
         priority: 33,
       ),
     );

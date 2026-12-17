@@ -51,7 +51,7 @@ class CompanyVouchersScreen extends ConsumerWidget {
                             : tr('Nenhum vale distribuído'),
                         hint: unavailable
                             ? tr(
-                                'O banco de dados ainda não tem a tabela de vales das empresas. Rode a migração 0023 no Supabase e abra o app de novo.',
+                                'O banco de dados ainda não tem a tabela de vales das empresas. Rode a migração 0024 no Supabase e abra o app de novo.',
                               )
                             : tr(
                                 'A empresa não recebe vales: ela paga para as pessoas. Cadastre os vales que ela paga, como vale-refeição e vale-transporte, e quanto vai para cada pessoa. O total entra nas despesas da empresa todo mês.',

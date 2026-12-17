@@ -228,7 +228,7 @@ class SpendleRepository {
   /// Empresas do usuário (tabela da migração 0006).
   final TableRepository<Company> companies;
 
-  /// Vales que cada empresa paga para as pessoas (migração 0023).
+  /// Vales que cada empresa paga para as pessoas (migração 0024).
   final TableRepository<CompanyVoucher> companyVouchers;
   final TableRepository<Market> markets;
   final HouseholdActions householdActions;
