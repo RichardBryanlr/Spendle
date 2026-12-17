@@ -1573,4 +1573,5 @@ const enStrings = <String, String>{
       'At this pace, you save the suggested goal in {0} months.',
   'A sugestão de quanto guardar por mês é metade do que sobrou depois das contas, em média, neste mês e nos dois anteriores. Sem gastos lançados, ela é 10% do seu salário líquido. É só uma sugestão: nada é guardado sozinho.': 'The suggested monthly amount is half of what was left after your bills, on average, this month and the two before. With no expenses added, it is 10% of your take-home salary. It is only a suggestion: nothing is saved on its own.',
   'Sugestão por mês': 'Suggested per month',
+  'Apagada ou viva': 'Muted or vivid',
 };

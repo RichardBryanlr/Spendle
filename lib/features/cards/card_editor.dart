@@ -264,7 +264,12 @@ String? nicknameForBank({
   return null;
 }
 
-bool _isLightColor(Color c) => c.computeLuminance() > 0.45;
+/// Acima deste brilho o texto do cartão fica escuro, abaixo fica branco.
+/// É onde o texto escuro passa a ler melhor que o branco, inclusive em
+/// cores vivas como laranja e amarelo.
+const lightCardThreshold = 0.3;
+
+bool _isLightColor(Color c) => c.computeLuminance() > lightCardThreshold;
 
 class _BankChip extends StatelessWidget {
   const _BankChip({
@@ -549,8 +554,9 @@ class CustomColorDot extends StatelessWidget {
   }
 }
 
-/// Cor personalizada: uma barra com todas as cores (matiz) e outra do claro
-/// ao escuro. Arrastar ou tocar nas barras muda a cor.
+/// Cor personalizada: uma barra com todas as cores (matiz), outra de apagada
+/// a viva (saturação) e outra do claro ao escuro. Arrastar ou tocar nas
+/// barras muda a cor.
 class CustomColorPicker extends StatelessWidget {
   const CustomColorPicker({
     super.key,
@@ -564,7 +570,10 @@ class CustomColorPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hsl = HSLColor.fromColor(color);
-    final saturation = hsl.saturation < 0.15 ? 0.75 : hsl.saturation;
+    final saturation = hsl.saturation;
+    // Ao escolher a cor partindo de um cinza, ela já vem viva.
+    final hueSaturation = saturation < 0.15 ? 0.85 : saturation;
+    final mid = hsl.lightness.clamp(0.3, 0.7);
     return Column(
       children: [
         _GradientSlider(
@@ -572,15 +581,27 @@ class CustomColorPicker extends StatelessWidget {
           value: hsl.hue / 360,
           colors: [
             for (var h = 0; h <= 360; h += 30)
-              HSLColor.fromAHSL(1, h.toDouble(), 0.85, 0.5).toColor(),
+              HSLColor.fromAHSL(1, h.toDouble(), 1, 0.5).toColor(),
           ],
           onChanged: (v) => onChanged(
             HSLColor.fromAHSL(
               1,
               (v * 360).clamp(0, 359.9),
-              saturation,
+              hueSaturation,
               hsl.lightness.clamp(0.12, 0.88),
             ).toColor(),
+          ),
+        ),
+        const SizedBox(height: 10),
+        _GradientSlider(
+          label: tr('Apagada ou viva'),
+          value: saturation,
+          colors: [
+            HSLColor.fromAHSL(1, hsl.hue, 0, mid).toColor(),
+            HSLColor.fromAHSL(1, hsl.hue, 1, mid).toColor(),
+          ],
+          onChanged: (v) => onChanged(
+            HSLColor.fromAHSL(1, hsl.hue, v, hsl.lightness).toColor(),
           ),
         ),
         const SizedBox(height: 10),

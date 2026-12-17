@@ -19,7 +19,7 @@ import 'voucher_uses.dart';
 int voucherCardColor(Voucher v, int index) =>
     v.color ?? classicCardColors[index % classicCardColors.length];
 
-bool _isLight(Color c) => c.computeLuminance() > 0.45;
+bool _isLight(Color c) => c.computeLuminance() > lightCardThreshold;
 
 /// Desenho do cartão de um vale, no mesmo jeito dos cartões de crédito
 /// ([CardFace]): gradiente, brilho, chip e, quando o vale tem uma segunda

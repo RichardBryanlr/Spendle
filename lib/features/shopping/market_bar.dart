@@ -450,7 +450,7 @@ class MarketCardFace extends StatelessWidget {
   }
 }
 
-bool _isLight(Color c) => c.computeLuminance() > 0.45;
+bool _isLight(Color c) => c.computeLuminance() > lightCardThreshold;
 
 double _contrast(Color a, Color b) {
   final la = a.computeLuminance();

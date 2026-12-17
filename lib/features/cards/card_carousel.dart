@@ -20,7 +20,7 @@ import '../../core/i18n.dart';
 int defaultCardColor(int position) =>
     classicCardColors[position % classicCardColors.length];
 
-bool _isLight(Color c) => c.computeLuminance() > 0.45;
+bool _isLight(Color c) => c.computeLuminance() > lightCardThreshold;
 
 /// Carrossel de cartões no topo da tela inicial. Deslizar escolhe o cartão
 /// e filtra a lista e a fatura; o primeiro item ("Todos") mostra tudo.
