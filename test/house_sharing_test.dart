@@ -175,117 +175,118 @@ void main() {
     });
   });
 
-  testWidgets('"O que a casa vê" liga e desliga o que vai para a casa', (
-    tester,
-  ) async {
-    final repo = await openPhone(tester);
-    final house = await _homeWithMom(repo);
+  testWidgets(
+    '"Compartilhar com a casa" liga e desliga o que vai para a casa',
+    (tester) async {
+      final repo = await openPhone(tester);
+      final house = await _homeWithMom(repo);
 
-    await tester.tap(find.text('Ajustes'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Casas compartilhadas'),
-      100,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await Scrollable.ensureVisible(
-      tester.element(find.text('Casas compartilhadas')),
-      alignment: 0.5,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Casas compartilhadas'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('O que a casa vê'),
-      100,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text('O que a casa vê'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('vê só o que estiver ligado'), findsOneWidget);
-    // Os itens começam recolhidos dentro de cada tipo.
-    expect(find.text('VR'), findsNothing);
-    for (final kind in ['voucher', 'market', 'expense']) {
-      final header = find.byKey(ValueKey('share-cat-$kind'));
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        header,
+        find.text('Casas compartilhadas'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Casas compartilhadas')),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Casas compartilhadas'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Compartilhar com a casa'),
         100,
         scrollable: find.byType(Scrollable).last,
       );
-      await tester.tap(
-        find.descendant(of: header, matching: find.byType(Icon)),
+      await tester.tap(find.text('Compartilhar com a casa'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Escolha o que você divide'), findsOneWidget);
+      // Os itens começam recolhidos dentro de cada tipo.
+      expect(find.text('VR'), findsNothing);
+      for (final kind in ['voucher', 'market', 'expense']) {
+        final header = find.byKey(ValueKey('share-cat-$kind'));
+        await tester.scrollUntilVisible(
+          header,
+          100,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.tap(
+          find.descendant(of: header, matching: find.byType(Icon)),
+        );
+        await tester.pumpAndSettle();
+      }
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('share-cat-voucher')),
+        -100,
+        scrollable: find.byType(Scrollable).last,
       );
       await tester.pumpAndSettle();
-    }
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('share-cat-voucher')),
-      -100,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('VR'), findsOneWidget);
-    expect(find.text('Atacadão'), findsOneWidget);
-    expect(find.text('Seguro do carro'), findsOneWidget);
-    expect(find.text('Academia'), findsOneWidget);
-    // A conta da mãe aparece ligada e travada.
-    expect(find.textContaining('de Mãe'), findsOneWidget);
-    final luz = tester.widget<Switch>(
-      find.descendant(
-        of: find.byKey(const ValueKey('share-luz')),
-        matching: find.byType(Switch),
-      ),
-    );
-    expect(luz.value, isTrue);
-    expect(luz.onChanged, isNull);
+      expect(find.text('VR'), findsOneWidget);
+      expect(find.text('Atacadão'), findsOneWidget);
+      expect(find.text('Seguro do carro'), findsOneWidget);
+      expect(find.text('Academia'), findsOneWidget);
+      // A conta da mãe aparece ligada e travada.
+      expect(find.textContaining('de Mãe'), findsOneWidget);
+      final luz = tester.widget<Switch>(
+        find.descendant(
+          of: find.byKey(const ValueKey('share-luz')),
+          matching: find.byType(Switch),
+        ),
+      );
+      expect(luz.value, isTrue);
+      expect(luz.onChanged, isNull);
 
-    // Liga o vale: pergunta antes, porque os gastos vão junto.
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const ValueKey('share-vr')),
-        matching: find.byType(Switch),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Compartilhar o vale "VR"?'), findsOneWidget);
-    await tester.tap(find.text('Compartilhar'));
-    await tester.pumpAndSettle();
-    expect((await repo.vouchers.watchAll().first).single.householdId, house);
+      // Liga o vale: pergunta antes, porque os gastos vão junto.
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('share-vr')),
+          matching: find.byType(Switch),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Compartilhar o vale "VR"?'), findsOneWidget);
+      await tester.tap(find.text('Compartilhar'));
+      await tester.pumpAndSettle();
+      expect((await repo.vouchers.watchAll().first).single.householdId, house);
 
-    // Liga a conta do carro: vai direto.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('share-seguro')),
-      100,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const ValueKey('share-seguro')),
-        matching: find.byType(Switch),
-      ),
-    );
-    await tester.pumpAndSettle();
-    final bills = await repo.expenses.watchAll().first;
-    expect(bills.singleWhere((e) => e.id == 'seguro').householdId, house);
-    expect(bills.singleWhere((e) => e.id == 'academia').householdId, isNull);
+      // Liga a conta do carro: vai direto.
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('share-seguro')),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('share-seguro')),
+          matching: find.byType(Switch),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final bills = await repo.expenses.watchAll().first;
+      expect(bills.singleWhere((e) => e.id == 'seguro').householdId, house);
+      expect(bills.singleWhere((e) => e.id == 'academia').householdId, isNull);
 
-    // Desliga o vale: volta a ser só meu.
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('share-vr')),
-      -100,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const ValueKey('share-vr')),
-        matching: find.byType(Switch),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect((await repo.vouchers.watchAll().first).single.householdId, isNull);
-  });
+      // Desliga o vale: volta a ser só meu.
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('share-vr')),
+        -100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('share-vr')),
+          matching: find.byType(Switch),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect((await repo.vouchers.watchAll().first).single.householdId, isNull);
+    },
+  );
 
   testWidgets('a chave do tipo leva e traz todos os itens dele', (
     tester,
@@ -309,11 +310,11 @@ void main() {
     await tester.tap(find.text('Casas compartilhadas'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('O que a casa vê'),
+      find.text('Compartilhar com a casa'),
       100,
       scrollable: find.byType(Scrollable).last,
     );
-    await tester.tap(find.text('O que a casa vê'));
+    await tester.tap(find.text('Compartilhar com a casa'));
     await tester.pumpAndSettle();
 
     Finder catSwitch(String kind) => find.descendant(
