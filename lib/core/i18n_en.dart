@@ -1556,4 +1556,21 @@ const enStrings = <String, String>{
   'Editar o {0}': 'Edit {0}',
   'Cores do cartão': 'Card colors',
   '{0} · cai dia {1}': '{0} · arrives on day {1}',
+  'Sugestão para guardar por mês': 'Suggested amount to save each month',
+  'Metade do que sobrou em média por mês depois das contas ({0}). Muda conforme você lança gastos.': 'Half of what was left on average each month after your bills ({0}). It changes as you add expenses.',
+  '10% do seu salário líquido, porque você ainda não lançou gastos. Muda quando você lançar.': '10% of your take-home salary, because you have not added expenses yet. It changes once you do.',
+  'Nos últimos meses não sobrou dinheiro depois das contas. Quando sobrar, guarde uma parte aqui.': 'Nothing was left after your bills in the last few months. When something is left, save part of it here.',
+  'Sua reserva já chegou na meta. Não precisa guardar mais por mês.':
+      'Your fund has reached its goal. No need to keep saving each month.',
+  'Coloque seu salário em Ajustes, Sobre você, para ver quanto guardar por mês.': 'Add your salary in Settings, About you, to see how much to save each month.',
+  'Nesse ritmo, você chega na meta em 1 mês.':
+      'At this pace, you reach the goal in 1 month.',
+  'Nesse ritmo, você chega na meta em {0} meses.':
+      'At this pace, you reach the goal in {0} months.',
+  'Nesse ritmo, você junta a meta sugerida em 1 mês.':
+      'At this pace, you save the suggested goal in 1 month.',
+  'Nesse ritmo, você junta a meta sugerida em {0} meses.':
+      'At this pace, you save the suggested goal in {0} months.',
+  'A sugestão de quanto guardar por mês é metade do que sobrou depois das contas, em média, neste mês e nos dois anteriores. Sem gastos lançados, ela é 10% do seu salário líquido. É só uma sugestão: nada é guardado sozinho.': 'The suggested monthly amount is half of what was left after your bills, on average, this month and the two before. With no expenses added, it is 10% of your take-home salary. It is only a suggestion: nothing is saved on its own.',
+  'Sugestão por mês': 'Suggested per month',
 };

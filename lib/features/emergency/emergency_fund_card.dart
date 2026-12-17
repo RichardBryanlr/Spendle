@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/emergency.dart';
 import '../../core/i18n.dart';
 import '../../core/money.dart';
+import '../../core/month_summary.dart';
 import '../../core/year_month.dart';
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
@@ -24,6 +25,18 @@ final _monthlyCostsProvider = Provider<int>((ref) {
   final data = ref.watch(spendleDataProvider).value;
   if (data == null) return 0;
   return monthlyCostsOf(data.personalSummary(YearMonth.now()));
+});
+
+/// Resumos do mês atual e dos anteriores, do mais novo para o mais velho,
+/// para sugerir quanto guardar por mês com a sobra real.
+final _recentSummariesProvider = Provider<List<MonthSummary>>((ref) {
+  final data = ref.watch(spendleDataProvider).value;
+  if (data == null) return const [];
+  final now = YearMonth.now();
+  return [
+    for (var i = 0; i < monthlySaveLookback; i++)
+      data.personalSummary(now.addMonths(-i)),
+  ];
 });
 
 class EmergencyFundCard extends ConsumerWidget {
@@ -44,6 +57,17 @@ class EmergencyFundCard extends ConsumerWidget {
     final empty = fund.targetCents == 0 && saved == 0;
     final percent = emergencyPercent(saved, fund.targetCents);
     final covered = monthsCovered(saved, costs);
+    final monthly = suggestMonthlySave(
+      months: ref.watch(_recentSummariesProvider),
+      netSalaryCents: data?.settings.salaryCents ?? 0,
+      savedCents: saved,
+      targetCents: fund.targetCents,
+      fallbackTargetCents: suggestion,
+    );
+    final monthlyNote = _MonthlySave(
+      suggestion: monthly,
+      hasTarget: fund.targetCents > 0,
+    );
     final muted = TextStyle(
       color: c.text.withValues(alpha: 0.75),
       fontSize: 13,
@@ -116,13 +140,25 @@ class EmergencyFundCard extends ConsumerWidget {
                   SpendleIcon(SpendleIcons.shield, color: c.strong, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      tr('Sua reserva'),
-                      style: TextStyle(
-                        color: c.text,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            tr('Sua reserva'),
+                            style: TextStyle(
+                              color: c.text,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        InfoButton(
+                          key: const ValueKey('reserva-duvida'),
+                          title: tr('Reserva de emergência'),
+                          builder: (_) => emergencyInfo(),
+                        ),
+                      ],
                     ),
                   ),
                   if (!empty)
@@ -153,6 +189,7 @@ class EmergencyFundCard extends ConsumerWidget {
                     style: muted,
                   ),
                 ],
+                monthlyNote,
                 const SizedBox(height: 12),
                 PillButton(
                   label: tr('Definir meta'),
@@ -222,6 +259,7 @@ class EmergencyFundCard extends ConsumerWidget {
                     style: muted,
                   ),
                 ],
+                monthlyNote,
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -250,6 +288,122 @@ class EmergencyFundCard extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Quanto guardar por mês: o valor sugerido e de onde ele veio. É só uma
+/// sugestão, calculada na hora; nada é salvo.
+class _MonthlySave extends StatelessWidget {
+  const _MonthlySave({required this.suggestion, required this.hasTarget});
+
+  final MonthlySaveSuggestion suggestion;
+
+  /// Se a pessoa já definiu a meta (senão o ritmo usa a meta sugerida).
+  final bool hasTarget;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    final s = suggestion;
+    final muted = TextStyle(
+      color: c.text.withValues(alpha: 0.75),
+      fontSize: 12.5,
+      height: 1.35,
+    );
+    final why = switch (s.basis) {
+      MonthlySaveBasis.leftover => tr(
+        'Metade do que sobrou em média por mês depois das contas ({0}). Muda '
+        'conforme você lança gastos.',
+        [formatCents(s.leftoverCents)],
+      ),
+      MonthlySaveBasis.salary => tr(
+        '10% do seu salário líquido, porque você ainda não lançou gastos. '
+        'Muda quando você lançar.',
+      ),
+      MonthlySaveBasis.noLeftover => tr(
+        'Nos últimos meses não sobrou dinheiro depois das contas. Quando '
+        'sobrar, guarde uma parte aqui.',
+      ),
+      MonthlySaveBasis.done => tr(
+        'Sua reserva já chegou na meta. Não precisa guardar mais por mês.',
+      ),
+      MonthlySaveBasis.none => tr(
+        'Coloque seu salário em Ajustes, Sobre você, para ver quanto guardar '
+        'por mês.',
+      ),
+    };
+    final months = s.monthsToGoal;
+    final pace = months == null
+        ? null
+        : hasTarget
+        ? (months == 1
+              ? tr('Nesse ritmo, você chega na meta em 1 mês.')
+              : tr('Nesse ritmo, você chega na meta em {0} meses.', [months]))
+        : (months == 1
+              ? tr('Nesse ritmo, você junta a meta sugerida em 1 mês.')
+              : tr('Nesse ritmo, você junta a meta sugerida em {0} meses.', [
+                  months,
+                ]));
+    return Container(
+      key: const ValueKey('reserva-sugestao-mensal'),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: c.text.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        tr('Sugestão por mês'),
+                        style: TextStyle(
+                          color: c.text.withValues(alpha: 0.85),
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    if (s.cents > 0)
+                      InfoButton(
+                        key: const ValueKey('reserva-sugestao-duvida'),
+                        title: tr('Sugestão para guardar por mês'),
+                        info: why,
+                        size: 15,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (s.cents > 0)
+                Text(
+                  formatCents(s.cents),
+                  style: TextStyle(
+                    color: c.text,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                ),
+            ],
+          ),
+          // Com valor, o porquê fica no (i); sem valor, ele é o recado.
+          if (s.cents <= 0) ...[
+            const SizedBox(height: 4),
+            Text(why, style: muted),
+          ],
+          if (pace != null) ...[
+            const SizedBox(height: 2),
+            Text(pace, style: muted),
+          ],
+        ],
       ),
     );
   }
@@ -290,7 +444,7 @@ class _Bar extends StatelessWidget {
   }
 }
 
-/// O que o (i) da reserva de emergência explica.
+/// O que o (i) ao lado de "Sua reserva" explica.
 Widget emergencyInfo() => Column(
   mainAxisSize: MainAxisSize.min,
   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -311,6 +465,14 @@ Widget emergencyInfo() => Column(
       tr(
         'O que você guarda num mês sai do Saldo desse mês. O que você usa '
         'volta para o Saldo do mês em que usou.',
+      ),
+    ),
+    InfoNote(
+      tr(
+        'A sugestão de quanto guardar por mês é metade do que sobrou depois '
+        'das contas, em média, neste mês e nos dois anteriores. Sem gastos '
+        'lançados, ela é 10% do seu salário líquido. É só uma sugestão: '
+        'nada é guardado sozinho.',
       ),
     ),
   ],
