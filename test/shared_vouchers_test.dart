@@ -186,13 +186,12 @@ void main() {
   group('quem pagou o que passou do vale da casa', () {
     SpendleData withPayer(String? payer, {String me = 'mae'}) {
       final d = sample();
-      final va = payer == null ? vaCasa : vaCasa.togglePaidBy(now, payer);
       return SpendleData(
         userId: me,
         settings: d.settings,
         expenses: d.expenses,
         oneOffs: d.oneOffs,
-        vouchers: [vrPessoal, va],
+        vouchers: [vrPessoal, vaCasa.withPayer(now, payer)],
         voucherExpenses: d.voucherExpenses,
         extras: d.extras,
         cards: d.cards,
@@ -202,7 +201,7 @@ void main() {
       );
     }
 
-    test('ninguém pagou: aparece para os dois e entra na fatura', () {
+    test('ninguém sabe quem pagou: aparece para os dois e entra na fatura', () {
       for (final me in ['mae', 'filho']) {
         final p = withPayer(null, me: me).personalSummary(now);
         expect(p.voucherOverflows.single.amountCents, 10000, reason: me);
@@ -212,34 +211,41 @@ void main() {
 
     test('quem pagou fica com o valor; some da lista da outra pessoa', () {
       final mae = withPayer('mae', me: 'mae').personalSummary(now);
-      expect(mae.voucherOverflows.single.voucher!.isPaidIn(now), isTrue);
+      expect(mae.voucherOverflows.single.voucher!.payerIn(now), 'mae');
+      // Pagou no mercado, mas o Pago é ela quem marca (na fatura).
+      expect(mae.voucherOverflows.single.voucher!.isPaidIn(now), isFalse);
       expect(mae.billTotal, 10000);
       final filho = withPayer('mae', me: 'filho').personalSummary(now);
       expect(filho.voucherOverflows, isEmpty);
       expect(filho.billTotal, 0);
     });
 
-    test('só quem marcou desmarca, e cada mês tem o seu', () {
-      final marcado = vaCasa.togglePaidBy(now, 'mae');
-      expect(marcado.payerIn(now), 'mae');
-      expect(marcado.payerIn(now.next), isNull);
-      // Outra pessoa não troca nem tira a marca.
-      expect(marcado.togglePaidBy(now, 'filho').payerIn(now), 'mae');
-      expect(marcado.togglePaidBy(now, 'mae').isPaidIn(now), isFalse);
-      // Vale pessoal continua com o círculo de pago de sempre.
-      expect(vrPessoal.togglePaid(now).isPaidIn(now), isTrue);
+    test('trocar quem pagou tira o Pago, e cada mês tem o seu', () {
+      final pago = vaCasa.withPayer(now, 'mae').togglePaid(now);
+      expect(pago.payerIn(now), 'mae');
+      expect(pago.isPaidIn(now), isTrue);
+      expect(pago.payerIn(now.next), isNull);
+      final outro = pago.withPayer(now, 'filho');
+      expect(outro.payerIn(now), 'filho');
+      expect(outro.isPaidIn(now), isFalse);
+      expect(pago.withPayer(now, null).payerIn(now), isNull);
+      // A mesma pessoa de novo não muda nada.
+      expect(pago.withPayer(now, 'mae').isPaidIn(now), isTrue);
     });
 
-    test('paid_by só vai para o banco depois da migração 0028', () {
-      expect(vaCasa.toMap().containsKey('paid_by'), isFalse);
-      final m = vaCasa.togglePaidBy(now, 'mae').toMap();
-      expect(m['paid_by'], {now.toKey(): 'mae'});
+    test('overflow_payer só vai para o banco depois da migração 0028', () {
+      expect(vaCasa.toMap().containsKey('overflow_payer'), isFalse);
+      final m = vaCasa.withPayer(now, 'mae').toMap();
+      expect(m['overflow_payer'], {now.toKey(): 'mae'});
       expect(Voucher.fromMap(m).payerIn(now), 'mae');
-      final comColuna = Voucher.fromMap({...vaCasa.toMap(), 'paid_by': {}});
-      expect(comColuna.toMap()['paid_by'], isEmpty);
-      // Desmarcar também precisa chegar ao banco.
+      final comColuna = Voucher.fromMap({
+        ...vaCasa.toMap(),
+        'overflow_payer': {},
+      });
+      expect(comColuna.toMap()['overflow_payer'], isEmpty);
+      // Voltar para "ainda não sei" também precisa chegar ao banco.
       expect(
-        Voucher.fromMap(m).togglePaidBy(now, 'mae').toMap()['paid_by'],
+        Voucher.fromMap(m).withPayer(now, null).toMap()['overflow_payer'],
         isEmpty,
       );
     });
@@ -537,8 +543,8 @@ void main() {
       expect(find.text('Excedeu o VR pessoal'), findsNothing);
     });
 
-    testWidgets('o que passou do vale da casa: quem pagou marca e some da '
-        'lista da outra pessoa', (tester) async {
+    testWidgets('o que passou do vale da casa: escolher quem pagou, marcar '
+        'Pago, e some da lista de quem não pagou', (tester) async {
       final repo = await openWithHouse(tester);
       for (final t in SpendleTip.values) {
         await Tutorial.instance.markSeen(t);
@@ -561,7 +567,32 @@ void main() {
         of: find.text('Excedeu o VA da casa'),
         matching: find.byType(VoucherOverflowRow),
       );
+      Future<Voucher> va() async => (await repo.vouchers.watchAll().first)
+          .firstWhere((v) => v.id == 'v2');
       expect(row(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: row(),
+          matching: find.widgetWithText(
+            RowBadge,
+            'Vale · Casa Silva · quem pagou?',
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      // Tocar na linha pergunta quem pagou no mercado.
+      await tester.tap(find.text('Excedeu o VA da casa'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Quem pagou o que passou do VA da casa?'),
+        findsOneWidget,
+      );
+      expect(find.text('Ana'), findsOneWidget);
+      await tester.tap(find.text('Eu'));
+      await tester.pumpAndSettle();
+      expect((await va()).payerIn(now), 'local');
+      expect((await va()).isPaidIn(now), isFalse);
       expect(
         find.descendant(
           of: row(),
@@ -569,18 +600,13 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.byTooltip('Eu paguei'), findsOneWidget);
 
-      // Quem usa o app marca que pagou: fica marcado na lista dela.
+      // Paguei a fatura: o círculo Pago.
       await tester.tap(
         find.descendant(of: row(), matching: find.byType(RoundCheck)),
       );
       await tester.pumpAndSettle();
-      var va = (await repo.vouchers.watchAll().first).firstWhere(
-        (v) => v.id == 'v2',
-      );
-      expect(va.payerIn(now), 'local');
-      expect(row(), findsOneWidget);
+      expect((await va()).isPaidIn(now), isTrue);
       expect(
         tester
             .widget<RowCard>(
@@ -590,18 +616,43 @@ void main() {
         isTrue,
       );
 
-      // Desmarca; depois Ana marca no celular dela: some daqui.
-      await tester.tap(
-        find.descendant(of: row(), matching: find.byType(RoundCheck)),
+      // Na verdade foi a Ana: some daqui.
+      await tester.tap(find.text('Excedeu o VA da casa'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ana'));
+      await tester.pumpAndSettle();
+      expect((await va()).payerIn(now), 'filho');
+      expect(find.text('Excedeu o VA da casa'), findsNothing);
+    });
+
+    testWidgets('marcar Pago sem saber quem pagou: foi quem marcou', (
+      tester,
+    ) async {
+      final repo = await openWithHouse(tester);
+      for (final t in SpendleTip.values) {
+        await Tutorial.instance.markSeen(t);
+      }
+      await repo.voucherExpenses.upsert(
+        gasto('e2', 'Feira', 70000, voucherId: 'v2', householdId: 'h1'),
       );
       await tester.pumpAndSettle();
-      va = (await repo.vouchers.watchAll().first).firstWhere(
+      await tester.tap(find.text('Gastos Avulsos'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Excedeu o VA da casa'),
+            matching: find.byType(VoucherOverflowRow),
+          ),
+          matching: find.byType(RoundCheck),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final va = (await repo.vouchers.watchAll().first).firstWhere(
         (v) => v.id == 'v2',
       );
-      expect(va.payerIn(now), isNull);
-      await repo.vouchers.upsert(va.togglePaidBy(now, 'filho'));
-      await tester.pumpAndSettle();
-      expect(find.text('Excedeu o VA da casa'), findsNothing);
+      expect(va.payerIn(now), 'local');
+      expect(va.isPaidIn(now), isTrue);
     });
   });
 }

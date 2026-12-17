@@ -22,12 +22,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/billing.dart';
+import '../../core/voucher_cycle.dart';
 import '../../core/year_month.dart';
 import '../../data/models/models.dart';
 import '../expenses/installment_value.dart';
 import '../../state/providers.dart';
 import 'notification_bridge.dart';
 import 'purchase_parser.dart';
+import 'voucher_excess.dart';
 
 enum DetectedStatus { pending, added }
 
@@ -50,6 +52,7 @@ class DetectedPurchase {
     this.recordId,
     this.recordIsOneOff = false,
     this.addedAt,
+    this.voucherId,
   });
 
   factory DetectedPurchase.fromJson(Map<String, dynamic> m) => DetectedPurchase(
@@ -71,6 +74,7 @@ class DetectedPurchase {
     addedAt: m['addedAt'] == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch((m['addedAt'] as num).toInt()),
+    voucherId: m['voucher'] as String?,
   );
 
   final String id;
@@ -96,6 +100,10 @@ class DetectedPurchase {
   final bool recordIsOneOff;
   final DateTime? addedAt;
 
+  /// Vale da casa cujo excedente esta compra pagou (ver voucher_excess.dart).
+  /// A compra não vira gasto avulso: o excedente já está na lista.
+  final String? voucherId;
+
   bool get isPending => status == DetectedStatus.pending;
   bool get kindKnown => kind != PurchaseKind.unknown;
 
@@ -109,8 +117,11 @@ class DetectedPurchase {
     String? companyId,
     DetectedStatus? status,
     String? recordId,
+    bool clearRecord = false,
     bool? recordIsOneOff,
     DateTime? addedAt,
+    String? voucherId,
+    bool clearVoucher = false,
   }) => DetectedPurchase(
     id: id,
     key: key,
@@ -127,9 +138,10 @@ class DetectedPurchase {
     cardEnding: cardEnding,
     debit: debit,
     status: status ?? this.status,
-    recordId: recordId ?? this.recordId,
+    recordId: clearRecord ? null : (recordId ?? this.recordId),
     recordIsOneOff: recordIsOneOff ?? this.recordIsOneOff,
     addedAt: addedAt ?? this.addedAt,
+    voucherId: clearVoucher ? null : (voucherId ?? this.voucherId),
   );
 
   Map<String, dynamic> toJson() => {
@@ -149,6 +161,7 @@ class DetectedPurchase {
     'record': recordId,
     'oneOff': recordIsOneOff,
     'addedAt': addedAt?.millisecondsSinceEpoch,
+    'voucher': voucherId,
   };
 }
 
@@ -425,6 +438,12 @@ class NotificationPurchases extends Notifier<NotificationPurchasesState> {
       if (fresh.isNotEmpty) {
         state = state.copyWith(items: [...state.items, ...fresh]);
         await _save();
+      }
+      // Antes de adicionar sozinho: a compra que pagou o que passou de um
+      // vale da casa não vira gasto avulso.
+      await linkVoucherExcess();
+      // addToSpendle pula as que o vale já levou (não estão mais pendentes).
+      if (fresh.isNotEmpty) {
         if (state.autoAdd) {
           await addToSpendle({
             for (final p in fresh)
@@ -446,6 +465,52 @@ class NotificationPurchases extends Notifier<NotificationPurchasesState> {
     state = state.copyWith(
       items: [for (final p in state.items) ids.contains(p.id) ? f(p) : p],
     );
+  }
+
+  /// Procura, entre as compras dos últimos 30 dias, as que pagaram o que
+  /// passou de um vale da casa (ver [excessPaidBy]) e diz no vale que quem
+  /// pagou foi quem usa este celular. Se a compra já tinha entrado sozinha
+  /// como gasto avulso, ele sai: o valor já está no excedente do vale. O
+  /// excedente continua sem o Pago, que a pessoa marca quando pagar a conta.
+  Future<void> linkVoucherExcess() async {
+    await load();
+    if (!state.enabled || _linking) return;
+    final data = ref.read(spendleDataProvider).value;
+    if (data == null) return;
+    _linking = true;
+    try {
+      await _link(data);
+    } finally {
+      _linking = false;
+    }
+  }
+
+  bool _linking = false;
+
+  Future<void> _link(SpendleData data) async {
+    final repo = ref.read(repositoryProvider);
+    final taken = <String>{};
+    for (final p in [...state.items]) {
+      if (p.voucherId != null) continue;
+      if (!p.isPending && !(p.recordIsOneOff && p.recordId != null)) continue;
+      final hit = excessPaidBy(p, data, taken: taken);
+      if (hit == null) continue;
+      final (voucher, month) = hit;
+      taken.add('${voucher.id}|$month');
+      await repo.vouchers.upsert(voucher.withPayer(month, data.userId));
+      if (!p.isPending) await repo.oneOffs.delete(p.recordId!);
+      _replace(
+        {p.id},
+        (x) => x.copyWith(
+          status: DetectedStatus.added,
+          clearRecord: true,
+          recordIsOneOff: false,
+          addedAt: DateTime.now(),
+          voucherId: voucher.id,
+        ),
+      );
+      await _save();
+    }
   }
 
   /// Marca as compras como gasto avulso.
@@ -528,10 +593,21 @@ class NotificationPurchases extends Notifier<NotificationPurchasesState> {
   }
 
   /// Tira as compras da lista. As que já estavam no Spendle saem de lá também.
+  /// A que tinha pagado o excedente de um vale da casa deixa de dizer que foi
+  /// esta pessoa que pagou (volta a aparecer para todos da casa).
   Future<void> remove(Set<String> ids) async {
     final repo = ref.read(repositoryProvider);
+    final data = ref.read(spendleDataProvider).value;
     for (final p in state.items) {
-      if (!ids.contains(p.id) || p.isPending || p.recordId == null) continue;
+      if (!ids.contains(p.id)) continue;
+      final v = data?.vouchers.where((v) => v.id == p.voucherId).firstOrNull;
+      if (v != null) {
+        final month = voucherCycleMonth(p.date, v.reloadDay);
+        if (v.payerIn(month) == data!.userId) {
+          await repo.vouchers.upsert(v.withPayer(month, null));
+        }
+      }
+      if (p.isPending || p.recordId == null) continue;
       if (p.recordIsOneOff) {
         await repo.oneOffs.delete(p.recordId!);
       } else {

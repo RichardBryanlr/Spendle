@@ -452,8 +452,10 @@ class BadgedName extends StatelessWidget {
 /// gastos com vale.
 ///
 /// Num vale da casa a linha aparece para todos da casa, com o nome da casa
-/// na etiqueta, e o círculo diz "Eu paguei": quem marca fica com o valor e a
-/// linha some da lista das outras pessoas (migração 0028).
+/// na etiqueta, até se saber quem pagou no mercado: a compra no cartão achada
+/// nas notificações do banco diz sozinha, ou a pessoa escolhe tocando na
+/// linha. Daí a linha fica só com quem pagou (migração 0028). O círculo
+/// continua sendo o Pago, que quem paga no crédito marca na fatura.
 class VoucherOverflowRow extends ConsumerWidget {
   const VoucherOverflowRow({
     super.key,
@@ -486,6 +488,10 @@ class VoucherOverflowRow extends ConsumerWidget {
         ? null
         : data?.households.where((h) => h.id == house).firstOrNull?.name ??
               tr('Casa');
+    final payer = voucher?.payerIn(month);
+    final open = house == null || data == null || readOnly
+        ? onOpen
+        : () => _askPayer(context, ref, voucher!, data, month, onOpen);
     final card = GhostIconButton(
       icon: SpendleIcons.card,
       tooltip: tr('Gastos com vales'),
@@ -499,15 +505,15 @@ class VoucherOverflowRow extends ConsumerWidget {
               'Passou do valor do vale e já entrou na fatura. Some se os gastos voltarem a caber nele.',
             )
           : tr(
-              'Passou do valor do vale da casa. Quem pagar marca o círculo: o valor fica só com essa pessoa e some da lista das outras.',
+              'Passou do valor do vale da casa. Fica só na lista de quem pagou no mercado: o Spendle acha pela notificação do cartão, ou toque para escolher.',
             ),
       child: ItemRow(
         done: paid,
-        onTap: onOpen,
+        onTap: open,
         tint: tint,
         name: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: onOpen,
+          onTap: open,
           child: Padding(
             padding: phone
                 ? EdgeInsets.zero
@@ -516,6 +522,8 @@ class VoucherOverflowRow extends ConsumerWidget {
               text: label,
               badge: houseName == null
                   ? tr('Vale')
+                  : payer == null
+                  ? '${tr('Vale')} · $houseName · ${tr('quem pagou?')}'
                   : '${tr('Vale')} · $houseName',
               tint: tint,
               muted: readOnly,
@@ -552,7 +560,7 @@ class VoucherOverflowRow extends ConsumerWidget {
           else
             RoundCheck(
               value: paid,
-              tooltip: house == null ? tr('Pago') : tr('Eu paguei'),
+              tooltip: tr('Pago'),
               onChanged: readOnly || (house != null && data == null)
                   ? null
                   : (_) => runGuarded(
@@ -561,9 +569,12 @@ class VoucherOverflowRow extends ConsumerWidget {
                           .read(repositoryProvider)
                           .vouchers
                           .upsert(
-                            house == null
-                                ? voucher.togglePaid(month)
-                                : voucher.togglePaidBy(month, data!.userId),
+                            // Marcar Pago sem saber quem pagou: foi quem marcou.
+                            house != null && payer == null
+                                ? voucher
+                                      .withPayer(month, data!.userId)
+                                      .togglePaid(month)
+                                : voucher.togglePaid(month),
                           ),
                     ),
             ),
@@ -572,6 +583,77 @@ class VoucherOverflowRow extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Pergunta quem pagou no mercado o que passou de um vale da casa. Quem for
+/// escolhido fica com a linha; as outras pessoas da casa deixam de ver.
+Future<void> _askPayer(
+  BuildContext context,
+  WidgetRef ref,
+  Voucher voucher,
+  SpendleData data,
+  YearMonth month,
+  VoidCallback onOpen,
+) {
+  final current = voucher.payerIn(month);
+  final people = [
+    for (final m in data.membersOf(voucher.householdId!))
+      (
+        m.userId,
+        m.userId == data.userId
+            ? tr('Eu')
+            : data.memberName(voucher.householdId!, m.userId) ??
+                  tr('Outra pessoa'),
+      ),
+  ]..sort((a, b) => a.$1 == data.userId ? -1 : (b.$1 == data.userId ? 1 : 0));
+  Future<void> choose(String? who) => runGuarded(
+    context,
+    () => ref
+        .read(repositoryProvider)
+        .vouchers
+        .upsert(voucher.withPayer(month, who)),
+  );
+  return showSpendleDialog<void>(
+    context,
+    width: 380,
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DialogLabel(tr('Quem pagou o que passou do {0}?', [voucher.name])),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Text(
+            tr(
+              'Fica só na lista de quem pagou. O círculo Pago é para quando a conta for paga de fato (no crédito, quando pagar a fatura).',
+            ),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: SpendleColors.of(ctx).muted, fontSize: 12),
+          ),
+        ),
+        for (final (id, name) in [...people, (null, tr('Ainda não sei'))]) ...[
+          PillButton(
+            label: id == current ? '$name ✓' : name,
+            primary: id == current,
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              choose(id);
+            },
+          ),
+          const SizedBox(height: 10),
+        ],
+        PillButton(
+          label: tr('Ver gastos com vale'),
+          primary: false,
+          icon: SpendleIcons.card,
+          onPressed: () {
+            Navigator.of(ctx).pop();
+            onOpen();
+          },
+        ),
+      ],
+    ),
+  );
 }
 
 /// Parcela de um financiamento na lista de despesas do mês, numa bolha da

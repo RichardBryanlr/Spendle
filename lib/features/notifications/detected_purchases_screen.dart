@@ -109,6 +109,20 @@ class _DetectedPurchasesScreenState
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DialogLabel(tr('Tirar "{0}" do Spendle?', [p.name])),
+          if (p.voucherId != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                tr(
+                  'O que passou do vale volta a aparecer para todos da casa, até alguém dizer quem pagou.',
+                ),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: SpendleColors.of(ctx).muted,
+                  fontSize: 12,
+                ),
+              ),
+            ),
           DialogActions(
             okLabel: tr('Tirar'),
             danger: true,
@@ -172,11 +186,19 @@ class _DetectedPurchasesScreenState
   Widget build(BuildContext context) {
     final c = SpendleColors.of(context);
     final s = ref.watch(notificationPurchasesProvider);
+    final data = ref.watch(spendleDataProvider).value;
     final cards = {
-      for (final card
-          in ref.watch(spendleDataProvider).value?.cards ?? <SpendleCard>[])
-        card.id: card,
+      for (final card in data?.cards ?? <SpendleCard>[]) card.id: card,
     };
+    // Compra que pagou o que passou de um vale da casa: diz qual.
+    String? voucherNote(DetectedPurchase p) {
+      if (p.voucherId == null) return null;
+      final name =
+          data?.vouchers.where((v) => v.id == p.voucherId).firstOrNull?.name ??
+          tr('vale');
+      return tr('Pagou o que passou do {0} (vale da casa)', [name]);
+    }
+
     final pending = s.pending..sort((a, b) => b.date.compareTo(a.date));
     final added = s.added..sort((a, b) => b.date.compareTo(a.date));
 
@@ -228,6 +250,7 @@ class _DetectedPurchasesScreenState
                       key: ValueKey(p.id),
                       purchase: p,
                       card: cards[p.cardId],
+                      note: voucherNote(p),
                       onRemove: () => _removeAdded(p),
                     ),
                 ],
@@ -326,10 +349,13 @@ String _valueLine(DetectedPurchase p) {
 }
 
 class _PurchaseInfo extends StatelessWidget {
-  const _PurchaseInfo({required this.purchase, required this.card});
+  const _PurchaseInfo({required this.purchase, required this.card, this.note});
 
   final DetectedPurchase purchase;
   final SpendleCard? card;
+
+  /// Linha a mais embaixo (ex.: a compra pagou o excedente de um vale).
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -357,6 +383,17 @@ class _PurchaseInfo extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(color: c.text.withValues(alpha: 0.7), fontSize: 12),
         ),
+        if (note != null)
+          Text(
+            note!,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: c.text,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
       ],
     );
   }
@@ -462,11 +499,13 @@ class _AddedRow extends StatelessWidget {
     required this.purchase,
     required this.card,
     required this.onRemove,
+    this.note,
   });
 
   final DetectedPurchase purchase;
   final SpendleCard? card;
   final VoidCallback onRemove;
+  final String? note;
 
   @override
   Widget build(BuildContext context) => RowCard(
@@ -475,7 +514,7 @@ class _AddedRow extends StatelessWidget {
       Expanded(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 9),
-          child: _PurchaseInfo(purchase: purchase, card: card),
+          child: _PurchaseInfo(purchase: purchase, card: card, note: note),
         ),
       ),
       const SizedBox(width: 8),
