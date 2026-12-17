@@ -91,6 +91,7 @@ void main() {
   setUp(
     () => SharedPreferences.setMockInitialValues({
       'tutorial.welcome_seen': true,
+      'tutorial.about_you_seen': true,
       'tutorial.intros_seen': [
         'home',
         'shopping',
