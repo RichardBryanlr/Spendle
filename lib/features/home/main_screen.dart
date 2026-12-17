@@ -694,16 +694,6 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                                       onOpen: () =>
                                           _open(const FinancingScreen()),
                                     ),
-                                  // Vales que a empresa paga para as
-                                  // pessoas, já somados na fatura dela.
-                                  for (final v in s.companyVouchers)
-                                    CompanyVoucherRow(
-                                      key: ValueKey('vale-empresa-${v.id}'),
-                                      voucher: v,
-                                      month: s.month,
-                                      onOpen: () =>
-                                          _open(const VoucherExpensesScreen()),
-                                    ),
                                 ]
                               : [
                                   for (final o in s.oneOffs)

@@ -14,7 +14,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 /// "Vales da empresa": numa empresa a aba Vales não mostra vales recebidos,
 /// e sim os que a empresa paga e distribui. Cada vale (vale-refeição,
 /// vale-transporte...) tem quem recebe e quanto, o dia em que a empresa
-/// carrega e o total do mês, que entra nas despesas da empresa.
+/// carrega e o total do mês. Os vales ficam só aqui, fora das despesas.
 class CompanyVouchersScreen extends ConsumerWidget {
   const CompanyVouchersScreen({super.key, required this.company});
 
@@ -54,7 +54,7 @@ class CompanyVouchersScreen extends ConsumerWidget {
                                 'O banco de dados ainda não tem a tabela de vales das empresas. Rode a migração 0024 no Supabase e abra o app de novo.',
                               )
                             : tr(
-                                'A empresa não recebe vales: ela paga para as pessoas. Cadastre os vales que ela paga, como vale-refeição e vale-transporte, e quanto vai para cada pessoa. O total entra nas despesas da empresa todo mês.',
+                                'A empresa não recebe vales: ela paga para as pessoas. Cadastre os vales que ela paga, como vale-refeição e vale-transporte, e quanto vai para cada pessoa.',
                               ),
                       )
                     : ListView(
@@ -64,7 +64,7 @@ class CompanyVouchersScreen extends ConsumerWidget {
                             padding: const EdgeInsets.only(bottom: 10),
                             child: Text(
                               tr(
-                                'O que a empresa paga de vale para cada pessoa. O total entra nas despesas da empresa todo mês; marque o círculo quando carregar o vale do mês.',
+                                'O que a empresa paga de vale para cada pessoa. Os vales ficam só aqui, fora das despesas; marque o círculo quando carregar o vale do mês.',
                               ),
                               style: TextStyle(color: c.muted, fontSize: 12),
                             ),

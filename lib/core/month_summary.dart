@@ -75,8 +75,6 @@ class MonthSummary {
     this.income = 0,
     this.financings = const [],
     this.financingTotal = 0,
-    this.companyVouchers = const [],
-    this.companyVoucherTotal = 0,
     this.benefits = const [],
     this.salaryCut = 0,
     this.emergencySaved = 0,
@@ -95,7 +93,6 @@ class MonthSummary {
     List<Financing> allFinancings = const [],
     List<BenefitPayment> benefitPayments = const [],
     int emergencySaved = 0,
-    List<CompanyVoucher> companyVouchers = const [],
   }) {
     final expenses = allExpenses.where((e) => e.appearsIn(month)).toList();
     final oneOffs = allOneOffs.where((e) => e.month == month).toList();
@@ -174,16 +171,7 @@ class MonthSummary {
     final cutDays = salaryDaysCutIn(benefits, month);
     final salaryCut = (settings.salaryCents * cutDays / 30).round();
 
-    // Os vales que uma empresa paga para as pessoas são uma despesa dela.
-    final distributed = companyVouchers.where((v) => v.totalCents > 0).toList();
-    final companyVoucherTotal = _sum(distributed.map((v) => v.totalCents));
-
-    final billTotal =
-        expensesTotal +
-        oneOffTotal +
-        overflow +
-        financingTotal +
-        companyVoucherTotal;
+    final billTotal = expensesTotal + oneOffTotal + overflow + financingTotal;
     final income =
         incomeOverride ??
         settings.salaryCents - salaryCut + extra + benefitTotal;
@@ -224,8 +212,6 @@ class MonthSummary {
       income: income,
       financings: financings,
       financingTotal: financingTotal,
-      companyVouchers: distributed,
-      companyVoucherTotal: companyVoucherTotal,
       benefits: benefits,
       salaryCut: incomeOverride == null ? salaryCut : 0,
       emergencySaved: emergencySaved,
@@ -253,15 +239,7 @@ class MonthSummary {
   /// Soma das parcelas de financiamento do mês.
   final int financingTotal;
 
-  /// Vales que a empresa paga para as pessoas neste mês (só os que têm
-  /// valor). Só aparece no resumo de uma empresa.
-  final List<CompanyVoucher> companyVouchers;
-
-  /// Soma de [companyVouchers].
-  final int companyVoucherTotal;
-
-  /// Despesas mensais + avulsos + excedente dos vales + financiamentos +
-  /// vales que a empresa paga.
+  /// Despesas mensais + avulsos + excedente dos vales + financiamentos.
   final int billTotal;
 
   /// Salário + receita extra - fatura - parte nas casas - o que foi para a

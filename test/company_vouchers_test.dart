@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:spendle/app.dart';
+import 'package:spendle/core/i18n.dart';
 import 'package:spendle/core/money.dart';
 import 'package:spendle/core/year_month.dart';
 import 'package:spendle/data/models/models.dart';
@@ -115,32 +116,19 @@ void main() {
       );
     });
 
-    test('o total dos vales entra nas despesas da empresa', () {
+    test('os vales da empresa ficam fora das despesas dela', () {
       final d = sample();
       final s = d.companySummary(padaria, now);
-      expect(s.companyVouchers.map((v) => v.name), ['Vale-refeição']);
-      expect(s.companyVoucherTotal, 105000);
-      expect(s.billTotal, 300000 + 105000);
-      expect(s.balance, 2000000 - 300000 - 105000);
+      expect(s.billTotal, 300000);
+      expect(s.balance, 2000000 - 300000);
       // A empresa não tem vales recebidos.
       expect(s.voucherBudget, 0);
-    });
-
-    test('vale sem ninguém não aparece nas despesas', () {
-      final d = sample(
-        vouchers: const [
-          CompanyVoucher(id: 'vt', companyId: 'padaria', name: 'VT'),
-        ],
-      );
-      final s = d.companySummary(padaria, now);
-      expect(s.companyVouchers, isEmpty);
-      expect(s.billTotal, 300000);
+      expect(d.companyVouchersOf('padaria').single.totalCents, 105000);
     });
 
     test('os vales pessoais não mudam', () {
       final d = sample();
       final p = d.personalSummary(now);
-      expect(p.companyVouchers, isEmpty);
       expect(p.billTotal, 11000);
       expect(p.voucherBudget, 80000);
     });
@@ -198,24 +186,26 @@ void main() {
       expect(find.text('Gastos Gerais Relacionados a Vales'), findsOneWidget);
     });
 
-    testWidgets('o vale aparece nas despesas da empresa e marca carregado', (
+    testWidgets('o vale fica só na aba Vales e marca carregado', (
       tester,
     ) async {
       final repo = await openPhone(tester);
       await repo.companyVouchers.upsert(refeicao);
       await pickProfile(tester, 'Padaria');
-      expect(find.text('Vale-refeição'), findsOneWidget);
-      expect(find.text('Vale distribuído'), findsOneWidget);
-      expect(find.text('2 pessoas'), findsOneWidget);
+      // Nas despesas da empresa o vale não aparece.
+      expect(find.text('Vale-refeição'), findsNothing);
 
-      await tester.tap(find.byTooltip('Carregado'));
+      await tester.tap(find.text('Vales'));
+      await tester.pumpAndSettle();
+      expect(find.text('Vale-refeição'), findsOneWidget);
+      expect(find.text('Total · 2 pessoas'), findsOneWidget);
+
+      await tester.tap(
+        find.byTooltip(tr('Carregado em {0}', [now.longLabel()])),
+      );
       await tester.pumpAndSettle();
       final saved = await repo.companyVouchers.watchAll().first;
       expect(saved.single.isPaidIn(now), isTrue);
-
-      // No pessoal ele não aparece.
-      await pickProfile(tester, 'Pessoal');
-      expect(find.text('Vale distribuído'), findsNothing);
     });
 
     testWidgets('excluir a empresa apaga os vales dela', (tester) async {

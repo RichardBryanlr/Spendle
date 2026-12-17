@@ -637,9 +637,9 @@ class SpendleData {
     allVoucherExpenses: const [],
   );
 
-  /// Resumo de uma empresa: receita no lugar do salário, e os vales que ela
-  /// paga para as pessoas como despesa. Sem vales pessoais, casas nem
-  /// financiamentos (esses continuam no pessoal).
+  /// Resumo de uma empresa: receita no lugar do salário, sem vales, casas
+  /// nem financiamentos (esses continuam no pessoal). Os vales que a empresa
+  /// paga ficam só na aba Vales, fora das despesas.
   MonthSummary companySummary(Company company, YearMonth month) =>
       MonthSummary.compute(
         month: month,
@@ -649,7 +649,6 @@ class SpendleData {
         vouchers: const [],
         allVoucherExpenses: const [],
         allExtraIncomes: extrasOf(companyId: company.id),
-        companyVouchers: companyVouchersOf(company.id),
       );
 
   /// Resumo de uma casa: renda = soma das rendas informadas.

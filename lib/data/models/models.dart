@@ -1031,7 +1031,8 @@ class VoucherRecipient {
 
 /// Vale que uma empresa paga para as pessoas (vale-refeição,
 /// vale-transporte...). A empresa não recebe vales: ela carrega o vale de
-/// cada pessoa todo mês, e o total entra nas despesas dela (migração 0024).
+/// cada pessoa todo mês. Os vales ficam na aba Vales da empresa, fora das
+/// despesas (migração 0024).
 class CompanyVoucher implements Entity {
   const CompanyVoucher({
     required this.id,
