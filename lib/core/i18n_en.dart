@@ -1511,4 +1511,8 @@ const enStrings = <String, String>{
   'Ninguém divide nada: cada um paga as contas que lançou na casa. A casa serve para ver e usar juntos os vales, as listas e as contas ligadas.': 'Nothing is split: each person pays the bills they added to the household. The household is for seeing and using together the vouchers, lists and bills that are switched on.',
   'É o que você lançou na casa. Já está descontado do seu saldo.': 'It\'s what you added to the household. It\'s already taken out of your balance.',
   'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Bills and one-off expenses that are switched on show up for the household. Since the household has no split, each person keeps paying the bills they added. For the car, switch on its bills (insurance, taxes, fuel).',
+  'Lista da casa': 'Household list',
+  'Onde fica': 'Where it goes',
+  'Quem divide a casa também vê este gasto.':
+      'Whoever shares the household also sees this expense.',
 };

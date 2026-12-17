@@ -245,12 +245,19 @@ class _MarketCardState extends ConsumerState<MarketCard> {
             totalCents: total,
             height: h,
             canSwitch: markets.length > 1,
+            fromHouse: _houseMarketInPersonal(ref, active),
           ),
         ),
       ),
     );
   }
 }
+
+/// Mercado de uma casa visto na barra do pessoal: ganha a casinha.
+bool _houseMarketInPersonal(WidgetRef ref, Market m) =>
+    m.householdId != null &&
+    ref.read(activeHouseholdProvider) == null &&
+    ref.read(shoppingCompanyIdProvider) == null;
 
 /// Desenho do cartão de um mercado: gradiente da cor principal, faixa na
 /// cor de destaque, nome, itens e total.
@@ -263,6 +270,7 @@ class MarketCardFace extends StatelessWidget {
     this.height = 76,
     this.canSwitch = true,
     this.colors,
+    this.fromHouse = false,
   });
 
   final Market market;
@@ -275,6 +283,9 @@ class MarketCardFace extends StatelessWidget {
 
   /// Cores da prévia do editor; sem elas, as do mercado.
   final MarketColorPair? colors;
+
+  /// Mercado de uma casa na barra do pessoal: casinha ao lado do nome.
+  final bool fromHouse;
 
   @override
   Widget build(BuildContext context) {
@@ -355,15 +366,32 @@ class MarketCardFace extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: fg,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 17,
-                          ),
+                        Row(
+                          children: [
+                            if (fromHouse) ...[
+                              Tooltip(
+                                message: tr('Lista da casa'),
+                                child: SpendleIcon(
+                                  SpendleIcons.house,
+                                  color: fg,
+                                  size: 14,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                            ],
+                            Flexible(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: fg,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 17,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 4),
                         FittedBox(
@@ -506,6 +534,7 @@ Future<void> showMarketPicker(BuildContext context, WidgetRef ref) {
                       market: m,
                       count: countOf(m),
                       selected: m.id == active?.id,
+                      fromHouse: _houseMarketInPersonal(ref, m),
                       onTap: () {
                         Navigator.of(ctx).pop();
                         if (m.id != active?.id) {
@@ -576,12 +605,14 @@ class _MarketRow extends StatelessWidget {
     required this.count,
     required this.selected,
     required this.onTap,
+    this.fromHouse = false,
   });
 
   final Market market;
   final int count;
   final bool selected;
   final VoidCallback onTap;
+  final bool fromHouse;
 
   @override
   Widget build(BuildContext context) {
@@ -598,6 +629,17 @@ class _MarketRow extends StatelessWidget {
             children: [
               MarketColorsDot(colors: marketColorsOf(market)),
               const SizedBox(width: 12),
+              if (fromHouse) ...[
+                Tooltip(
+                  message: tr('Lista da casa'),
+                  child: SpendleIcon(
+                    SpendleIcons.house,
+                    color: c.muted,
+                    size: 14,
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
               Expanded(
                 child: Text(
                   market.name.isEmpty ? tr('Mercado') : market.name,
@@ -823,15 +865,21 @@ class _MarketEditorFormState extends State<_MarketEditorForm> {
 /// O primeiro mercado de um espaço fica com os itens que já estavam na lista
 /// (de todos os meses), para nada sumir.
 Future<void> addMarket(BuildContext context, WidgetRef ref) async {
-  final markets = ref.read(spaceMarketsProvider);
+  final space = ref.read(activeHouseholdProvider)?.id;
+  final company = ref.read(shoppingCompanyIdProvider);
+  // Só os mercados deste espaço (no pessoal a barra mostra também os das
+  // casas, mas um mercado novo é pessoal).
+  final markets = marketsOfSpace(
+    ref.read(marketsProvider).value ?? const <Market>[],
+    space,
+    companyId: company,
+  );
   final position = markets.isEmpty
       ? 0
       : markets.map((m) => m.position).reduce((a, b) => a > b ? a : b) + 1;
   final form = await _showMarketEditor(context, position: position);
   if (form == null || !context.mounted) return;
   final repo = ref.read(repositoryProvider);
-  final space = ref.read(activeHouseholdProvider)?.id;
-  final company = ref.read(shoppingCompanyIdProvider);
   final market = Market(
     id: newId(),
     name: form.name,

@@ -24,8 +24,9 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
   if (code == null || !context.mounted) return;
   final repo = ref.read(repositoryProvider);
   final month = ref.read(selectedMonthProvider);
-  final house = ref.read(activeHouseholdProvider);
-  final company = house == null ? ref.read(activeCompanyProvider) : null;
+  // Num mercado da casa, o item fica na casa.
+  final houseId = ref.read(shoppingHouseholdIdProvider);
+  final company = houseId == null ? ref.read(activeCompanyProvider) : null;
   final messenger = ScaffoldMessenger.maybeOf(context);
   final products = ref.read(productsProvider).value ?? const <Product>[];
   final market = ref.read(activeMarketProvider)?.id;
@@ -82,7 +83,7 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
         name: name!.trim(),
         priceCents: price,
         barcode: code,
-        householdId: house?.id,
+        householdId: houseId,
         companyId: company?.id,
         marketId: market,
       ),
@@ -340,8 +341,14 @@ class ShoppingListScreen extends ConsumerWidget {
                                       id: newId(),
                                       month: month,
                                       name: tr('Item de mercado'),
-                                      householdId: house?.id,
-                                      companyId: house == null
+                                      householdId: ref.read(
+                                        shoppingHouseholdIdProvider,
+                                      ),
+                                      companyId:
+                                          ref.read(
+                                                shoppingHouseholdIdProvider,
+                                              ) ==
+                                              null
                                           ? company?.id
                                           : null,
                                       marketId: market?.id,
@@ -411,7 +418,7 @@ Future<void> _showNewItemSheet(
     context,
     builder: (_) => _NewItemForm(
       month: ref.read(selectedMonthProvider),
-      householdId: ref.read(activeHouseholdProvider)?.id,
+      householdId: ref.read(shoppingHouseholdIdProvider),
       companyId: ref.read(activeCompanyProvider)?.id,
       marketId: ref.read(activeMarketProvider)?.id,
       products: products,
