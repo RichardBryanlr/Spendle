@@ -31,6 +31,7 @@ const enStrings = <String, String>{
   'A parcela': 'The installment',
   'A partir de {0} sua fatura fica {1} mais leve ({2}).':
       'From {0} your bill gets {1} lighter ({2}).',
+  'A instalação foi cancelada na tela do Android. Toque em Atualizar agora para tentar de novo.': 'The installation was cancelled on the Android screen. Tap Update now to try again.',
   'A permissão para instalar atualizações não foi liberada.':
       'Permission to install updates was not granted.',
   'Abrir': 'Open',
@@ -65,6 +66,8 @@ const enStrings = <String, String>{
   'Atualizar': 'Update',
   'Baixar': 'Download',
   'Baixar a versão nova': 'Download the new version',
+  'Este celular não deixou o Spendle se atualizar sozinho. Toque em Baixar no navegador para instalar pelo instalador do sistema.': 'This phone did not let Spendle update itself. Tap Download in the browser to install with the system installer.',
+  'Falta espaço no celular para instalar a versão nova. Libere um pouco de espaço e toque em Atualizar agora.': 'There is not enough space on the phone to install the new version. Free up some space and tap Update now.',
   'Saiu uma versão nova do Spendle': 'A new version of Spendle is out',
   'Saiu a versão {0}.': 'Version {0} is out.',
   'Depois de baixar, feche o Spendle, descompacte o arquivo e troque a pasta antiga pela nova. Seus dados continuam na conta.': 'After downloading, close Spendle, unzip the file and replace the old folder with the new one. Your data stays in your account.',

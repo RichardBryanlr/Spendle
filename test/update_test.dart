@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:spendle/features/update/install_failure.dart';
 import 'package:spendle/features/update/update_checker.dart';
 import 'package:spendle/features/update/update_info.dart';
 import 'package:spendle/ui/theme/spendle_theme.dart';
@@ -170,6 +171,44 @@ void main() {
       c.installedBuild = 64;
       await c.offerDownload(null);
       expect(c.phase, UpdatePhase.upToDate);
+    });
+  });
+
+  group('instalação recusada', () {
+    test('HyperOS recusando sem tela: guarda o APK e sugere o navegador', () {
+      const f = InstallFailure(
+        'INSTALL_FAILED_ABORTED: Permission denied',
+        code: InstallFailure.aborted,
+      );
+      expect(f.systemRefused, isTrue);
+      expect(f.cancelled, isFalse);
+      expect(f.badApk, isFalse);
+      expect(installFailureMessage(f), contains('Baixar no navegador'));
+    });
+
+    test('tela do Android cancelada: guarda o APK e tenta de novo', () {
+      const f = InstallFailure(
+        'INSTALL_FAILED_ABORTED: User rejected permissions',
+        code: InstallFailure.aborted,
+      );
+      expect(f.cancelled, isTrue);
+      expect(f.badApk, isFalse);
+      expect(installFailureMessage(f), contains('cancelada'));
+    });
+
+    test('APK com problema: apaga para baixar de novo', () {
+      for (final code in [
+        InstallFailure.invalid,
+        InstallFailure.conflict,
+        InstallFailure.incompatible,
+      ]) {
+        expect(InstallFailure('x', code: code).badApk, isTrue);
+      }
+      expect(const InstallFailure('x').badApk, isFalse);
+      expect(
+        const InstallFailure('x', code: InstallFailure.storage).badApk,
+        isFalse,
+      );
     });
   });
 }

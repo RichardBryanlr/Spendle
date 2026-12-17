@@ -2,6 +2,8 @@ package com.spendle.spendle
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -13,6 +15,18 @@ class MainActivity : FlutterActivity() {
         // Só na primeira vez: ao girar a tela o Android recria a tela com o
         // mesmo intent, e a fatura já tinha sido entregue.
         if (savedInstanceState == null) SharedBillFile.receive(this, intent, deliverNow = false)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // A tela de confirmação de uma atualização abre daqui, com o app na
+        // frente (UpdateInstaller.kt).
+        UpdateInstaller.onActivityResumed(this)
+    }
+
+    override fun onPause() {
+        UpdateInstaller.onActivityPaused(this)
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -50,12 +64,17 @@ class MainActivity : FlutterActivity() {
                     if (path == null) {
                         result.error("args", "Caminho do APK faltando", null)
                     } else {
-                        try {
-                            UpdateInstaller.install(this, File(path))
-                            result.success(null)
-                        } catch (e: Exception) {
-                            result.error("install", e.message, null)
-                        }
+                        // Copiar o APK para o instalador leva alguns segundos:
+                        // fora da linha principal, para a tela não travar.
+                        val main = Handler(Looper.getMainLooper())
+                        Thread {
+                            try {
+                                UpdateInstaller.install(this, File(path))
+                                main.post { result.success(null) }
+                            } catch (e: Exception) {
+                                main.post { result.error("install", e.message, null) }
+                            }
+                        }.start()
                     }
                 }
                 else -> result.notImplemented()

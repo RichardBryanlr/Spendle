@@ -1,5 +1,7 @@
 // Web: o site já é sempre a versão mais nova, então nada disto é usado.
 
+import 'install_failure.dart';
+
 Future<String> downloadApk(
   Uri uri,
   String fileName, {
@@ -21,4 +23,5 @@ Future<bool> canInstallUpdates() async => false;
 
 Future<void> openInstallPermission() async {}
 
-Future<String?> installApk(String path) async => 'Só no Android';
+Future<InstallFailure?> installApk(String path) async =>
+    const InstallFailure('Só no Android');
