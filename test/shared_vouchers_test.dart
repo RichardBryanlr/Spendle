@@ -15,7 +15,7 @@ import 'package:spendle/ui/widgets/spendle_widgets.dart';
 
 import 'package:spendle/core/money.dart';
 
-import 'companies_test.dart' show pickProfile;
+import 'companies_test.dart' show profileButton;
 import 'mobile_shell_test.dart' show field;
 import 'usability_test.dart' show openPhone;
 
@@ -314,31 +314,31 @@ void main() {
   });
 
   group('tela dos vales', () {
-    testWidgets('na casa aparecem os vales dela, e no pessoal os pessoais', (
+    testWidgets('a casa não é um perfil: os vales dela aparecem no pessoal', (
       tester,
     ) async {
       await openWithHouse(tester);
-      await pickProfile(tester, 'Casa Silva');
-      await tester.tap(find.text('Vales'));
+      await tester.tap(profileButton);
       await tester.pumpAndSettle();
-      expect(find.text('Gastos com vales · Casa Silva'), findsOneWidget);
-      expect(find.text('Padaria'), findsNothing);
+      expect(find.text('Pessoal'), findsWidgets);
+      expect(find.text('Casa Silva'), findsNothing);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
 
-      // O perfil é escolhido no Início.
-      await tester.tap(find.text('Início'));
-      await tester.pumpAndSettle();
-      await pickProfile(tester, 'Pessoal');
       await tester.tap(find.text('Vales'));
       await tester.pumpAndSettle();
       expect(find.text('Gastos Gerais Relacionados a Vales'), findsOneWidget);
       expect(find.text('Padaria'), findsOneWidget);
+      await tester.tap(find.byTooltip('Gerenciar vales'));
+      await tester.pumpAndSettle();
+      expect(find.text('VR pessoal'), findsOneWidget);
+      expect(find.text('VA da casa'), findsOneWidget);
     });
 
     testWidgets('o gasto que outra pessoa da casa lança aparece na hora', (
       tester,
     ) async {
       final repo = await openWithHouse(tester);
-      await pickProfile(tester, 'Casa Silva');
       await tester.tap(find.text('Vales'));
       await tester.pumpAndSettle();
       expect(find.text('Feira'), findsNothing);
@@ -359,49 +359,54 @@ void main() {
       expect(find.byTooltip('Lançado por Ana'), findsOneWidget);
     });
 
-    testWidgets('vale criado com a casa aberta fica na casa', (tester) async {
+    testWidgets('vale novo no pessoal continua pessoal', (tester) async {
       final repo = await openWithHouse(tester);
-      await pickProfile(tester, 'Casa Silva');
       await tester.tap(find.text('Vales'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Gerenciar vales'));
       await tester.pumpAndSettle();
-      expect(find.text('Gerenciar Vales · Casa Silva'), findsOneWidget);
-      expect(find.text('VA da casa'), findsOneWidget);
-      expect(find.text('VR pessoal'), findsNothing);
-
       await tester.tap(find.byTooltip('Adicionar vale'));
       await tester.pumpAndSettle();
       final all = await repo.vouchers.watchAll().first;
       final novo = all.where((v) => v.id != 'v1' && v.id != 'v2').single;
-      expect(novo.householdId, 'h1');
+      expect(novo.householdId, isNull);
     });
 
-    testWidgets('no gasto novo o vale é escolhido na lista em cascata', (
-      tester,
-    ) async {
-      final repo = await openWithHouse(tester);
-      await pickProfile(tester, 'Casa Silva');
-      await tester.tap(find.text('Vales'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Adicionar gasto'));
-      await tester.pumpAndSettle();
-      await tester.enterText(field('Nome'), 'Feira');
-      await tester.enterText(field(formatCents(0)), '${formatCents(0)}4550');
-      await tester.enterText(field('Tipo *'), 'Mercado');
-      await tester.tap(find.text('Vales').first);
-      await tester.pumpAndSettle();
-      expect(find.text('Sem vale'), findsOneWidget);
-      expect(find.text('VR pessoal'), findsNothing);
-      await tester.tap(find.text('VA da casa').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Adicionar'));
-      await tester.pumpAndSettle();
-      final all = await repo.voucherExpenses.watchAll().first;
-      final feira = all.singleWhere((e) => e.name == 'Feira');
-      expect(feira.voucherId, 'v2');
-      expect(feira.householdId, 'h1');
-    });
+    testWidgets(
+      'gasto num vale da casa fica na casa, e num pessoal, no pessoal',
+      (tester) async {
+        final repo = await openWithHouse(tester);
+        await tester.tap(find.text('Vales'));
+        await tester.pumpAndSettle();
+        Future<void> add(String name, String voucher) async {
+          await tester.tap(find.byTooltip('Adicionar gasto'));
+          await tester.pumpAndSettle();
+          await tester.enterText(field('Nome'), name);
+          await tester.enterText(
+            field(formatCents(0)),
+            '${formatCents(0)}4550',
+          );
+          await tester.enterText(field('Tipo *'), 'Mercado');
+          await tester.tap(find.text('Vales').first);
+          await tester.pumpAndSettle();
+          expect(find.text('Sem vale'), findsWidgets);
+          await tester.tap(find.text(voucher).last);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Adicionar'));
+          await tester.pumpAndSettle();
+        }
+
+        await add('Feira', 'VA da casa');
+        await add('Lanche', 'VR pessoal');
+        final all = await repo.voucherExpenses.watchAll().first;
+        final feira = all.singleWhere((e) => e.name == 'Feira');
+        expect(feira.voucherId, 'v2');
+        expect(feira.householdId, 'h1');
+        final lanche = all.singleWhere((e) => e.name == 'Lanche');
+        expect(lanche.voucherId, 'v1');
+        expect(lanche.householdId, isNull);
+      },
+    );
 
     testWidgets('o que passou do vale aparece nos avulsos, numa bolha própria, '
         'e some depois', (tester) async {

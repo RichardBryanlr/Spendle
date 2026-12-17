@@ -78,6 +78,8 @@ class MonthSummary {
     this.benefits = const [],
     this.salaryCut = 0,
     this.emergencySaved = 0,
+    this.houseExpenses = const [],
+    this.houseOneOffs = const [],
   });
 
   factory MonthSummary.compute({
@@ -93,6 +95,8 @@ class MonthSummary {
     List<Financing> allFinancings = const [],
     List<BenefitPayment> benefitPayments = const [],
     int emergencySaved = 0,
+    List<Expense> allHouseExpenses = const [],
+    List<OneOffExpense> allHouseOneOffs = const [],
   }) {
     final expenses = allExpenses.where((e) => e.appearsIn(month)).toList();
     final oneOffs = allOneOffs.where((e) => e.month == month).toList();
@@ -215,8 +219,19 @@ class MonthSummary {
       benefits: benefits,
       salaryCut: incomeOverride == null ? salaryCut : 0,
       emergencySaved: emergencySaved,
+      houseExpenses: allHouseExpenses.where((e) => e.appearsIn(month)).toList(),
+      houseOneOffs: allHouseOneOffs.where((e) => e.month == month).toList(),
     );
   }
+
+  /// Despesas mensais das casas que aparecem na lista pessoal, como bolhas.
+  /// Só para mostrar: não entram em [billTotal] (o que a pessoa paga nas
+  /// casas já está em [householdShare]).
+  final List<Expense> houseExpenses;
+
+  /// Gastos avulsos das casas que aparecem na lista pessoal (ver
+  /// [houseExpenses]).
+  final List<OneOffExpense> houseOneOffs;
 
   final YearMonth month;
   final List<Expense> expenses;
