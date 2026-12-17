@@ -18,6 +18,7 @@ class UsageStatsConsent {
   const UsageStatsConsent({
     this.enabled = false,
     this.changedAt,
+    this.asked = false,
     this.loaded = false,
   });
 
@@ -27,12 +28,16 @@ class UsageStatsConsent {
   /// Quando ligou ou desligou pela última vez (registro do consentimento).
   final DateTime? changedAt;
 
+  /// O app já mostrou a pergunta da primeira abertura neste aparelho.
+  final bool asked;
+
   final bool loaded;
 }
 
 class UsageStatsConsentNotifier extends Notifier<UsageStatsConsent> {
   static const enabledKey = 'stats.enabled';
   static const changedKey = 'stats.changed_at';
+  static const askedKey = 'stats.asked';
 
   bool _touched = false;
 
@@ -50,6 +55,7 @@ class UsageStatsConsentNotifier extends Notifier<UsageStatsConsent> {
       state = UsageStatsConsent(
         enabled: prefs.getBool(enabledKey) ?? false,
         changedAt: DateTime.tryParse(prefs.getString(changedKey) ?? ''),
+        asked: prefs.getBool(askedKey) ?? false,
         loaded: true,
       );
     } catch (_) {
@@ -60,7 +66,12 @@ class UsageStatsConsentNotifier extends Notifier<UsageStatsConsent> {
   Future<void> setEnabled(bool on, {DateTime? now}) async {
     _touched = true;
     final at = now ?? DateTime.now();
-    state = UsageStatsConsent(enabled: on, changedAt: at, loaded: true);
+    state = UsageStatsConsent(
+      enabled: on,
+      changedAt: at,
+      asked: state.asked,
+      loaded: true,
+    );
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(enabledKey, on);
@@ -70,7 +81,23 @@ class UsageStatsConsentNotifier extends Notifier<UsageStatsConsent> {
     }
   }
 
-  /// Ao sair da conta: a próxima pessoa neste aparelho começa desligada.
+  /// Guarda que a pergunta da primeira abertura já apareceu.
+  Future<void> markAsked() async {
+    _touched = true;
+    state = UsageStatsConsent(
+      enabled: state.enabled,
+      changedAt: state.changedAt,
+      asked: true,
+      loaded: true,
+    );
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(askedKey, true);
+    } catch (_) {}
+  }
+
+  /// Ao sair da conta: a próxima pessoa neste aparelho começa desligada e
+  /// vê a pergunta de novo.
   Future<void> clearDevice() async {
     _touched = true;
     state = const UsageStatsConsent(loaded: true);
@@ -78,6 +105,7 @@ class UsageStatsConsentNotifier extends Notifier<UsageStatsConsent> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(enabledKey);
       await prefs.remove(changedKey);
+      await prefs.remove(askedKey);
     } catch (_) {}
   }
 }
@@ -95,6 +123,8 @@ YearMonth lastClosedMonth([DateTime? today]) =>
 /// nada para contar.
 final monthStatsPreviewProvider = Provider<AsyncValue<MonthStats?>>((ref) {
   final prefs = ref.watch(suggestionPrefsProvider);
+  final target = ref.watch(emergencyFundProvider).value?.targetCents ?? 0;
+  final saved = ref.watch(emergencySavedProvider);
   return ref
       .watch(spendleDataProvider)
       .whenData(
@@ -106,6 +136,12 @@ final monthStatsPreviewProvider = Provider<AsyncValue<MonthStats?>>((ref) {
           suggestionLevel: prefs.level.code,
           mutedSuggestions: prefs.muted.map((k) => k.code),
           dismissedSuggestions: prefs.dismissed,
+          grossSalaryCents: d.settings.grossSalaryCents,
+          emergencyTargetCents: target,
+          emergencyMoves: d.emergencyMoves,
+          suggestionSavedCents: saved,
+          salaryBenefits: d.salaryBenefits,
+          voucherCount: d.vouchersOf().length,
         ),
       );
 });

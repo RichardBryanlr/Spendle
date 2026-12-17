@@ -26,6 +26,7 @@ import '../expenses/expense_rows.dart';
 import '../expenses/expense_sheet.dart';
 import '../settings/about_you.dart';
 import '../settings/settings_screen.dart';
+import '../settings/usage_stats_ask.dart';
 import '../shopping/shopping_list_screen.dart';
 import '../vouchers/manage_vouchers_screen.dart';
 import '../vouchers/voucher_expenses_screen.dart';
@@ -240,9 +241,11 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       if (!mounted) return;
       UpdateController.instance.start();
       // Primeira vez: a apresentação animada do Início (o tour completo
-      // fica em Ajustes) e depois o nome e os salários.
+      // fica em Ajustes), depois o nome e os salários e a pergunta de
+      // ajudar a melhorar o Spendle.
       await showTabIntroIfNeeded(context, TabIntro.home);
       if (mounted) await showAboutYouIfNeeded(context, ref);
+      if (mounted) await showUsageStatsAskIfNeeded(context, ref);
     });
   }
 
