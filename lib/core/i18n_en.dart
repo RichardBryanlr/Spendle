@@ -1462,6 +1462,18 @@ const enStrings = <String, String>{
       'Tap someone\'s name to give them a nickname only you see.',
   'esta pessoa': 'this person',
   'É como você aparece para quem divide casas e metas com você.': 'This is how you appear to people who share households and goals with you.',
+  'Adicionar tipo': 'Add type',
+  'Compra': 'Purchase',
+  'Entra nos gastos com vale com a data da nota.':
+      'It goes into voucher spending with the receipt date.',
+  'Marque todos os tipos de gasto em que dá para usar este vale. Sem nada marcado, ele serve para tudo.': 'Tick every kind of spending this voucher can pay for. With nothing ticked, it works for everything.',
+  'Outro tipo': 'Other type',
+  'Para que o {0} serve?': 'What can {0} pay for?',
+  'Serve para tudo': 'Works for everything',
+  '{0} e mais {1}': '{0} and {1} more',
+  'Não achei esse produto. Digite o nome dele.':
+      'I couldn\'t find this product. Type its name.',
+  'Serve para {0}': 'Works for {0}',
   'A empresa não recebe vales: ela paga para as pessoas. Cadastre os vales que ela paga, como vale-refeição e vale-transporte, e quanto vai para cada pessoa.': 'A company doesn\'t receive vouchers: it pays them to people. Add the vouchers it pays, like meal and transit vouchers, and how much goes to each person.',
   'O que a empresa paga de vale para cada pessoa. Os vales ficam só aqui, fora das despesas; marque o círculo quando carregar o vale do mês.': 'What the company pays in vouchers to each person. Vouchers stay here only, outside the expenses; tick the circle when you load the month\'s voucher.',
   'As despesas, gastos avulsos, cartões, receitas, vales e a lista de compras dela também serão excluídos. Suas finanças pessoais não mudam.': 'Its expenses, one-off expenses, cards, income, vouchers and shopping list will be deleted too. Your personal finances stay the same.',
@@ -1511,6 +1523,14 @@ const enStrings = <String, String>{
   'Ninguém divide nada: cada um paga as contas que lançou na casa. A casa serve para ver e usar juntos os vales, as listas e as contas ligadas.': 'Nothing is split: each person pays the bills they added to the household. The household is for seeing and using together the vouchers, lists and bills that are switched on.',
   'É o que você lançou na casa. Já está descontado do seu saldo.': 'It\'s what you added to the household. It\'s already taken out of your balance.',
   'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Bills and one-off expenses that are switched on show up for the household. Since the household has no split, each person keeps paying the bills they added. For the car, switch on its bills (insurance, taxes, fuel).',
+  'Passou': 'Over by',
+  'Escolher as cores do {0}': 'Choose the colors of {0}',
+  'Cores do {0}': 'Colors of {0}',
+  'Cor do cartão': 'Card color',
+  'Segunda cor': 'Second color',
+  'Uma faixa em diagonal no cartão. É opcional.':
+      'A diagonal stripe on the card. It\'s optional.',
+  'Sem segunda cor': 'No second color',
   'Lista da casa': 'Household list',
   'Onde fica': 'Where it goes',
   'Quem divide a casa também vê este gasto.':

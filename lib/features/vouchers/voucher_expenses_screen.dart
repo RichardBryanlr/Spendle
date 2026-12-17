@@ -13,17 +13,16 @@ import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import '../../ui/platform/device_kind.dart';
+import '../scanner/scanner_screen.dart';
+import '../shopping/product_memory.dart';
 import 'company_vouchers_screen.dart';
 import 'manage_vouchers_screen.dart';
+import 'voucher_card.dart';
+import 'voucher_receipt.dart';
+import 'voucher_uses.dart';
 
-const defaultCategories = [
-  'Mercado',
-  'Restaurante',
-  'Gasolina',
-  'Farmácia',
-  'Médico',
-  'Outros',
-];
+export 'voucher_uses.dart' show defaultCategories;
 
 /// "Gastos Gerais Relacionados a Vales" (antiga squarearea3).
 ///
@@ -50,11 +49,31 @@ class VoucherExpensesScreen extends ConsumerWidget {
     final vouchers =
         ref.watch(spaceVouchersProvider).value ?? const <Voucher>[];
     final house = ref.watch(activeHouseholdProvider);
+    final s = summary.value;
+    final categories = {
+      ...defaultCategories,
+      ...?s?.voucherTotalsByCategory.keys,
+    }.toList();
     return SecondaryScreen(
       title: house == null
           ? tr('Gastos Gerais Relacionados a Vales')
           : tr('Gastos com vales · {0}', [house.name]),
       trailing: [
+        // A nota fiscal lança o total da compra num vale (como nos gastos
+        // e na lista de compras). O código de barras fica no gasto novo.
+        CircleIconButton(
+          icon: SpendleIcons.receipt,
+          iconSize: 15,
+          tooltip: hasCameraScanner
+              ? tr('Ler nota fiscal (QR Code)')
+              : tr('Colar o link da nota'),
+          onPressed: () => importReceiptAsVoucherExpense(
+            context,
+            ref,
+            vouchers: vouchers,
+            categories: categories,
+          ),
+        ),
         CircleIconButton(
           icon: SpendleIcons.gear,
           tooltip: tr('Gerenciar vales'),
@@ -64,14 +83,20 @@ class VoucherExpensesScreen extends ConsumerWidget {
       body: AsyncBody(
         value: summary,
         builder: (s) {
-          final categories = {
-            ...defaultCategories,
-            ...s.voucherTotalsByCategory.keys,
-          }.toList();
+          // Os vales em cartões 3D, com o que sobra de cada um no mês.
+          final spent = <String, int>{};
+          for (final e in s.voucherExpenses) {
+            final id = e.voucherId;
+            if (id != null) spent[id] = (spent[id] ?? 0) + e.amountCents;
+          }
+          final cards = VoucherCardRow(
+            vouchers: vouchers,
+            spentByVoucher: spent,
+          );
           // No app do celular a tela mostra só a lista e os totais; o + abre
           // o formulário num painel de baixo.
           if (isMobileApp(context)) {
-            return _GroupedList(
+            final list = _GroupedList(
               summary: s,
               vouchers: vouchers,
               onAdd: ref.watch(voucherReadOnlyMonthProvider)
@@ -86,10 +111,18 @@ class VoucherExpensesScreen extends ConsumerWidget {
                       ),
                     ),
             );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                cards,
+                Expanded(child: list),
+              ],
+            );
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              cards,
               _NewVoucherExpenseForm(
                 key: ValueKey(s.month),
                 month: s.month,
@@ -137,7 +170,48 @@ class _NewVoucherExpenseFormState
   final _category = TextEditingController();
   late final _date = TextEditingController(text: formatBrDate(_defaultDate()));
   String? _voucherId;
+
+  /// A pessoa escolheu o vale: o tipo não troca mais o vale sozinho.
+  bool _voucherPicked = false;
   bool _tried = false;
+
+  /// Lê o código de barras do produto e preenche o nome e o último preço
+  /// pago (pela memória de produtos da lista de compras).
+  Future<void> _scanProduct() async {
+    final code = await scanCode(context, ScanKind.barcode);
+    if (code == null || !mounted) return;
+    final products = ref.read(productsProvider).value ?? const <Product>[];
+    final items =
+        ref.read(shoppingItemsProvider).value ?? const <ShoppingItem>[];
+    final name =
+        findProduct(products, barcode: code)?.name ??
+        await lookupProductName(code);
+    if (!mounted) return;
+    final price = suggestedPrice(
+      items,
+      products,
+      marketId: null,
+      barcode: code,
+      name: name,
+    );
+    setState(() {
+      if (name != null && name.trim().isNotEmpty) _name.text = name.trim();
+      if (price > 0) _value.text = formatCents(price);
+    });
+    if (name == null || name.trim().isEmpty) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(tr('Não achei esse produto. Digite o nome dele.')),
+        ),
+      );
+    }
+  }
+
+  /// Trocou o tipo: se só um vale está marcado para ele, já fica escolhido.
+  void _typeChanged() {
+    if (_voucherPicked) return;
+    _voucherId = autoVoucherFor(widget.vouchers, _category.text);
+  }
 
   DateTime _defaultDate() {
     final now = DateTime.now();
@@ -223,13 +297,30 @@ class _NewVoucherExpenseFormState
         .firstOrNull
         ?.name;
     final sheet = widget.inSheet;
-    final name = PillTextField(
-      controller: _name,
-      hint: tr('Nome'),
-      autofocus: sheet,
-      height: sheet ? 44 : 36,
-      error: _tried && !_nameOk,
-      onChanged: (_) => setState(() {}),
+    // O nome com o botão do código de barras, que preenche nome e preço.
+    final name = Row(
+      children: [
+        Expanded(
+          child: PillTextField(
+            controller: _name,
+            hint: tr('Nome'),
+            autofocus: sheet,
+            height: sheet ? 44 : 36,
+            error: _tried && !_nameOk,
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
+        const SizedBox(width: 8),
+        CircleIconButton(
+          icon: SpendleIcons.barcode,
+          size: 32,
+          iconSize: 15,
+          tooltip: hasCameraScanner
+              ? tr('Ler código de barras')
+              : tr('Digitar o código'),
+          onPressed: _scanProduct,
+        ),
+      ],
     );
     final value = PillTextField(
       controller: _value,
@@ -257,11 +348,14 @@ class _NewVoucherExpenseFormState
           height: sheet ? 44 : 36,
           textAlign: TextAlign.start,
           error: _tried && !_categoryOk,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) => setState(_typeChanged),
         ),
         PopupMenuButton<String>(
           tooltip: tr('Tipos'),
-          onSelected: (v) => setState(() => _category.text = v),
+          onSelected: (v) => setState(() {
+            _category.text = v;
+            _typeChanged();
+          }),
           itemBuilder: (_) => [
             for (final c in widget.categories)
               PopupMenuItem(value: c, child: Text(tr(c))),
@@ -277,11 +371,20 @@ class _NewVoucherExpenseFormState
     final voucher = PillDropdown<String?>(
       label: voucherName ?? tr('Vales'),
       height: sheet ? 44 : (isPhoneLayout(context) ? 40 : 36),
+      // Só os vales que servem para o tipo escolhido.
       items: [
         (null, tr('Sem vale')),
-        for (final v in widget.vouchers) (v.id, v.name),
+        for (final v in vouchersForCategory(
+          widget.vouchers,
+          _category.text,
+          keep: _voucherId,
+        ))
+          (v.id, v.name),
       ],
-      onSelected: (v) => setState(() => _voucherId = v),
+      onSelected: (v) => setState(() {
+        _voucherId = v;
+        _voucherPicked = true;
+      }),
       isSelected: (v) => v == _voucherId,
       expand: sheet,
     );
@@ -609,9 +712,15 @@ class _VoucherExpenseRow extends ConsumerWidget {
             : PillDropdown<String?>(
                 label: voucherName,
                 height: phone ? 32 : 28,
+                // Só os vales que servem para o tipo deste gasto.
                 items: [
                   (null, tr('Sem vale')),
-                  for (final v in vouchers) (v.id, v.name),
+                  for (final v in vouchersForCategory(
+                    vouchers,
+                    expense.category,
+                    keep: expense.voucherId,
+                  ))
+                    (v.id, v.name),
                 ],
                 onSelected: (v) {
                   // Trocar para um vale de outro lugar (pessoal ou casa) leva

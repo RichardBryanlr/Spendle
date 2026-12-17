@@ -1,0 +1,640 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/card_brands.dart';
+import '../../core/i18n.dart';
+import '../../core/money.dart';
+import '../../data/models/models.dart';
+import '../../state/providers.dart';
+import '../../ui/theme/spendle_theme.dart';
+import '../../ui/widgets/spendle_widgets.dart';
+import '../cards/card_carousel.dart';
+import '../cards/card_editor.dart';
+import 'voucher_uses.dart';
+
+/// Cor do cartão do vale: a que a pessoa escolheu ou uma padrão pela ordem
+/// do vale na lista.
+int voucherCardColor(Voucher v, int index) =>
+    v.color ?? classicCardColors[index % classicCardColors.length];
+
+bool _isLight(Color c) => c.computeLuminance() > 0.45;
+
+/// Desenho do cartão de um vale, no mesmo jeito dos cartões de crédito
+/// ([CardFace]): gradiente, brilho, chip e, quando o vale tem uma segunda
+/// cor, uma faixa dela em diagonal. Sem logotipo nem marca: só o nome que a
+/// pessoa deu, para que serve e quanto sobra no mês.
+class VoucherCardFace extends StatelessWidget {
+  const VoucherCardFace({
+    super.key,
+    required this.voucher,
+    required this.index,
+    required this.spentCents,
+    this.color,
+    this.accentColor,
+    this.useAccent,
+    this.plain = false,
+  });
+
+  final Voucher voucher;
+  final int index;
+
+  /// Só as cores e o chip, sem textos (o cartão pequeno da lista).
+  final bool plain;
+
+  /// Quanto já saiu do vale no mês.
+  final int spentCents;
+
+  /// Cores para mostrar no lugar das do vale (a prévia da edição).
+  final int? color;
+  final int? accentColor;
+  final bool? useAccent;
+
+  static const width = CardFace.width;
+  static const height = CardFace.height;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = Color(color ?? voucherCardColor(voucher, index));
+    final accentValue = (useAccent ?? voucher.accentColor != null)
+        ? (accentColor ?? voucher.accentColor)
+        : null;
+    final accent = accentValue == null ? null : Color(accentValue);
+    final hsl = HSLColor.fromColor(base);
+    final darker = hsl
+        .withLightness((hsl.lightness - 0.14).clamp(0.0, 1.0))
+        .toColor();
+    final fg = _isLight(base) ? const Color(0xFF1B1B1B) : Colors.white;
+    final soft = fg.withValues(alpha: 0.72);
+    final left = voucher.amountCents - spentCents;
+    final shadow = [
+      Shadow(color: darker.withValues(alpha: 0.6), blurRadius: 4),
+    ];
+
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [base, darker],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: darker.withValues(alpha: 0.35),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          children: [
+            if (accent != null)
+              Positioned.fill(child: CustomPaint(painter: _AccentBand(accent))),
+            // Brilho diagonal.
+            Positioned(
+              left: -40,
+              top: -60,
+              child: Container(
+                width: 170,
+                height: 140,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      Colors.white.withValues(alpha: 0.22),
+                      Colors.white.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.18),
+                  ),
+                ),
+              ),
+            ),
+            if (!plain)
+              Positioned(
+                left: 14,
+                // Com a faixa, o nome para antes dela.
+                right: accent == null ? 14 : width * 0.27,
+                top: 12,
+                child: _FittingName(
+                  voucher.name.isEmpty ? tr('Vale') : voucher.name,
+                  style: TextStyle(
+                    color: fg,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    shadows: shadow,
+                  ),
+                ),
+              ),
+            const Positioned(left: 14, top: 38, child: CardChip()),
+            if (!plain)
+              Positioned(
+                left: 14,
+                width: accent == null ? width * 0.54 : width * 0.36,
+                bottom: 11,
+                child: Text(
+                  voucherUsesLabel(voucher),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: soft,
+                    fontSize: 9,
+                    height: 1.2,
+                    shadows: shadow,
+                  ),
+                ),
+              ),
+            // O que sobra fica embaixo à direita: em cima da faixa, quando o
+            // vale tem segunda cor, com a letra que combina com ela.
+            if (!plain)
+              Positioned(
+                right: 14,
+                width: width * 0.42,
+                bottom: 11,
+                child: _LeftAmount(
+                  cents: left,
+                  background: accent ?? base,
+                  shadowColor: accent == null
+                      ? darker
+                      : HSLColor.fromColor(accent)
+                            .withLightness(
+                              (HSLColor.fromColor(accent).lightness - 0.2)
+                                  .clamp(0.0, 1.0),
+                            )
+                            .toColor(),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Faixa da segunda cor: o lado direito do cartão, cortado em diagonal
+/// (mais estreita em cima, onde fica o nome, e larga embaixo, onde fica o
+/// que sobra).
+class _AccentBand extends CustomPainter {
+  _AccentBand(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final band = Path()
+      ..moveTo(w * 0.84, 0)
+      ..lineTo(w, 0)
+      ..lineTo(w, h)
+      ..lineTo(w * 0.40, h)
+      ..close();
+    final hsl = HSLColor.fromColor(color);
+    final deeper = hsl
+        .withLightness((hsl.lightness - 0.10).clamp(0.0, 1.0))
+        .toColor();
+    canvas.drawPath(
+      band,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [color, deeper],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _AccentBand old) => old.color != color;
+}
+
+/// Nome do vale numa linha: diminui um pouco a letra (até 11) para caber
+/// inteiro e, se ainda não couber, termina com reticências.
+class _FittingName extends StatelessWidget {
+  const _FittingName(this.text, {required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        var size = style.fontSize ?? 13;
+        while (size > 11) {
+          final painter = TextPainter(
+            text: TextSpan(
+              text: text,
+              style: style.copyWith(fontSize: size),
+            ),
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+            maxLines: 1,
+          )..layout();
+          final fits = painter.width <= box.maxWidth;
+          painter.dispose();
+          if (fits) break;
+          size -= 0.5;
+        }
+        return Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style.copyWith(fontSize: size),
+        );
+      },
+    );
+  }
+}
+
+/// "Sobra" (ou "Passou") e o valor, na cor de letra que dá para ler em cima
+/// de [background].
+class _LeftAmount extends StatelessWidget {
+  const _LeftAmount({
+    required this.cents,
+    required this.background,
+    required this.shadowColor,
+  });
+
+  final int cents;
+  final Color background;
+  final Color shadowColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = _isLight(background) ? const Color(0xFF1B1B1B) : Colors.white;
+    final soft = fg.withValues(alpha: 0.72);
+    final shadow = _isLight(background)
+        ? const <Shadow>[]
+        : [Shadow(color: shadowColor.withValues(alpha: 0.6), blurRadius: 4)];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          cents < 0 ? tr('Passou') : tr('Sobra'),
+          style: TextStyle(color: soft, fontSize: 9, shadows: shadow),
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerRight,
+          child: Text(
+            formatCents(cents.abs()),
+            maxLines: 1,
+            style: TextStyle(
+              color: fg,
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              shadows: shadow,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Fileira de cartões 3D dos vales, no alto da tela dos gastos com vales.
+/// Cada cartão inclina para onde o dedo ou o mouse está, como os cartões de
+/// crédito da tela inicial. Tocar num cartão abre as cores dele.
+class VoucherCardRow extends StatelessWidget {
+  const VoucherCardRow({
+    super.key,
+    required this.vouchers,
+    required this.spentByVoucher,
+  });
+
+  final List<Voucher> vouchers;
+
+  /// Quanto já saiu de cada vale no mês, pelo id do vale.
+  final Map<String, int> spentByVoucher;
+
+  @override
+  Widget build(BuildContext context) {
+    if (vouchers.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: VoucherCardFace.height + 28,
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: box.maxWidth),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (final (i, v) in vouchers.indexed)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: _VoucherCard3D(
+                      key: ValueKey('vale-cartao-${v.id}'),
+                      voucher: v,
+                      index: i,
+                      spentCents: spentByVoucher[v.id] ?? 0,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VoucherCard3D extends ConsumerStatefulWidget {
+  const _VoucherCard3D({
+    super.key,
+    required this.voucher,
+    required this.index,
+    required this.spentCents,
+  });
+
+  final Voucher voucher;
+  final int index;
+  final int spentCents;
+
+  @override
+  ConsumerState<_VoucherCard3D> createState() => _VoucherCard3DState();
+}
+
+class _VoucherCard3DState extends ConsumerState<_VoucherCard3D> {
+  Offset? _pointer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tr('Escolher as cores do {0}', [widget.voucher.name]),
+      child: Card3D(
+        turn: 0,
+        pointer: _pointer,
+        onPointer: (p) {
+          if (p != _pointer) setState(() => _pointer = p);
+        },
+        child: GestureDetector(
+          onTap: () => showVoucherColorEditor(
+            context,
+            ref,
+            widget.voucher,
+            widget.index,
+            spentCents: widget.spentCents,
+          ),
+          child: VoucherCardFace(
+            voucher: widget.voucher,
+            index: widget.index,
+            spentCents: widget.spentCents,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Cartão pequeno do vale, no lugar do número em "Gerenciar Vales". Tocar
+/// abre as cores.
+class VoucherCardSwatch extends ConsumerWidget {
+  const VoucherCardSwatch({
+    super.key,
+    required this.voucher,
+    required this.index,
+  });
+
+  final Voucher voucher;
+  final int index;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Tooltip(
+      message: tr('Escolher as cores do {0}', [voucher.name]),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: () => showVoucherColorEditor(context, ref, voucher, index),
+        child: SizedBox(
+          width: 36,
+          height: 24,
+          child: FittedBox(
+            child: VoucherCardFace(
+              voucher: voucher,
+              index: index,
+              spentCents: 0,
+              plain: true,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Escolher as cores do cartão do vale: a cor do cartão e, se quiser, uma
+/// segunda cor numa faixa (como um cartão preto com verde).
+Future<void> showVoucherColorEditor(
+  BuildContext context,
+  WidgetRef ref,
+  Voucher voucher,
+  int index, {
+  int spentCents = 0,
+}) async {
+  final picked = await showSpendleDialog<(int, int?)>(
+    context,
+    width: 460,
+    builder: (_) => VoucherColorEditor(
+      voucher: voucher,
+      index: index,
+      spentCents: spentCents,
+    ),
+  );
+  if (picked == null || !context.mounted) return;
+  final (color, accent) = picked;
+  if (color == voucher.color && accent == voucher.accentColor) return;
+  await runGuarded(
+    context,
+    () => ref
+        .read(repositoryProvider)
+        .vouchers
+        .upsert(voucher.withColors(color, accent)),
+  );
+}
+
+class VoucherColorEditor extends StatefulWidget {
+  const VoucherColorEditor({
+    super.key,
+    required this.voucher,
+    required this.index,
+    this.spentCents = 0,
+  });
+
+  final Voucher voucher;
+  final int index;
+  final int spentCents;
+
+  @override
+  State<VoucherColorEditor> createState() => _VoucherColorEditorState();
+}
+
+class _VoucherColorEditorState extends State<VoucherColorEditor> {
+  late int _color = voucherCardColor(widget.voucher, widget.index);
+  late int _accent =
+      widget.voucher.accentColor ??
+      classicCardColors[(widget.index + 1) % classicCardColors.length];
+  late bool _useAccent = widget.voucher.accentColor != null;
+
+  /// Qual arco-íris está aberto: 0 = nenhum, 1 = cor do cartão, 2 = faixa.
+  int _custom = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          tr('Cores do {0}', [widget.voucher.name]),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: c.text,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 14),
+        Center(
+          child: SizedBox(
+            width: VoucherCardFace.width * 1.3,
+            height: VoucherCardFace.height * 1.3,
+            child: FittedBox(
+              child: VoucherCardFace(
+                voucher: widget.voucher,
+                index: widget.index,
+                spentCents: widget.spentCents,
+                color: _color,
+                accentColor: _accent,
+                useAccent: _useAccent,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        FieldLabel(tr('Cor do cartão'), icon: SpendleIcons.brush),
+        ColorGroup(
+          key: const ValueKey('vale-cor'),
+          title: tr('Escolha uma cor ou toque no arco-íris para criar a sua'),
+          colors: classicCardColors,
+          selected: _color,
+          onPick: (v) => setState(() => _color = v),
+          trailing: CustomColorDot(
+            open: _custom == 1,
+            onTap: () => setState(() => _custom = _custom == 1 ? 0 : 1),
+          ),
+        ),
+        if (_custom == 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: CustomColorPicker(
+              color: Color(_color),
+              onChanged: (col) => setState(() => _color = col.toARGB32()),
+            ),
+          ),
+        const SizedBox(height: 16),
+        FieldLabel(tr('Segunda cor'), icon: SpendleIcons.brush),
+        ColorGroup(
+          key: const ValueKey('vale-segunda-cor'),
+          title: tr('Uma faixa em diagonal no cartão. É opcional.'),
+          colors: classicCardColors,
+          selected: _useAccent ? _accent : -1,
+          onPick: (v) => setState(() {
+            _accent = v;
+            _useAccent = true;
+          }),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CustomColorDot(
+                open: _custom == 2,
+                onTap: () => setState(() {
+                  _custom = _custom == 2 ? 0 : 2;
+                  _useAccent = true;
+                }),
+              ),
+              const SizedBox(width: 8),
+              _NoAccentDot(
+                selected: !_useAccent,
+                onTap: () => setState(() {
+                  _useAccent = false;
+                  if (_custom == 2) _custom = 0;
+                }),
+              ),
+            ],
+          ),
+        ),
+        if (_custom == 2)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: CustomColorPicker(
+              color: Color(_accent),
+              onChanged: (col) => setState(() {
+                _accent = col.toARGB32();
+                _useAccent = true;
+              }),
+            ),
+          ),
+        DialogActions(
+          okLabel: tr('Salvar'),
+          onOk: () =>
+              Navigator.of(context).pop((_color, _useAccent ? _accent : null)),
+        ),
+      ],
+    );
+  }
+}
+
+/// Bolinha "sem segunda cor".
+class _NoAccentDot extends StatelessWidget {
+  const _NoAccentDot({required this.selected, required this.onTap});
+
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: tr('Sem segunda cor'),
+      child: Tooltip(
+        message: tr('Sem segunda cor'),
+        child: GestureDetector(
+          key: const ValueKey('vale-sem-segunda-cor'),
+          onTap: onTap,
+          child: Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: c.fieldFill,
+              border: Border.all(
+                color: selected ? c.strong : c.fieldBorder,
+                width: selected ? 3 : 1.5,
+              ),
+            ),
+            child: Icon(Icons.block, size: 16, color: c.muted),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -303,7 +303,7 @@ class CardFace extends StatelessWidget {
               left: 14,
               top: 38,
               child: card != null
-                  ? const _Chip()
+                  ? const CardChip()
                   : SpendleIcon(SpendleIcons.card, color: soft, size: 20),
             ),
             Positioned(
@@ -354,8 +354,8 @@ class CardFace extends StatelessWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip();
+class CardChip extends StatelessWidget {
+  const CardChip({super.key});
 
   @override
   Widget build(BuildContext context) => Container(
