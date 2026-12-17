@@ -1423,10 +1423,10 @@ const esStrings = <String, String>{
   'Nenhuma conta rolando neste mês.': 'Ninguna cuenta corriendo este mes.',
   'Nenhuma lista. Crie um mercado na lista de compras.':
       'Ninguna lista. Crea un mercado en la lista de compras.',
-  'O que a casa vê': 'Lo que ve la casa',
+  'Compartilhar com a casa': 'Compartir con la casa',
   'Quem está em "{0}" passa a ver essa lista, com os itens de todos os meses, e pode pôr e marcar itens. Só você tira da casa.': 'Quien está en "{0}" pasa a ver esta lista, con los artículos de todos los meses, y puede agregar y marcar artículos. Solo tú la sacas de la casa.',
   'Quem está em "{0}" passa a ver o vale e os gastos já lançados nele, e pode lançar gastos também. O vale continua sendo seu: só você tira da casa.': 'Quien está en "{0}" pasa a ver el vale y los gastos ya anotados en él, y también puede anotar gastos. El vale sigue siendo tuyo: solo tú lo sacas de la casa.',
-  'Quem está em "{0}" vê só o que estiver ligado aqui. O resto continua só seu: gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.': 'Quien está en "{0}" ve solo lo que esté activado aquí. El resto sigue siendo solo tuyo: gastos personales, tarjetas, salario, ingresos, reserva, metas y empresas.',
+  'Escolha o que você divide com "{0}". O que ficar desligado continua só seu, assim como gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.': 'Elige lo que compartes con "{0}". Lo que quede apagado sigue siendo solo tuyo, igual que los gastos personales, tarjetas, salario, ingresos, reserva, metas y empresas.',
   'Só meu': 'Solo mío',
   'Só quem lançou pode mudar onde isso fica.':
       'Solo quien lo anotó puede cambiar dónde queda.',

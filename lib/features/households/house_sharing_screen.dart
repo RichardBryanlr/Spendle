@@ -12,7 +12,7 @@ import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 
-/// "O que a casa vê": cada pessoa escolhe o que leva para a casa (os vales
+/// "Compartilhar com a casa": cada pessoa escolhe o que leva para a casa (os vales
 /// que usam juntos, a lista do mercado, as contas do carro) e o resto
 /// continua só dela. Quem mora com a mãe divide o vale e o mercado sem que
 /// ela veja os gastos pessoais.
@@ -34,7 +34,7 @@ class HouseSharingScreen extends ConsumerWidget {
     final markets = ref.watch(marketsProvider).value ?? const <Market>[];
     final items = ref.watch(shoppingItemsProvider).value ?? const [];
     return SecondaryScreen(
-      title: tr('O que a casa vê'),
+      title: tr('Compartilhar com a casa'),
       body: AsyncBody(
         value: data,
         builder: (d) {
@@ -278,7 +278,7 @@ class _SharingListState extends ConsumerState<_SharingList> {
       children: [
         Text(
           tr(
-            'Quem está em "{0}" vê só o que estiver ligado aqui. O resto continua só seu: gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.',
+            'Escolha o que você divide com "{0}". O que ficar desligado continua só seu, assim como gastos pessoais, cartões, salário, receitas, reserva, metas e empresas.',
             [house.name],
           ),
           textAlign: TextAlign.center,
