@@ -194,4 +194,34 @@ void main() {
     await tester.pumpAndSettle();
     expect((await repo.vouchers.watchAll().first).single.name, 'VA Multi');
   });
+
+  testWidgets('o Novo vale e os cartões ficam na mesma linha, sem sobrar '
+      'por cima do que vem embaixo', (tester) async {
+    final repo = await openPhone(tester);
+    await repo.vouchers.upsert(
+      const Voucher(id: 'va', name: 'VA', amountCents: 50000),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vales'));
+    await tester.pumpAndSettle();
+
+    final tile = tester.getRect(find.byKey(const ValueKey('novo-vale')));
+    final face = tester.getRect(
+      find.descendant(
+        of: find.byKey(const ValueKey('vale-cartao-va')),
+        matching: find.byType(VoucherCardFace),
+      ),
+    );
+    expect(tile.top, closeTo(face.top, 0.5));
+    expect(tile.bottom, closeTo(face.bottom, 0.5));
+
+    // A fila guarda embaixo o espaço da sombra (8 para baixo, 18 de borrão).
+    final row = tester.getRect(find.byType(VoucherCardRow));
+    expect(row.bottom - face.bottom, greaterThanOrEqualTo(26));
+    // E a bolinha do lápis cabe dentro da fila, em cima.
+    final bubble = tester.getRect(
+      find.byKey(const ValueKey('editar-cartao-va')),
+    );
+    expect(bubble.center.dy - 16, greaterThanOrEqualTo(row.top));
+  });
 }

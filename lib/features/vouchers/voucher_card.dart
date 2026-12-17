@@ -334,8 +334,10 @@ class VoucherCardRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (vouchers.isEmpty && onAdd == null) return const SizedBox.shrink();
+    // Em cima fica o espaço da bolinha do lápis, que passa da quina, e
+    // embaixo o da sombra dos cartões, para nada cair sobre o que vem abaixo.
     return SizedBox(
-      height: VoucherCardFace.height + 28,
+      height: _bubbleRoom + VoucherCardFace.height + _shadowRoom,
       child: LayoutBuilder(
         builder: (context, box) => SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -344,12 +346,19 @@ class VoucherCardRow extends StatelessWidget {
             constraints: BoxConstraints(minWidth: box.maxWidth),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // O Novo vale vem primeiro, para estar sempre à vista mesmo
                 // quando os cartões passam da largura da tela.
                 if (onAdd case final add?)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    // Desce junto com os cartões, que têm o espaço da
+                    // bolinha em cima, para ficarem na mesma linha.
+                    padding: const EdgeInsets.only(
+                      left: 6,
+                      right: 6,
+                      top: _bubbleRoom,
+                    ),
                     child: _NewVoucherTile(
                       onTap: add,
                       compact: vouchers.isNotEmpty,
@@ -493,6 +502,10 @@ class _VoucherCard3DState extends ConsumerState<_VoucherCard3D> {
 
 /// Espaço em volta do cartão 3D para a bolinha do lápis passar da quina.
 const _bubbleRoom = 12.0;
+
+/// Espaço embaixo dos cartões para a sombra deles (18 de borrão, 8 para
+/// baixo) não passar por cima do que vem depois.
+const _shadowRoom = 28.0;
 
 /// Bolinha com um lápis, na quina de cada vale em Gerenciar Vales e de cada
 /// cartão na tela de vales. O
