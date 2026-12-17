@@ -70,8 +70,8 @@ const esStrings = <String, String>{
   'Depois de baixar, feche o Spendle, descompacte o arquivo e troque a pasta antiga pela nova. Seus dados continuam na conta.': 'Después de descargar, cierra Spendle, descomprime el archivo y reemplaza la carpeta anterior por la nueva. Tus datos siguen en tu cuenta.',
   'Atualizar agora': 'Actualizar ahora',
   'Atualizações': 'Actualizaciones',
-  'Avulsos {0} abaixo do normal': 'Gastos sueltos {0} por debajo de lo normal',
-  'Avulsos {0} acima do normal': 'Gastos sueltos {0} por encima de lo normal',
+  'Avulsos {0} abaixo do normal': 'Gastos Sueltos {0} por debajo de lo normal',
+  'Avulsos {0} acima do normal': 'Gastos Sueltos {0} por encima de lo normal',
   'Baixando a versão nova{0}': 'Descargando la versión nueva{0}',
   'Baixando {0}{1}': 'Descargando {0}{1}',
   'Baixar app Android': 'Descargar la app de Android',
@@ -754,7 +754,7 @@ const esStrings = <String, String>{
   'Excluir o mercado "{0}" e a lista dele em todos os meses?':
       '¿Eliminar el supermercado "{0}" y su lista en todos los meses?',
   'Nada anotado para {0}': 'Nada anotado para {0}',
-  'Cadastre cada mercado onde você compra: cada um tem a sua lista, com preços e quantidades próprios. Leia o código de barras ou a nota fiscal para preencher mais rápido.': 'Agrega cada supermercado donde compras: cada uno tiene su lista, con precios y cantidades propios. Lee el código de barras o la factura para completarla más rápido.',
+  'Cadastre cada mercado onde você compra: cada um tem a sua lista, com preços e quantidades próprios. A lista só anota; no caixa, marque o que pegou e toque em Paguei para lançar no vale ou em Gastos Avulsos.': 'Agrega cada supermercado donde compras: cada uno tiene su lista, con precios y cantidades propios. La lista solo anota; en la caja, marca lo que tomaste y toca Pagué para registrarlo en el vale o en Gastos Sueltos.',
   'Os financiamentos ainda não foram ativados no servidor do Spendle.': 'Los financiamientos todavía no están activados en el servidor de Spendle.',
   'Esta parte do Spendle ainda não foi ativada no servidor.':
       'Esta parte de Spendle todavía no está activada en el servidor.',
@@ -1245,7 +1245,7 @@ const esStrings = <String, String>{
   'Dinheiro guardado só para imprevistos.':
       'Dinero guardado solo para imprevistos.',
   'Dinheiro para imprevistos, como uma conta de saúde, um conserto ou ficar sem renda. Não é para o dia a dia.': 'Dinero para imprevistos, como una cuenta médica, una reparación o quedarte sin ingresos. No es para el día a día.',
-  'Gastos avulsos': 'Gastos sueltos',
+  'Gastos avulsos': 'Gastos Sueltos',
   'Guardar': 'Guardar',
   'Livre para gastar': 'Libre para gastar',
   'Livre para gastar da empresa no mês:':
@@ -1436,7 +1436,7 @@ const esStrings = <String, String>{
   'Contas do mês': 'Cuentas del mes',
   'Contas e avulsos ligados entram na divisão da casa e saem do seu total pessoal: você paga só a sua parte. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Las cuentas y gastos sueltos activados entran en la división de la casa y salen de tu total personal: pagas solo tu parte. Para el coche, activa sus cuentas (seguro, impuestos, combustible).',
   'Falta atualizar o banco do Spendle (migração 0021) para escolher o que a casa vê.': 'Falta actualizar la base de datos de Spendle (migración 0021) para elegir lo que ve la casa.',
-  'Gastos avulsos de {0}': 'Gastos sueltos de {0}',
+  'Gastos avulsos de {0}': 'Gastos Sueltos de {0}',
   'Item não encontrado': 'Elemento no encontrado',
   'Itens de empresa não vão para casas.':
       'Los elementos de empresa no van a casas.',
@@ -1589,6 +1589,11 @@ const esStrings = <String, String>{
   'Procure o código com 13 números embaixo das barras. No Brasil ele começa com 789.': 'Busca el código con 13 números debajo de las barras. En Brasil empieza con 789.',
   'Código curto e sem números, como no verso de alguns tubos, não é o do produto: veja a caixa ou a ponta do tubo.': 'Un código corto y sin números, como en el reverso de algunos tubos, no es el del producto: mira la caja o la punta del tubo.',
   'Código pequeno: afaste um pouco, use o botão de aproximar e toque na imagem para focar.': 'Código pequeño: aléjate un poco, usa el botón de acercar y toca la imagen para enfocar.',
+  'Produto lido': 'Producto leído',
+  'Procurando o nome do código {0}. Se souber, já pode digitar.':
+      'Buscando el nombre del código {0}. Si lo sabes, ya puedes escribirlo.',
+  'Achei o nome nas bases abertas de produtos. Confira e toque em Adicionar.': 'Encontré el nombre en las bases abiertas de productos. Revísalo y toca Agregar.',
+  'Procurando o nome…': 'Buscando el nombre…',
   'Não achei o código {0} nas bases abertas de produtos. Da próxima vez que você ler esse código, o Spendle já sabe o nome.': 'No encontré el código {0} en las bases abiertas de productos. La próxima vez que leas este código, Spendle ya sabrá el nombre.',
   'Crie uma meta, como um apartamento ou uma viagem, e registre cada valor que guardar. Para guardar com alguém, mesmo sem morar junto, mande o código da meta: a pessoa vê só a meta, não as suas despesas.': 'Crea una meta, como un departamento o un viaje, y registra cada monto que ahorres. Para ahorrar con alguien, aunque no vivan juntos, envíale el código de la meta: esa persona ve solo la meta, no tus gastos.',
   'Vocês passam a ver esta meta e o que cada um guarda nela. As despesas de cada um continuam separadas.': 'Ambos verán esta meta y lo que cada uno ahorra en ella. Los gastos de cada uno siguen separados.',
@@ -1644,4 +1649,35 @@ const esStrings = <String, String>{
   'Uso dos vales': 'Uso de los vales',
   '{0}% ou mais': '{0}% o más',
   'Nada': 'Nada',
+  'No vale': 'En el vale',
+  'Lançado': 'Registrado',
+  'Já lançado': 'Ya registrado',
+  'Esse item já foi lançado. Para desfazer, apague o gasto em Vales ou em Gastos Avulsos.': 'Este artículo ya fue registrado. Para deshacerlo, borra el gasto en Vales o en Gastos Sueltos.',
+  '{0} lançado em {1} partes.': '{0} registrado en {1} partes.',
+  '{0} lançado em Gastos Avulsos.': '{0} registrado en Gastos Sueltos.',
+  '{0} lançado no {1}.': '{0} registrado en {1}.',
+  "Vai para Gastos Avulsos com o nome do mercado.":
+      "Va a Gastos Sueltos con el nombre del supermercado.",
+  "Sobra {0} no {1}. Os {2} que passarem vão para \"A completar\", em Vales.":
+      "Quedan {0} en {1}. Los {2} que pasen van a \"Por completar\", en Vales.",
+  'Sobra {0} no {1}. Os {2} que passarem ficam para quem pagou: vocês escolhem em Vales.': 'Quedan {0} en {1}. Los {2} que pasen quedan para quien pagó: lo eligen en Vales.',
+  "Sobra {0} no {1}. Depois desta compra, {2}.":
+      "Quedan {0} en {1}. Después de esta compra, {2}.",
+  'Outro pagamento': 'Otro pago',
+  'O resto do total': 'El resto del total',
+  'Tirar esta parte': 'Quitar esta parte',
+  'Como vocês pagaram?': '¿Cómo pagaron?',
+  '1 item marcado na lista.': '1 artículo marcado en la lista.',
+  '{0} itens marcados na lista.': '{0} artículos marcados en la lista.',
+  'Valor pago:': 'Monto pagado:',
+  'Pago com:': 'Pagado con:',
+  'Dividir em outra forma de pagamento': 'Dividir en otra forma de pago',
+  'Nome do gasto:': 'Nombre del gasto:',
+  "Só entram os itens com check, e eles ficam marcados como lançados.":
+      "Solo entran los artículos marcados, y quedan como registrados.",
+  'Paguei {0}': 'Pagué {0}',
+  '{0} desta lista já foi lançado.': '{0} de esta lista ya está registrado.',
+  "A lista só anota. Marque o que pegar e toque em Paguei no caixa.":
+      "La lista solo anota. Marca lo que tomes y toca Pagué en la caja.",
+  'Vale: ': 'Vale: ',
 };

@@ -102,8 +102,8 @@ enum SpendleTip {
     SpendleArt.emptyCart,
     'Lista de compras',
     'Cadastre cada mercado onde você compra: cada um tem a sua lista, com '
-        'preços e quantidades próprios. Leia o código de barras ou a nota '
-        'fiscal para preencher mais rápido.',
+        'preços e quantidades próprios. A lista só anota; no caixa, marque o '
+        'que pegou e toque em Paguei para lançar no vale ou em Gastos Avulsos.',
   );
 
   const SpendleTip(this.art, this.title, this.text);

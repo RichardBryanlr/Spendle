@@ -185,28 +185,56 @@ class _NewVoucherExpenseFormState
   /// do nome (o aviso de rodapé ficaria escondido atrás do painel).
   bool _notFound = false;
 
+  /// O código lido que está sendo procurado nas bases abertas de produtos.
+  /// Enquanto houver um, o formulário avisa que está procurando.
+  String? _searching;
+
   /// Lê o código de barras do produto e preenche o nome e o último preço
-  /// pago (pela memória de produtos da lista de compras).
+  /// pago (pela memória de produtos da lista de compras). O formulário
+  /// responde na hora; o nome que vem das bases abertas entra quando a busca
+  /// termina, sem apagar o que a pessoa já digitou.
   Future<void> _scanProduct() async {
     final code = await scanCode(context, ScanKind.barcode);
     if (code == null || !mounted) return;
     final products = ref.read(productsProvider).value ?? const <Product>[];
+    final known = findProduct(products, barcode: code);
+    _newBarcode = known == null ? code : null;
+    if (known != null) {
+      _fillScanned(code, known.name);
+      return;
+    }
+    // Produto novo: o nome fica livre para digitar enquanto a busca roda.
+    setState(() {
+      _searching = code;
+      _notFound = false;
+      if (_name.text.trim().isEmpty) _name.clear();
+    });
+    final typedBefore = _name.text;
+    final name = await lookupProductName(code);
+    // Saiu da tela ou leu outro código no meio: esta busca não vale mais.
+    if (!mounted || _searching != code) return;
+    final typed = _name.text.trim().isNotEmpty && _name.text != typedBefore;
+    _fillScanned(code, typed ? null : name, typed: typed);
+  }
+
+  /// Põe na tela o resultado de uma leitura: nome (se veio), último preço e
+  /// o aviso de produto não encontrado.
+  void _fillScanned(String code, String? name, {bool typed = false}) {
     final items =
         ref.read(shoppingItemsProvider).value ?? const <ShoppingItem>[];
-    final known = findProduct(products, barcode: code);
-    final name = known?.name ?? await lookupProductName(code);
-    if (!mounted) return;
-    _newBarcode = known == null ? code : null;
+    final products = ref.read(productsProvider).value ?? const <Product>[];
+    final found = name != null && name.trim().isNotEmpty;
     final price = suggestedPrice(
       items,
       products,
       marketId: null,
       barcode: code,
-      name: name,
+      name: found ? name : (typed ? _name.text : null),
     );
-    final notFound = name == null || name.trim().isEmpty;
+    final notFound = !found && !typed;
     setState(() {
-      if (!notFound) _name.text = name.trim();
+      _searching = null;
+      if (found) _name.text = name.trim();
       if (price > 0) _value.text = formatCents(price);
       _notFound = notFound;
     });
@@ -345,7 +373,7 @@ class _NewVoucherExpenseFormState
         Expanded(
           child: PillTextField(
             controller: _name,
-            hint: tr('Nome'),
+            hint: _searching != null ? tr('Procurando o nome…') : tr('Nome'),
             autofocus: sheet,
             height: sheet ? 44 : 36,
             error: _tried && !_nameOk,
@@ -446,7 +474,37 @@ class _NewVoucherExpenseFormState
           const SizedBox(height: 10),
           DialogLabel(tr('Nome:'), size: 14),
           name,
-          if (_notFound)
+          if (_searching != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 4),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 12,
+                    height: 12,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: SpendleColors.of(context).labelColor,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      tr(
+                        'Procurando o nome do código {0}. Se souber, já pode digitar.',
+                        [_searching!],
+                      ),
+                      style: TextStyle(
+                        color: SpendleColors.of(context).labelColor,
+                        fontSize: 12.5,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (_notFound)
             Padding(
               padding: const EdgeInsets.only(top: 6, left: 4),
               child: Text(

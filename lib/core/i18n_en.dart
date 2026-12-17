@@ -760,7 +760,7 @@ const enStrings = <String, String>{
   'Excluir o mercado "{0}" e a lista dele em todos os meses?':
       'Delete the store "{0}" and its list in every month?',
   'Nada anotado para {0}': 'Nothing on the list for {0}',
-  'Cadastre cada mercado onde você compra: cada um tem a sua lista, com preços e quantidades próprios. Leia o código de barras ou a nota fiscal para preencher mais rápido.': 'Add each store where you shop: each one has its own list, with its own prices and quantities. Scan the barcode or the receipt to fill it in faster.',
+  'Cadastre cada mercado onde você compra: cada um tem a sua lista, com preços e quantidades próprios. A lista só anota; no caixa, marque o que pegou e toque em Paguei para lançar no vale ou em Gastos Avulsos.': 'Add each store where you shop: each one has its own list, with its own prices and quantities. The list is only a note; at the checkout, check what you picked up and tap I paid to log it on a voucher or in One-off Spending.',
   'Os financiamentos ainda não foram ativados no servidor do Spendle.':
       'Financing is not turned on on the Spendle server yet.',
   'Esta parte do Spendle ainda não foi ativada no servidor.':
@@ -1591,6 +1591,12 @@ const enStrings = <String, String>{
   'Procure o código com 13 números embaixo das barras. No Brasil ele começa com 789.': 'Look for the code with 13 digits under the bars. In Brazil it starts with 789.',
   'Código curto e sem números, como no verso de alguns tubos, não é o do produto: veja a caixa ou a ponta do tubo.': 'A short code with no digits, like on the back of some tubes, isn\'t the product code: check the box or the end of the tube.',
   'Código pequeno: afaste um pouco, use o botão de aproximar e toque na imagem para focar.': 'Small code: move back a little, use the zoom button and tap the image to focus.',
+  'Produto lido': 'Product scanned',
+  'Procurando o nome do código {0}. Se souber, já pode digitar.':
+      'Looking up the name for code {0}. If you know it, you can type it now.',
+  'Achei o nome nas bases abertas de produtos. Confira e toque em Adicionar.':
+      'I found the name in the open product databases. Check it and tap Add.',
+  'Procurando o nome…': 'Looking up the name…',
   'Não achei o código {0} nas bases abertas de produtos. Da próxima vez que você ler esse código, o Spendle já sabe o nome.': 'I couldn\'t find code {0} in the open product databases. Next time you scan this code, Spendle will know its name.',
   'Crie uma meta, como um apartamento ou uma viagem, e registre cada valor que guardar. Para guardar com alguém, mesmo sem morar junto, mande o código da meta: a pessoa vê só a meta, não as suas despesas.': 'Create a goal, like an apartment or a trip, and log every amount you put aside. To save with someone, even if you don\'t live together, send them the goal\'s code: they see only the goal, not your expenses.',
   'Vocês passam a ver esta meta e o que cada um guarda nela. As despesas de cada um continuam separadas.': 'You\'ll both see this goal and what each of you saves in it. Each person\'s expenses stay separate.',
@@ -1646,4 +1652,34 @@ const enStrings = <String, String>{
   'Uso dos vales': 'Voucher use',
   '{0}% ou mais': '{0}% or more',
   'Nada': 'Nothing',
+  'No vale': 'On voucher',
+  'Lançado': 'Logged',
+  'Já lançado': 'Already logged',
+  'Esse item já foi lançado. Para desfazer, apague o gasto em Vales ou em Gastos Avulsos.': 'This item was already logged. To undo it, delete the expense in Vouchers or in One-off Spending.',
+  '{0} lançado em {1} partes.': '{0} logged in {1} parts.',
+  '{0} lançado em Gastos Avulsos.': '{0} logged in One-off Spending.',
+  '{0} lançado no {1}.': '{0} logged on {1}.',
+  "Vai para Gastos Avulsos com o nome do mercado.":
+      "Goes to One-off Spending with the store's name.",
+  "Sobra {0} no {1}. Os {2} que passarem vão para \"A completar\", em Vales.":
+      "{0} left on {1}. The {2} over it goes to \"To fill in\", in Vouchers.",
+  'Sobra {0} no {1}. Os {2} que passarem ficam para quem pagou: vocês escolhem em Vales.': '{0} left on {1}. The {2} over it stays with whoever paid: you pick them in Vouchers.',
+  "Sobra {0} no {1}. Depois desta compra, {2}.":
+      "{0} left on {1}. After this purchase, {2}.",
+  'Outro pagamento': 'Other payment',
+  'O resto do total': 'The rest of the total',
+  'Tirar esta parte': 'Remove this part',
+  'Como vocês pagaram?': 'How did you pay?',
+  '1 item marcado na lista.': '1 item checked on the list.',
+  '{0} itens marcados na lista.': '{0} items checked on the list.',
+  'Valor pago:': 'Amount paid:',
+  'Pago com:': 'Paid with:',
+  'Dividir em outra forma de pagamento': 'Split into another payment method',
+  'Nome do gasto:': 'Expense name:',
+  "Só entram os itens com check, e eles ficam marcados como lançados.":
+      "Only checked items go in, and they get marked as logged.",
+  'Paguei {0}': 'I paid {0}',
+  '{0} desta lista já foi lançado.': '{0} of this list is already logged.',
+  'A lista só anota. Marque o que pegar e toque em Paguei no caixa.': 'The list is only a note. Check what you pick up and tap I paid at the checkout.',
+  'Vale: ': 'Voucher: ',
 };
