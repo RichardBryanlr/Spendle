@@ -23,7 +23,16 @@ int voucherCardColor(Voucher v, int index) =>
 /// borraria a letra.
 List<Shadow> _textShadow(Color text, Color shadowColor) => text == cardDarkText
     ? const <Shadow>[]
-    : [Shadow(color: shadowColor.withValues(alpha: 0.6), blurRadius: 4)];
+    : [
+        Shadow(color: shadowColor.withValues(alpha: 0.6), blurRadius: 4),
+        // Uma sombra curta, logo embaixo da letra, para o branco ficar
+        // nítido também em cores vivas médias, como laranja.
+        Shadow(
+          color: Colors.black.withValues(alpha: 0.22),
+          offset: const Offset(0, 0.8),
+          blurRadius: 1.2,
+        ),
+      ];
 
 /// Desenho do cartão de um vale, no mesmo jeito dos cartões de crédito
 /// ([CardFace]): gradiente, brilho, chip e, quando o vale tem uma segunda

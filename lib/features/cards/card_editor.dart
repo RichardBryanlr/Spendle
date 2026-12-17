@@ -274,31 +274,26 @@ double colorContrast(Color a, Color b) {
   return (la > lb ? la + 0.05 : lb + 0.05) / (la > lb ? lb + 0.05 : la + 0.05);
 }
 
-/// Texto escuro ou branco, o que tiver mais contraste com [bg].
+/// Brilho a partir do qual o cartão é claro de verdade (amarelo, verde-limão,
+/// tons pastel) e a letra fica escura. Abaixo dele, inclusive em cores vivas
+/// como laranja e vermelho, a letra fica branca, com uma sombra leve.
+const lightCardLuminance = 0.45;
+
+/// Texto escuro em fundos claros de verdade e branco nos outros.
 Color textOn(Color bg) =>
-    colorContrast(cardDarkText, bg) > colorContrast(Colors.white, bg)
-    ? cardDarkText
-    : Colors.white;
+    bg.computeLuminance() > lightCardLuminance ? cardDarkText : Colors.white;
 
 /// O fim do gradiente de um cartão de cor [base] e a cor do texto dele.
-/// O texto (escuro ou branco) é o que fica mais nítido no cartão todo, do
-/// canto claro ao escuro. Com texto escuro o gradiente escurece menos, para
-/// o valor, que fica no canto escuro, continuar nítido em cores vivas como
-/// laranja e amarelo.
+/// Em cartões claros de verdade a letra é escura, e o gradiente escurece
+/// menos para o valor, que fica no canto escuro, continuar nítido. Nos
+/// outros a letra é branca.
 ({Color darker, Color text}) cardTones(Color base) {
   final hsl = HSLColor.fromColor(base);
   Color darken(double by) =>
       hsl.withLightness((hsl.lightness - by).clamp(0.0, 1.0)).toColor();
-  final deep = darken(0.14);
-  final gentle = darken(0.07);
-  final white = colorContrast(Colors.white, base);
-  final dark = [
-    colorContrast(cardDarkText, base),
-    colorContrast(cardDarkText, gentle),
-  ].reduce((a, b) => a < b ? a : b);
-  return dark > white
-      ? (darker: gentle, text: cardDarkText)
-      : (darker: deep, text: Colors.white);
+  return textOn(base) == cardDarkText
+      ? (darker: darken(0.07), text: cardDarkText)
+      : (darker: darken(0.14), text: Colors.white);
 }
 
 class _BankChip extends StatelessWidget {

@@ -48,7 +48,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('dá para escolher um laranja vivo, e o texto fica escuro', (
+  testWidgets('dá para escolher um laranja vivo, com letra branca', (
     tester,
   ) async {
     final repo = await openPhone(tester);
@@ -92,14 +92,14 @@ void main() {
     expect(hsl.saturation, greaterThan(0.95));
     expect(hsl.lightness, closeTo(0.5, 0.03));
 
-    // Num laranja vivo o nome do vale fica escuro, que lê melhor.
+    // Num laranja vivo o nome do vale fica branco.
     final name = tester.widget<Text>(
       find.descendant(
         of: find.byKey(const ValueKey('vale-cartao-va')),
         matching: find.text('Multi'),
       ),
     );
-    expect(name.style!.color, const Color(0xFF1B1B1B));
+    expect(name.style!.color, const Color(0xFFFFFFFF));
   });
 
   testWidgets('a barra de viva ou apagada também apaga a cor', (tester) async {
@@ -123,31 +123,24 @@ void main() {
     expect(hsl.lightness, closeTo(0.5, 0.02));
   });
 
-  test('o texto do cartão é o mais nítido do canto claro ao escuro', () {
-    for (final base in const [
-      Color(0xFFFF8000), // laranja vivo
-      Color(0xFFFFD400), // amarelo
-      Color(0xFFFF0000), // vermelho
-      Color(0xFF0080FF), // azul
-      Color(0xFF1C1C1E), // preto
-      Color(0xFFC6F432), // verde-limão
-      Color(0xFFEF7F1A), // laranja das cores prontas
+  test('letra escura só em cartões claros de verdade, branca nos outros', () {
+    const white = Color(0xFFFFFFFF);
+    const dark = Color(0xFF1B1B1B);
+    for (final (base, text) in const [
+      (Color(0xFFFF8000), white), // laranja vivo
+      (Color(0xFFEF7F1A), white), // laranja das cores prontas
+      (Color(0xFFFF0000), white), // vermelho
+      (Color(0xFF0080FF), white), // azul
+      (Color(0xFF1C1C1E), white), // preto
+      (Color(0xFFFFD400), dark), // amarelo
+      (Color(0xFFC6F432), dark), // verde-limão
+      (Color(0xFFE8A0BF), dark), // rosa claro
     ]) {
-      final t = cardTones(base);
-      final worst = [
-        colorContrast(t.text, base),
-        colorContrast(t.text, t.darker),
-      ].reduce((a, b) => a < b ? a : b);
-      // Azuis e vermelhos vivos ficam no meio: nenhum dos dois textos passa
-      // muito de 3,5. Os outros passam de 4,5.
-      expect(worst, greaterThanOrEqualTo(3.5), reason: '$base');
+      expect(cardTones(base).text, text, reason: '$base');
     }
-  });
-
-  test('no laranja vivo o texto escuro fica nítido também no canto escuro', () {
-    final t = cardTones(const Color(0xFFFF8000));
-    expect(t.text, const Color(0xFF1B1B1B));
-    expect(colorContrast(t.text, t.darker), greaterThanOrEqualTo(4.5));
+    // Com letra escura o canto escuro do cartão continua claro o bastante.
+    final y = cardTones(const Color(0xFFFFD400));
+    expect(colorContrast(y.text, y.darker), greaterThanOrEqualTo(7));
   });
 
   testWidgets('o valor não passa por cima de para que o vale serve', (
