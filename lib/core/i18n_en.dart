@@ -760,7 +760,7 @@ const enStrings = <String, String>{
   'Excluir o mercado "{0}" e a lista dele em todos os meses?':
       'Delete the store "{0}" and its list in every month?',
   'Nada anotado para {0}': 'Nothing on the list for {0}',
-  'Cadastre cada mercado onde você compra: cada um tem a sua lista, com preços e quantidades próprios. Leia o código de barras ou a nota fiscal para preencher mais rápido.': 'Add each store where you shop: each one has its own list, with its own prices and quantities. Scan the barcode or the receipt to fill it in faster.',
+  'Cadastre cada mercado onde você compra: cada um tem a sua lista, com preços e quantidades próprios. A lista só anota; no caixa, marque o que pegou e toque em Paguei para lançar no vale ou em Gastos Avulsos.': 'Add each store where you shop: each one has its own list, with its own prices and quantities. The list is only a note; at the checkout, check what you picked up and tap I paid to log it on a voucher or in One-off Spending.',
   'Os financiamentos ainda não foram ativados no servidor do Spendle.':
       'Financing is not turned on on the Spendle server yet.',
   'Esta parte do Spendle ainda não foi ativada no servidor.':
@@ -1606,4 +1606,34 @@ const enStrings = <String, String>{
   'Depois de criar, você recebe um código para mandar à pessoa. Ela vê só esta meta, não as suas despesas.': 'After creating it, you get a code to send to the person. They see only this goal, not your expenses.',
   'Não moram juntos? Para guardar para uma viagem ou um carro, crie uma meta conjunta. Cada um continua com as próprias despesas.': 'Don\'t live together? To save for a trip or a car, create a shared goal. Each of you keeps your own expenses.',
   'Abrir metas': 'Open goals',
+  'No vale': 'On voucher',
+  'Lançado': 'Logged',
+  'Já lançado': 'Already logged',
+  'Esse item já foi lançado. Para desfazer, apague o gasto em Vales ou em Gastos Avulsos.': 'This item was already logged. To undo it, delete the expense in Vouchers or in One-off Spending.',
+  '{0} lançado em {1} partes.': '{0} logged in {1} parts.',
+  '{0} lançado em Gastos Avulsos.': '{0} logged in One-off Spending.',
+  '{0} lançado no {1}.': '{0} logged on {1}.',
+  "Vai para Gastos Avulsos com o nome do mercado.":
+      "Goes to One-off Spending with the store's name.",
+  "Sobra {0} no {1}. Os {2} que passarem vão para \"A completar\", em Vales.":
+      "{0} left on {1}. The {2} over it goes to \"To fill in\", in Vouchers.",
+  'Sobra {0} no {1}. Os {2} que passarem ficam para quem pagou: vocês escolhem em Vales.': '{0} left on {1}. The {2} over it stays with whoever paid: you pick them in Vouchers.',
+  "Sobra {0} no {1}. Depois desta compra, {2}.":
+      "{0} left on {1}. After this purchase, {2}.",
+  'Outro pagamento': 'Other payment',
+  'O resto do total': 'The rest of the total',
+  'Tirar esta parte': 'Remove this part',
+  'Como vocês pagaram?': 'How did you pay?',
+  '1 item marcado na lista.': '1 item checked on the list.',
+  '{0} itens marcados na lista.': '{0} items checked on the list.',
+  'Valor pago:': 'Amount paid:',
+  'Pago com:': 'Paid with:',
+  'Dividir em outra forma de pagamento': 'Split into another payment method',
+  'Nome do gasto:': 'Expense name:',
+  "Só entram os itens com check, e eles ficam marcados como lançados.":
+      "Only checked items go in, and they get marked as logged.",
+  'Paguei {0}': 'I paid {0}',
+  '{0} desta lista já foi lançado.': '{0} of this list is already logged.',
+  'A lista só anota. Marque o que pegar e toque em Paguei no caixa.': 'The list is only a note. Check what you pick up and tap I paid at the checkout.',
+  'Vale: ': 'Voucher: ',
 };

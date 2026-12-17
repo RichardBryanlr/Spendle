@@ -14,6 +14,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import '../receipts/receipt_import.dart';
 import '../scanner/scanner_screen.dart';
 import '../scanner/product_code.dart';
+import 'list_payment.dart';
 import 'market_bar.dart';
 import 'product_memory.dart';
 import 'product_name_dialog.dart';
@@ -131,6 +132,19 @@ class ShoppingListScreen extends ConsumerWidget {
     final allItems =
         ref.watch(shoppingItemsProvider).value ?? const <ShoppingItem>[];
     final c = SpendleColors.of(context);
+    // Gastos com vale, para a etiqueta dos itens lançados dizer "No vale".
+    final voucherIds = {
+      for (final e
+          in ref.watch(voucherExpensesProvider).value ??
+              const <VoucherExpense>[])
+        e.id,
+    };
+    Widget launchedBadge(ShoppingItem item) => RowBadge(
+      text: voucherIds.contains(item.launchedExpenseId)
+          ? tr('No vale')
+          : tr('Lançado'),
+      tint: SpendleColors.ok,
+    );
 
     return SecondaryScreen(
       title: space == null
@@ -222,6 +236,13 @@ class ShoppingListScreen extends ConsumerWidget {
                             },
                           ),
                           details: (phone) => [
+                            // Já virou gasto no vale (ou pela nota fiscal). No
+                            // celular a etiqueta vai no fim da linha.
+                            if (item.launched && !phone)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: launchedBadge(item),
+                              ),
                             if (!phone)
                               _PriceTrend(
                                 product: findProduct(
@@ -263,7 +284,7 @@ class ShoppingListScreen extends ConsumerWidget {
                                 ),
                                 c: c,
                               ),
-                            if (phone)
+                            if (phone && !item.launched)
                               Text(
                                 tr('  qtd.'),
                                 style: TextStyle(
@@ -294,13 +315,43 @@ class ShoppingListScreen extends ConsumerWidget {
                                 ),
                               ),
                             ),
+                            if (phone && item.launched)
+                              Flexible(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: launchedBadge(item),
+                                  ),
+                                ),
+                              ),
                             if (!phone) const SizedBox(width: 6),
                           ],
                           actions: [
                             RoundCheck(
                               value: item.checked,
-                              tooltip: tr('Já peguei'),
-                              onChanged: (v) => save(item.copyWith(checked: v)),
+                              tooltip: item.launched
+                                  ? tr('Já lançado')
+                                  : tr('Já peguei'),
+                              onChanged: (v) {
+                                // Desmarcar um item lançado deixaria o gasto
+                                // com um valor que a lista não mostra mais.
+                                if (item.launched) {
+                                  ScaffoldMessenger.maybeOf(context)
+                                      ?.showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            tr(
+                                              'Esse item já foi lançado. Para desfazer, apague o gasto em Vales ou em Gastos Avulsos.',
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                  return;
+                                }
+                                save(item.copyWith(checked: v));
+                              },
                             ),
                             if (!isPhoneLayout(context))
                               const SizedBox(width: 6),
@@ -320,52 +371,65 @@ class ShoppingListScreen extends ConsumerWidget {
                           ],
                         ),
                     ],
-                    footer: Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                    footer: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: Labeled(
-                            label: tr('Total'),
-                            child: ValuePill(cents: total),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: CircleIconButton(
-                            icon: SpendleIcons.plus,
-                            size: 32,
-                            tooltip: tr('Adicionar item'),
-                            // No app do celular o + abre um painel com nome, preço
-                            // e quantidade, em vez de criar um item em branco.
-                            onPressed: isMobileApp(context)
-                                ? () =>
-                                      _showNewItemSheet(context, ref, products)
-                                : () => save(
-                                    ShoppingItem(
-                                      id: newId(),
-                                      month: month,
-                                      name: tr('Item de mercado'),
-                                      householdId: ref.read(
-                                        shoppingHouseholdIdProvider,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: Labeled(
+                                label: tr('Total'),
+                                child: ValuePill(cents: total),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
+                              child: CircleIconButton(
+                                icon: SpendleIcons.plus,
+                                size: 32,
+                                tooltip: tr('Adicionar item'),
+                                // No app do celular o + abre um painel com nome, preço
+                                // e quantidade, em vez de criar um item em branco.
+                                onPressed: isMobileApp(context)
+                                    ? () => _showNewItemSheet(
+                                        context,
+                                        ref,
+                                        products,
+                                      )
+                                    : () => save(
+                                        ShoppingItem(
+                                          id: newId(),
+                                          month: month,
+                                          name: tr('Item de mercado'),
+                                          householdId: ref.read(
+                                            shoppingHouseholdIdProvider,
+                                          ),
+                                          companyId:
+                                              ref.read(
+                                                    shoppingHouseholdIdProvider,
+                                                  ) ==
+                                                  null
+                                              ? company?.id
+                                              : null,
+                                          marketId: market?.id,
+                                        ),
                                       ),
-                                      companyId:
-                                          ref.read(
-                                                shoppingHouseholdIdProvider,
-                                              ) ==
-                                              null
-                                          ? company?.id
-                                          : null,
-                                      marketId: market?.id,
-                                    ),
-                                  ),
-                          ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Labeled(
+                                label: tr('No carrinho'),
+                                child: ValuePill(cents: inCart, primary: false),
+                              ),
+                            ),
+                          ],
                         ),
-                        Expanded(
-                          child: Labeled(
-                            label: tr('No carrinho'),
-                            child: ValuePill(cents: inCart, primary: false),
-                          ),
-                        ),
+                        // Ao pagar, o que foi marcado vira gasto (no vale ou avulso).
+                        ListPaymentLine(items: list),
                       ],
                     ),
                   );
