@@ -1,6 +1,6 @@
 // Sugestão de quanto guardar por mês na reserva de emergência: vem da
 // sobra real dos últimos meses e, sem gastos, do salário líquido.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,7 +12,6 @@ import 'package:spendle/core/month_summary.dart';
 import 'package:spendle/core/year_month.dart';
 import 'package:spendle/data/models/models.dart';
 import 'package:spendle/data/repositories/spendle_repository.dart';
-import 'package:spendle/features/tutorial/tab_intro.dart';
 import 'package:spendle/features/tutorial/tutorial.dart';
 import 'package:spendle/state/providers.dart';
 
