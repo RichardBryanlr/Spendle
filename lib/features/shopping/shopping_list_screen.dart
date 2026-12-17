@@ -196,6 +196,8 @@ class ShoppingListScreen extends ConsumerWidget {
                       for (final item in sorted)
                         ItemRow(
                           key: ValueKey(item.id),
+                          // Já no carrinho: apagado, como as despesas pagas.
+                          done: item.checked,
                           name: NameCell(
                             value: item.name,
                             focusTitle: tr('Renomear item'),

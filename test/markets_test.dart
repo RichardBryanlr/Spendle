@@ -13,6 +13,8 @@ import 'package:spendle/features/receipts/receipt_import.dart';
 import 'package:spendle/features/shopping/market_bar.dart';
 import 'package:spendle/features/shopping/product_memory.dart';
 import 'package:spendle/state/providers.dart';
+import 'package:spendle/ui/widgets/spendle_widgets.dart'
+    show ItemRow, doneOpacity;
 
 import 'companies_test.dart' show pickProfile;
 import 'mobile_shell_test.dart' show field;
@@ -231,6 +233,51 @@ void main() {
     expect(items.single.marketId, markets.single.id);
     expect(find.text('Leite'), findsOneWidget);
     expect(find.text('Cadastrar mercado'), findsNothing);
+  });
+
+  testWidgets('item marcado fica apagado, mas o círculo continua normal', (
+    tester,
+  ) async {
+    final repo = await openPhone(tester);
+    await repo.markets.upsert(atacadao);
+    await repo.shoppingItems.upsert(
+      ShoppingItem(id: 'a1', month: now, name: 'Leite', marketId: 'm1'),
+    );
+    await repo.shoppingItems.upsert(
+      ShoppingItem(
+        id: 'a2',
+        month: now,
+        name: 'Arroz',
+        marketId: 'm1',
+        checked: true,
+      ),
+    );
+    await openShopping(tester);
+    double opacityAbove(Finder f) => tester
+        .widgetList<Opacity>(
+          find.ancestor(of: f, matching: find.byType(Opacity)),
+        )
+        .fold(1.0, (o, w) => o * w.opacity);
+
+    expect(opacityAbove(find.text('Arroz')), doneOpacity);
+    expect(opacityAbove(find.text('Leite')), 1.0);
+    // O círculo do item marcado não é apagado: dá para desmarcar.
+    for (final e in find.byTooltip('Já peguei').evaluate()) {
+      expect(opacityAbove(find.byWidget(e.widget)), 1.0);
+    }
+
+    // Marcar o Leite apaga ele também.
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Leite'),
+          matching: find.byType(ItemRow),
+        ),
+        matching: find.byTooltip('Já peguei'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(opacityAbove(find.text('Leite')), doneOpacity);
   });
 
   testWidgets('cada mercado tem a sua lista e o + anota no mercado aberto', (
