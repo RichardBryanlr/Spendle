@@ -127,14 +127,8 @@ class _ProfilePicker extends ConsumerWidget {
         ref.watch(activeHouseholdProvider)?.id ??
         ref.watch(activeCompanyProvider)?.id;
     final companies = data?.companies ?? const <Company>[];
-    final houses = data == null
-        ? const <Household>[]
-        : data.households
-              .where(
-                (h) => data.membersOf(h.id).any((m) => m.userId == data.userId),
-              )
-              .toList();
-
+    // As casas não são perfis: o que está numa casa aparece como bolha nas
+    // listas pessoais, para ninguém lançar um gasto no lugar errado.
     void select(String? id) {
       ref.read(selectedSpaceProvider.notifier).select(id);
       ref.read(selectedCardProvider.notifier).select(null);
@@ -244,13 +238,6 @@ class _ProfilePicker extends ConsumerWidget {
                     co.id,
                     letter(co.name, co.id),
                     hint: tr('Empresa'),
-                  ),
-                for (final h in houses)
-                  row(
-                    h.name,
-                    h.id,
-                    icon(SpendleIcons.house, h.id),
-                    hint: tr('Casa compartilhada'),
                   ),
               ],
             ),

@@ -1508,4 +1508,8 @@ const enStrings = <String, String>{
   'Salário líquido:': 'Net salary:',
   'O que cai na sua conta num mês normal. O app usa na renda do mês.': 'What reaches your account in a normal month. The app uses it as the month\'s income.',
   'Seu nome e seu salário': 'Your name and your salary',
+  'Lista da casa': 'Household list',
+  'Onde fica': 'Where it goes',
+  'Quem divide a casa também vê este gasto.':
+      'Whoever shares the household also sees this expense.',
 };

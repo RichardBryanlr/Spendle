@@ -33,12 +33,10 @@ class HouseholdsScreen extends ConsumerWidget {
     );
     if (name == null || name.isEmpty || !context.mounted) return;
     final repo = ref.read(repositoryProvider);
+    // A casa não vira um perfil: o que for para ela aparece como bolha nas
+    // listas pessoais.
     await runGuarded(context, () async {
-      final id = await repo.householdActions.create(
-        name,
-        await myDefaultName(ref),
-      );
-      ref.read(selectedSpaceProvider.notifier).select(id);
+      await repo.householdActions.create(name, await myDefaultName(ref));
     });
   }
 
@@ -54,11 +52,7 @@ class HouseholdsScreen extends ConsumerWidget {
     final repo = ref.read(repositoryProvider);
     final messenger = ScaffoldMessenger.maybeOf(context);
     try {
-      final id = await repo.householdActions.join(
-        code,
-        await myDefaultName(ref),
-      );
-      ref.read(selectedSpaceProvider.notifier).select(id);
+      await repo.householdActions.join(code, await myDefaultName(ref));
       messenger?.showSnackBar(
         SnackBar(content: Text(tr('Você entrou na casa!'))),
       );
@@ -503,19 +497,6 @@ class _HouseCard extends ConsumerWidget {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Expanded(
-                    child: PillButton(
-                      label: tr('Abrir'),
-                      height: 36,
-                      onPressed: () {
-                        ref
-                            .read(selectedSpaceProvider.notifier)
-                            .select(house.id);
-                        Navigator.of(context).pop();
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: PillButton(
                       label: tr('Sair da casa'),

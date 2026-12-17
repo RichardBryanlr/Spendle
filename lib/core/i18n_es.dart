@@ -1507,4 +1507,8 @@ const esStrings = <String, String>{
   'Salário líquido:': 'Sueldo neto:',
   'O que cai na sua conta num mês normal. O app usa na renda do mês.': 'Lo que llega a tu cuenta en un mes normal. La app lo usa como ingreso del mes.',
   'Seu nome e seu salário': 'Tu nombre y tu sueldo',
+  'Lista da casa': 'Lista de la casa',
+  'Onde fica': 'Dónde queda',
+  'Quem divide a casa também vê este gasto.':
+      'Quien comparte la casa también ve este gasto.',
 };

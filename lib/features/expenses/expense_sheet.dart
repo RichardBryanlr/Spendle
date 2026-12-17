@@ -52,16 +52,21 @@ Future<bool?> showNewExpenseSheet(
       cardId: ref.read(newExpenseCardProvider),
       closingDayFor: (id) =>
           data?.closingDayFor(id, companyId: company?.id) ?? 1,
+      // No pessoal dá para lançar direto numa casa.
+      houses: house == null && company == null
+          ? (data?.myHouseholds ?? const [])
+          : const [],
     ),
   );
   if (result == null || !context.mounted) return null;
+  final houseId = result.householdId ?? house?.id;
   if (result.toFinancing) {
     // Abre a tela de financiamentos já com o formulário e o nome digitado.
     unawaited(pushScreen(context, const FinancingScreen()));
     await editFinancing(context, ref, month: month, name: result.name);
     return null;
   }
-  if (house == null) {
+  if (houseId == null) {
     ref.read(lastCardsProvider.notifier).remember(company?.id, result.cardId);
   }
   final repo = ref.read(repositoryProvider);
@@ -74,8 +79,8 @@ Future<bool?> showNewExpenseSheet(
           month: month,
           name: result.name,
           amountCents: result.amountCents,
-          cardId: result.cardId,
-          householdId: house?.id,
+          cardId: houseId == null ? result.cardId : null,
+          householdId: houseId,
           companyId: company?.id,
         ),
       ),
@@ -93,8 +98,8 @@ Future<bool?> showNewExpenseSheet(
         startMonth: n > 1 ? result.firstBill! : month,
         installments: n > 1 ? n : null,
         purchaseDate: n > 1 ? result.purchaseDate : null,
-        cardId: result.cardId,
-        householdId: house?.id,
+        cardId: houseId == null ? result.cardId : null,
+        householdId: houseId,
         companyId: company?.id,
         totalCents: n > 1 ? result.totalCents : null,
       ),
@@ -212,6 +217,7 @@ class _FormResult {
     this.expense,
     this.totalCents,
     this.oneOff = false,
+    this.householdId,
   }) : delete = false,
        toFinancing = false;
 
@@ -226,6 +232,7 @@ class _FormResult {
       expense = null,
       totalCents = null,
       oneOff = false,
+      householdId = null,
       delete = false,
       toFinancing = true;
 
@@ -240,6 +247,7 @@ class _FormResult {
       expense = null,
       totalCents = null,
       oneOff = false,
+      householdId = null,
       toFinancing = false,
       delete = true;
 
@@ -260,6 +268,9 @@ class _FormResult {
 
   /// Onde o gasto novo vai: avulso (true) ou despesa mensal.
   final bool oneOff;
+
+  /// Casa escolhida em "Onde fica" (null = no pessoal ou na casa aberta).
+  final String? householdId;
   final bool toFinancing;
 }
 
@@ -277,6 +288,7 @@ class _ExpenseForm extends StatefulWidget {
     this.expense,
     this.editing = false,
     this.financingAvailable = false,
+    this.houses = const [],
   });
 
   final String title;
@@ -296,6 +308,10 @@ class _ExpenseForm extends StatefulWidget {
   /// Se a dica pelo nome pode mandar para Financiamentos.
   final bool financingAvailable;
 
+  /// Casas da pessoa, para "Onde fica" num gasto novo do pessoal. Vazio
+  /// esconde a escolha.
+  final List<Household> houses;
+
   @override
   State<_ExpenseForm> createState() => _ExpenseFormState();
 }
@@ -310,6 +326,9 @@ class _ExpenseFormState extends State<_ExpenseForm> {
   late bool _paid = widget.paid;
   late Expense? _expense = widget.expense;
   bool _tried = false;
+
+  /// Casa escolhida em "Onde fica" (null = pessoal).
+  String? _houseId;
 
   /// Avulso ou mensal; num gasto novo a dica pelo nome pode trocar.
   late bool _oneOff = widget.oneOff;
@@ -396,6 +415,7 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         expense: _expense,
         totalCents: _parcelado && _byTotal ? parseCents(_value.text) : null,
         oneOff: _oneOff,
+        householdId: _houseId,
       ),
     );
   }
@@ -516,7 +536,37 @@ class _ExpenseFormState extends State<_ExpenseForm> {
             onChanged: (i) => setState(() => _byTotal = i == 1),
           ),
         ],
-        if (widget.cards.isNotEmpty && (_oneOff || widget.expense == null)) ...[
+        if (!_editing && widget.houses.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          FieldLabel(tr('Onde fica'), icon: SpendleIcons.house),
+          PillDropdown<String?>(
+            key: const ValueKey('onde-fica'),
+            label:
+                widget.houses
+                    .where((h) => h.id == _houseId)
+                    .firstOrNull
+                    ?.name ??
+                tr('Pessoal'),
+            items: [
+              (null, tr('Pessoal')),
+              for (final h in widget.houses) (h.id, h.name),
+            ],
+            onSelected: (id) => setState(() => _houseId = id),
+            isSelected: (id) => id == _houseId,
+            height: 44,
+          ),
+          if (_houseId != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                tr('Quem divide a casa também vê este gasto.'),
+                style: TextStyle(color: c.muted, fontSize: 12),
+              ),
+            ),
+        ],
+        if (_houseId == null &&
+            widget.cards.isNotEmpty &&
+            (_oneOff || widget.expense == null)) ...[
           const SizedBox(height: 14),
           FieldLabel(tr('Cartão'), icon: SpendleIcons.card),
           PillDropdown<String?>(
