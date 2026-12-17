@@ -29,7 +29,7 @@ sem moldura, e na web aparece centralizado.
 | **Empresas** | Receita, despesas, avulsos, cartões e lista de compras separados das finanças pessoais (Ajustes › Empresas). |
 | **Casas compartilhadas** | Despesas da casa vistas por todos os membros, com código de convite e divisão igual, proporcional à renda ou por sobra. Quem sai escolhe o destino de cada conta que ainda rola (só para si, cópia para os dois ou fica na casa), e ninguém apaga nem leva embora a conta lançada por outra pessoa (migração 0019). Cada pessoa escolhe o próprio nome em Ajustes > Seu nome, e pode dar apelidos a quem divide casas e metas com ela, que só ela vê (migração 0022). |
 | **Vales** | Vale-refeição e vale-alimentação, gastos por data e o que passa do vale entra na fatura. |
-| **Lista de compras** | Um ou mais **mercados** por perfil, preço sugerido por mercado, leitor de código de barras (nome do produto pela Open Food Facts) e leitura da **nota fiscal (NFC-e)** para marcar o que foi comprado. |
+| **Lista de compras** | Um ou mais **mercados** por perfil, cada um num cartão 3D com duas cores (as redes conhecidas já vêm com as cores delas; migração 0027), preço sugerido por mercado, leitor de código de barras (nome do produto pela Open Food Facts) e leitura da **nota fiscal (NFC-e)** para marcar o que foi comprado. |
 | **Financiamentos** | Casa, carro etc., em SAC ou Price, com amortização; a parcela entra na fatura do mês. |
 | **Resumo do mês** | Para onde foi o dinheiro. |
 | **Ajustes** | Tema, idioma (português, inglês, espanhol), moeda, tutorial, dicas e versão instalada. No Android, procura e instala atualizações sozinho. |
