@@ -20,6 +20,19 @@ void main() {
   setUpAll(() => initializeDateFormatting('pt_BR'));
 
   group('divisão da casa', () {
+    test('sem divisão: cada um paga o que lançou', () {
+      final s = HouseholdSplit.compute(
+        mode: SplitMode.none,
+        totalCents: 250000,
+        members: [member('filho', 500000), member('mae', 0)],
+        authoredCents: {'filho': 220000, 'mae': 30000, 'saiu': 5000},
+      );
+      expect(s.shareOf('filho'), 220000);
+      expect(s.shareOf('mae'), 30000);
+      expect(s.shares.containsKey('saiu'), isFalse);
+      expect(s.leisurePerPersonCents, isNull);
+    });
+
     test('partes iguais distribui os centavos que sobram', () {
       final s = HouseholdSplit.compute(
         mode: SplitMode.equal,

@@ -998,6 +998,10 @@ class Company implements Entity {
 
 /// Como uma casa divide as despesas.
 enum SplitMode {
+  /// Sem divisão: cada um paga as contas que lançou na casa. Serve para quem
+  /// mora junto mas não divide igual (um paga o aluguel, o outro o mercado).
+  none('none', 'Sem divisão'),
+
   /// Partes iguais.
   equal('equal', 'Partes iguais'),
 
@@ -1010,6 +1014,9 @@ enum SplitMode {
   const SplitMode(this.key, this.label);
   final String key;
   final String label;
+
+  /// Os modos que pedem a renda de cada um.
+  bool get usesIncome => this == proportional || this == pooled;
 
   static SplitMode parse(String? key) =>
       values.firstWhere((m) => m.key == key, orElse: () => SplitMode.equal);
