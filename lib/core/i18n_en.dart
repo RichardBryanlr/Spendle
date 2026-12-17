@@ -1440,4 +1440,17 @@ const enStrings = <String, String>{
   'Você não faz parte dessa casa.': 'You are not part of this household.',
   'de {0}': 'from {0}',
   '{0} por mês': '{0} a month',
+  'Apelido para {0}': 'Nickname for {0}',
+  'Dar um apelido': 'Give a nickname',
+  'Ex.: Gabriela': 'E.g.: Gabriela',
+  'Ex.: Meu amor': 'E.g.: My love',
+  'Os apelidos ainda não foram ativados no servidor do Spendle.':
+      'Nicknames haven\'t been turned on in the Spendle server yet.',
+  'Os outros veem: {0}': 'Others see: {0}',
+  'Seu nome': 'Your name',
+  'Só você vê. Deixe em branco para voltar ao nome que a pessoa escolheu.': 'Only you see it. Leave it blank to go back to the name this person chose.',
+  'Toque no nome de alguém para dar um apelido que só você vê.':
+      'Tap someone\'s name to give them a nickname only you see.',
+  'esta pessoa': 'this person',
+  'É como você aparece para quem divide casas e metas com você.': 'This is how you appear to people who share households and goals with you.',
 };

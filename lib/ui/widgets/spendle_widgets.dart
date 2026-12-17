@@ -1984,6 +1984,7 @@ Future<String?> showTextDialog(
   String? hint,
   String okLabel = 'OK',
   bool upperCase = false,
+  String? details,
 }) => showSpendleDialog<String>(
   context,
   builder: (ctx) => _TextDialogBody(
@@ -1992,6 +1993,7 @@ Future<String?> showTextDialog(
     hint: hint,
     okLabel: okLabel,
     upperCase: upperCase,
+    details: details,
   ),
 );
 
@@ -2005,6 +2007,7 @@ class _TextDialogBody extends StatefulWidget {
     required this.hint,
     required this.okLabel,
     required this.upperCase,
+    this.details,
   });
 
   final String title;
@@ -2012,6 +2015,9 @@ class _TextDialogBody extends StatefulWidget {
   final String? hint;
   final String okLabel;
   final bool upperCase;
+
+  /// Uma linha curta embaixo do título, para explicar o campo.
+  final String? details;
 
   @override
   State<_TextDialogBody> createState() => _TextDialogBodyState();
@@ -2032,6 +2038,18 @@ class _TextDialogBodyState extends State<_TextDialogBody> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       DialogLabel(widget.title),
+      if (widget.details != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Text(
+            widget.details!,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: SpendleColors.of(context).muted,
+              fontSize: 12,
+            ),
+          ),
+        ),
       PillTextField(
         controller: _controller,
         hint: widget.hint,

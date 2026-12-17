@@ -39,6 +39,8 @@ class SpendleRepository {
     TableRepository<SalaryBenefit>? salaryBenefits,
     TableRepository<EmergencyFund>? emergencyFunds,
     TableRepository<EmergencyMove>? emergencyMoves,
+    TableRepository<Profile>? profiles,
+    TableRepository<ContactNickname>? nicknames,
     SupportRepository? support,
     AccountRepository? account,
     this.offline,
@@ -47,6 +49,8 @@ class SpendleRepository {
        salaryBenefits = salaryBenefits ?? MemoryTableRepository(),
        emergencyFunds = emergencyFunds ?? MemoryTableRepository(),
        emergencyMoves = emergencyMoves ?? MemoryTableRepository(),
+       profiles = profiles ?? MemoryTableRepository(),
+       nicknames = nicknames ?? MemoryTableRepository(),
        companies = companies ?? MemoryTableRepository(),
        markets = markets ?? MemoryTableRepository(),
        goals = goals ?? MemoryTableRepository(),
@@ -91,6 +95,8 @@ class SpendleRepository {
       'salary_benefits',
       'emergency_funds',
       'emergency_moves',
+      'profiles',
+      'contact_nicknames',
     };
     TableRepository<T> table<T extends Entity>(
       String name,
@@ -144,6 +150,8 @@ class SpendleRepository {
         primaryKey: 'user_id',
       ),
       emergencyMoves: table('emergency_moves', EmergencyMove.fromMap),
+      profiles: table('profiles', Profile.fromMap, primaryKey: 'user_id'),
+      nicknames: table('contact_nicknames', ContactNickname.fromMap),
       goalActions: SupabaseGoalActions(client),
       householdActions: SupabaseHouseholdActions(client),
       sharing: SupabaseHouseholdSharing(client),
@@ -206,6 +214,13 @@ class SpendleRepository {
   /// 0018).
   final TableRepository<EmergencyMove> emergencyMoves;
 
+  /// O nome que a pessoa escolheu para si, em Ajustes (migração 0022).
+  final TableRepository<Profile> profiles;
+
+  /// Os apelidos que a pessoa deu a quem divide casas e metas com ela. Só
+  /// ela vê (migração 0022).
+  final TableRepository<ContactNickname> nicknames;
+
   /// Empresas do usuário (tabela da migração 0006).
   final TableRepository<Company> companies;
   final TableRepository<Market> markets;
@@ -255,6 +270,8 @@ class SpendleRepository {
       'goal_contributions': await rows(goalContributions),
       'emergency_funds': await rows(emergencyFunds),
       'emergency_moves': await rows(emergencyMoves),
+      'profiles': await rows(profiles),
+      'contact_nicknames': await rows(nicknames),
     };
   }
 }

@@ -11,6 +11,7 @@ import '../plan/plan_screen.dart';
 import '../support/support.dart';
 import '../update/update_checker.dart';
 import '../tutorial/tutorial.dart';
+import 'people_names.dart';
 import 'settings_menu.dart';
 import '../../core/i18n.dart';
 
@@ -59,7 +60,10 @@ const _settingsHints = <String, String>{
 /// gerenciam na aba Vales (ou no carrinho do Início).
 const settingsSections = <(String, List<String>)>[
   ('Apoio', ['Apoiar o Spendle']),
-  ('Preferências', ['Alterar Tema', 'Idioma', 'Moeda', 'Sugestões']),
+  (
+    'Preferências',
+    ['Seu nome', 'Alterar Tema', 'Idioma', 'Moeda', 'Sugestões'],
+  ),
   (
     'Planejar',
     ['Metas', 'Reserva de emergência', 'Financiamentos', 'Resumo do mês'],
@@ -86,7 +90,8 @@ const _collapsedSections = {'Privacidade'};
 const _ownerOnly = {'Dados do apoio'};
 
 /// Explicação curta de cada item; idioma e moeda mostram a escolha atual.
-String? _hintFor(String label) => switch (label) {
+String? _hintFor(String label, {String? myName}) => switch (label) {
+  'Seu nome' when myName != null => tr('Os outros veem: {0}', [myName]),
   'Idioma' => I18n.instance.language.nativeName,
   'Moeda' =>
     '${I18n.instance.currency.symbol} · ${tr(I18n.instance.currency.name)}',
@@ -117,6 +122,9 @@ class SettingsScreen extends ConsumerWidget {
       ref,
     ).where((i) => !elsewhere.contains(i.$1)).toList();
     final version = ref.watch(appVersionProvider).value;
+    final myName = items.any((i) => i.$1 == 'Seu nome')
+        ? myShownName(ref)
+        : null;
     final signOut = items.where((i) => i.$1 == 'Sair da conta').firstOrNull;
     final owner = items.where((i) => _ownerOnly.contains(i.$1)).toList();
     final grouped = {for (final (_, labels) in settingsSections) ...labels};
@@ -138,7 +146,7 @@ class SettingsScreen extends ConsumerWidget {
       for (final (label, icon, action) in rows)
         SettingsRow(
           label: label,
-          hint: _hintFor(label),
+          hint: _hintFor(label, myName: myName),
           icon: icon,
           onTap: action,
         ),

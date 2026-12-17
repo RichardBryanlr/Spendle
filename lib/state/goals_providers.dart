@@ -109,6 +109,7 @@ class GoalView {
     required this.members,
     required this.contributions,
     required this.progress,
+    this.nicknames = const {},
   });
 
   final Goal goal;
@@ -118,11 +119,23 @@ class GoalView {
   final List<GoalContribution> contributions;
   final GoalProgress progress;
 
+  /// Apelidos que a pessoa deu aos outros participantes (só ela vê).
+  final Map<String, String> nicknames;
+
   bool get isJoint => members.length > 1;
 
-  /// Nome de quem guardou ("Alguém que saiu" se a pessoa já deixou a meta).
-  String nameOf(String userId) =>
+  /// Nome que a pessoa usa na meta, sem o apelido.
+  String ownNameOf(String userId) =>
       members.where((m) => m.userId == userId).firstOrNull?.displayName ?? '';
+
+  /// Como a pessoa aparece: o apelido que você deu, senão o nome que ela usa
+  /// na meta. Vazio se ela saiu da meta e não tem apelido.
+  String nameOf(String userId) {
+    final own = ownNameOf(userId);
+    final nick = nicknames[userId]?.trim() ?? '';
+    if (nick.isNotEmpty && hasMember(userId)) return nick;
+    return own;
+  }
 
   bool hasMember(String userId) => members.any((m) => m.userId == userId);
 }
@@ -132,9 +145,12 @@ GoalView buildGoalView(
   List<GoalMember> allMembers,
   List<GoalContribution> allContributions, {
   YearMonth? today,
+  Map<String, String> nicknames = const {},
 }) {
+  String shown(GoalMember m) =>
+      shownPersonName(nicknames, m.userId, m.displayName);
   final members = allMembers.where((m) => m.goalId == goal.id).toList()
-    ..sort((a, b) => a.displayName.compareTo(b.displayName));
+    ..sort((a, b) => shown(a).compareTo(shown(b)));
   final contributions = allContributions
       .where((c) => c.goalId == goal.id)
       .toList();
@@ -142,6 +158,7 @@ GoalView buildGoalView(
     goal: goal,
     members: members,
     contributions: contributions,
+    nicknames: nicknames,
     progress: GoalProgress.compute(
       targetCents: goal.targetCents,
       movements: contributions.map(
@@ -159,6 +176,7 @@ final goalViewsProvider = Provider<AsyncValue<List<GoalView>>>((ref) {
   final goals = ref.watch(goalsProvider);
   final members = ref.watch(goalMembersProvider);
   final contributions = ref.watch(goalContributionsProvider);
+  final nicknames = ref.watch(nicknamesProvider);
   for (final v in [goals, members, contributions]) {
     if (v.hasError) return AsyncValue.error(v.error!, v.stackTrace!);
   }
@@ -167,6 +185,11 @@ final goalViewsProvider = Provider<AsyncValue<List<GoalView>>>((ref) {
   }
   return AsyncValue.data([
     for (final g in goals.value!)
-      buildGoalView(g, members.value!, contributions.value!),
+      buildGoalView(
+        g,
+        members.value!,
+        contributions.value!,
+        nicknames: nicknames,
+      ),
   ]);
 });

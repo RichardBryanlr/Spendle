@@ -104,6 +104,62 @@ class EmergencyFund implements Entity {
   Map<String, dynamic> toMap() => {'user_id': id, 'target_cents': targetCents};
 }
 
+/// O nome que a pessoa escolheu para si em Ajustes (migração 0022). Uma
+/// linha por conta, que só ela lê. O app copia o nome para as casas e metas
+/// dela, que é onde os outros o veem.
+class Profile implements Entity {
+  const Profile({required this.id, this.displayName = ''});
+
+  factory Profile.fromMap(Map<String, dynamic> map) => Profile(
+    id: map['user_id'] as String,
+    displayName: (map['display_name'] as String?) ?? '',
+  );
+
+  /// O id da conta.
+  @override
+  final String id;
+  final String displayName;
+
+  @override
+  Map<String, dynamic> toMap() => {'user_id': id, 'display_name': displayName};
+}
+
+/// Um apelido que a pessoa deu a outra ("meu amor"), no lugar do nome que
+/// aparece nas casas e metas. Só quem deu o apelido vê (migração 0022).
+class ContactNickname implements Entity {
+  const ContactNickname({
+    required this.id,
+    required this.contactId,
+    required this.nickname,
+  });
+
+  factory ContactNickname.fromMap(Map<String, dynamic> map) => ContactNickname(
+    id: map['id'] as String,
+    contactId: map['contact_id'] as String,
+    nickname: (map['nickname'] as String?) ?? '',
+  );
+
+  @override
+  final String id;
+
+  /// A conta da pessoa que recebeu o apelido.
+  final String contactId;
+  final String nickname;
+
+  ContactNickname copyWith({String? nickname}) => ContactNickname(
+    id: id,
+    contactId: contactId,
+    nickname: nickname ?? this.nickname,
+  );
+
+  @override
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'contact_id': contactId,
+    'nickname': nickname,
+  };
+}
+
 /// Um valor posto na reserva de emergência (positivo) ou tirado dela
 /// (negativo) num mês (migração 0018). O que entra sai do Saldo daquele mês;
 /// o que sai volta para ele.
