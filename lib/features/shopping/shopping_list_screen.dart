@@ -16,6 +16,7 @@ import '../scanner/scanner_screen.dart';
 import '../scanner/product_code.dart';
 import 'market_bar.dart';
 import 'product_memory.dart';
+import 'product_name_dialog.dart';
 import '../../core/i18n.dart';
 
 /// Lê um código de barras e põe o produto na lista: nome pela memória ou
@@ -56,19 +57,15 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
   }
 
   final known = findProduct(products, barcode: code);
-  var name = known?.name ?? await lookupProductName(code);
-  if (name == null && context.mounted) {
-    name = await showTextDialog(
-      context,
-      title: tr('Produto novo! Qual o nome?'),
-      hint: tr('Ex.: Café Pilão 500g'),
-      okLabel: tr('Adicionar'),
-      details: tr(
-        'Não achei o código {0} nas bases abertas de produtos. Da próxima vez que você ler esse código, o Spendle já sabe o nome.',
-        [code],
-      ),
-    );
-  }
+  // Produto já guardado: entra na lista na hora. Produto novo: a janela do
+  // nome abre na hora e a busca nas bases abertas preenche o nome por trás.
+  final name =
+      known?.name ??
+      await showProductNameDialog(
+        context,
+        code: code,
+        lookup: lookupProductName(code),
+      );
   if (name == null || name.trim().isEmpty || !context.mounted) return;
 
   // Último preço pago neste mercado; se nunca comprou aqui, o geral.
@@ -85,7 +82,7 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
       ShoppingItem(
         id: newId(),
         month: month,
-        name: name!.trim(),
+        name: name.trim(),
         priceCents: price,
         barcode: code,
         householdId: houseId,

@@ -1589,6 +1589,11 @@ const esStrings = <String, String>{
   'Procure o código com 13 números embaixo das barras. No Brasil ele começa com 789.': 'Busca el código con 13 números debajo de las barras. En Brasil empieza con 789.',
   'Código curto e sem números, como no verso de alguns tubos, não é o do produto: veja a caixa ou a ponta do tubo.': 'Un código corto y sin números, como en el reverso de algunos tubos, no es el del producto: mira la caja o la punta del tubo.',
   'Código pequeno: afaste um pouco, use o botão de aproximar e toque na imagem para focar.': 'Código pequeño: aléjate un poco, usa el botón de acercar y toca la imagen para enfocar.',
+  'Produto lido': 'Producto leído',
+  'Procurando o nome do código {0}. Se souber, já pode digitar.':
+      'Buscando el nombre del código {0}. Si lo sabes, ya puedes escribirlo.',
+  'Achei o nome nas bases abertas de produtos. Confira e toque em Adicionar.': 'Encontré el nombre en las bases abiertas de productos. Revísalo y toca Agregar.',
+  'Procurando o nome…': 'Buscando el nombre…',
   'Não achei o código {0} nas bases abertas de produtos. Da próxima vez que você ler esse código, o Spendle já sabe o nome.': 'No encontré el código {0} en las bases abiertas de productos. La próxima vez que leas este código, Spendle ya sabrá el nombre.',
   'Crie uma meta, como um apartamento ou uma viagem, e registre cada valor que guardar. Para guardar com alguém, mesmo sem morar junto, mande o código da meta: a pessoa vê só a meta, não as suas despesas.': 'Crea una meta, como un departamento o un viaje, y registra cada monto que ahorres. Para ahorrar con alguien, aunque no vivan juntos, envíale el código de la meta: esa persona ve solo la meta, no tus gastos.',
   'Vocês passam a ver esta meta e o que cada um guarda nela. As despesas de cada um continuam separadas.': 'Ambos verán esta meta y lo que cada uno ahorra en ella. Los gastos de cada uno siguen separados.',
