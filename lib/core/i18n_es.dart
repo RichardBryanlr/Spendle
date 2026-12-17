@@ -1767,4 +1767,16 @@ const esStrings = <String, String>{
   'parcela: {0} da renda': 'cuota: {0} de los ingresos',
   'sem amortização extra': 'sin amortización extra',
   'silenciada': 'silenciada',
+  'Não deu para conferir a pasta do Spendle ({0}).':
+      'No se pudo revisar la carpeta de Spendle ({0}).',
+  'O arquivo da versão {0} não abriu ({1}). Toque em Procurar atualização para baixar de novo.': 'El archivo de la versión {0} no se abrió ({1}). Toca Buscar actualización para descargarlo de nuevo.',
+  'Ao atualizar, o Spendle fecha e abre de novo sozinho, já na versão nova. Seus dados continuam como estão.': 'Al actualizar, Spendle se cierra y se vuelve a abrir solo, ya en la versión nueva. Tus datos quedan como están.',
+  'O Spendle está na raiz do disco e não consegue se trocar sozinho. Coloque a pasta dele dentro de outra pasta.': 'Spendle está en la raíz del disco y no puede reemplazarse solo. Pon su carpeta dentro de otra carpeta.',
+  'Este Spendle está aberto da pasta de atualizações. Abra o Spendle pela pasta de sempre.': 'Este Spendle se abrió desde la carpeta de actualizaciones. Abre Spendle desde su carpeta de siempre.',
+  'O programa não se chama spendle.exe, então o Spendle não consegue se trocar sozinho.': 'El programa no se llama spendle.exe, así que Spendle no puede reemplazarse solo.',
+  'O Windows não deixa o Spendle mexer na pasta onde ele está. Mova a pasta do Spendle para Documentos ou para a Área de Trabalho, ou baixe a versão nova pelo navegador.': 'Windows no deja que Spendle cambie la carpeta donde está. Mueve la carpeta de Spendle a Documentos o al Escritorio, o descarga la versión nueva en el navegador.',
+  'Não deu para preparar a versão nova ({0}). Toque em Atualizar agora para tentar de novo.': 'No se pudo preparar la versión nueva ({0}). Toca Actualizar ahora para intentarlo de nuevo.',
+  'O Spendle não conseguiu trocar a pasta dele: outro programa estava usando a pasta. Feche janelas abertas nela e toque em Atualizar agora.': 'Spendle no pudo reemplazar su carpeta: otro programa la estaba usando. Cierra las ventanas abiertas en ella y toca Actualizar ahora.',
+  'O Windows não deixou colocar a versão nova no lugar, e a versão de antes continuou. Toque em Atualizar agora para tentar de novo.': 'Windows no dejó poner la versión nueva en su lugar, y siguió la versión anterior. Toca Actualizar ahora para intentarlo de nuevo.',
+  'A troca parou no meio e este Spendle abriu da pasta {0}. Renomeie a pasta de volta, ou baixe a versão nova pelo navegador.': 'La actualización se detuvo a la mitad y este Spendle se abrió desde la carpeta {0}. Vuelve a cambiarle el nombre a la carpeta, o descarga la versión nueva en el navegador.',
 };

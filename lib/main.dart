@@ -12,12 +12,16 @@ import 'features/auth/auth.dart';
 import 'features/auth/google_login.dart';
 import 'features/notifications/notification_bridge.dart';
 import 'features/notifications/notification_purchases.dart';
+import 'features/update/windows_updater.dart';
 import 'features/settings/language.dart';
 import 'state/providers.dart';
 import 'ui/platform/desktop_window.dart';
 import 'core/i18n.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
+  // Windows: aberto só para trocar a pasta pela versão nova, faz isso e
+  // encerra sem abrir a janela (veja windows_updater_io.dart).
+  await runUpdateHelperIfAsked(args);
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('pt_BR');
   await initializeDateFormatting('en_US');

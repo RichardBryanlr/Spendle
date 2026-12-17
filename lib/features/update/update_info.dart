@@ -46,6 +46,22 @@ Uri? windowsZipFor(Uri apk) {
   );
 }
 
+/// A impressão digital do .zip do Windows fica num arquivo ao lado dele na
+/// Release (`spendle-windows.zip.sha256`), porque o .zip é compilado depois
+/// do `version.json` sair.
+Uri windowsShaUriFor(Uri zip) => zip.replace(
+  pathSegments: [
+    ...zip.pathSegments.take(zip.pathSegments.length - 1),
+    '${zip.pathSegments.last}.sha256',
+  ],
+);
+
+/// Lê um arquivo no formato do `sha256sum` ("<64 letras>  nome"), ou null.
+String? parseShaFile(String body) {
+  final first = body.trim().split(RegExp(r'\s+')).first;
+  return parseSha256(first);
+}
+
 /// Lê o `version.json` e devolve a versão nova, ou `null` se a instalada já
 /// for a mais nova (ou se o arquivo não fizer sentido).
 ///

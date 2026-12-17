@@ -1766,4 +1766,18 @@ const enStrings = <String, String>{
   'parcela: {0} da renda': 'installment: {0} of income',
   'sem amortização extra': 'no extra payments',
   'silenciada': 'muted',
+  'Não deu para conferir a pasta do Spendle ({0}).':
+      'Couldn\'t check the Spendle folder ({0}).',
+  'O arquivo da versão {0} não abriu ({1}). Toque em Procurar atualização para baixar de novo.': 'The file for version {0} didn\'t open ({1}). Tap Check for updates to download it again.',
+  'Ao atualizar, o Spendle fecha e abre de novo sozinho, já na versão nova. Seus dados continuam como estão.': 'When you update, Spendle closes and opens again by itself, already on the new version. Your data stays as it is.',
+  'O Spendle está na raiz do disco e não consegue se trocar sozinho. Coloque a pasta dele dentro de outra pasta.': 'Spendle is at the root of the drive and can\'t replace itself. Put its folder inside another folder.',
+  'Este Spendle está aberto da pasta de atualizações. Abra o Spendle pela pasta de sempre.': 'This Spendle was opened from the updates folder. Open Spendle from its usual folder.',
+  'O programa não se chama spendle.exe, então o Spendle não consegue se trocar sozinho.':
+      'The program isn\'t named spendle.exe, so Spendle can\'t replace itself.',
+  'O Windows não deixa o Spendle mexer na pasta onde ele está. Mova a pasta do Spendle para Documentos ou para a Área de Trabalho, ou baixe a versão nova pelo navegador.': 'Windows doesn\'t let Spendle change the folder it is in. Move the Spendle folder to Documents or the Desktop, or download the new version in the browser.',
+  'Não deu para preparar a versão nova ({0}). Toque em Atualizar agora para tentar de novo.':
+      'Couldn\'t prepare the new version ({0}). Tap Update now to try again.',
+  'O Spendle não conseguiu trocar a pasta dele: outro programa estava usando a pasta. Feche janelas abertas nela e toque em Atualizar agora.': 'Spendle couldn\'t replace its folder: another program was using it. Close any windows open in it and tap Update now.',
+  'O Windows não deixou colocar a versão nova no lugar, e a versão de antes continuou. Toque em Atualizar agora para tentar de novo.': 'Windows didn\'t let the new version take its place, so the previous version stayed. Tap Update now to try again.',
+  'A troca parou no meio e este Spendle abriu da pasta {0}. Renomeie a pasta de volta, ou baixe a versão nova pelo navegador.': 'The update stopped halfway and this Spendle opened from the folder {0}. Rename the folder back, or download the new version in the browser.',
 };
