@@ -49,6 +49,8 @@ const _settingsHints = <String, String>{
   'Importar fatura do banco': 'Traga os gastos do arquivo do banco',
   'Apoiar o Spendle': 'Ajude a manter o app grátis',
   'Dados do apoio': 'Chave Pix e link de cartão',
+  'Ajudar a melhorar o Spendle':
+      'Estatísticas sem o seu nome, começa desligado',
   'Baixar meus dados': 'Um arquivo com tudo o que você lançou',
   'Política de privacidade': 'O que o Spendle guarda e por quê',
   'Termos de uso': 'As regras para usar o app',
@@ -76,6 +78,7 @@ const settingsSections = <(String, List<String>)>[
   (
     'Privacidade',
     [
+      'Ajudar a melhorar o Spendle',
       'Baixar meus dados',
       'Política de privacidade',
       'Termos de uso',
@@ -191,8 +194,8 @@ class SettingsScreen extends ConsumerWidget {
             SettingsRow(
               label: 'Seus dados e a conta',
               hint: labels.contains('Excluir a conta')
-                  ? 'Baixar os dados, as regras do app e excluir a conta'
-                  : 'Baixar os dados e as regras do app',
+                  ? 'Baixar os dados, ajudar o app, as regras e excluir a conta'
+                  : 'Baixar os dados, ajudar o app e as regras',
               icon: SpendleIcons.shield,
               onTap: () => pushScreen(
                 context,

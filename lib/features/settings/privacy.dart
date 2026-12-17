@@ -16,6 +16,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import '../auth/auth.dart';
 import '../notifications/notification_purchases.dart';
 import '../offline/offline_status.dart';
+import '../../state/usage_stats_providers.dart';
 
 /// Páginas publicadas junto com o site (pasta web/). Vazio quando o app foi
 /// compilado sem SITE_URL, e aí os links não aparecem.
@@ -126,11 +127,13 @@ Future<void> deleteMyAccount(BuildContext context, WidgetRef ref) async {
   }
   final offline = ref.read(offlineSyncProvider);
   final purchases = ref.read(notificationPurchasesProvider.notifier);
+  final stats = ref.read(usageStatsConsentProvider.notifier);
   // A conta já não existe: a sessão tem de sair do aparelho mesmo que algum
   // passo da limpeza falhe.
   await runCleanup([
     () async => offline?.clearDevice(),
     purchases.clearDevice,
+    stats.clearDevice,
     auth.signOut,
   ]);
   messenger?.showSnackBar(
