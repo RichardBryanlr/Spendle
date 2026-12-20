@@ -206,6 +206,25 @@ class _SharingListState extends ConsumerState<_SharingList> {
       include: (o) => o.companyId == null && o.month == month,
       details: (o) => formatCents(o.amountCents),
     );
+    final financings = _entries<Financing>(
+      kind: SharedKind.financing,
+      rows: data.financings,
+      id: (f) => f.id,
+      name: (f) => f.name,
+      house: (f) => f.householdId,
+      author: (f) => f.createdBy,
+      include: (f) => f.plan.balanceAfter(month) > 0,
+      details: (f) => switch (f.plan.rowFor(month)) {
+        final row? => tr('parcela {0}/{1}: {2}', [
+          row.number,
+          f.plan.installmentCount,
+          formatCents(row.paymentCents),
+        ]),
+        null => tr('Saldo devedor {0}', [
+          formatCents(f.plan.balanceAfter(month)),
+        ]),
+      },
+    );
 
     final small = TextStyle(color: c.muted, fontSize: 12, height: 1.4);
 
@@ -308,14 +327,20 @@ class _SharingListState extends ConsumerState<_SharingList> {
           oneOffs,
           tr('Nenhum gasto avulso neste mês.'),
         ),
+        section(
+          SharedKind.financing,
+          tr('Financiamentos'),
+          financings,
+          tr('Nenhum financiamento rolando.'),
+        ),
         const SizedBox(height: 6),
         Text(
           house.splitMode == SplitMode.none
               ? tr(
-                  'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).',
+                  'Contas, avulsos e financiamentos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).',
                 )
               : tr(
-                  'Contas e avulsos ligados entram na divisão da casa e saem do seu total pessoal: você paga só a sua parte. Para o carro, ligue as contas dele (seguro, IPVA, combustível).',
+                  'Contas, avulsos e financiamentos ligados entram na divisão da casa e saem do seu total pessoal: você paga só a sua parte. Para o carro, ligue as contas dele (seguro, IPVA, combustível).',
                 ),
           textAlign: TextAlign.center,
           style: small,
@@ -408,7 +433,9 @@ class _SharingListState extends ConsumerState<_SharingList> {
                 tr('Os gastos já lançados nos vales vão junto.'),
               if (kind == SharedKind.market)
                 tr('Os itens das listas, de todos os meses, vão junto.'),
-              if ((kind == SharedKind.expense || kind == SharedKind.oneOff) &&
+              if ((kind == SharedKind.expense ||
+                      kind == SharedKind.oneOff ||
+                      kind == SharedKind.financing) &&
                   house.splitMode != SplitMode.none)
                 tr('Eles entram na divisão da casa.'),
             ].join(' ')
@@ -458,6 +485,8 @@ class _SharingListState extends ConsumerState<_SharingList> {
         ref.invalidate(expensesProvider);
       case SharedKind.oneOff:
         ref.invalidate(oneOffsProvider);
+      case SharedKind.financing:
+        ref.invalidate(financingsProvider);
     }
   }
 }

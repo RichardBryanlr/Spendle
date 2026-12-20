@@ -583,7 +583,21 @@ class SpendleData {
     return name.isEmpty ? null : name;
   }
 
-  /// Total das despesas da casa no mês (mensais + avulsos).
+  /// Financiamentos que são só de quem usa o app (sem casa). Os que estão
+  /// numa casa entram pela parte da pessoa na casa ([myHouseholdShare]).
+  List<Financing> get personalFinancings => financings
+      .where((f) => f.householdId == null && (f.createdBy ?? userId) == userId)
+      .toList();
+
+  /// Financiamentos de uma casa (migração 0031).
+  List<Financing> financingsOf(String householdId) =>
+      financings.where((f) => f.householdId == householdId).toList();
+
+  static int _installmentIn(Financing f, YearMonth month) =>
+      f.plan.rowFor(month)?.paymentCents ?? 0;
+
+  /// Total das despesas da casa no mês (mensais + avulsos + parcelas dos
+  /// financiamentos da casa).
   int householdTotal(String householdId, YearMonth month) {
     final e = expenses
         .where((x) => x.householdId == householdId && x.appearsIn(month))
@@ -591,7 +605,10 @@ class SpendleData {
     final o = oneOffs
         .where((x) => x.householdId == householdId && x.month == month)
         .fold<int>(0, (s, x) => s + x.amountCents);
-    return e + o;
+    final f = financingsOf(
+      householdId,
+    ).fold<int>(0, (s, x) => s + _installmentIn(x, month));
+    return e + o + f;
   }
 
   HouseholdSplit splitOf(Household h, YearMonth month) =>
@@ -619,6 +636,10 @@ class SpendleData {
       if (x.householdId == householdId && x.month == month) {
         add(x.createdBy, x.amountCents);
       }
+    }
+    for (final x in financingsOf(householdId)) {
+      final cents = _installmentIn(x, month);
+      if (cents > 0) add(x.createdBy, cents);
     }
     return out;
   }
@@ -690,7 +711,7 @@ class SpendleData {
     allVoucherExpenses: voucherExpensesOf(),
     allExtraIncomes: extrasOf(),
     householdShare: myHouseholdShare(month),
-    allFinancings: financings,
+    allFinancings: personalFinancings,
     benefitPayments: benefitPayments(salaryBenefits),
     emergencySaved: emergencySavedIn(month),
     allHouseExpenses: houseExpensesForPersonal,
@@ -740,6 +761,7 @@ class SpendleData {
         allOneOffs: oneOffs.where((e) => e.householdId == h.id).toList(),
         vouchers: const [],
         allVoucherExpenses: const [],
+        allFinancings: financingsOf(h.id),
         incomeOverride: membersOf(h.id)
             .fold<int>(0, (s, m) => s + m.incomeCents),
       );
