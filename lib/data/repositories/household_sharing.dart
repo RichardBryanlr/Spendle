@@ -17,7 +17,10 @@ enum SharedKind {
   expense('expense'),
 
   /// Gasto avulso.
-  oneOff('one_off');
+  oneOff('one_off'),
+
+  /// Financiamento (migração 0031): a casa vê, só quem lançou muda.
+  financing('financing');
 
   const SharedKind(this.wire);
 
@@ -54,6 +57,14 @@ class SupabaseHouseholdSharing implements HouseholdSharing {
         },
       );
     } on PostgrestException catch (e) {
+      if (kind == SharedKind.financing &&
+          (e.message.contains('Tipo inválido') || e.code == '42703')) {
+        throw Exception(
+          tr(
+            'Falta atualizar o banco do Spendle (migração 0031) para pôr financiamentos na casa.',
+          ),
+        );
+      }
       if (e.code == 'PGRST202' || e.code == '42883') {
         throw Exception(
           tr(
@@ -76,6 +87,7 @@ class MemoryHouseholdSharing implements HouseholdSharing {
     required this.shoppingItems,
     required this.expenses,
     required this.oneOffs,
+    this.financings,
     required this.userId,
   });
 
@@ -85,6 +97,7 @@ class MemoryHouseholdSharing implements HouseholdSharing {
   final TableRepository<ShoppingItem> shoppingItems;
   final TableRepository<Expense> expenses;
   final TableRepository<OneOffExpense> oneOffs;
+  final TableRepository<Financing>? financings;
 
   /// Quem está usando o app (os testes trocam para simular outra pessoa).
   final String Function() userId;
@@ -174,6 +187,18 @@ class MemoryHouseholdSharing implements HouseholdSharing {
             ...o.toMap(),
             'household_id': householdId,
             'user_id': o.createdBy,
+          }),
+        );
+      case SharedKind.financing:
+        final table = financings;
+        if (table == null) throw Exception(tr('Item não encontrado'));
+        final f = await _find(table, id);
+        _checkOwner(f.createdBy);
+        await table.upsert(
+          Financing.fromMap({
+            ...f.toMap(),
+            'household_id': householdId,
+            'user_id': f.createdBy,
           }),
         );
     }

@@ -72,6 +72,7 @@ class SpendleRepository {
           shoppingItems: shoppingItems,
           expenses: expenses,
           oneOffs: oneOffs,
+          financings: this.financings,
           userId: () =>
               actions is MemoryHouseholdActions ? actions.userId : 'local',
         );
@@ -92,7 +93,6 @@ class SpendleRepository {
       'extra_incomes',
       'cards',
       'products',
-      'financings',
       'companies',
       'company_vouchers',
       'salary_benefits',

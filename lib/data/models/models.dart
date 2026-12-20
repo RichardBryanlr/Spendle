@@ -1511,6 +1511,7 @@ class Financing implements Entity {
     this.paidMonths = const {},
     this.extraPayments = const [],
     this.createdBy,
+    this.householdId,
   });
 
   factory Financing.fromMap(Map<String, dynamic> map) => Financing(
@@ -1530,6 +1531,7 @@ class Financing implements Entity {
         ExtraPayment.fromMap(Map<String, dynamic>.from(e as Map)),
     ],
     createdBy: map['user_id'] as String?,
+    householdId: map['household_id'] as String?,
   );
 
   static double _double(dynamic value) => switch (value) {
@@ -1565,6 +1567,10 @@ class Financing implements Entity {
 
   /// Quem lançou (preenchido pelo banco).
   final String? createdBy;
+
+  /// Casa em que o financiamento aparece (migração 0031), ou null quando é
+  /// só de quem lançou. Só quem lançou muda, mas todos da casa veem.
+  final String? householdId;
 
   double get monthlyRateValue => monthlyRate(ratePercent, ratePeriod);
 
@@ -1612,6 +1618,7 @@ class Financing implements Entity {
     paidMonths: paidMonths ?? this.paidMonths,
     extraPayments: extraPayments ?? this.extraPayments,
     createdBy: createdBy,
+    householdId: householdId,
   );
 
   Financing togglePaid(YearMonth month) {
@@ -1641,6 +1648,9 @@ class Financing implements Entity {
     'first_month': firstMonth.toKey(),
     'paid_months': paidMonths.toList()..sort(),
     'extra_payments': [for (final e in extraPayments) e.toMap()],
+    // Só manda a casa quando há uma: o banco antigo (sem a 0031) não tem a
+    // coluna, e o financiamento pessoal continua salvando nele.
+    if (householdId != null) 'household_id': householdId,
   };
 }
 

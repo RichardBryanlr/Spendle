@@ -121,6 +121,14 @@ class FinancingCard extends ConsumerWidget {
     final saved = f.interestSaved;
     final repo = ref.read(repositoryProvider);
     final last = plan.lastMonth;
+    // Financiamento que outra pessoa pôs na casa: dá para ver, mas só quem
+    // lançou muda (o banco confere, migração 0031).
+    final me = ref.watch(userIdProvider);
+    final mine = f.createdBy == null || f.createdBy == me;
+    final data = ref.watch(spendleDataProvider).value;
+    final house = f.householdId == null
+        ? null
+        : data?.houseBadge(f.householdId!, f.createdBy) ?? tr('Casa');
 
     Future<void> save(Financing x) =>
         runGuarded(context, () => repo.financings.upsert(x));
@@ -190,6 +198,13 @@ class FinancingCard extends ConsumerWidget {
                           ' · $status',
                           style: muted(12),
                         ),
+                        if (house != null)
+                          Text(
+                            mine
+                                ? house
+                                : tr('{0} · só quem lançou muda', [house]),
+                            style: muted(12),
+                          ),
                       ],
                     ),
                   ),
@@ -197,15 +212,17 @@ class FinancingCard extends ConsumerWidget {
                     RoundCheck(
                       value: f.isPaidIn(month),
                       tooltip: tr('Parcela paga'),
-                      onChanged: (_) => save(f.togglePaid(month)),
+                      onChanged: mine
+                          ? (_) => save(f.togglePaid(month))
+                          : null,
                     ),
-                  GhostIconButton(
+                  if (mine) GhostIconButton(
                     icon: SpendleIcons.gear,
                     tooltip: tr('Editar financiamento'),
                     onPressed: () =>
                         editFinancing(context, ref, month: month, current: f),
                   ),
-                  GhostIconButton(
+                  if (mine) GhostIconButton(
                     icon: SpendleIcons.trash,
                     tooltip: tr('Excluir'),
                     onPressed: () async {
@@ -261,7 +278,7 @@ class FinancingCard extends ConsumerWidget {
                         },
                       ),
                     const SizedBox(height: 10),
-                    if (plan.balanceAfter(month) > 0)
+                    if (mine && plan.balanceAfter(month) > 0)
                       PillButton(
                         label: tr('Amortizar'),
                         onPressed: () async {

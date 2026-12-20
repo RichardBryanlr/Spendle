@@ -676,7 +676,11 @@ class FinancingRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = SpendleColors.of(context);
     final f = installment.financing;
-    final readOnly = ref.watch(isReadOnlyMonthProvider);
+    final me = ref.watch(userIdProvider);
+    // Parcela de um financiamento que outra pessoa pôs na casa: só ela marca.
+    final readOnly =
+        ref.watch(isReadOnlyMonthProvider) ||
+        (f.createdBy != null && f.createdBy != me);
     final compact = isCompactWidth(context);
     final paid = f.isPaidIn(month);
     final phone = isPhoneLayout(context);
