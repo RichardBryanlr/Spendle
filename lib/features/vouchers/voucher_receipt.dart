@@ -11,6 +11,8 @@ import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import '../receipts/nfce.dart';
 import '../receipts/receipt_import.dart';
+import '../receipts/receipt_match.dart';
+import '../receipts/receipt_vs_list.dart';
 import 'voucher_uses.dart';
 
 class _VoucherReceiptChoice {
@@ -40,6 +42,8 @@ Future<void> importReceiptAsVoucherExpense(
 }) async {
   final receipt = await scanReceipt(context);
   if (receipt == null || !context.mounted) return;
+  if (await onlyUpdateListIfPaid(context, ref, receipt)) return;
+  if (!context.mounted) return;
 
   final choice = await showSpendleDialog<_VoucherReceiptChoice>(
     context,
@@ -55,6 +59,7 @@ Future<void> importReceiptAsVoucherExpense(
   final messenger = ScaffoldMessenger.maybeOf(context);
   final date = receipt.date ?? DateTime.now();
   final expenseId = newId();
+  ReceiptVsList? vs;
   await runGuarded(context, () async {
     await ref
         .read(repositoryProvider)
@@ -71,7 +76,7 @@ Future<void> importReceiptAsVoucherExpense(
             householdId: ref.read(voucherHouseholdIdProvider),
           ),
         );
-    await applyReceiptToShopping(
+    vs = await applyReceiptToShopping(
       ref,
       receipt,
       updatePrices: choice.updatePrices,
@@ -79,6 +84,10 @@ Future<void> importReceiptAsVoucherExpense(
       launchedExpenseId: expenseId,
     );
   });
+  if (vs != null && context.mounted) {
+    await showReceiptVsList(context, vs!);
+    return;
+  }
   messenger?.showSnackBar(
     SnackBar(
       content: Text(

@@ -1826,7 +1826,8 @@ const esStrings = <String, String>{
   '{0} abaixo dos outros dias, melhor no {1}':
       '{0} por debajo de los otros días, mejor en {1}',
   '{0} em 1 item já comprado antes': '{0} en 1 producto ya comprado antes',
-  '{0} em {1} itens já comprados antes': '{0} en {1} productos ya comprados antes',
+  '{0} em {1} itens já comprados antes':
+      '{0} en {1} productos ya comprados antes',
   'dias 1 a 10': 'días 1 a 10',
   'dias 11 a 20': 'días 11 a 20',
   'dia 21 em diante': 'día 21 en adelante',
@@ -1835,11 +1836,29 @@ const esStrings = <String, String>{
   '{0} itens, sem os preços.': '{0} productos, sin los precios.',
   '▲ {0} por mês': '▲ {0} por mes',
   '▼ {0} por mês': '▼ {0} por mes',
-  'Copie a lista e anote os preços de lá.': 'Copia la lista y anota los precios de allá.',
+  'Copie a lista e anote os preços de lá.':
+      'Copia la lista y anota los precios de allá.',
   'Mês mais barato': 'Mes más barato',
   'Agora': 'Ahora',
-  'Palpite: só {0} preços até agora.': 'Estimación: solo {0} precios hasta ahora.',
+  'Palpite: só {0} preços até agora.':
+      'Estimación: solo {0} precios hasta ahora.',
   'Dia mais barato': 'Día más barato',
-  'Os mesmos produtos em outros mercados': 'Los mismos productos en otros mercados',
+  'Os mesmos produtos em outros mercados':
+      'Los mismos productos en otros mercados',
   'Mercado mais barato': 'Mercado más barato',
+  'Esta compra já foi lançada': 'Esta compra ya fue registrada',
+  'O Paguei já lançou {0} desta lista. Lançar a nota de novo conta a compra duas vezes.': 'Pagué ya registró {0} de esta lista. Registrar la nota de nuevo cuenta la compra dos veces.',
+  'Só acertar a lista': 'Solo ajustar la lista',
+  'Lançar mesmo assim': 'Registrar igual',
+  'e mais {0}': 'y {0} más',
+  'Nota × lista': 'Nota × lista',
+  'Lista': 'Lista',
+  'Igual à lista.': 'Igual a la lista.',
+  '{0} a mais que a lista': '{0} más que la lista',
+  '{0} a menos que a lista': '{0} menos que la lista',
+  'Fora da lista': 'Fuera de la lista',
+  'Pegos sem check': 'Tomados sin check',
+  'Preço diferente no caixa': 'Precio distinto en la caja',
+  'Com check e fora da nota': 'Con check y fuera de la nota',
+  'Descontos': 'Descuentos',
 };

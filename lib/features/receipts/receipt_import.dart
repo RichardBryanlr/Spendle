@@ -14,6 +14,8 @@ import '../scanner/scanner_screen.dart';
 import '../shopping/list_payment.dart';
 import '../shopping/product_memory.dart';
 import 'nfce.dart';
+import 'receipt_match.dart';
+import 'receipt_vs_list.dart';
 import '../../core/i18n.dart';
 import '../../data/friendly_error.dart';
 import '../expenses/installment_value.dart';
@@ -49,6 +51,8 @@ class _Choice {
 Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
   final receipt = await scanReceipt(context);
   if (receipt == null || !context.mounted) return;
+  if (await onlyUpdateListIfPaid(context, ref, receipt)) return;
+  if (!context.mounted) return;
 
   final choice = await showSpendleDialog<_Choice>(
     context,
@@ -68,6 +72,7 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
   }
 
   final launchedId = newId();
+  ReceiptVsList? vs;
   await runGuarded(context, () async {
     if (choice.target == _Target.voucher && choice.voucher != null) {
       final expense = listVoucherExpense(
@@ -123,7 +128,7 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
         ),
       );
     }
-    await applyReceiptToShopping(
+    vs = await applyReceiptToShopping(
       ref,
       receipt,
       updatePrices: choice.updatePrices,
@@ -132,6 +137,10 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
     );
   });
 
+  if (vs != null && context.mounted) {
+    await showReceiptVsList(context, vs!);
+    return;
+  }
   messenger?.showSnackBar(
     SnackBar(
       content: Text(
@@ -139,6 +148,33 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
       ),
     ),
   );
+}
+
+/// Se a compra da nota já foi lançada pelo Paguei, pergunta antes. Na
+/// escolha "Só acertar a lista" acerta a lista, mostra o resumo e devolve
+/// true (não lançar nada). false = seguir e lançar.
+Future<bool> onlyUpdateListIfPaid(
+  BuildContext context,
+  WidgetRef ref,
+  Receipt receipt,
+) async {
+  final paid = alreadyPaidCents(ref, receipt);
+  if (paid == 0) return false;
+  final only = await askOnlyUpdateList(context, paid);
+  if (only == null) return true; // cancelou: nada a fazer
+  if (!only) return false;
+  if (!context.mounted) return true;
+  ReceiptVsList? vs;
+  await runGuarded(context, () async {
+    vs = await applyReceiptToShopping(
+      ref,
+      receipt,
+      updatePrices: true,
+      checkList: true,
+    );
+  });
+  if (vs != null && context.mounted) await showReceiptVsList(context, vs!);
+  return true;
 }
 
 /// Abre a câmera no QR Code da nota fiscal e baixa a nota, mostrando
@@ -178,11 +214,102 @@ Future<Receipt?> scanReceipt(BuildContext context) async {
   }
 }
 
-/// Depois de lançar uma nota: guarda os preços dos produtos e marca na lista
-/// de compras do mês os itens que vieram nela. Com [launchedExpenseId], os
-/// itens achados também ficam como já lançados nesse gasto, para o "Lançar
-/// no vale" da lista não cobrar de novo.
-Future<void> applyReceiptToShopping(
+/// A lista que a nota atende: a do mercado com o nome da loja (ou a do
+/// mercado aberto), no mês da nota. Os mercados da casa que aparecem no
+/// pessoal entram também: a lista da casa é lida de qualquer perfil.
+List<ShoppingItem> receiptList(WidgetRef ref, Receipt receipt) {
+  final date = receipt.date ?? DateTime.now();
+  final month = YearMonth.fromDate(date);
+  final all = ref.read(shoppingItemsProvider).value ?? const <ShoppingItem>[];
+  final markets = ref.read(spaceMarketsProvider);
+  final market =
+      marketForStore(markets, receipt.store) ?? ref.read(activeMarketProvider);
+  if (market == null) {
+    // Banco sem mercados: a lista do perfil aberto, como antes.
+    final house = ref.read(activeHouseholdProvider);
+    final company = house == null ? ref.read(activeCompanyProvider) : null;
+    return [
+      for (final i in all)
+        if (i.month == month &&
+            i.householdId == house?.id &&
+            i.companyId == company?.id)
+          i,
+    ];
+  }
+  return [
+    for (final i in all)
+      if (i.month == month &&
+          effectiveMarketId(i, markets) == market.id &&
+          i.householdId == market.householdId &&
+          (market.householdId != null || i.companyId == market.companyId))
+        i,
+  ];
+}
+
+/// Quanto da lista já foi lançado pelo Paguei no dia da nota (0 = nada).
+/// Lançar a nota em cima disso contaria a compra duas vezes.
+int alreadyPaidCents(WidgetRef ref, Receipt receipt) {
+  final d = receipt.date ?? DateTime.now();
+  return receiptList(ref, receipt)
+      .where(
+        (i) =>
+            i.launched &&
+            i.boughtOn != null &&
+            i.boughtOn!.year == d.year &&
+            i.boughtOn!.month == d.month &&
+            i.boughtOn!.day == d.day,
+      )
+      .fold(0, (s, i) => s + i.totalCents);
+}
+
+/// A compra já foi lançada pelo Paguei: pergunta se é para só acertar a
+/// lista com a nota (true) ou lançar de novo (false). null = cancelou.
+Future<bool?> askOnlyUpdateList(BuildContext context, int paidCents) =>
+    showSpendleDialog<bool>(
+      context,
+      width: 400,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DialogLabel(tr('Esta compra já foi lançada'), size: 18),
+          const SizedBox(height: 8),
+          Text(
+            tr(
+              'O Paguei já lançou {0} desta lista. Lançar a nota de novo conta a compra duas vezes.',
+              [formatCents(paidCents)],
+            ),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: SpendleColors.of(context).text,
+              fontSize: 13,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 12),
+          PillButton(
+            key: const ValueKey('nota-so-lista'),
+            label: tr('Só acertar a lista'),
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+          const SizedBox(height: 8),
+          PillButton(
+            label: tr('Lançar mesmo assim'),
+            primary: false,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+        ],
+      ),
+    );
+
+/// Depois de ler uma nota: guarda os preços dos produtos e acerta a lista de
+/// compras (check, preço, quantidade e dia de cada item que veio). Nunca
+/// cria itens: o que veio fora da lista só aparece no resumo. Com
+/// [launchedExpenseId], os itens achados ficam como lançados nesse gasto,
+/// para o Paguei não cobrar de novo; os já lançados ficam como estão.
+///
+/// Devolve a comparação da nota com a lista (null sem [checkList]).
+Future<ReceiptVsList?> applyReceiptToShopping(
   WidgetRef ref,
   Receipt receipt, {
   required bool updatePrices,
@@ -190,8 +317,6 @@ Future<void> applyReceiptToShopping(
   String? launchedExpenseId,
 }) async {
   final repo = ref.read(repositoryProvider);
-  final house = ref.read(activeHouseholdProvider);
-  final company = house == null ? ref.read(activeCompanyProvider) : null;
   final date = receipt.date ?? DateTime.now();
   if (updatePrices) {
     for (final item in receipt.items) {
@@ -204,50 +329,28 @@ Future<void> applyReceiptToShopping(
       );
     }
   }
+  if (!checkList) return null;
 
-  if (checkList) {
-    final month = YearMonth.fromDate(date);
-    // Lista do mercado com o nome da loja da nota; se nenhum mercado
-    // combinar, a do mercado aberto.
-    final markets = marketsOfSpace(
-      ref.read(marketsProvider).value ?? const <Market>[],
-      house?.id,
-      companyId: company?.id,
+  final list = receiptList(ref, receipt);
+  final lines = mergeReceiptLines(receipt.items);
+  final match = matchReceipt(list, lines);
+  for (final item in list) {
+    final line = match.byItemId[item.id];
+    if (line == null) continue;
+    await repo.shoppingItems.upsert(
+      applyReceiptLine(
+        item,
+        line,
+        day: date,
+        // Já lançado fica no gasto dele; sem a migração 0030 o banco não
+        // guarda a marca.
+        launchedExpenseId: item.launched || !item.hasLaunchedColumn
+            ? null
+            : launchedExpenseId,
+      ),
     );
-    final market =
-        marketForStore(markets, receipt.store)?.id ??
-        ref.read(activeMarketProvider)?.id;
-    final list =
-        (ref.read(shoppingItemsProvider).value ?? const <ShoppingItem>[]).where(
-          (i) =>
-              i.month == month &&
-              i.householdId == house?.id &&
-              i.companyId == company?.id &&
-              effectiveMarketId(i, markets) == market &&
-              // Já marcado à mão no mercado também entra (vira lançado);
-              // o que já foi lançado num gasto fica como está.
-              !i.launched,
-        );
-    for (final item in list) {
-      final match = receipt.items
-          .where((r) => namesMatch(item.name, r.name))
-          .firstOrNull;
-      if (match != null) {
-        await repo.shoppingItems.upsert(
-          item.copyWith(
-            checked: true,
-            priceCents: match.unitCents,
-            // O dia da nota: a previsão acha o dia mais barato.
-            boughtOn: receipt.date ?? DateTime.now(),
-            // Sem a migração 0030 o banco não guarda a marca.
-            launchedExpenseId: item.hasLaunchedColumn
-                ? launchedExpenseId
-                : null,
-          ),
-        );
-      }
-    }
   }
+  return compareReceipt(list, match, receipt, lines);
 }
 
 String _titleCase(String s) => s
