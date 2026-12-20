@@ -1859,12 +1859,14 @@ const enStrings = <String, String>{
   'Com check e fora da nota': 'Checked but not on the receipt',
   'Descontos': 'Discounts',
   'Ler etiqueta': 'Read price tag',
-  'Não achei o preço na foto. Chegue mais perto da etiqueta.': "Couldn't find the price in the photo. Get closer to the tag.",
+  'Sem acesso à câmera.': 'No camera access.',
+  'Aponte para a etiqueta': 'Point at the price tag',
   'Contas, avulsos e financiamentos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Bills, one-off expenses and financing that are switched on show up for the household. Since the household has no split, each person keeps paying the bills they added. For the car, switch on its bills (insurance, taxes, fuel).',
   'Contas, avulsos e financiamentos ligados entram na divisão da casa e saem do seu total pessoal: você paga só a sua parte. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Bills, one-off expenses and financing that are on go into the household split and leave your personal total: you pay only your share. For the car, turn on its bills (insurance, taxes, fuel).',
   'parcela {0}/{1}: {2}': 'installment {0}/{1}: {2}',
   'Saldo devedor {0}': 'Balance owed {0}',
   'Nenhum financiamento rolando.': 'No financing running.',
   'Falta atualizar o banco do Spendle (migração 0031) para pôr financiamentos na casa.': 'The Spendle database needs an update (migration 0031) to put financing in a household.',
-  '{0} · só quem lançou muda': '{0} · only the person who added it can change it',
+  '{0} · só quem lançou muda':
+      '{0} · only the person who added it can change it',
 };

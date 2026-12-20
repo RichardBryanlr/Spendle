@@ -1,53 +1,243 @@
-/// Câmera da etiqueta de preço: tira a foto, lê o texto no próprio celular
-/// (sem internet) e entrega o que achou para [readPriceTag].
+/// Câmera da etiqueta de preço, ao vivo: lê o texto quadro a quadro no
+/// próprio celular (sem internet) e mostra o preço grande quando ele aparece
+/// igual em alguns quadros seguidos. Um toque confirma.
 library;
 
+import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n.dart';
-import '../../data/friendly_error.dart';
+import '../../core/money.dart';
 import 'price_tag.dart';
 
-/// Tira a foto da etiqueta e lê. null = a pessoa cancelou ou não deu para
-/// ler (o aviso já aparece na tela).
-Future<PriceTag?> scanPriceTag(BuildContext context) async {
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  final photo = await ImagePicker().pickImage(
-    source: ImageSource.camera,
-    maxWidth: 2000,
-    imageQuality: 85,
-  );
-  if (photo == null) return null;
-  final recognizer = TextRecognizer();
-  try {
-    final text = await recognizer.processImage(
-      InputImage.fromFilePath(photo.path),
+/// Abre a câmera e devolve a etiqueta confirmada (null = fechou).
+Future<PriceTag?> scanPriceTag(BuildContext context) => Navigator.of(context)
+    .push<PriceTag>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const PriceTagScanner(),
+      ),
     );
-    final tag = readPriceTag([
-      for (final block in text.blocks)
-        for (final line in block.lines)
-          TagLine(
-            line.text,
-            height: line.boundingBox.height,
-            top: line.boundingBox.top,
+
+/// Quantos quadros seguidos com o mesmo preço até mostrar.
+const _sameFrames = 3;
+
+class PriceTagScanner extends StatefulWidget {
+  const PriceTagScanner({super.key});
+
+  @override
+  State<PriceTagScanner> createState() => _PriceTagScannerState();
+}
+
+class _PriceTagScannerState extends State<PriceTagScanner> {
+  final _reader = TextRecognizer();
+  CameraController? _cam;
+  bool _busy = false;
+  bool _failed = false;
+  int? _last;
+  int _hits = 0;
+  PriceTag? _ready;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    try {
+      final cams = await availableCameras();
+      final back = cams.firstWhere(
+        (c) => c.lensDirection == CameraLensDirection.back,
+        orElse: () => cams.first,
+      );
+      final cam = CameraController(
+        back,
+        ResolutionPreset.high,
+        enableAudio: false,
+        imageFormatGroup: defaultTargetPlatform == TargetPlatform.android
+            ? ImageFormatGroup.nv21
+            : ImageFormatGroup.bgra8888,
+      );
+      await cam.initialize();
+      if (!mounted) return await cam.dispose();
+      await cam.startImageStream(_onFrame);
+      setState(() => _cam = cam);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  // Um quadro por vez: os que chegam enquanto o anterior é lido são pulados.
+  Future<void> _onFrame(CameraImage image) async {
+    if (_busy || !mounted) return;
+    final input = _input(image);
+    if (input == null) return;
+    _busy = true;
+    try {
+      final text = await _reader.processImage(input);
+      _track(
+        readPriceTag([
+          for (final block in text.blocks)
+            for (final line in block.lines)
+              TagLine(
+                line.text,
+                height: line.boundingBox.height,
+                top: line.boundingBox.top,
+              ),
+        ]),
+      );
+    } catch (_) {
+      // Um quadro ruim não para a câmera.
+    } finally {
+      _busy = false;
+    }
+  }
+
+  void _track(PriceTag tag) {
+    final price = tag.priceCents;
+    if (price == null) return;
+    _hits = price == _last ? _hits + 1 : 1;
+    _last = price;
+    if (_hits < _sameFrames || !mounted) return;
+    setState(
+      () => _ready = PriceTag(
+        priceCents: price,
+        name: tag.name ?? _ready?.name,
+        barcode: tag.barcode ?? _ready?.barcode,
+      ),
+    );
+  }
+
+  InputImage? _input(CameraImage image) {
+    final cam = _cam;
+    if (cam == null || image.planes.length != 1) return null;
+    final rotation = InputImageRotationValue.fromRawValue(
+      cam.description.sensorOrientation,
+    );
+    final format = InputImageFormatValue.fromRawValue(image.format.raw as int);
+    if (rotation == null || format == null) return null;
+    final plane = image.planes.first;
+    return InputImage.fromBytes(
+      bytes: plane.bytes,
+      metadata: InputImageMetadata(
+        size: Size(image.width.toDouble(), image.height.toDouble()),
+        rotation: rotation,
+        format: format,
+        bytesPerRow: plane.bytesPerRow,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    final cam = _cam;
+    if (cam != null) {
+      cam.stopImageStream().catchError((_) {}).whenComplete(cam.dispose);
+    }
+    _reader.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cam = _cam;
+    final ready = _ready;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (cam != null) Center(child: CameraPreview(cam)),
+          if (_failed)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  tr('Sem acesso à câmera.'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 16),
+                ),
+              ),
+            ),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: IconButton(
+                tooltip: tr('Fechar'),
+                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
           ),
-    ]);
-    if (tag.priceCents == null) {
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(
-            tr('Não achei o preço na foto. Chegue mais perto da etiqueta.'),
+          if (!_failed)
+            SafeArea(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  child: ready == null
+                      ? Text(
+                          tr('Aponte para a etiqueta'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                          ),
+                        )
+                      : _Found(
+                          tag: ready,
+                          onUse: () => Navigator.of(context).pop(ready),
+                        ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// O preço achado, grande, e o botão que confirma.
+class _Found extends StatelessWidget {
+  const _Found({required this.tag, required this.onUse});
+
+  final PriceTag tag;
+  final VoidCallback onUse;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('price-tag-found'),
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      color: Colors.black.withValues(alpha: 0.75),
+      borderRadius: BorderRadius.circular(24),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          formatCents(tag.priceCents!),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 44,
+            fontWeight: FontWeight.w700,
           ),
         ),
-      );
-    }
-    return tag.isEmpty ? null : tag;
-  } catch (e) {
-    messenger?.showSnackBar(SnackBar(content: Text(friendlyError(e))));
-    return null;
-  } finally {
-    await recognizer.close();
-  }
+        if (tag.name != null)
+          Text(
+            tag.name!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white70, fontSize: 14),
+          ),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(onPressed: onUse, child: Text(tr('Usar'))),
+        ),
+      ],
+    ),
+  );
 }
