@@ -401,7 +401,15 @@ class ShoppingListScreen extends ConsumerWidget {
                                       );
                                   return;
                                 }
-                                save(item.copyWith(checked: v));
+                                // Guarda o dia em que pegou: a previsão
+                                // acha o dia mais barato (ex.: dia da carne).
+                                save(
+                                  item.copyWith(
+                                    checked: v,
+                                    boughtOn: v ? DateTime.now() : null,
+                                    clearBoughtOn: !v,
+                                  ),
+                                );
                               },
                             ),
                             if (!isPhoneLayout(context))

@@ -237,6 +237,8 @@ Future<void> applyReceiptToShopping(
           item.copyWith(
             checked: true,
             priceCents: match.unitCents,
+            // O dia da nota: a previsão acha o dia mais barato.
+            boughtOn: receipt.date ?? DateTime.now(),
             // Sem a migração 0030 o banco não guarda a marca.
             launchedExpenseId: item.hasLaunchedColumn
                 ? launchedExpenseId

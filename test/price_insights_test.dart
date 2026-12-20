@@ -141,6 +141,74 @@ void main() {
     expect(forecastPrice(pontos, dez)!.cheapestMarketId, 'atacadao');
   });
 
+  test('acha o dia da semana mais barato e o mercado dele', () {
+    // Terça (dia da carne no Assaí) sai R$ 34,90; sábado, R$ 39,90.
+    final pontos = [
+      for (var m = 9; m <= 12; m++) ...[
+        PricePoint(
+          month: YearMonth(2026, m),
+          marketId: 'assai',
+          cents: 3490,
+          day: DateTime(2026, m, 1).add(
+            Duration(days: (DateTime.tuesday - DateTime(2026, m).weekday) % 7),
+          ),
+        ),
+        PricePoint(
+          month: YearMonth(2026, m),
+          marketId: 'atacadao',
+          cents: 3990,
+          day: DateTime(2026, m, 1).add(
+            Duration(
+              days: (DateTime.saturday - DateTime(2026, m).weekday) % 7 + 14,
+            ),
+          ),
+        ),
+      ],
+    ];
+    final f = forecastPrice(pontos, dez)!;
+    expect(f.weekday!.key, DateTime.tuesday);
+    expect(f.weekday!.marketId, 'assai');
+    expect(f.weekday!.percentBelow, closeTo(12.5, 0.5));
+    // As terças caem no começo do mês e os sábados depois do dia 14.
+    expect(f.monthPart!.key, 0);
+    expect(f.datedPoints, 8);
+    // Só 4 meses de preços: ainda não diz o mês mais barato do ano.
+    expect(f.cheapestMonth, isNull);
+  });
+
+  test('sem dias diferentes o bastante não inventa dia mais barato', () {
+    final pontos = [
+      for (var m = 9; m <= 11; m++)
+        PricePoint(
+          month: YearMonth(2026, m),
+          marketId: 'assai',
+          cents: 3000 + m,
+          day: DateTime(2026, m, 3),
+        ),
+    ];
+    final f = forecastPrice(pontos, dez)!;
+    expect(f.weekday, isNull);
+    expect(f.monthPart, isNull);
+    expect(f.datedPoints, 3);
+  });
+
+  test('o dia da compra só vai ao banco quando ele tem a coluna', () {
+    final novo = ShoppingItem(id: 'x', month: dez, name: 'Carne');
+    final pego = novo.copyWith(checked: true, boughtOn: DateTime(2026, 12, 8));
+    expect(pego.boughtOn, DateTime(2026, 12, 8));
+    expect(pego.toMap().containsKey('bought_on'), isFalse);
+    final doBanco = ShoppingItem.fromMap({
+      ...pego.toMap(),
+      'bought_on': '2026-12-08',
+    });
+    expect(doBanco.boughtOn, DateTime(2026, 12, 8));
+    expect(doBanco.toMap()['bought_on'], '2026-12-08');
+    final desmarcado = doBanco.copyWith(checked: false, clearBoughtOn: true);
+    expect(desmarcado.boughtOn, isNull);
+    expect(desmarcado.toMap().containsKey('bought_on'), isTrue);
+    expect(desmarcado.toMap()['bought_on'], isNull);
+  });
+
   test('com poucos preços a previsão avisa que é fraca', () {
     final f = forecastPrice([
       const PricePoint(month: YearMonth(2026, 12), marketId: 'a', cents: 100),

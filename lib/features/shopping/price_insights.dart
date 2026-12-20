@@ -3,8 +3,9 @@
 /// barato e quanto a pessoa economizou (ou gastou a mais) em cada ida ao
 /// mercado.
 ///
-/// Tudo sai dos próprios itens da lista: cada item guarda o mês, o mercado e
-/// o preço pago, então a lista de cada mês já é o histórico. Funções puras,
+/// Tudo sai dos próprios itens da lista: cada item guarda o mês, o mercado, o
+/// preço pago e o dia em que foi pego, então a lista de cada mês já é o
+/// histórico. Funções puras,
 /// sem Flutter, testadas em `test/price_insights_test.dart`.
 library;
 
@@ -12,17 +13,30 @@ import '../../core/year_month.dart';
 import '../../data/models/models.dart';
 import '../scanner/product_code.dart';
 
-/// Um preço anotado: em que mês, em que mercado e quanto.
+/// Um preço anotado: em que mês (e dia, quando o item foi pego), em que
+/// mercado e quanto.
 class PricePoint {
   const PricePoint({
     required this.month,
     required this.marketId,
     required this.cents,
+    this.day,
   });
 
   final YearMonth month;
   final String? marketId;
   final int cents;
+
+  /// Dia em que foi pego. null em itens sem check ou de antes da migração
+  /// 0032.
+  final DateTime? day;
+
+  /// Ordem: mês e, dentro dele, o dia (sem dia vem antes).
+  int compareTo(PricePoint o) {
+    final m = month.compareTo(o.month);
+    if (m != 0) return m;
+    return (day?.day ?? 0).compareTo(o.day?.day ?? 0);
+  }
 }
 
 /// O mesmo produto: mesmo código de barras ou mesmo nome (sem acento,
@@ -39,8 +53,13 @@ List<PricePoint> priceHistory(List<ShoppingItem> all, ShoppingItem item) {
   final points = [
     for (final i in all)
       if (i.id != item.id && i.priceCents > 0 && sameProduct(i, item))
-        PricePoint(month: i.month, marketId: i.marketId, cents: i.priceCents),
-  ]..sort((a, b) => a.month.compareTo(b.month));
+        PricePoint(
+          month: i.month,
+          marketId: i.marketId,
+          cents: i.priceCents,
+          day: i.boughtOn,
+        ),
+  ]..sort((a, b) => a.compareTo(b));
   return points;
 }
 
@@ -278,6 +297,9 @@ class PriceForecast {
     required this.trendPercentPerMonth,
     required this.cheapestMarketId,
     required this.averageCents,
+    this.weekday,
+    this.monthPart,
+    this.datedPoints = 0,
   });
 
   /// Quantos preços entraram na conta.
@@ -300,6 +322,26 @@ class PriceForecast {
   final String? cheapestMarketId;
 
   final int averageCents;
+
+  /// Dia da semana mais barato (1 = segunda ... 7 = domingo, como
+  /// [DateTime.weekday]), quanto % abaixo dos outros dias e em que mercado
+  /// ele rende mais. null sem preços em dias diferentes o bastante.
+  final DayDeal? weekday;
+
+  /// Parte do mês mais barata: 0 = dias 1 a 10, 1 = 11 a 20, 2 = 21 em
+  /// diante.
+  final DayDeal? monthPart;
+
+  /// Quantos preços têm o dia em que foram pegos.
+  final int datedPoints;
+
+  /// Nada a prever ainda: sem época, dia, mercado nem tendência.
+  bool get empty =>
+      cheapestMonth == null &&
+      weekday == null &&
+      monthPart == null &&
+      cheapestMarketId == null &&
+      (trendPercentPerMonth == null || trendPercentPerMonth!.abs() < 0.1);
 
   /// Com menos de um ano de preços a época do ano ainda é um palpite.
   bool get weak =>
@@ -325,7 +367,10 @@ PriceForecast? forecastPrice(List<PricePoint> history, YearMonth today) {
     (byMonth[p.month.month] ??= []).add(p.cents / yearAvg[p.month.year]!);
   }
   int? cheapest, priciest;
-  if (byMonth.length >= 2) {
+  // Época do ano só com um ano inteiro de preços: com menos, a alta ou a
+  // queda do período se passa por época.
+  final span = history.last.month.index - history.first.month.index;
+  if (byMonth.length >= 2 && span >= 11) {
     double avg(int m) =>
         byMonth[m]!.fold<double>(0, (s, v) => s + v) / byMonth[m]!.length;
     final months = byMonth.keys.toList()
@@ -380,7 +425,22 @@ PriceForecast? forecastPrice(List<PricePoint> history, YearMonth today) {
         (ratios.keys.toList()..sort((a, b) => avg(a).compareTo(avg(b)))).first;
   }
 
+  final dated = [
+    for (final p in history)
+      if (p.day != null) p,
+  ];
+
   return PriceForecast(
+    weekday: cheapestDay(history, (d) => d.weekday),
+    monthPart: cheapestDay(
+      history,
+      (d) => d.day <= 10
+          ? 0
+          : d.day <= 20
+          ? 1
+          : 2,
+    ),
+    datedPoints: dated.length,
     points: history.length,
     cheapestMonth: cheapest,
     priciestMonth: priciest,
@@ -388,6 +448,82 @@ PriceForecast? forecastPrice(List<PricePoint> history, YearMonth today) {
     trendPercentPerMonth: trend,
     cheapestMarketId: cheapestMarket,
     averageCents: average,
+  );
+}
+
+/// Um dia (da semana ou parte do mês) em que o produto sai mais barato.
+class DayDeal {
+  const DayDeal({
+    required this.key,
+    required this.percentBelow,
+    required this.points,
+    this.marketId,
+  });
+
+  /// O dia: [DateTime.weekday] ou a parte do mês (0, 1, 2).
+  final int key;
+
+  /// Quanto % abaixo da média dos outros dias.
+  final double percentBelow;
+
+  /// Quantos preços caíram nesse dia.
+  final int points;
+
+  /// Mercado em que esse dia rende mais (ex.: a terça da carne do Assaí).
+  final String? marketId;
+}
+
+/// Acha o grupo de dias ([group] dá a chave de cada dia) mais barato.
+///
+/// Cada preço é comparado com a média dos preços do produto no mesmo mês e
+/// nos meses vizinhos, em qualquer mercado: assim a inflação e a época do
+/// ano não se misturam com o dia. Precisa de pelo menos 4 preços com dia,
+/// em 2 grupos diferentes, e de uma diferença de 2% ou mais.
+DayDeal? cheapestDay(List<PricePoint> history, int Function(DateTime) group) {
+  final dated = [
+    for (final p in history)
+      if (p.day != null) p,
+  ];
+  if (dated.length < 4) return null;
+  double ratio(PricePoint p) {
+    final near = [
+      for (final q in history)
+        if ((q.month.index - p.month.index).abs() <= 1) q.cents,
+    ];
+    final avg = near.fold<int>(0, (s, c) => s + c) / near.length;
+    return avg == 0 ? 1 : p.cents / avg;
+  }
+
+  final byKey = <int, List<(PricePoint, double)>>{};
+  for (final p in dated) {
+    (byKey[group(p.day!)] ??= []).add((p, ratio(p)));
+  }
+  if (byKey.length < 2) return null;
+  double avgOf(Iterable<(PricePoint, double)> xs) =>
+      xs.fold<double>(0, (s, x) => s + x.$2) / xs.length;
+  final keys = byKey.keys.toList()
+    ..sort((a, b) => avgOf(byKey[a]!).compareTo(avgOf(byKey[b]!)));
+  final best = keys.first;
+  final others = [for (final k in keys.skip(1)) ...byKey[k]!];
+  final percent = (1 - avgOf(byKey[best]!) / avgOf(others)) * 100;
+  if (percent < 2) return null;
+
+  // Em que mercado esse dia é mais barato.
+  final byMarket = <String, List<(PricePoint, double)>>{};
+  for (final x in byKey[best]!) {
+    if (x.$1.marketId != null) (byMarket[x.$1.marketId!] ??= []).add(x);
+  }
+  final market =
+      (byMarket.keys.toList()..sort(
+            (a, b) => avgOf(byMarket[a]!).compareTo(avgOf(byMarket[b]!)),
+          ))
+          .firstOrNull;
+
+  return DayDeal(
+    key: best,
+    percentBelow: percent,
+    points: byKey[best]!.length,
+    marketId: market,
   );
 }
 

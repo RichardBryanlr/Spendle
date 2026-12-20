@@ -24,6 +24,18 @@ String formatPct(double value) =>
 String monthOfYearName(int month) =>
     DateFormat.MMMM(currentIntlLocale).format(DateTime(2000, month));
 
+/// Nome do dia da semana ("terça-feira"), de [DateTime.weekday].
+String weekdayName(int weekday) =>
+    DateFormat.EEEE(currentIntlLocale)
+        .format(DateTime(2024, 1, weekday)); // 1/1/2024 foi uma segunda.
+
+/// Parte do mês da previsão: 0, 1 ou 2.
+String monthPartName(int part) => switch (part) {
+  0 => tr('dias 1 a 10'),
+  1 => tr('dias 11 a 20'),
+  _ => tr('dia 21 em diante'),
+};
+
 String _marketName(List<Market> markets, String? id) =>
     markets.where((m) => m.id == id).firstOrNull?.name ?? tr('outro mercado');
 
@@ -155,12 +167,6 @@ class _PriceFormState extends State<_PriceForm> {
             ),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          tr('Digite só os números: 1299 vira {0}.', [formatCents(1299)]),
-          textAlign: TextAlign.center,
-          style: TextStyle(color: c.muted, fontSize: 12),
-        ),
         DialogActions(onOk: _ok, okLabel: tr('Salvar')),
       ],
     );
@@ -253,8 +259,8 @@ String savingsShort(TripSavings s) => s.savedCents >= 0
 String savingsText(TripSavings s) {
   final base = savingsShort(s);
   return s.items == 1
-      ? tr('{0} no item que já tinha comprado', [base])
-      : tr('{0} nos {1} itens que já tinha comprado', [base, s.items]);
+      ? tr('{0} em 1 item já comprado antes', [base])
+      : tr('{0} em {1} itens já comprados antes', [base, s.items]);
 }
 
 /// Linha da economia desta compra, embaixo de "No carrinho". Só conta o que
@@ -341,6 +347,17 @@ Widget _line(
   ),
 );
 
+/// "terça-feira · −12% no Assaí".
+String _deal(String day, DayDeal deal, List<Market> markets) => [
+  day,
+  deal.marketId == null
+      ? '−${formatPct(deal.percentBelow)}'
+      : tr('−{0} no {1}', [
+          formatPct(deal.percentBelow),
+          _marketName(markets, deal.marketId),
+        ]),
+].join(' · ');
+
 /// Painel de preços de um produto: este mês em cada mercado, o histórico e
 /// a previsão de quando costuma ficar mais barato.
 Future<void> showProductPrices(
@@ -376,8 +393,9 @@ class _ProductPrices extends StatelessWidget {
           month: item.month,
           marketId: item.marketId,
           cents: item.priceCents,
+          day: item.boughtOn,
         ),
-    ]..sort((a, b) => a.month.compareTo(b.month));
+    ]..sort((a, b) => a.compareTo(b));
     final f = forecastPrice(withNow, item.month);
     final change = changeSinceLastTime(all, item);
     final thisMonth = [
@@ -431,60 +449,54 @@ class _ProductPrices extends StatelessWidget {
             bold: i == 0,
           ),
       ],
-      _section(c, tr('Previsão')),
-      if (f == null)
-        Text(
-          tr('Anote o preço para o Spendle começar a acompanhar.'),
-          style: TextStyle(color: c.muted, fontSize: 13),
-        )
-      else ...[
+      // Previsão: só o que já dá para dizer (menos, porém melhor).
+      if (f != null && !f.empty) ...[
+        _section(c, tr('Previsão')),
         if (f.cheapestMonth != null)
           _line(
             c,
-            tr('Costuma ficar mais barato em'),
+            tr('Mês mais barato'),
             monthOfYearName(f.cheapestMonth!),
             color: SpendleColors.ok,
             bold: true,
           ),
-        if (f.priciestMonth != null && f.priciestMonth != f.cheapestMonth)
+        if (f.weekday case final w?)
           _line(
             c,
-            tr('Costuma ficar mais caro em'),
-            monthOfYearName(f.priciestMonth!),
-            color: SpendleColors.danger,
+            tr('Dia mais barato'),
+            _deal(weekdayName(w.key), w, markets),
+            color: SpendleColors.ok,
+            bold: true,
           ),
-        if (f.nextCheap != null)
-          _line(c, tr('Próxima época boa'), f.nextCheap!.longLabel()),
-        if (f.trendPercentPerMonth != null)
+        if (f.monthPart case final m?)
           _line(
             c,
-            tr('Tendência'),
-            f.trendPercentPerMonth!.abs() < 0.1
-                ? tr('estável')
-                : f.trendPercentPerMonth! > 0
-                ? tr('subindo {0} por mês', [
-                    formatPct(f.trendPercentPerMonth!),
-                  ])
-                : tr('caindo {0} por mês', [
-                    formatPct(f.trendPercentPerMonth!),
-                  ]),
+            tr('Parte do mês mais barata'),
+            _deal(monthPartName(m.key), m, markets),
+            color: SpendleColors.ok,
+            bold: true,
           ),
         if (f.cheapestMarketId != null)
           _line(
             c,
-            tr('Mercado que costuma cobrar menos'),
+            tr('Mercado mais barato'),
             _marketName(markets, f.cheapestMarketId),
           ),
-        _line(c, tr('Preço médio'), formatCents(f.averageCents)),
+        if (f.trendPercentPerMonth case final t? when t.abs() >= 0.1)
+          _line(
+            c,
+            tr('Tendência'),
+            t > 0
+                ? tr('▲ {0} por mês', [formatPct(t)])
+                : tr('▼ {0} por mês', [formatPct(t)]),
+            color: t > 0 ? SpendleColors.danger : SpendleColors.ok,
+          ),
         if (f.weak)
           Padding(
-            padding: const EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.only(top: 4),
             child: Text(
-              tr(
-                'Ainda são poucos preços ({0}). A cada compra anotada a previsão fica mais certa; a época do ano fica boa depois de um ano de compras.',
-                [f.points],
-              ),
-              style: TextStyle(color: c.muted, fontSize: 12, height: 1.35),
+              tr('Palpite: só {0} preços até agora.', [f.points]),
+              style: TextStyle(color: c.muted, fontSize: 12),
             ),
           ),
       ],
@@ -493,7 +505,7 @@ class _ProductPrices extends StatelessWidget {
         for (final p in withNow.reversed.take(12))
           _line(
             c,
-            '${p.month.longLabel()} · ${_marketName(markets, p.marketId)}',
+            '${p.day == null ? p.month.longLabel() : DateFormat('EEE, d MMM yyyy', currentIntlLocale).format(p.day!)} · ${_marketName(markets, p.marketId)}',
             formatCents(p.cents),
           ),
       ],
@@ -547,31 +559,21 @@ class _MarketComparison extends StatelessWidget {
       for (final i in list)
         if (i.checked && !i.launched) i,
     ]);
-    final trips = pastTrips(all).take(8).toList();
+    // Só as idas que dá para comparar com a anterior.
+    final trips = pastTrips(all)
+        .where((t) => t.savings != null)
+        .take(6)
+        .toList();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DialogLabel(tr('Comparar mercados'), size: 18),
-        if (h != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              tr(
-                'A lista de {0} contra os outros mercados, só nos produtos com preço nos dois.',
-                [h.name],
-              ),
-              textAlign: TextAlign.center,
-              style: TextStyle(color: c.muted, fontSize: 12.5, height: 1.35),
-            ),
-          ),
-        _section(c, tr('Esta lista em outros mercados')),
+        _section(c, tr('Os mesmos produtos em outros mercados')),
         if (compared.isEmpty)
           Text(
-            tr(
-              'Copie a lista para outro mercado e anote os preços de lá para comparar.',
-            ),
+            tr('Copie a lista e anote os preços de lá.'),
             style: TextStyle(color: c.muted, fontSize: 13),
           )
         else
@@ -599,46 +601,41 @@ class _MarketComparison extends StatelessWidget {
                   : null,
               bold: m == compared.first && m.diffCents < 0,
             ),
-        _section(c, tr('Suas idas ao mercado')),
-        if (now != null)
-          _line(
-            c,
-            tr('Agora · {0}', [h?.name ?? tr('Mercado')]),
-            savingsShort(now),
-            color: now.savedCents >= 0
-                ? SpendleColors.ok
-                : SpendleColors.danger,
-            bold: true,
-          ),
-        if (trips.isEmpty && now == null)
-          Text(
-            tr(
-              'Depois de tocar em Paguei, cada compra aparece aqui com quanto economizou ou gastou a mais, só nos itens que você pegou.',
+        if (now != null || trips.isNotEmpty) ...[
+          _section(c, tr('Cada ida, contra a vez anterior')),
+          if (now != null) _signedLine(c, tr('Agora'), now, bold: true),
+          for (final t in trips)
+            _signedLine(
+              c,
+              '${t.month.longLabel()} · ${_marketName(markets, t.marketId)}',
+              t.savings!,
             ),
-            style: TextStyle(color: c.muted, fontSize: 13),
-          ),
-        for (final t in trips)
-          _line(
-            c,
-            '${t.month.longLabel()} · ${_marketName(markets, t.marketId)}',
-            t.savings == null
-                ? tr('primeira vez')
-                : t.savings!.savedCents == 0
-                ? tr('mesmo preço')
-                : t.savings!.savedCents > 0
-                ? tr('economizou {0}', [formatPct(t.savings!.percent)])
-                : tr('{0} a mais', [formatPct(t.savings!.percent)]),
-            color: t.savings == null || t.savings!.savedCents == 0
-                ? c.muted
-                : t.savings!.savedCents >= 0
-                ? SpendleColors.ok
-                : SpendleColors.danger,
-          ),
+        ],
         _closeButton(context),
       ],
     );
   }
 }
+
+/// "−2,6%" em verde (economizou) ou "+3,1%" em vermelho (gastou a mais).
+Widget _signedLine(
+  SpendleColors c,
+  String label,
+  TripSavings s, {
+  bool bold = false,
+}) => _line(
+  c,
+  label,
+  s.savedCents == 0
+      ? tr('mesmo preço')
+      : '${s.savedCents > 0 ? '−' : '+'}${formatPct(s.percent)}',
+  color: s.savedCents > 0
+      ? SpendleColors.ok
+      : s.savedCents < 0
+      ? SpendleColors.danger
+      : c.muted,
+  bold: bold,
+);
 
 /// Copiar a lista aberta para outros mercados, sem os preços (cada mercado
 /// tem o seu). Itens que já estão lá não se repetem.
@@ -723,10 +720,7 @@ class _CopyFormState extends State<_CopyForm> {
         DialogLabel(tr('Copiar a lista'), size: 18),
         const SizedBox(height: 4),
         Text(
-          tr(
-            'Os {0} itens de {1} vão para os mercados marcados, sem os preços: cada mercado tem o seu.',
-            [widget.count, widget.here.name],
-          ),
+          tr('{0} itens, sem os preços.', [widget.count]),
           textAlign: TextAlign.center,
           style: TextStyle(color: c.muted, fontSize: 12.5, height: 1.35),
         ),
