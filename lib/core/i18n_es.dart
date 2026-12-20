@@ -1861,4 +1861,6 @@ const esStrings = <String, String>{
   'Preço diferente no caixa': 'Precio distinto en la caja',
   'Com check e fora da nota': 'Con check y fuera de la nota',
   'Descontos': 'Descuentos',
+  'Ler etiqueta': 'Leer etiqueta',
+  'Não achei o preço na foto. Chegue mais perto da etiqueta.': 'No encontré el precio en la foto. Acércate más a la etiqueta.',
 };

@@ -1860,4 +1860,6 @@ const enStrings = <String, String>{
   'Preço diferente no caixa': 'Different price at checkout',
   'Com check e fora da nota': 'Checked but not on the receipt',
   'Descontos': 'Discounts',
+  'Ler etiqueta': 'Read price tag',
+  'Não achei o preço na foto. Chegue mais perto da etiqueta.': "Couldn't find the price in the photo. Get closer to the tag.",
 };

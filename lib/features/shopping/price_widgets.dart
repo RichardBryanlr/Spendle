@@ -15,6 +15,9 @@ import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/spendle_widgets.dart';
 import 'price_insights.dart';
+import 'price_tag.dart';
+import 'price_tag_camera.dart';
+import '../../ui/platform/device_kind.dart';
 
 /// "8,5%" no idioma do app (sem sinal).
 String formatPct(double value) =>
@@ -167,8 +170,47 @@ class _PriceFormState extends State<_PriceForm> {
             ),
           ),
         ),
+        // Foto da etiqueta da prateleira: o preço vem sozinho.
+        if (hasPriceTagReader)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: PriceTagButton(
+              onRead: (tag) {
+                if (tag.priceCents != null) {
+                  _price.text = formatCents(tag.priceCents!);
+                }
+              },
+            ),
+          ),
         DialogActions(onOk: _ok, okLabel: tr('Salvar')),
       ],
+    );
+  }
+}
+
+/// "📷 Ler etiqueta": tira a foto da etiqueta de preço e entrega o que leu.
+class PriceTagButton extends StatelessWidget {
+  const PriceTagButton({super.key, required this.onRead});
+
+  final ValueChanged<PriceTag> onRead;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SpendleColors.of(context);
+    return OutlinedButton.icon(
+      key: const ValueKey('price-tag-button'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: c.text,
+        side: BorderSide(color: c.fieldBorder),
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+      ),
+      icon: const Icon(Icons.photo_camera_outlined, size: 18),
+      label: Text(tr('Ler etiqueta')),
+      onPressed: () async {
+        final tag = await scanPriceTag(context);
+        if (tag != null) onRead(tag);
+      },
     );
   }
 }
