@@ -1442,7 +1442,6 @@ const esStrings = <String, String>{
   'Compartilhar a lista "{0}"?': '¿Compartir la lista "{0}"?',
   'Compartilhar o vale "{0}"?': '¿Compartir el vale "{0}"?',
   'Contas do mês': 'Cuentas del mes',
-  'Contas e avulsos ligados entram na divisão da casa e saem do seu total pessoal: você paga só a sua parte. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Las cuentas y gastos sueltos activados entran en la división de la casa y salen de tu total personal: pagas solo tu parte. Para el coche, activa sus cuentas (seguro, impuestos, combustible).',
   'Falta atualizar o banco do Spendle (migração 0021) para escolher o que a casa vê.': 'Falta actualizar la base de datos de Spendle (migración 0021) para elegir lo que ve la casa.',
   'Gastos avulsos de {0}': 'Gastos Sueltos de {0}',
   'Item não encontrado': 'Elemento no encontrado',
@@ -1542,7 +1541,6 @@ const esStrings = <String, String>{
   'Ninguém divide nada: cada um paga as contas que lançou na casa. A casa serve para ver e usar juntos os vales, as listas e as contas ligadas.': 'Nadie divide nada: cada uno paga las cuentas que agregó a la casa. La casa sirve para ver y usar juntos los vales, las listas y las cuentas activadas.',
   'É o que você lançou na casa. Já está descontado do seu saldo.':
       'Es lo que agregaste a la casa. Ya está descontado de tu saldo.',
-  'Contas e avulsos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Las cuentas y gastos sueltos activados aparecen para la casa. Como la casa no tiene división, cada uno sigue pagando las cuentas que agregó. Para el auto, activa sus cuentas (seguro, impuestos, combustible).',
   'Sobre você': 'Sobre ti',
   'O Spendle usa isso para preencher as contas por você. Dá para mudar depois em Ajustes.': 'Spendle lo usa para completar las cuentas por ti. Puedes cambiarlo después en Ajustes.',
   'Seu nome:': 'Tu nombre:',
@@ -1779,4 +1777,11 @@ const esStrings = <String, String>{
   'O Spendle não conseguiu trocar a pasta dele: outro programa estava usando a pasta. Feche janelas abertas nela e toque em Atualizar agora.': 'Spendle no pudo reemplazar su carpeta: otro programa la estaba usando. Cierra las ventanas abiertas en ella y toca Actualizar ahora.',
   'O Windows não deixou colocar a versão nova no lugar, e a versão de antes continuou. Toque em Atualizar agora para tentar de novo.': 'Windows no dejó poner la versión nueva en su lugar, y siguió la versión anterior. Toca Actualizar ahora para intentarlo de nuevo.',
   'A troca parou no meio e este Spendle abriu da pasta {0}. Renomeie a pasta de volta, ou baixe a versão nova pelo navegador.': 'La actualización se detuvo a la mitad y este Spendle se abrió desde la carpeta {0}. Vuelve a cambiarle el nombre a la carpeta, o descarga la versión nueva en el navegador.',
+  'Contas, avulsos e financiamentos ligados aparecem para a casa. Como a casa está sem divisão, cada um continua pagando as contas que lançou. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Las cuentas, gastos sueltos y financiamientos activados aparecen para la casa. Como la casa no tiene división, cada uno sigue pagando las cuentas que agregó. Para el auto, activa sus cuentas (seguro, impuestos, combustible).',
+  'Contas, avulsos e financiamentos ligados entram na divisão da casa e saem do seu total pessoal: você paga só a sua parte. Para o carro, ligue as contas dele (seguro, IPVA, combustível).': 'Las cuentas, gastos sueltos y financiamientos activados entran en la división de la casa y salen de tu total personal: pagas solo tu parte. Para el coche, activa sus cuentas (seguro, impuestos, combustible).',
+  'parcela {0}/{1}: {2}': 'cuota {0}/{1}: {2}',
+  'Saldo devedor {0}': 'Saldo pendiente {0}',
+  'Nenhum financiamento rolando.': 'Ningún financiamiento en curso.',
+  'Falta atualizar o banco do Spendle (migração 0031) para pôr financiamentos na casa.': 'Falta actualizar la base de datos de Spendle (migración 0031) para poner financiamientos en la casa.',
+  '{0} · só quem lançou muda': '{0} · solo quien lo agregó puede cambiarlo',
 };

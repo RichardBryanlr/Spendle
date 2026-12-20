@@ -43,13 +43,13 @@ select public.t_ok(not exists (
   select 1 from information_schema.columns
    where table_schema = 'public' and column_name in ('household_id', 'goal_id')
      and table_name in ('user_settings', 'extra_incomes', 'cards', 'products',
-                        'financings', 'companies', 'salary_benefits')),
+                        'companies', 'salary_benefits')),
   'tabelas pessoais não têm casa nem meta');
 select public.t_ok(not exists (
   select 1 from pg_policies
    where schemaname = 'public'
      and tablename in ('user_settings', 'extra_incomes', 'cards', 'products',
-                       'financings', 'companies', 'salary_benefits')
+                       'companies', 'salary_benefits')
      and (qual is distinct from '(user_id = ( SELECT auth.uid() AS uid))'
           or (with_check is not null
               and with_check <> '(user_id = ( SELECT auth.uid() AS uid))'))),
