@@ -17,6 +17,7 @@ import '../scanner/product_code.dart';
 import 'list_payment.dart';
 import 'market_bar.dart';
 import 'price_insights.dart';
+import 'price_tag.dart';
 import 'price_widgets.dart';
 import 'product_memory.dart';
 import 'product_name_dialog.dart';
@@ -562,6 +563,7 @@ class _NewItemFormState extends State<_NewItemForm> {
   final _qty = TextEditingController(text: '1');
   bool _tried = false;
   bool _priceTouched = false;
+  String? _barcode;
 
   bool get _nameOk => _name.text.trim().isNotEmpty;
 
@@ -603,9 +605,20 @@ class _NewItemFormState extends State<_NewItemForm> {
         householdId: widget.householdId,
         companyId: widget.householdId == null ? widget.companyId : null,
         marketId: widget.marketId,
+        barcode: _barcode,
       ),
     );
   }
+
+  /// Foto da etiqueta: nome (se ainda vazio), preço e código.
+  void _fromTag(PriceTag tag) => setState(() {
+    if (_name.text.trim().isEmpty && tag.name != null) _name.text = tag.name!;
+    if (tag.priceCents != null) {
+      _price.text = formatCents(tag.priceCents!);
+      _priceTouched = true;
+    }
+    _barcode = tag.barcode ?? _barcode;
+  });
 
   @override
   Widget build(BuildContext context) => Column(
@@ -657,6 +670,11 @@ class _NewItemFormState extends State<_NewItemForm> {
           ),
         ],
       ),
+      if (hasPriceTagReader)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: PriceTagButton(onRead: _fromTag),
+        ),
       DialogActions(onOk: _ok, okLabel: tr('Adicionar')),
     ],
   );

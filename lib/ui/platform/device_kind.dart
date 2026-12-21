@@ -19,3 +19,10 @@ bool get hasCameraScanner =>
     defaultTargetPlatform == TargetPlatform.android ||
     defaultTargetPlatform == TargetPlatform.iOS ||
     defaultTargetPlatform == TargetPlatform.macOS;
+
+/// Aparelhos que leem o texto da etiqueta de preço na foto (o leitor de
+/// texto roda no próprio celular, sem internet): só o app de Android e iOS.
+bool get hasPriceTagReader =>
+    !kIsWeb &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
