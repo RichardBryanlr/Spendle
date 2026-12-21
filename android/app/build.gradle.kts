@@ -52,7 +52,18 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            // Regras do R8 para os plugins da câmera da etiqueta.
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
+    }
+
+    // O lint da publicação quebra dentro do plugin camera_android_camerax
+    // (erro do próprio lint, não do código do app) e parava o APK.
+    lint {
+        checkReleaseBuilds = false
     }
 }
 

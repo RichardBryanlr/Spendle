@@ -53,4 +53,6 @@ jobs:
           distribution: temurin
           java-version: "17"
       - run: flutter pub get --enforce-lockfile
-      - run: flutter build apk --debug
+      # Como na publicação (release, com R8), para pegar no PR o que só
+      # quebra no APK de verdade. Sem a chave, assina com a de debug.
+      - run: flutter build apk --release --target-platform android-arm64
