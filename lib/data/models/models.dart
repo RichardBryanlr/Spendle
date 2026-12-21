@@ -805,6 +805,8 @@ class ShoppingItem implements Entity {
     this.hasLaunchedColumn = false,
     this.boughtOn,
     this.hasBoughtOnColumn = false,
+    this.inList = true,
+    this.hasInListColumn = false,
   });
 
   factory ShoppingItem.fromMap(Map<String, dynamic> map) => ShoppingItem(
@@ -822,6 +824,8 @@ class ShoppingItem implements Entity {
     hasLaunchedColumn: map.containsKey('launched_expense_id'),
     boughtOn: _parseDate(map['bought_on']),
     hasBoughtOnColumn: map.containsKey('bought_on'),
+    inList: (map['in_list'] as bool?) ?? true,
+    hasInListColumn: map.containsKey('in_list'),
   );
 
   @override
@@ -863,6 +867,13 @@ class ShoppingItem implements Entity {
   /// O banco já tem a coluna bought_on (migração 0032).
   final bool hasBoughtOnColumn;
 
+  /// Está na lista da vez. false = já foi pago num "Paguei" e ficou só no
+  /// histórico (ver shopping_history.dart). Coluna da migração 0033.
+  final bool inList;
+
+  /// O banco já tem a coluna in_list (migração 0033).
+  final bool hasInListColumn;
+
   /// Já virou gasto: não entra de novo no "Lançar no vale".
   bool get launched => launchedExpenseId != null;
 
@@ -877,6 +888,10 @@ class ShoppingItem implements Entity {
     String? launchedExpenseId,
     DateTime? boughtOn,
     bool clearBoughtOn = false,
+    bool? inList,
+    // Troca o código de barras (outro tamanho do produto); null apaga.
+    bool replaceBarcode = false,
+    String? newBarcode,
   }) => ShoppingItem(
     id: id,
     month: month,
@@ -884,7 +899,7 @@ class ShoppingItem implements Entity {
     priceCents: priceCents ?? this.priceCents,
     quantity: quantity ?? this.quantity,
     checked: checked ?? this.checked,
-    barcode: barcode,
+    barcode: replaceBarcode ? newBarcode : barcode,
     householdId: householdId,
     companyId: companyId,
     marketId: marketId ?? this.marketId,
@@ -892,6 +907,8 @@ class ShoppingItem implements Entity {
     hasLaunchedColumn: hasLaunchedColumn,
     boughtOn: clearBoughtOn ? null : (boughtOn ?? this.boughtOn),
     hasBoughtOnColumn: hasBoughtOnColumn,
+    inList: inList ?? this.inList,
+    hasInListColumn: hasInListColumn,
   );
 
   @override
@@ -914,6 +931,8 @@ class ShoppingItem implements Entity {
       'launched_expense_id': launchedExpenseId,
     // Só vai quando o banco já tem a coluna (migração 0032).
     if (hasBoughtOnColumn) 'bought_on': _formatDate(boughtOn),
+    // Idem para a 0033: sem a coluna, a lista continua salvando.
+    if (hasInListColumn || !inList) 'in_list': inList,
   };
 }
 

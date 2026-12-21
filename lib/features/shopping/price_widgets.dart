@@ -17,6 +17,7 @@ import '../../ui/widgets/spendle_widgets.dart';
 import 'price_insights.dart';
 import 'price_tag.dart';
 import 'price_tag_camera.dart';
+import 'size_compare.dart';
 import '../../ui/platform/device_kind.dart';
 
 /// "8,5%" no idioma do app (sem sinal).
@@ -51,12 +52,17 @@ class PriceButton extends StatelessWidget {
     required this.onChanged,
     required this.itemName,
     this.width = 104,
+    this.onSwap,
   });
 
   final int cents;
   final String itemName;
   final ValueChanged<int> onChanged;
   final double width;
+
+  /// Trocar o item por outro tamanho (nome com o tamanho novo e o preço
+  /// dele), escolhido em "Comparar tamanhos".
+  final ValueChanged<SizeSwap>? onSwap;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +88,7 @@ class PriceButton extends StatelessWidget {
                 context,
                 name: itemName,
                 cents: cents,
+                onSwap: onSwap,
               );
               if (v != null) onChanged(v);
             },
@@ -111,17 +118,19 @@ Future<int?> showPriceDialog(
   BuildContext context, {
   required String name,
   required int cents,
+  ValueChanged<SizeSwap>? onSwap,
 }) => showSpendleDialog<int>(
   context,
   width: 360,
-  builder: (_) => _PriceForm(name: name, cents: cents),
+  builder: (_) => _PriceForm(name: name, cents: cents, onSwap: onSwap),
 );
 
 class _PriceForm extends StatefulWidget {
-  const _PriceForm({required this.name, required this.cents});
+  const _PriceForm({required this.name, required this.cents, this.onSwap});
 
   final String name;
   final int cents;
+  final ValueChanged<SizeSwap>? onSwap;
 
   @override
   State<_PriceForm> createState() => _PriceFormState();
@@ -137,6 +146,17 @@ class _PriceFormState extends State<_PriceForm> {
   }
 
   void _ok() => Navigator.of(context).pop(parseCents(_price.text));
+
+  Future<void> _compare() async {
+    final swap = await showSizeComparison(
+      context,
+      name: widget.name,
+      cents: parseCents(_price.text),
+    );
+    if (swap == null || !mounted) return;
+    widget.onSwap?.call(swap);
+    Navigator.of(context).pop();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -155,6 +175,7 @@ class _PriceFormState extends State<_PriceForm> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: [MoneyInputFormatter()],
           onSubmitted: (_) => _ok(),
+          onChanged: (_) => setState(() {}),
           style: TextStyle(
             color: c.text,
             fontSize: 34,
@@ -170,6 +191,34 @@ class _PriceFormState extends State<_PriceForm> {
             ),
           ),
         ),
+        // Preço por kg ou litro, quando o nome traz o tamanho ("990g").
+        if (unitPriceText(widget.name, parseCents(_price.text))
+            case final perUnit?)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              perUnit,
+              key: const ValueKey('price-per-unit'),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: c.text.withValues(alpha: 0.7)),
+            ),
+          ),
+        if (widget.onSwap != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: OutlinedButton.icon(
+              key: const ValueKey('compare-sizes-button'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: c.text,
+                side: BorderSide(color: c.fieldBorder),
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+              icon: const Icon(Icons.balance_outlined, size: 18),
+              label: Text(tr('Comparar com outro tamanho')),
+              onPressed: _compare,
+            ),
+          ),
         // Foto da etiqueta da prateleira: o preço vem sozinho.
         if (hasPriceTagReader)
           Padding(

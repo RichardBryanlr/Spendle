@@ -512,7 +512,8 @@ Future<void> showMarketPicker(BuildContext context, WidgetRef ref) {
             i.month == month &&
             i.householdId == m.householdId &&
             i.companyId == m.companyId &&
-            effectiveMarketId(i, markets) == m.id,
+            effectiveMarketId(i, markets) == m.id &&
+            i.inList,
       )
       .length;
   return showSpendleDialog<void>(

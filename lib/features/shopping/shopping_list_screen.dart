@@ -18,16 +18,112 @@ import 'list_payment.dart';
 import 'market_bar.dart';
 import 'price_insights.dart';
 import 'price_tag.dart';
+import 'price_tag_camera.dart';
 import 'price_widgets.dart';
 import 'product_memory.dart';
 import 'product_name_dialog.dart';
+import 'shopping_history.dart';
 import '../../core/i18n.dart';
 
+/// Logo depois do código de barras, no celular, a câmera já abre na
+/// etiqueta de preço: o preço lido vale sozinho, sem tocar em nada, e fica
+/// no item. Devolve o item com o preço novo (ou o mesmo, se a pessoa fechar
+/// a câmera ou o aparelho não ler etiquetas).
+Future<ShoppingItem> readPriceAfterScan(
+  BuildContext context,
+  WidgetRef ref,
+  ShoppingItem item,
+) async {
+  if (!hasPriceTagReader || !context.mounted) return item;
+  final tag = await scanPriceTag(context, autoUse: true);
+  final cents = tag?.priceCents;
+  if (cents == null || cents <= 0 || !context.mounted) return item;
+  final priced = item.copyWith(priceCents: cents);
+  await runGuarded(
+    context,
+    () => ref.read(repositoryProvider).shoppingItems.upsert(priced),
+  );
+  await rememberPrice(
+    ref,
+    name: item.name,
+    priceCents: cents,
+    barcode: item.barcode,
+  );
+  return priced;
+}
+
+/// Põe na lista um pacote da balança (queijo, frios, carne). Cada pacote é
+/// um item, com o valor que veio no código; o nome vem da memória pelo
+/// código do produto, igual em todos os pacotes dele.
+Future<void> addScaleItem(
+  BuildContext context,
+  WidgetRef ref,
+  ScaleLabel scale,
+) async {
+  final repo = ref.read(repositoryProvider);
+  final houseId = ref.read(shoppingHouseholdIdProvider);
+  final company = houseId == null ? ref.read(activeCompanyProvider) : null;
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final products = ref.read(productsProvider).value ?? const <Product>[];
+  final known = findProduct(products, barcode: scale.productCode);
+  final name =
+      known?.name ??
+      await showProductNameDialog(
+        context,
+        code: scale.productCode,
+        // As bases abertas não conhecem códigos de balança.
+        lookup: Future.value(null),
+      );
+  if (name == null || name.trim().isEmpty || !context.mounted) return;
+  final item = ShoppingItem(
+    id: newId(),
+    month: ref.read(selectedMonthProvider),
+    name: name.trim(),
+    priceCents: scale.totalCents,
+    barcode: scale.productCode,
+    householdId: houseId,
+    companyId: company?.id,
+    marketId: ref.read(activeMarketProvider)?.id,
+  );
+  await runGuarded(context, () => repo.shoppingItems.upsert(item));
+  if (known == null) {
+    final userId = ref.read(userIdProvider);
+    await repo.products.upsert(
+      Product(
+        id: productId(userId, barcode: scale.productCode, name: name),
+        name: name.trim(),
+        barcode: scale.productCode,
+      ),
+    );
+  }
+  if (!context.mounted) return;
+  // O código não trouxe o valor (balança que grava o peso): lê na etiqueta.
+  final priced = scale.totalCents > 0
+      ? item
+      : await readPriceAfterScan(context, ref, item);
+  messenger?.showSnackBar(
+    SnackBar(
+      content: Text(
+        priced.priceCents > 0
+            ? tr('{0}: pacote de {1}', [
+                item.name,
+                formatCents(priced.priceCents),
+              ])
+            : tr('{0} adicionado', [item.name]),
+      ),
+    ),
+  );
+}
+
 /// Lê um código de barras e põe o produto na lista: nome pela memória ou
-/// pelas bases abertas da Open Food Facts, preço pelo último pago.
+/// pelas bases abertas da Open Food Facts, preço pelo último pago. No
+/// celular, em seguida lê o preço na etiqueta ([readPriceAfterScan]).
 Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
   final code = await scanCode(context, ScanKind.barcode);
   if (code == null || !context.mounted) return;
+  // Etiqueta da balança: o preço do pacote já vem no código.
+  final scale = scaleLabelOf(code);
+  if (scale != null) return addScaleItem(context, ref, scale);
   final repo = ref.read(repositoryProvider);
   final month = ref.read(selectedMonthProvider);
   // Num mercado da casa, o item fica na casa.
@@ -44,16 +140,20 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
   // Já está na lista: soma 1 na quantidade.
   final existing = items.where((i) => sameBarcode(i.barcode, code)).firstOrNull;
   if (existing != null) {
-    await runGuarded(
-      context,
-      () => repo.shoppingItems.upsert(
-        existing.copyWith(quantity: existing.quantity + 1),
-      ),
-    );
+    final more = existing.copyWith(quantity: existing.quantity + 1);
+    await runGuarded(context, () => repo.shoppingItems.upsert(more));
+    if (!context.mounted) return;
+    final priced = await readPriceAfterScan(context, ref, more);
     messenger?.showSnackBar(
       SnackBar(
         content: Text(
-          tr('{0}: agora {1} unidades', [existing.name, existing.quantity + 1]),
+          priced.priceCents != more.priceCents
+              ? tr('{0}: agora {1} unidades, por {2}', [
+                  existing.name,
+                  more.quantity,
+                  formatCents(priced.priceCents),
+                ])
+              : tr('{0}: agora {1} unidades', [existing.name, more.quantity]),
         ),
       ),
     );
@@ -80,21 +180,17 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
     barcode: code,
     name: name,
   );
-  await runGuarded(
-    context,
-    () => repo.shoppingItems.upsert(
-      ShoppingItem(
-        id: newId(),
-        month: month,
-        name: name.trim(),
-        priceCents: price,
-        barcode: code,
-        householdId: houseId,
-        companyId: company?.id,
-        marketId: market,
-      ),
-    ),
+  final item = ShoppingItem(
+    id: newId(),
+    month: month,
+    name: name.trim(),
+    priceCents: price,
+    barcode: code,
+    householdId: houseId,
+    companyId: company?.id,
+    marketId: market,
   );
+  await runGuarded(context, () => repo.shoppingItems.upsert(item));
   // Guarda o nome para a próxima leitura, mesmo sem preço ainda.
   if (known == null) {
     final userId = ref.read(userIdProvider);
@@ -106,6 +202,18 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
       ),
     );
   }
+  if (!context.mounted) return;
+  final priced = await readPriceAfterScan(context, ref, item);
+  if (priced.priceCents != price) {
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(
+          tr('{0} por {1}', [name.trim(), formatCents(priced.priceCents)]),
+        ),
+      ),
+    );
+    return;
+  }
   messenger?.showSnackBar(
     SnackBar(
       content: Text(
@@ -115,6 +223,42 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
       ),
     ),
   );
+}
+
+/// Aviso de item já lançado que está na tela agora, e o messenger que o
+/// mostra.
+ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _launchedNotice;
+ScaffoldMessengerState? _launchedNoticeMessenger;
+
+/// Mostra o aviso de item já lançado uma vez só. Cada toque no check punha
+/// mais um aviso na fila do ScaffoldMessenger, de 4 s cada; tocando algumas
+/// vezes, o mesmo aviso voltava sem parar depois de sumir. Enquanto um está
+/// na tela, os toques seguintes não enfileiram outro.
+void _showLaunchedNotice(BuildContext context) {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  if (messenger == null) return;
+  if (_launchedNotice != null &&
+      identical(_launchedNoticeMessenger, messenger) &&
+      messenger.mounted) {
+    return;
+  }
+  final notice = messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        tr(
+          'Esse item já foi lançado. Para desfazer, apague o gasto em Vales ou em Gastos Avulsos.',
+        ),
+      ),
+    ),
+  );
+  _launchedNotice = notice;
+  _launchedNoticeMessenger = messenger;
+  notice.closed.whenComplete(() {
+    if (identical(_launchedNotice, notice)) {
+      _launchedNotice = null;
+      _launchedNoticeMessenger = null;
+    }
+  });
 }
 
 /// "Lista de compras" (antiga squarearea4):
@@ -325,6 +469,24 @@ class ShoppingListScreen extends ConsumerWidget {
                                   barcode: item.barcode,
                                 );
                               },
+                              // Outro tamanho saiu mais em conta: o item
+                              // fica com o tamanho e o preço dele.
+                              onSwap: (swap) {
+                                save(
+                                  item.copyWith(
+                                    name: swap.name,
+                                    priceCents: swap.cents,
+                                    replaceBarcode: true,
+                                    newBarcode: swap.barcode,
+                                  ),
+                                );
+                                rememberPrice(
+                                  ref,
+                                  name: swap.name,
+                                  priceCents: swap.cents,
+                                  barcode: swap.barcode,
+                                );
+                              },
                             ),
                             if (phone)
                               Flexible(
@@ -390,16 +552,7 @@ class ShoppingListScreen extends ConsumerWidget {
                                 // Desmarcar um item lançado deixaria o gasto
                                 // com um valor que a lista não mostra mais.
                                 if (item.launched) {
-                                  ScaffoldMessenger.maybeOf(context)
-                                      ?.showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            tr(
-                                              'Esse item já foi lançado. Para desfazer, apague o gasto em Vales ou em Gastos Avulsos.',
-                                            ),
-                                          ),
-                                        ),
-                                      );
+                                  _showLaunchedNotice(context);
                                   return;
                                 }
                                 // Guarda o dia em que pegou: a previsão
@@ -442,6 +595,18 @@ class ShoppingListScreen extends ConsumerWidget {
                               child: Labeled(
                                 label: tr('No carrinho'),
                                 child: ValuePill(cents: inCart),
+                              ),
+                            ),
+                            // O que já foi comprado volta para a lista
+                            // com um toque.
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: CircleIconButton(
+                                key: const ValueKey('historico'),
+                                icon: SpendleIcons.book,
+                                size: 32,
+                                tooltip: tr('Histórico de itens'),
+                                onPressed: () => showShoppingHistory(context),
                               ),
                             ),
                             Padding(
