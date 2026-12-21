@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n.dart';
 import '../../core/market_colors.dart';
-import '../../core/money.dart';
 import '../cards/card_carousel.dart' show Card3D;
 import '../cards/card_editor.dart';
 import '../../data/models/models.dart';
@@ -206,7 +205,7 @@ class _MarketCardState extends ConsumerState<MarketCard> {
     final markets = ref.watch(spaceMarketsProvider);
     if (active == null) return const SizedBox.shrink();
     final items = ref.watch(monthShoppingItemsProvider).value ?? const [];
-    final total = items.fold<int>(0, (s, i) => s + i.totalCents);
+    final picked = items.where((i) => i.checked).length;
     final h = MarketCard.height(context);
     return Semantics(
       button: true,
@@ -242,7 +241,7 @@ class _MarketCardState extends ConsumerState<MarketCard> {
           child: MarketCardFace(
             market: active,
             count: items.length,
-            totalCents: total,
+            picked: picked,
             height: h,
             canSwitch: markets.length > 1,
             fromHouse: _houseMarketInPersonal(ref, active),
@@ -260,13 +259,14 @@ bool _houseMarketInPersonal(WidgetRef ref, Market m) =>
     ref.read(shoppingCompanyIdProvider) == null;
 
 /// Desenho do cartão de um mercado: gradiente da cor principal, faixa na
-/// cor de destaque, nome, itens e total.
+/// cor de destaque, nome, quantos itens e quantos já foram pegos (sem o
+/// total da lista: só vale o que vai para o carrinho).
 class MarketCardFace extends StatelessWidget {
   const MarketCardFace({
     super.key,
     required this.market,
     required this.count,
-    required this.totalCents,
+    this.picked = 0,
     this.height = 76,
     this.canSwitch = true,
     this.colors,
@@ -275,7 +275,7 @@ class MarketCardFace extends StatelessWidget {
 
   final Market market;
   final int count;
-  final int totalCents;
+  final int picked;
   final double height;
 
   /// Há outros mercados: o selo diz "Trocar"; senão, "Mercados".
@@ -396,7 +396,12 @@ class MarketCardFace extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            '${count == 1 ? tr('1 item') : tr('{0} itens', [count])} · ${formatCents(totalCents)}',
+                            [
+                              count == 1
+                                  ? tr('1 item')
+                                  : tr('{0} itens', [count]),
+                              if (picked > 0) tr('{0} no carrinho', [picked]),
+                            ].join(' · '),
                             maxLines: 1,
                             style: TextStyle(
                               color: detail,
@@ -786,7 +791,6 @@ class _MarketEditorFormState extends State<_MarketEditorForm> {
         MarketCardFace(
           market: Market(id: '', name: text.isEmpty ? tr('Mercado') : text),
           count: 0,
-          totalCents: 0,
           colors: _pair,
         ),
         const SizedBox(height: 18),

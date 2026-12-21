@@ -16,6 +16,8 @@ import '../scanner/scanner_screen.dart';
 import '../scanner/product_code.dart';
 import 'list_payment.dart';
 import 'market_bar.dart';
+import 'price_insights.dart';
+import 'price_widgets.dart';
 import 'product_memory.dart';
 import 'product_name_dialog.dart';
 import '../../core/i18n.dart';
@@ -115,7 +117,8 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
 }
 
 /// "Lista de compras" (antiga squarearea4):
-/// [Nome] [R$ 0,00] [Qtd] (✔) [lixeira] ... Total (+) No carrinho
+/// [Nome] [▲ 8%] [R$ 0,00] [Qtd] (✔) [lixeira] ... No carrinho (+), a
+/// economia da compra e o Paguei.
 class ShoppingListScreen extends ConsumerWidget {
   const ShoppingListScreen({super.key});
 
@@ -131,6 +134,7 @@ class ShoppingListScreen extends ConsumerWidget {
     final products = ref.watch(productsProvider).value ?? const <Product>[];
     final allItems =
         ref.watch(shoppingItemsProvider).value ?? const <ShoppingItem>[];
+    final markets = ref.watch(spaceMarketsProvider);
     final c = SpendleColors.of(context);
     // Gastos com vale, para a etiqueta dos itens lançados dizer "No vale".
     final voucherIds = {
@@ -178,6 +182,44 @@ class ShoppingListScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            // Levar a lista para outros mercados e comparar os preços.
+            if (markets.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Tooltip(
+                        message: tr('Copiar a lista para outros mercados'),
+                        child: PillButton(
+                          key: const ValueKey('copy-list'),
+                          label: tr('Copiar lista'),
+                          icon: SpendleIcons.copy,
+                          primary: false,
+                          height: 30,
+                          fontSize: 12.5,
+                          onPressed: () => copyListToMarkets(context, ref),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Tooltip(
+                        message: tr('Comparar preços entre mercados'),
+                        child: PillButton(
+                          key: const ValueKey('compare-markets'),
+                          label: tr('Comparar preços'),
+                          icon: SpendleIcons.sparkle,
+                          primary: false,
+                          height: 30,
+                          fontSize: 12.5,
+                          onPressed: () => showMarketComparison(context, ref),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Expanded(
               child: AsyncBody(
                 value: items,
@@ -188,10 +230,21 @@ class ShoppingListScreen extends ConsumerWidget {
                           ? a.name.compareTo(b.name)
                           : (a.checked ? 1 : -1),
                     );
-                  final total = list.fold<int>(0, (s, i) => s + i.totalCents);
+                  // Sem total da lista: só vale o que foi pego.
                   final inCart = list
                       .where((i) => i.checked)
                       .fold<int>(0, (s, i) => s + i.totalCents);
+                  // Economia desta ida: só os itens pegos e ainda não pagos.
+                  final savings = tripSavings(allItems, [
+                    for (final i in list)
+                      if (i.checked && !i.launched) i,
+                  ]);
+                  void openPrices(ShoppingItem i) => showProductPrices(
+                    context,
+                    item: i,
+                    all: allItems,
+                    markets: markets,
+                  );
                   Future<void> save(ShoppingItem i) =>
                       runGuarded(context, () => repo.shoppingItems.upsert(i));
 
@@ -212,9 +265,17 @@ class ShoppingListScreen extends ConsumerWidget {
                           name: NameCell(
                             value: item.name,
                             focusTitle: tr('Renomear item'),
-                            details: item.quantity == 1
-                                ? formatCents(item.priceCents)
-                                : '${item.quantity} × ${formatCents(item.priceCents)}',
+                            details: [
+                              item.quantity == 1
+                                  ? formatCents(item.priceCents)
+                                  : '${item.quantity} × ${formatCents(item.priceCents)}',
+                              if (cheaperElsewhere(allItems, item, markets)
+                                  case final best?)
+                                tr('{0} no {1}', [
+                                  formatCents(best.cents),
+                                  best.market.name,
+                                ]),
+                            ].join(' · '),
                             onRename: (t) {
                               // Produto já comprado antes: preenche o último preço
                               // (deste mercado, se já comprou aqui).
@@ -244,45 +305,35 @@ class ShoppingListScreen extends ConsumerWidget {
                                 child: launchedBadge(item),
                               ),
                             if (!phone)
-                              _PriceTrend(
-                                product: findProduct(
-                                  products,
-                                  barcode: item.barcode,
+                              PriceChangeChip(
+                                change: changeSinceLastTime(allItems, item),
+                                onTap: () => openPrices(item),
+                              ),
+                            // Preço grande: toque abre o painel com o número
+                            // em letra grande e o teclado de números.
+                            PriceButton(
+                              width: phone ? 100 : 96,
+                              cents: item.priceCents,
+                              itemName: item.name,
+                              onChanged: (cents) {
+                                save(item.copyWith(priceCents: cents));
+                                rememberPrice(
+                                  ref,
                                   name: item.name,
-                                ),
-                                c: c,
-                              ),
-                            SizedBox(
-                              width: phone ? 104 : 86,
-                              child: InlineField(
-                                value: formatCents(item.priceCents),
-                                money: true,
-                                textAlign: phone
-                                    ? TextAlign.start
-                                    : TextAlign.center,
-                                padding: phone
-                                    ? phoneDetailPadding
-                                    : InlineField.defaultPadding,
-                                onCommit: (t) {
-                                  final cents = parseCents(t);
-                                  save(item.copyWith(priceCents: cents));
-                                  rememberPrice(
-                                    ref,
-                                    name: item.name,
-                                    priceCents: cents,
-                                    barcode: item.barcode,
-                                  );
-                                },
-                              ),
+                                  priceCents: cents,
+                                  barcode: item.barcode,
+                                );
+                              },
                             ),
                             if (phone)
-                              _PriceTrend(
-                                product: findProduct(
-                                  products,
-                                  barcode: item.barcode,
-                                  name: item.name,
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: PriceChangeChip(
+                                    change: changeSinceLastTime(allItems, item),
+                                    onTap: () => openPrices(item),
+                                  ),
                                 ),
-                                c: c,
                               ),
                             if (phone && !item.launched)
                               Text(
@@ -350,7 +401,15 @@ class ShoppingListScreen extends ConsumerWidget {
                                       );
                                   return;
                                 }
-                                save(item.copyWith(checked: v));
+                                // Guarda o dia em que pegou: a previsão
+                                // acha o dia mais barato (ex.: dia da carne).
+                                save(
+                                  item.copyWith(
+                                    checked: v,
+                                    boughtOn: v ? DateTime.now() : null,
+                                    clearBoughtOn: !v,
+                                  ),
+                                );
                               },
                             ),
                             if (!isPhoneLayout(context))
@@ -380,8 +439,8 @@ class ShoppingListScreen extends ConsumerWidget {
                           children: [
                             Expanded(
                               child: Labeled(
-                                label: tr('Total'),
-                                child: ValuePill(cents: total),
+                                label: tr('No carrinho'),
+                                child: ValuePill(cents: inCart),
                               ),
                             ),
                             Padding(
@@ -420,14 +479,18 @@ class ShoppingListScreen extends ConsumerWidget {
                                       ),
                               ),
                             ),
-                            Expanded(
-                              child: Labeled(
-                                label: tr('No carrinho'),
-                                child: ValuePill(cents: inCart, primary: false),
-                              ),
-                            ),
                           ],
                         ),
+                        // Quanto esta compra saiu mais barata ou mais cara
+                        // que da última vez, só no que foi pego.
+                        if (savings != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: TripSavingsLine(
+                              savings: savings,
+                              onTap: () => showMarketComparison(context, ref),
+                            ),
+                          ),
                         // Ao pagar, o que foi marcado vira gasto (no vale ou avulso).
                         ListPaymentLine(items: list),
                       ],
@@ -437,39 +500,6 @@ class ShoppingListScreen extends ConsumerWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Setinha ↑/↓ quando o último preço pago mudou em relação ao anterior.
-class _PriceTrend extends StatelessWidget {
-  const _PriceTrend({required this.product, required this.c});
-
-  final Product? product;
-  final SpendleColors c;
-
-  @override
-  Widget build(BuildContext context) {
-    final change = product?.priceChangeCents ?? 0;
-    if (change == 0) return const SizedBox.shrink();
-    final up = change > 0;
-    return Tooltip(
-      message: tr('{0} {1} desde a compra anterior ({2} → {3})', [
-        up ? tr('Subiu') : tr('Baixou'),
-        formatCents(change.abs()),
-        formatCents(product!.prevPriceCents!),
-        formatCents(product!.lastPriceCents),
-      ]),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
-        child: Text(
-          up ? '▲' : '▼',
-          style: TextStyle(
-            color: up ? SpendleColors.danger : SpendleColors.ok,
-            fontSize: 10,
-          ),
         ),
       ),
     );

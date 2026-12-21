@@ -803,6 +803,8 @@ class ShoppingItem implements Entity {
     this.marketId,
     this.launchedExpenseId,
     this.hasLaunchedColumn = false,
+    this.boughtOn,
+    this.hasBoughtOnColumn = false,
   });
 
   factory ShoppingItem.fromMap(Map<String, dynamic> map) => ShoppingItem(
@@ -818,6 +820,8 @@ class ShoppingItem implements Entity {
     marketId: map['market_id'] as String?,
     launchedExpenseId: map['launched_expense_id'] as String?,
     hasLaunchedColumn: map.containsKey('launched_expense_id'),
+    boughtOn: _parseDate(map['bought_on']),
+    hasBoughtOnColumn: map.containsKey('bought_on'),
   );
 
   @override
@@ -851,6 +855,14 @@ class ShoppingItem implements Entity {
   /// O banco já tem a coluna launched_expense_id (migração 0030).
   final bool hasLaunchedColumn;
 
+  /// Dia em que o item foi pego (check ou nota fiscal). null = sem check,
+  /// ou de antes da migração 0032. A previsão usa para achar o dia da
+  /// semana e a parte do mês mais baratos.
+  final DateTime? boughtOn;
+
+  /// O banco já tem a coluna bought_on (migração 0032).
+  final bool hasBoughtOnColumn;
+
   /// Já virou gasto: não entra de novo no "Lançar no vale".
   bool get launched => launchedExpenseId != null;
 
@@ -863,6 +875,8 @@ class ShoppingItem implements Entity {
     bool? checked,
     String? marketId,
     String? launchedExpenseId,
+    DateTime? boughtOn,
+    bool clearBoughtOn = false,
   }) => ShoppingItem(
     id: id,
     month: month,
@@ -876,6 +890,8 @@ class ShoppingItem implements Entity {
     marketId: marketId ?? this.marketId,
     launchedExpenseId: launchedExpenseId ?? this.launchedExpenseId,
     hasLaunchedColumn: hasLaunchedColumn,
+    boughtOn: clearBoughtOn ? null : (boughtOn ?? this.boughtOn),
+    hasBoughtOnColumn: hasBoughtOnColumn,
   );
 
   @override
@@ -896,6 +912,8 @@ class ShoppingItem implements Entity {
     // marca de "já lançado" não fica.
     if (hasLaunchedColumn || launchedExpenseId != null)
       'launched_expense_id': launchedExpenseId,
+    // Só vai quando o banco já tem a coluna (migração 0032).
+    if (hasBoughtOnColumn) 'bought_on': _formatDate(boughtOn),
   };
 }
 
