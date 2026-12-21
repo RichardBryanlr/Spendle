@@ -3,8 +3,11 @@
 /// igual em alguns quadros seguidos. Um toque confirma.
 library;
 
+import 'dart:async';
+
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,20 +15,27 @@ import '../../core/i18n.dart';
 import '../../core/money.dart';
 import 'price_tag.dart';
 
-/// Abre a câmera e devolve a etiqueta confirmada (null = fechou).
-Future<PriceTag?> scanPriceTag(BuildContext context) => Navigator.of(context)
-    .push<PriceTag>(
+/// Abre a câmera e devolve a etiqueta confirmada (null = fechou). Com
+/// [autoUse], o preço achado vale sozinho, sem tocar em Usar: é o caso logo
+/// depois de ler o código de barras, com o produto na mão.
+Future<PriceTag?> scanPriceTag(BuildContext context, {bool autoUse = false}) =>
+    Navigator.of(context).push<PriceTag>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) => const PriceTagScanner(),
+        builder: (_) => PriceTagScanner(autoUse: autoUse),
       ),
     );
+
+/// Quanto o preço achado fica na tela antes de valer sozinho ([autoUse]).
+const priceTagAutoUseDelay = Duration(milliseconds: 900);
 
 /// Quantos quadros seguidos com o mesmo preço até mostrar.
 const _sameFrames = 3;
 
 class PriceTagScanner extends StatefulWidget {
-  const PriceTagScanner({super.key});
+  const PriceTagScanner({super.key, this.autoUse = false});
+
+  final bool autoUse;
 
   @override
   State<PriceTagScanner> createState() => _PriceTagScannerState();
@@ -39,6 +49,7 @@ class _PriceTagScannerState extends State<PriceTagScanner> {
   int? _last;
   int _hits = 0;
   PriceTag? _ready;
+  Timer? _autoUse;
 
   @override
   void initState() {
@@ -109,6 +120,12 @@ class _PriceTagScannerState extends State<PriceTagScanner> {
         barcode: tag.barcode ?? _ready?.barcode,
       ),
     );
+    if (widget.autoUse && _autoUse == null) {
+      HapticFeedback.mediumImpact();
+      _autoUse = Timer(priceTagAutoUseDelay, () {
+        if (mounted) Navigator.of(context).pop(_ready);
+      });
+    }
   }
 
   InputImage? _input(CameraImage image) {
@@ -133,6 +150,7 @@ class _PriceTagScannerState extends State<PriceTagScanner> {
 
   @override
   void dispose() {
+    _autoUse?.cancel();
     final cam = _cam;
     if (cam != null) {
       cam.stopImageStream().catchError((_) {}).whenComplete(cam.dispose);

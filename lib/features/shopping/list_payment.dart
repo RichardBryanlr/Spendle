@@ -121,7 +121,8 @@ class _ListPaymentChoice {
 /// "Paguei": os itens marcados viram gastos. Cada parte do pagamento vira um
 /// gasto: num vale (tipo Mercado) ou, com "Outro pagamento", em Gastos
 /// Avulsos com o nome do mercado. Os itens ficam marcados como lançados e
-/// não entram duas vezes.
+/// não entram duas vezes. Com a migração 0033, o que foi comprado sai da
+/// lista da vez e fica no histórico.
 Future<void> payShoppingList(BuildContext context, WidgetRef ref) async {
   final items =
       ref.read(monthShoppingItemsProvider).value ?? const <ShoppingItem>[];
@@ -163,6 +164,9 @@ Future<void> payShoppingList(BuildContext context, WidgetRef ref) async {
   final repo = ref.read(repositoryProvider);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final ids = [for (final _ in choice.parts) newId()];
+  // A lista como está agora: alguém da casa pode ter mexido enquanto o
+  // painel estava aberto.
+  final listNow = ref.read(monthShoppingItemsProvider).value ?? items;
   await runGuarded(context, () async {
     for (var k = 0; k < choice.parts.length; k++) {
       final part = choice.parts[k];
@@ -206,13 +210,21 @@ Future<void> payShoppingList(BuildContext context, WidgetRef ref) async {
         );
       }
     }
-    // Os itens guardam o primeiro gasto: apagar esse gasto libera a lista
-    // para lançar de novo.
-    for (final item in payment.pending) {
-      // Sem a migração 0030 o banco não guarda a marca; os gastos entram.
-      if (!item.hasLaunchedColumn) continue;
+    // Os itens guardam o primeiro gasto: apagar esse gasto desfaz a compra
+    // (o banco devolve os itens para a lista). E o que foi comprado sai da
+    // lista da vez e fica no histórico, para a próxima ida ao mercado
+    // começar só com o que falta. O que ficou sem check continua na lista.
+    final pendingIds = {for (final i in payment.pending) i.id};
+    for (final item in listNow) {
+      final isPending = pendingIds.contains(item.id);
+      final launch = isPending && item.hasLaunchedColumn;
+      final archive = item.hasInListColumn && item.checked;
+      if (!launch && !archive) continue;
       await repo.shoppingItems.upsert(
-        item.copyWith(launchedExpenseId: ids.first),
+        item.copyWith(
+          launchedExpenseId: launch ? ids.first : null,
+          inList: archive ? false : null,
+        ),
       );
     }
   });
@@ -585,12 +597,41 @@ class ListPaymentLine extends StatelessWidget {
         ),
       );
     } else if (payment.launchedCents > 0) {
-      child = Text(
-        tr('{0} desta lista já foi lançado.', [
-          formatCents(payment.launchedCents),
-        ]),
-        textAlign: TextAlign.center,
-        style: small,
+      // Lançado pela nota fiscal (ou antes da migração 0033): dá para tirar
+      // da lista e deixar no histórico.
+      final canArchive = items.any((i) => i.launched && i.hasInListColumn);
+      child = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            tr('{0} desta lista já foi lançado.', [
+              formatCents(payment.launchedCents),
+            ]),
+            textAlign: TextAlign.center,
+            style: small,
+          ),
+          if (canArchive)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Consumer(
+                builder: (context, ref, _) => PillButton(
+                  key: const ValueKey('lista-para-historico'),
+                  label: tr('Tirar o que foi lançado da lista'),
+                  primary: false,
+                  onPressed: () => runGuarded(context, () async {
+                    final repo = ref.read(repositoryProvider);
+                    for (final i in items) {
+                      if (!i.launched || !i.hasInListColumn) continue;
+                      await repo.shoppingItems.upsert(
+                        i.copyWith(inList: false),
+                      );
+                    }
+                  }),
+                ),
+              ),
+            ),
+        ],
       );
     } else {
       child = Text(

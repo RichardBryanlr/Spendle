@@ -1869,4 +1869,38 @@ const enStrings = <String, String>{
   'Falta atualizar o banco do Spendle (migração 0031) para pôr financiamentos na casa.': 'The Spendle database needs an update (migration 0031) to put financing in a household.',
   '{0} · só quem lançou muda':
       '{0} · only the person who added it can change it',
+  '{0} o kg': '{0} per kg',
+  '{0} o litro': '{0} per liter',
+  '{0} a unidade': '{0} each',
+  'Escreva o tamanho (ex.: 2kg, 500g, 1L, 12un) e o preço das duas opções.': 'Enter the size (e.g. 2kg, 500g, 1L, 12un) and the price of both options.',
+  'Uma é peso e a outra é volume: não dá para comparar.':
+      'One is weight and the other is volume: they can\'t be compared.',
+  'As duas saem igual: {0}.': 'Both cost the same: {0}.',
+  'A de {0} sai {1} mais em conta: {2}, contra {3} da de {4}.':
+      'The {0} one is {1} cheaper: {2}, versus {3} for the {4} one.',
+  'A de {0} continua valendo mais a pena: {1}, contra {2} da de {3}.':
+      'The {0} one is still the better deal: {1}, versus {2} for the {3} one.',
+  'Qual tamanho vale mais a pena?': 'Which size is the better deal?',
+  'Na lista': 'On the list',
+  'Outro tamanho': 'Other size',
+  'Trocar pelo de {0}': 'Switch to the {0} one',
+  'Ex.: 2kg': 'E.g. 2kg',
+  'Comparar com outro tamanho': 'Compare with another size',
+  '{0}: agora {1} unidades, por {2}': '{0}: now {1} units, at {2}',
+  '{0} por {1}': '{0} at {1}',
+  'Histórico de itens': 'Item history',
+  'Tirar o que foi lançado da lista': 'Take what was recorded off the list',
+  '{0} voltou para a lista': '{0} is back on the list',
+  'Toque num item para pôr de volta na lista. Os mais comprados ficam em cima.': 'Tap an item to put it back on the list. The ones you buy most are at the top.',
+  'Buscar no histórico': 'Search the history',
+  'Adicionar "{0}"': 'Add "{0}"',
+  'Item novo na lista': 'New item on the list',
+  'Os itens que você comprar ficam aqui para a próxima ida ao mercado.':
+      'Items you buy stay here for your next trip to the store.',
+  'Nada no histórico com esse nome.': 'Nothing in the history with that name.',
+  'Ainda não comprado': 'Not bought yet',
+  'Comprado 1 vez': 'Bought once',
+  'Comprado {0} vezes': 'Bought {0} times',
+  '{0} · último preço {1}': '{0} · last price {1}',
+  '{0}: pacote de {1}': '{0}: {1} package',
 };

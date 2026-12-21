@@ -605,9 +605,8 @@ class SpendleData {
     final o = oneOffs
         .where((x) => x.householdId == householdId && x.month == month)
         .fold<int>(0, (s, x) => s + x.amountCents);
-    final f = financingsOf(
-      householdId,
-    ).fold<int>(0, (s, x) => s + _installmentIn(x, month));
+    final f = financingsOf(householdId)
+        .fold<int>(0, (s, x) => s + _installmentIn(x, month));
     return e + o + f;
   }
 
@@ -1113,7 +1112,10 @@ final monthShoppingItemsProvider = Provider<AsyncValue<List<ShoppingItem>>>((
                   i.month == month &&
                   i.householdId == space &&
                   i.companyId == company &&
-                  effectiveMarketId(i, markets) == market,
+                  effectiveMarketId(i, markets) == market &&
+                  // O que já foi pago sai da lista da vez e fica no
+                  // histórico.
+                  i.inList,
             )
             .toList(),
       );

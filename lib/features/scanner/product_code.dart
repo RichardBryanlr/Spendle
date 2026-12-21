@@ -82,3 +82,29 @@ bool sameBarcode(String? a, String? b) {
   if (a == b) return true;
   return barcodeKey(a) == barcodeKey(b);
 }
+
+/// Etiqueta da balança do mercado (queijo, frios, carne, fruta pesada): um
+/// EAN-13 que começa com 2. Os 7 primeiros números são o produto (iguais em
+/// todo pacote dele), os 5 seguintes o valor total do pacote em centavos e
+/// o último o verificador. Ex.: 2 032850 01203 0 = produto 2032850, R$ 12,03.
+class ScaleLabel {
+  const ScaleLabel({required this.productCode, required this.totalCents});
+
+  /// Código do produto, sem o valor: serve para reconhecer o produto na
+  /// próxima etiqueta.
+  final String productCode;
+
+  /// Valor total do pacote. 0 quando a balança grava outra coisa (alguns
+  /// mercados põem o peso): aí o preço vem da etiqueta impressa.
+  final int totalCents;
+}
+
+/// A etiqueta da balança em [code], ou null se não for uma.
+ScaleLabel? scaleLabelOf(String code) {
+  final d = barcodeDigits(code);
+  if (d.length != 13 || !d.startsWith('2') || !isValidGtin(d)) return null;
+  return ScaleLabel(
+    productCode: d.substring(0, 7),
+    totalCents: int.parse(d.substring(7, 12)),
+  );
+}
