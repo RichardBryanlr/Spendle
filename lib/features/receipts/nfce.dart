@@ -220,6 +220,19 @@ String _after(dom.Element? e, String label) =>
         .replaceFirst(RegExp(label, caseSensitive: false), '')
         .trim();
 
+/// A página já mostra os itens da nota (tabela `tabResult` do modelo usado
+/// pela maioria dos estados, inclusive SP).
+bool receiptPageHasItems(String html) =>
+    html.contains('tabResult') && html.contains('txtTit');
+
+/// O site da Sefaz recusou o pedido: a página "Request Rejected" que o site
+/// de SP manda (com resposta 200) quando não aceita quem pediu.
+bool receiptPageRejected(String html) {
+  final lower = html.toLowerCase();
+  return lower.contains('request rejected') ||
+      lower.contains('the requested url was rejected');
+}
+
 /// Lê o HTML da consulta pública. Entende o modelo usado pela maioria dos
 /// estados (tabela `tabResult`) e, como alternativa, tabelas simples.
 Receipt parseReceiptHtml(String page) {
@@ -277,6 +290,13 @@ Receipt parseReceiptHtml(String page) {
   }
 
   if (items.isEmpty) {
+    if (receiptPageRejected(page)) {
+      throw ReceiptException(
+        tr(
+          'O site da Sefaz recusou a consulta desta nota. Tente de novo em alguns minutos.',
+        ),
+      );
+    }
     final lower = page.toLowerCase();
     if (lower.contains('captcha')) {
       throw ReceiptException(
