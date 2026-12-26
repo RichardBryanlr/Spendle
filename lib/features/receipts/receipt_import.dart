@@ -13,7 +13,9 @@ import '../../ui/widgets/spendle_widgets.dart';
 import '../scanner/scanner_screen.dart';
 import '../shopping/list_payment.dart';
 import '../shopping/product_memory.dart';
+import '../../ui/platform/device_kind.dart';
 import 'nfce.dart';
+import 'receipt_browser.dart';
 import 'receipt_match.dart';
 import 'receipt_vs_list.dart';
 import '../../core/i18n.dart';
@@ -185,6 +187,26 @@ Future<Receipt?> scanReceipt(BuildContext context) async {
   if (code == null || !context.mounted) return null;
 
   final messenger = ScaffoldMessenger.maybeOf(context);
+  void warn(Object e) => messenger?.showSnackBar(
+    SnackBar(
+      content: Text(e is ReceiptException ? e.message : friendlyError(e)),
+      duration: const Duration(seconds: 6),
+    ),
+  );
+
+  // No celular, a nota abre no navegador do app: o site da Sefaz de SP
+  // recusa pedidos que não vêm de um navegador.
+  if (hasReceiptBrowser) {
+    try {
+      final html = await openReceiptInBrowser(context, receiptUri(code));
+      if (html == null) return null;
+      return parseReceiptHtml(html);
+    } catch (e) {
+      warn(e);
+      return null;
+    }
+  }
+
   final navigator = Navigator.of(context);
   showSpendleDialog<void>(
     context,
@@ -204,12 +226,7 @@ Future<Receipt?> scanReceipt(BuildContext context) async {
     return receipt;
   } catch (e) {
     navigator.pop();
-    messenger?.showSnackBar(
-      SnackBar(
-        content: Text(e is ReceiptException ? e.message : friendlyError(e)),
-        duration: const Duration(seconds: 6),
-      ),
-    );
+    warn(e);
     return null;
   }
 }
