@@ -1902,6 +1902,12 @@ const esStrings = <String, String>{
   'Comprado {0} vezes': 'Comprado {0} veces',
   '{0} · último preço {1}': '{0} · último precio {1}',
   '{0}: pacote de {1}': '{0}: paquete de {1}',
+  '{0}: {1}, o mesmo preço da última compra':
+      '{0}: {1}, el mismo precio de la última compra',
+  '{0}: {1}, subiu {2} ({3}) desde a última compra':
+      '{0}: {1}, subió {2} ({3}) desde la última compra',
+  '{0}: {1}, baixou {2} ({3}) desde a última compra':
+      '{0}: {1}, bajó {2} ({3}) desde la última compra',
   'Lendo a nota no site da Sefaz': 'Leyendo la nota en el sitio de la Sefaz',
   'Se o site pedir alguma confirmação, responda aqui mesmo. Os itens entram sozinhos quando a nota aparecer.': 'Si el sitio pide alguna confirmación, respóndela aquí mismo. Los artículos entran solos cuando aparezca la nota.',
   'O site da Sefaz recusou a consulta desta nota. Tente de novo em alguns minutos.': 'El sitio de la Sefaz rechazó la consulta de esta nota. Inténtalo de nuevo en unos minutos.',
