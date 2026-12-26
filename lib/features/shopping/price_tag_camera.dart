@@ -157,6 +157,10 @@ class PriceTagScannerState extends State<PriceTagScanner> {
                 line.text,
                 height: line.boundingBox.height,
                 top: line.boundingBox.top,
+                // A coluna de cada preço: varejo de um lado, atacado do
+                // outro.
+                left: line.boundingBox.left,
+                width: line.boundingBox.width,
               ),
         ]),
       );
@@ -178,6 +182,9 @@ class PriceTagScannerState extends State<PriceTagScanner> {
         priceCents: price,
         name: tag.name ?? _ready?.name,
         barcode: tag.barcode ?? _ready?.barcode,
+        // Os preços por quantidade vêm em letra menor e nem todo quadro os
+        // lê: fica o último que leu.
+        tiers: tag.tiers.isNotEmpty ? tag.tiers : _ready?.tiers ?? const [],
       ),
     );
     if (widget.autoUse && _autoUse == null) {
@@ -313,6 +320,18 @@ class _Found extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
+        for (final t in tag.tiers)
+          Text(
+            tr('A partir de {0}: {1} cada', [
+              t.minQuantity,
+              formatCents(t.unitCents),
+            ]),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         if (tag.name != null)
           Text(
             tag.name!,

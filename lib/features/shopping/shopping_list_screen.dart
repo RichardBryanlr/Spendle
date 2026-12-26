@@ -70,9 +70,27 @@ Future<ShoppingItem> readPriceAfterScan(
 ) async {
   if (!hasPriceTagReader || !context.mounted) return item;
   final tag = await scanPriceTag(context, autoUse: true);
+  if (!context.mounted) return item;
+  return applyPriceTag(context, ref, item, tag);
+}
+
+/// Põe no item o que a etiqueta trouxe: o preço de uma unidade e, no
+/// atacarejo, os preços por quantidade ("a partir de 3, R$ 3,49 cada").
+/// Uma etiqueta sem faixas deixa as que o item já tinha.
+Future<ShoppingItem> applyPriceTag(
+  BuildContext context,
+  WidgetRef ref,
+  ShoppingItem item,
+  PriceTag? tag,
+) async {
   final cents = tag?.priceCents;
   if (cents == null || cents <= 0 || !context.mounted) return item;
-  final priced = item.copyWith(priceCents: cents);
+  final priced = item.copyWith(
+    priceCents: cents,
+    priceTiers: tag!.tiers.isNotEmpty
+        ? tag.tiers
+        : cleanPriceTiers(item.priceTiers, normalCents: cents),
+  );
   await runGuarded(
     context,
     () => ref.read(repositoryProvider).shoppingItems.upsert(priced),
@@ -182,10 +200,14 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
         ? more.priceCents
         : (findProduct(products, barcode: code)?.lastPriceCents ?? 0);
     final priced = await readPriceAfterScan(context, ref, more);
-    final quantity = tr('{0}: agora {1} unidades', [
-      existing.name,
-      more.quantity,
-    ]);
+    // A unidade a mais alcançou o preço por quantidade: avisa.
+    final quantity = more.tierApplied && !existing.tierApplied
+        ? tr('{0}: agora {1} unidades, {2} cada no preço por quantidade', [
+            existing.name,
+            more.quantity,
+            formatCents(more.unitCents),
+          ])
+        : tr('{0}: agora {1} unidades', [existing.name, more.quantity]);
     messenger?.showSnackBar(
       priceReadSnack(
         priced.priceCents != more.priceCents
@@ -203,13 +225,22 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
   final known = findProduct(products, barcode: code);
   // Produto já guardado: entra na lista na hora. Produto novo: a janela do
   // nome abre na hora e a busca nas bases abertas preenche o nome por trás.
-  final name =
-      known?.name ??
-      await showProductNameDialog(
-        context,
-        code: code,
-        lookup: lookupProductName(code),
-      );
+  // Se a busca não achar, a câmera da etiqueta abre sozinha e o nome vem
+  // dela (com o preço junto, sem ler a etiqueta de novo).
+  PriceTag? tag;
+  String? name = known?.name;
+  if (name == null) {
+    final typed = await showProductNameDialogWithTag(
+      context,
+      code: code,
+      lookup: lookupProductName(code),
+      readTag: hasPriceTagReader
+          ? (ctx) => scanPriceTag(ctx, autoUse: true)
+          : null,
+    );
+    name = typed?.name;
+    tag = typed?.tag;
+  }
   if (name == null || name.trim().isEmpty || !context.mounted) return;
 
   // Último preço pago neste mercado; se nunca comprou aqui, o geral.
@@ -243,7 +274,9 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
     );
   }
   if (!context.mounted) return;
-  final priced = await readPriceAfterScan(context, ref, item);
+  final priced = tag?.priceCents != null
+      ? await applyPriceTag(context, ref, item, tag)
+      : await readPriceAfterScan(context, ref, item);
   if (priced.priceCents != price) {
     // Comparado com o último preço pago (o que a lista sugeriu).
     messenger?.showSnackBar(
@@ -465,8 +498,19 @@ class ShoppingListScreen extends ConsumerWidget {
                             focusTitle: tr('Renomear item'),
                             details: [
                               item.quantity == 1
-                                  ? formatCents(item.priceCents)
-                                  : '${item.quantity} × ${formatCents(item.priceCents)}',
+                                  ? formatCents(item.unitCents)
+                                  : '${item.quantity} × ${formatCents(item.unitCents)}',
+                              // Atacarejo: o preço da faixa já vale, ou
+                              // quantas faltam para ele.
+                              if (item.tierApplied)
+                                tr('preço por quantidade (normal {0})', [
+                                  formatCents(item.priceCents),
+                                ])
+                              else if (item.nextTier case final next?)
+                                tr('leve mais {0}: {1} cada', [
+                                  next.minQuantity - item.quantity,
+                                  formatCents(next.unitCents),
+                                ]),
                               if (cheaperElsewhere(allItems, item, markets)
                                   case final best?)
                                 tr('{0} no {1}', [
@@ -513,6 +557,21 @@ class ShoppingListScreen extends ConsumerWidget {
                               width: phone ? 100 : 96,
                               cents: item.priceCents,
                               itemName: item.name,
+                              tiers: item.priceTiers,
+                              onTiersChanged: (cents, tiers) {
+                                save(
+                                  item.copyWith(
+                                    priceCents: cents,
+                                    priceTiers: tiers,
+                                  ),
+                                );
+                                rememberPrice(
+                                  ref,
+                                  name: item.name,
+                                  priceCents: cents,
+                                  barcode: item.barcode,
+                                );
+                              },
                               onChanged: (cents) {
                                 save(item.copyWith(priceCents: cents));
                                 rememberPrice(
@@ -541,6 +600,25 @@ class ShoppingListScreen extends ConsumerWidget {
                                 );
                               },
                             ),
+                            // Atacarejo: quanto falta para o preço por
+                            // quantidade, ou o preço dele já valendo.
+                            if (item.priceTiers.isNotEmpty)
+                              Flexible(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: 4),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: TierChip(
+                                      item: item,
+                                      onReach: item.launched
+                                          ? null
+                                          : (q) => save(
+                                              item.copyWith(quantity: q),
+                                            ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             if (phone)
                               Flexible(
                                 child: FittedBox(

@@ -1908,4 +1908,21 @@ const esStrings = <String, String>{
       '{0}: {1}, subió {2} ({3}) desde la última compra',
   '{0}: {1}, baixou {2} ({3}) desde a última compra':
       '{0}: {1}, bajó {2} ({3}) desde la última compra',
+  'A partir de {0}: {1} cada': 'Desde {0}: {1} cada uno',
+  'Tirar preço por quantidade': 'Quitar precio por cantidad',
+  'A partir de': 'Desde',
+  'un.': 'un.',
+  'cada': 'cada uno',
+  'Preço por quantidade': 'Precio por cantidad',
+  '{0}: agora {1} unidades, {2} cada no preço por quantidade':
+      '{0}: ahora {1} unidades, {2} cada uno al precio por cantidad',
+  'preço por quantidade (normal {0})': 'precio por cantidad (normal {0})',
+  'leve mais {0}: {1} cada': 'lleva {0} más: {1} cada uno',
+  'Peguei o nome da etiqueta, que costuma vir abreviado. Ajuste se quiser e toque em Adicionar.': 'Tomé el nombre de la etiqueta, que suele venir abreviado. Ajústalo si quieres y toca Agregar.',
+  'Ler o nome da etiqueta': 'Leer el nombre de la etiqueta',
+  'Preço por quantidade: {0} cada (normal {1})':
+      'Precio por cantidad: {0} cada uno (normal {1})',
+  'Leve mais {0} e pague {1} cada': 'Lleva {0} más y paga {1} cada uno',
+  '{0} cada': '{0} cada uno',
+  '+{0}: {1}': '+{0}: {1}',
 };

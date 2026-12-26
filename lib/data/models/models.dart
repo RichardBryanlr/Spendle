@@ -788,6 +788,69 @@ class VoucherExpense implements Entity {
   };
 }
 
+/// Preço por quantidade do atacarejo: "a partir de 3 un, R$ 3,49 cada", ou a
+/// caixa com 24 por R$ 83,76 (R$ 3,49 cada).
+class PriceTier {
+  const PriceTier({required this.minQuantity, required this.unitCents});
+
+  factory PriceTier.fromMap(Map<String, dynamic> map) => PriceTier(
+    minQuantity: _int(map['min'], 1),
+    unitCents: _int(map['cents']),
+  );
+
+  /// Quantidade a partir da qual vale.
+  final int minQuantity;
+
+  /// Preço de cada unidade nessa faixa.
+  final int unitCents;
+
+  Map<String, dynamic> toMap() => {'min': minQuantity, 'cents': unitCents};
+
+  @override
+  bool operator ==(Object other) =>
+      other is PriceTier &&
+      other.minQuantity == minQuantity &&
+      other.unitCents == unitCents;
+
+  @override
+  int get hashCode => Object.hash(minQuantity, unitCents);
+
+  @override
+  String toString() => 'PriceTier($minQuantity, $unitCents)';
+}
+
+/// Faixas válidas de [raw] (lista do banco), da menor quantidade para a
+/// maior. Fica de fora o que não baixa o preço.
+List<PriceTier> parsePriceTiers(dynamic raw) {
+  if (raw is! List) return const [];
+  return cleanPriceTiers([
+    for (final t in raw)
+      if (t is Map) PriceTier.fromMap(Map<String, dynamic>.from(t)),
+  ]);
+}
+
+/// Ordena por quantidade e tira as faixas que não fazem sentido: de 1
+/// unidade ou menos, sem preço, ou que não saem mais baratas que a anterior.
+List<PriceTier> cleanPriceTiers(Iterable<PriceTier> tiers, {int? normalCents}) {
+  final sorted =
+      [
+        for (final t in tiers)
+          if (t.minQuantity > 1 && t.unitCents > 0) t,
+      ]..sort((a, b) {
+        final q = a.minQuantity.compareTo(b.minQuantity);
+        return q != 0 ? q : a.unitCents.compareTo(b.unitCents);
+      });
+  final out = <PriceTier>[];
+  var best = (normalCents != null && normalCents > 0) ? normalCents : null;
+  for (final t in sorted) {
+    if (out.isNotEmpty && out.last.minQuantity == t.minQuantity) continue;
+    if (best != null && t.unitCents >= best) continue;
+    out.add(t);
+    best = t.unitCents;
+  }
+  return List.unmodifiable(out);
+}
+
 /// Item da lista de compras do mês (antigo "squarearea4").
 class ShoppingItem implements Entity {
   const ShoppingItem({
@@ -807,6 +870,8 @@ class ShoppingItem implements Entity {
     this.hasBoughtOnColumn = false,
     this.inList = true,
     this.hasInListColumn = false,
+    this.priceTiers = const [],
+    this.hasPriceTiersColumn = false,
   });
 
   factory ShoppingItem.fromMap(Map<String, dynamic> map) => ShoppingItem(
@@ -826,6 +891,8 @@ class ShoppingItem implements Entity {
     hasBoughtOnColumn: map.containsKey('bought_on'),
     inList: (map['in_list'] as bool?) ?? true,
     hasInListColumn: map.containsKey('in_list'),
+    priceTiers: parsePriceTiers(map['price_tiers']),
+    hasPriceTiersColumn: map.containsKey('price_tiers'),
   );
 
   @override
@@ -874,10 +941,47 @@ class ShoppingItem implements Entity {
   /// O banco já tem a coluna in_list (migração 0033).
   final bool hasInListColumn;
 
+  /// Preços por quantidade (atacarejo), da menor quantidade para a maior.
+  /// [priceCents] continua sendo o preço normal, de uma unidade. Coluna da
+  /// migração 0034.
+  final List<PriceTier> priceTiers;
+
+  /// O banco já tem a coluna price_tiers (migração 0034).
+  final bool hasPriceTiersColumn;
+
   /// Já virou gasto: não entra de novo no "Lançar no vale".
   bool get launched => launchedExpenseId != null;
 
-  int get totalCents => priceCents * quantity;
+  /// Preço de cada unidade levando [quantity]: o da maior faixa alcançada,
+  /// quando sai mais barato que o normal.
+  int unitCentsFor(int quantity) {
+    var best = priceCents;
+    for (final t in priceTiers) {
+      if (quantity >= t.minQuantity && (best <= 0 || t.unitCents < best)) {
+        best = t.unitCents;
+      }
+    }
+    return best;
+  }
+
+  /// Preço de cada unidade com a quantidade da lista.
+  int get unitCents => unitCentsFor(quantity);
+
+  /// A quantidade da lista já pegou um preço por quantidade.
+  bool get tierApplied => unitCents != priceCents;
+
+  /// A próxima faixa que baixaria o preço, ou null.
+  PriceTier? get nextTier {
+    final now = unitCents;
+    for (final t in priceTiers) {
+      if (t.minQuantity > quantity && (now <= 0 || t.unitCents < now)) {
+        return t;
+      }
+    }
+    return null;
+  }
+
+  int get totalCents => unitCents * quantity;
 
   ShoppingItem copyWith({
     String? name,
@@ -892,6 +996,7 @@ class ShoppingItem implements Entity {
     // Troca o código de barras (outro tamanho do produto); null apaga.
     bool replaceBarcode = false,
     String? newBarcode,
+    List<PriceTier>? priceTiers,
   }) => ShoppingItem(
     id: id,
     month: month,
@@ -909,6 +1014,8 @@ class ShoppingItem implements Entity {
     hasBoughtOnColumn: hasBoughtOnColumn,
     inList: inList ?? this.inList,
     hasInListColumn: hasInListColumn,
+    priceTiers: priceTiers ?? this.priceTiers,
+    hasPriceTiersColumn: hasPriceTiersColumn,
   );
 
   @override
@@ -933,6 +1040,9 @@ class ShoppingItem implements Entity {
     if (hasBoughtOnColumn) 'bought_on': _formatDate(boughtOn),
     // Idem para a 0033: sem a coluna, a lista continua salvando.
     if (hasInListColumn || !inList) 'in_list': inList,
+    // 0034: sem a coluna, o repositório grava sem ela (coluna opcional).
+    if (hasPriceTiersColumn || priceTiers.isNotEmpty)
+      'price_tiers': [for (final t in priceTiers) t.toMap()],
   };
 }
 
