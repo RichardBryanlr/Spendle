@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -68,8 +69,21 @@ String? checkTypedBarcode(BuildContext context, String typed) {
 /// Quanto tempo sem ler nada até mostrar a ajuda de onde fica o código.
 const scannerHelpDelay = Duration(seconds: 6);
 
-/// Quanto o botão de aproximar dá de zoom (0 a 1 do zoom da câmera).
+/// Quanto o botão de aproximar dá de zoom (0 a 1 do zoom da câmera), quando
+/// a câmera abre sem zoom.
 const scannerZoomIn = 0.35;
+
+/// Zoom (vezes) com que a câmera do código de barras abre no Android. Em 1x,
+/// a câmera principal dos celulares novos (Galaxy S25 FE, por exemplo) vê
+/// tanta coisa que o código, a um palmo, fica pequeno demais para ler, e só
+/// lia encostando. Em 2x ele enche a área de leitura à distância de sempre,
+/// e ainda cabe inteiro de perto.
+const scannerStartZoom = 2.0;
+
+/// O zoom inicial vai como vezes (acima de 1) só no Android; no iPhone o
+/// mesmo valor seria lido como 0 a 1 e abriria no zoom máximo.
+double? scannerInitialZoom(TargetPlatform platform) =>
+    platform == TargetPlatform.android ? scannerStartZoom : null;
 
 class ScannerScreen extends StatefulWidget {
   const ScannerScreen({super.key, required this.kind});
@@ -98,15 +112,20 @@ class _ScannerScreenState extends State<ScannerScreen> {
     cameraResolution: const Size(1920, 1080),
     // No Android, aproxima sozinho quando o código está longe.
     autoZoom: true,
+    initialZoom: scannerInitialZoom(defaultTargetPlatform),
   );
   bool _done = false;
-  bool _zoomed = false;
+  // Abre com o zoom inicial: o botão mostra "Afastar".
+  late bool _zoomed = scannerInitialZoom(defaultTargetPlatform) != null;
+  // O zoom inicial em 0 a 1, como a câmera conta, para o botão voltar a ele.
+  double? _startScale;
   bool _showHelp = false;
   Timer? _helpTimer;
 
   @override
   void initState() {
     super.initState();
+    if (_zoomed) _controller.addListener(_rememberStartZoom);
     if (widget.kind == ScanKind.barcode) {
       _helpTimer = Timer(scannerHelpDelay, () {
         if (mounted && !_done) setState(() => _showHelp = true);
@@ -114,8 +133,16 @@ class _ScannerScreenState extends State<ScannerScreen> {
     }
   }
 
+  void _rememberStartZoom() {
+    final scale = _controller.value.zoomScale;
+    if (!_controller.value.isRunning || scale <= 0) return;
+    _startScale = scale;
+    _controller.removeListener(_rememberStartZoom);
+  }
+
   @override
   void dispose() {
+    _controller.removeListener(_rememberStartZoom);
     _helpTimer?.cancel();
     _controller.dispose();
     super.dispose();
@@ -124,7 +151,11 @@ class _ScannerScreenState extends State<ScannerScreen> {
   Future<void> _toggleZoom() async {
     setState(() => _zoomed = !_zoomed);
     try {
-      await _controller.setZoomScale(_zoomed ? scannerZoomIn : 0);
+      // Afastar volta ao 1x: o zoom 0 da câmera, nos celulares com lente
+      // grande-angular, abre nela, e ela não foca de perto.
+      _zoomed
+          ? await _controller.setZoomScale(_startScale ?? scannerZoomIn)
+          : await _controller.resetZoomScale();
     } catch (_) {
       // Câmera sem zoom: fica como está.
     }

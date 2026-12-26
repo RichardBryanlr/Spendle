@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:spendle/data/models/models.dart';
 import 'package:spendle/features/scanner/product_code.dart';
 import 'package:spendle/features/scanner/scanner_screen.dart';
+import 'package:spendle/features/shopping/price_tag_camera.dart';
 import 'package:spendle/features/shopping/product_memory.dart';
 import 'package:spendle/ui/theme/spendle_theme.dart';
 
@@ -201,6 +202,18 @@ void main() {
       expect(taps, 1);
       await open(tester, zoomed: true);
       expect(find.byTooltip('Afastar'), findsOneWidget);
+    });
+
+    test('no Android a câmera abre com zoom para ler de longe', () {
+      expect(scannerInitialZoom(TargetPlatform.android), 2.0);
+      // No iPhone o valor seria lido como 0 a 1: abre sem zoom.
+      expect(scannerInitialZoom(TargetPlatform.iOS), isNull);
+    });
+
+    test('a câmera da etiqueta abre com zoom dentro do que ela aceita', () {
+      expect(priceTagZoomLevel(1, 8), 1.5);
+      expect(priceTagZoomLevel(1, 1.2), 1.2);
+      expect(priceTagZoomLevel(1, 1), isNull);
     });
 
     test('a ajuda aparece depois de alguns segundos', () {
