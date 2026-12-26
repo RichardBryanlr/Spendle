@@ -29,6 +29,15 @@ Future<PriceTag?> scanPriceTag(BuildContext context, {bool autoUse = false}) =>
 /// Quanto o preço achado fica na tela antes de valer sozinho ([autoUse]).
 const priceTagAutoUseDelay = Duration(milliseconds: 900);
 
+/// Zoom (vezes) com que a câmera da etiqueta abre. A etiqueta é maior que o
+/// código de barras, então pede menos que ele.
+const priceTagStartZoom = 1.5;
+
+/// O zoom inicial dentro do que a câmera aceita; null quando ela não tem
+/// zoom.
+double? priceTagZoomLevel(double min, double max) =>
+    max <= min ? null : priceTagStartZoom.clamp(min, max).toDouble();
+
 /// Quantos quadros seguidos com o mesmo preço até mostrar.
 const _sameFrames = 3;
 
@@ -91,6 +100,19 @@ class PriceTagScannerState extends State<PriceTagScanner> {
   @visibleForTesting
   void debugRead(PriceTag tag) => _track(tag);
 
+  // Um pouco de zoom para ler a etiqueta da prateleira sem encostar.
+  Future<void> _zoomIn(CameraController cam) async {
+    try {
+      final level = priceTagZoomLevel(
+        await cam.getMinZoomLevel(),
+        await cam.getMaxZoomLevel(),
+      );
+      if (level != null) await cam.setZoomLevel(level);
+    } catch (_) {
+      // Câmera sem zoom: lê como está.
+    }
+  }
+
   Future<void> _start() async {
     try {
       final cams = await availableCameras();
@@ -100,7 +122,8 @@ class PriceTagScannerState extends State<PriceTagScanner> {
       );
       final cam = CameraController(
         back,
-        ResolutionPreset.high,
+        // Em 720p o nome da etiqueta, a um palmo, saía com poucos pixels.
+        ResolutionPreset.veryHigh,
         enableAudio: false,
         imageFormatGroup: defaultTargetPlatform == TargetPlatform.android
             ? ImageFormatGroup.nv21
@@ -108,6 +131,7 @@ class PriceTagScannerState extends State<PriceTagScanner> {
       );
       await cam.initialize();
       if (!mounted || _closed) return await cam.dispose();
+      await _zoomIn(cam);
       _reader = TextRecognizer();
       await cam.startImageStream(_onFrame);
       setState(() => _cam = cam);
