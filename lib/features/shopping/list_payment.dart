@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/i18n.dart';
 import '../../core/money.dart';
 import '../../core/voucher_cycle.dart';
+import '../../core/billing.dart';
 import '../../core/year_month.dart';
 import '../../data/models/models.dart';
 import '../../state/providers.dart';
@@ -164,6 +165,11 @@ Future<void> payShoppingList(BuildContext context, WidgetRef ref) async {
   final repo = ref.read(repositoryProvider);
   final messenger = ScaffoldMessenger.maybeOf(context);
   final ids = [for (final _ in choice.parts) newId()];
+  // Gasto avulso no cartão: depois do fechamento vai para a fatura seguinte.
+  final cardBill = oneOffMonthFromView(
+    month,
+    cards.where((c) => c.id == choice.cardId).firstOrNull?.closingDay,
+  );
   // A lista como está agora: alguém da casa pode ter mexido enquanto o
   // painel estava aberto.
   final listNow = ref.read(monthShoppingItemsProvider).value ?? items;
@@ -200,7 +206,7 @@ Future<void> payShoppingList(BuildContext context, WidgetRef ref) async {
         await repo.oneOffs.upsert(
           OneOffExpense(
             id: ids[k],
-            month: YearMonth.fromDate(date),
+            month: cardBill,
             name: choice.name,
             amountCents: part.cents,
             cardId: house == null ? choice.cardId : null,
@@ -238,7 +244,12 @@ Future<void> payShoppingList(BuildContext context, WidgetRef ref) async {
       choice.parts.length,
     ]);
   } else if (voucher == null) {
-    text = tr('{0} lançado em Gastos Avulsos.', [formatCents(total)]);
+    text = cardBill == month
+        ? tr('{0} lançado em Gastos Avulsos.', [formatCents(total)])
+        : tr('{0} lançado na fatura de {1}.', [
+            formatCents(total),
+            cardBill.longLabel(),
+          ]);
   } else {
     final cycle = voucherCycleMonth(date, voucher.reloadDay);
     text = cycle == YearMonth.fromDate(date)

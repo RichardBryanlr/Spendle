@@ -771,6 +771,13 @@ class SpendleData {
       cards.where((c) => c.id == cardId).firstOrNull?.closingDay ??
       companyById(companyId)?.closingDay ??
       settings.closingDay;
+
+  /// Dia de fechamento do cartão [cardId], ou null quando o gasto não está
+  /// num cartão (sem cartão definido, débito, Pix). Usado nos gastos
+  /// avulsos, que só pulam para a fatura seguinte quando são no cartão.
+  int? cardClosingDay(String? cardId) => cardId == null
+      ? null
+      : cards.where((c) => c.id == cardId).firstOrNull?.closingDay;
 }
 
 /// Busca de novo todos os dados do servidor. Usado pelo botão "Tentar de
