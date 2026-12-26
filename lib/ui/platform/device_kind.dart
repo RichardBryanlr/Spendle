@@ -26,3 +26,7 @@ bool get hasPriceTagReader =>
     !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS);
+
+/// Aparelhos que abrem a nota fiscal no navegador do próprio app (ver
+/// receipt_browser.dart): só o app de Android e iOS.
+bool get hasReceiptBrowser => hasPriceTagReader;

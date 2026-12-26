@@ -1926,4 +1926,7 @@ const enStrings = <String, String>{
   'Leve mais {0} e pague {1} cada': 'Buy {0} more and pay {1} each',
   '{0} cada': '{0} each',
   '+{0}: {1}': '+{0}: {1}',
+  'Lendo a nota no site da Sefaz': 'Reading the receipt on the tax office site',
+  'Se o site pedir alguma confirmação, responda aqui mesmo. Os itens entram sozinhos quando a nota aparecer.': 'If the site asks you to confirm something, answer it right here. The items come in on their own when the receipt shows up.',
+  'O site da Sefaz recusou a consulta desta nota. Tente de novo em alguns minutos.': 'The tax office site refused to look up this receipt. Try again in a few minutes.',
 };
