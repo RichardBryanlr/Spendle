@@ -1173,6 +1173,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final note = benefits > 0 || cut > 0
         ? _benefitNote(parts, benefits, cut, salary, c)
         : null;
+    // O que sobrou do mês anterior, numa linha como a das férias e do 13º.
+    final carry = company != null ? 0 : space?.carryIn ?? s.carryIn;
+    final carryNote = carry != 0 ? _carryNote(carry, s.month, c) : null;
     return Row(
       // A linha das férias e do 13º cresce para baixo: as pílulas ficam
       // na mesma altura.
@@ -1207,6 +1210,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                   ),
                 ),
                 ?note,
+                ?carryNote,
               ],
             ),
           ),
@@ -1302,6 +1306,41 @@ class _MainScreenState extends ConsumerState<MainScreen> {
             child: Text(
               text,
               key: const ValueKey('nota-ferias-13'),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: c.text,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Linha embaixo do Salário com o que sobrou do mês anterior (ou o que
+  /// faltou, se o vermelho também passa). Toque abre o mês anterior.
+  Widget _carryNote(int carry, YearMonth month, SpendleColors c) {
+    final from = month.previous;
+    final name = from.longLabel().split(' ').first;
+    final text = carry > 0
+        ? tr('+ {0} que sobrou de {1}', [formatCents(carry), name])
+        : tr('− {0} que faltou em {1}', [formatCents(-carry), name]);
+    return Tooltip(
+      message: tr('Saldo de {0} que passou para este mês', [from.longLabel()]),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => ref.read(selectedMonthProvider.notifier).goTo(from),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 2),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 150),
+            child: Text(
+              text,
+              key: const ValueKey('nota-sobra'),
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,

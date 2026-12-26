@@ -15,6 +15,7 @@ import '../core/benefit_payments.dart';
 import '../core/household_split.dart';
 import '../core/i18n.dart';
 import '../core/insights.dart';
+import '../core/month_carry.dart';
 import '../core/month_summary.dart';
 import '../core/voucher_cycle.dart';
 import '../core/year_month.dart';
@@ -436,6 +437,11 @@ final activeCompanyProvider = Provider<Company?>((ref) {
 // ---------------------------------------------------------------------------
 
 /// Todos os dados já carregados, para os cálculos.
+/// Resumos pessoais já calculados de cada [SpendleData] (os dados não mudam
+/// depois de criados: uma mudança cria outro).
+final _personalCache = Expando<Map<YearMonth, MonthSummary>>();
+final _carryStartCache = Expando<(YearMonth?,)>();
+
 class SpendleData {
   const SpendleData({
     required this.userId,
@@ -698,8 +704,43 @@ class SpendleData {
           o,
   ];
 
-  /// Resumo pessoal (o que a tela inicial mostra sem filtro de cartão).
-  MonthSummary personalSummary(YearMonth month) => MonthSummary.compute(
+  /// Primeiro mês de onde a sobra passa para o seguinte (ver
+  /// `month_carry.dart`).
+  YearMonth? get carryStart => carryStartMonth(
+    oneOffs: personalOneOffs,
+    voucherExpenses: voucherExpensesOf(),
+    vouchers: vouchersOf(),
+    extraIncomes: extrasOf(),
+    emergencyMoves: emergencyMoves,
+  );
+
+  /// O que sobrou do mês anterior a [month] e entra nele.
+  int carryInto(YearMonth month) {
+    final start = _carryStartCache[this] ??= (carryStart,);
+    final from = start.$1;
+    if (from == null || !month.isAfter(from)) return 0;
+    return carryOf(personalSummary(month.previous).balance);
+  }
+
+  /// Resumo pessoal (o que a tela inicial mostra sem filtro de cartão), com
+  /// o que sobrou do mês anterior. Guardado por mês enquanto os dados são
+  /// os mesmos, porque cada mês depende do anterior.
+  MonthSummary personalSummary(YearMonth month) {
+    final cache = _personalCache[this] ??= <YearMonth, MonthSummary>{};
+    final cached = cache[month];
+    if (cached != null) return cached;
+    // Do primeiro mês para a frente, para não empilhar uma chamada por mês.
+    final from = (_carryStartCache[this] ??= (carryStart,)).$1;
+    if (from != null && month.isAfter(from)) {
+      for (var m = from; m.isBefore(month); m = m.next) {
+        if (!cache.containsKey(m)) cache[m] = _personalSummary(m);
+      }
+    }
+    return cache[month] = _personalSummary(month);
+  }
+
+  MonthSummary _personalSummary(YearMonth month) => MonthSummary.compute(
+    carryIn: carryInto(month),
     month: month,
     settings: settings,
     allExpenses: personalExpenses,
