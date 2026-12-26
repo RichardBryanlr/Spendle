@@ -62,23 +62,51 @@ void main() {
       expect(changeSinceLastTime([tirado, agora], agora), isNull);
     });
 
-    test('sem outra linha, compara com o preço guardado no produto', () {
-      final product = Product(
-        id: 'p',
-        name: 'Sabão em pó',
-        lastPriceCents: 1998,
-        prevPriceCents: 2790,
+    test('preço trocado na mesma linha compara com o de antes', () {
+      final antes = stored('a', 'Sabão em pó', 2790);
+      final agora = antes.copyWith(priceCents: 1998);
+      expect(agora.prevPriceCents, 2790);
+      final change = changeInThisMarket([agora], agora)!;
+      expect(change.beforeCents, 2790);
+      expect(change.up, isFalse);
+      // Guardado no banco e lido de volta.
+      expect(ShoppingItem.fromMap(agora.toMap()).prevPriceCents, 2790);
+      // O mesmo preço de novo não apaga o de antes.
+      expect(agora.copyWith(priceCents: 1998).prevPriceCents, 2790);
+      // A sugestão de um item novo não vira o preço de antes.
+      expect(
+        antes.copyWith(priceCents: 1998, clearPrevPrice: true).prevPriceCents,
+        isNull,
       );
-      // O preço novo já foi guardado: compara com o de antes dele.
-      final same = productPriceChange(product, 1998)!;
-      expect(same.beforeCents, 2790);
-      expect(same.up, isFalse);
-      // Preço novo ainda não guardado: compara com o último.
-      final up = productPriceChange(product, 2190)!;
-      expect(up.beforeCents, 1998);
-      expect(up.up, isTrue);
-      expect(productPriceChange(null, 1998), isNull);
-      expect(productPriceChange(product, 0), isNull);
+    });
+
+    test('outro mercado não entra na comparação', () {
+      final noAtacadao = ShoppingItem(
+        id: 'b',
+        month: const YearMonth(2026, 11),
+        name: 'Sabão em pó',
+        priceCents: 2790,
+        marketId: 'atacadao',
+      );
+      final aqui = stored(
+        'a',
+        'Sabão em pó',
+        1998,
+        month: const YearMonth(2026, 12),
+      );
+      expect(changeInThisMarket([noAtacadao, aqui], aqui), isNull);
+      final noAssai = ShoppingItem(
+        id: 'c',
+        month: const YearMonth(2026, 10),
+        name: 'Sabão em pó',
+        priceCents: 2190,
+        marketId: 'm1',
+      );
+      // Vale a última compra no mesmo mercado, mesmo mais antiga.
+      expect(
+        changeInThisMarket([noAssai, noAtacadao, aqui], aqui)!.beforeCents,
+        2190,
+      );
     });
 
     test('o aviso diz o preço, quanto mudou e o porcentual', () {
@@ -86,7 +114,7 @@ void main() {
       expect(
         priceComparedText('Sabão', down, 1998),
         'Sabão: ${formatCents(1998)}, baixou ${formatCents(792)} '
-        '(28,4%) desde a última compra',
+        '(28,4%) desde a última compra neste mercado',
       );
       final up = priceChangeFrom(1998, 2190);
       expect(
@@ -95,7 +123,7 @@ void main() {
       );
       expect(
         priceComparedText('Sabão', priceChangeFrom(1998, 1998), 1998),
-        'Sabão: ${formatCents(1998)}, o mesmo preço da última compra',
+        'Sabão: ${formatCents(1998)}, o mesmo preço da última compra neste mercado',
       );
       expect(
         priceComparedText('Sabão', null, 1998),

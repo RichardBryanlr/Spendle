@@ -46,6 +46,14 @@ void main() {
     expect(changeSinceLastTime([agora], agora), isNull);
   });
 
+  test('compara só com o mesmo mercado, mesmo que outro seja mais novo', () {
+    final antes = item('Leite', 500, month: const YearMonth(2026, 10));
+    final outro = item('Leite', 450, month: nov, market: 'sams');
+    final agora = item('Leite', 520, month: dez);
+    expect(lastTimePrice([antes, outro, agora], agora)!.cents, 500);
+    expect(lastTimePrice([outro, agora], agora), isNull);
+  });
+
   test('no mesmo mês anterior vale o preço do mesmo mercado', () {
     final a = item('Leite', 500, month: nov);
     final b = item('Leite', 450, month: nov, market: 'sams');

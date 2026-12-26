@@ -872,6 +872,8 @@ class ShoppingItem implements Entity {
     this.hasInListColumn = false,
     this.priceTiers = const [],
     this.hasPriceTiersColumn = false,
+    this.prevPriceCents,
+    this.hasPrevPriceColumn = false,
   });
 
   factory ShoppingItem.fromMap(Map<String, dynamic> map) => ShoppingItem(
@@ -893,6 +895,10 @@ class ShoppingItem implements Entity {
     hasInListColumn: map.containsKey('in_list'),
     priceTiers: parsePriceTiers(map['price_tiers']),
     hasPriceTiersColumn: map.containsKey('price_tiers'),
+    prevPriceCents: map['prev_price_cents'] == null
+        ? null
+        : _int(map['prev_price_cents']),
+    hasPrevPriceColumn: map.containsKey('prev_price_cents'),
   );
 
   @override
@@ -949,6 +955,13 @@ class ShoppingItem implements Entity {
   /// O banco já tem a coluna price_tiers (migração 0034).
   final bool hasPriceTiersColumn;
 
+  /// Preço que este item tinha antes do atual, no mesmo mercado (a etiqueta
+  /// lida de novo troca o preço da linha). Coluna da migração 0035.
+  final int? prevPriceCents;
+
+  /// O banco já tem a coluna prev_price_cents (migração 0035).
+  final bool hasPrevPriceColumn;
+
   /// Já virou gasto: não entra de novo no "Lançar no vale".
   bool get launched => launchedExpenseId != null;
 
@@ -997,6 +1010,9 @@ class ShoppingItem implements Entity {
     bool replaceBarcode = false,
     String? newBarcode,
     List<PriceTier>? priceTiers,
+    // O preço que sai era só a sugestão (de outro mercado, talvez): não
+    // vira o preço anterior.
+    bool clearPrevPrice = false,
   }) => ShoppingItem(
     id: id,
     month: month,
@@ -1016,6 +1032,16 @@ class ShoppingItem implements Entity {
     hasInListColumn: hasInListColumn,
     priceTiers: priceTiers ?? this.priceTiers,
     hasPriceTiersColumn: hasPriceTiersColumn,
+    // Preço novo: o de antes fica guardado para a comparação no mesmo
+    // mercado. Outro tamanho do produto (código trocado) começa do zero.
+    prevPriceCents: replaceBarcode || clearPrevPrice
+        ? null
+        : (priceCents != null &&
+                  priceCents != this.priceCents &&
+                  this.priceCents > 0
+              ? this.priceCents
+              : prevPriceCents),
+    hasPrevPriceColumn: hasPrevPriceColumn,
   );
 
   @override
@@ -1043,6 +1069,9 @@ class ShoppingItem implements Entity {
     // 0034: sem a coluna, o repositório grava sem ela (coluna opcional).
     if (hasPriceTiersColumn || priceTiers.isNotEmpty)
       'price_tiers': [for (final t in priceTiers) t.toMap()],
+    // 0035: idem.
+    if (hasPrevPriceColumn || prevPriceCents != null)
+      'prev_price_cents': prevPriceCents,
   };
 }
 

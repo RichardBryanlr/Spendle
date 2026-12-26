@@ -71,25 +71,20 @@ List<PricePoint> priceHistory(List<ShoppingItem> all, ShoppingItem item) {
   return points;
 }
 
-/// Preço de [item] na última vez, em qualquer mercado: uma ida ao mercado já
-/// paga neste mês (a mais recente) ou, se não houver, o mês anterior. Se no
-/// mesmo mês anterior houver mais de um mercado, vale o do mesmo mercado do
-/// item; senão, o mais barato daquele mês.
+/// Preço de [item] na última compra no mesmo mercado: uma ida já paga neste
+/// mês (a mais recente) ou, se não houver, o último mês em que ele foi
+/// anotado ali. Os outros mercados não entram: a comparação entre mercados
+/// fica à parte, no painel de preços ("por mercado").
 PricePoint? lastTimePrice(List<ShoppingItem> all, ShoppingItem item) {
   final before = priceHistory(all, item)
       .where(
         (p) =>
-            p.month.isBefore(item.month) ||
-            (p.month == item.month && p.earlierTrip),
+            p.marketId == item.marketId &&
+            (p.month.isBefore(item.month) ||
+                (p.month == item.month && p.earlierTrip)),
       )
       .toList();
-  if (before.isEmpty) return null;
-  // Outra ida ao mercado neste mês: vale a mais recente.
-  if (before.last.month == item.month) return before.last;
-  final month = before.last.month;
-  final same = before.where((p) => p.month == month).toList();
-  return same.where((p) => p.marketId == item.marketId).firstOrNull ??
-      (same..sort((a, b) => a.cents.compareTo(b.cents))).first;
+  return before.lastOrNull;
 }
 
 /// Variação de preço: quanto e quantos % mudou.
@@ -116,16 +111,12 @@ PriceChange? priceChangeFrom(int beforeCents, int nowCents) =>
     ? PriceChange(beforeCents: beforeCents, nowCents: nowCents)
     : null;
 
-/// Comparação pelo produto guardado ([Product]), quando a lista não tem
-/// outra compra dele: o preço lido de novo no mesmo item troca o preço da
-/// linha, e o anterior fica só no produto.
-PriceChange? productPriceChange(Product? product, int nowCents) {
-  if (product == null || nowCents <= 0) return null;
-  final before = product.lastPriceCents == nowCents
-      ? (product.prevPriceCents ?? 0)
-      : product.lastPriceCents;
-  return priceChangeFrom(before, nowCents);
-}
+/// Comparação do preço de [item] com a última vez no mesmo mercado: o preço
+/// que a própria linha tinha antes de mudar (lido de novo na etiqueta, por
+/// exemplo) ou, sem ele, a última compra ali.
+PriceChange? changeInThisMarket(List<ShoppingItem> all, ShoppingItem item) =>
+    priceChangeFrom(item.prevPriceCents ?? 0, item.priceCents) ??
+    changeSinceLastTime(all, item);
 
 /// Comparação do preço de [item] com a última vez. null quando ainda não há
 /// preço ou nunca foi comprado antes.

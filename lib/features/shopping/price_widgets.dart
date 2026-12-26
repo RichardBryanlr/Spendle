@@ -461,7 +461,7 @@ class PriceChangeChip extends StatelessWidget {
     final color = ch.up ? SpendleColors.danger : SpendleColors.ok;
     return _Tap(
       onTap: onTap,
-      tooltip: tr('{0} {1} desde a última vez ({2} → {3})', [
+      tooltip: tr('{0} {1} desde a última vez neste mercado ({2} → {3})', [
         ch.up ? tr('Subiu') : tr('Baixou'),
         formatPct(ch.percent),
         formatCents(ch.beforeCents),
@@ -723,7 +723,7 @@ class _ProductPrices extends StatelessWidget {
         ),
     ]..sort((a, b) => a.compareTo(b));
     final f = forecastPrice(withNow, item.month);
-    final change = this.change ?? changeSinceLastTime(all, item);
+    final change = this.change ?? changeInThisMarket(all, item);
     final thisMonth = [
       for (final m in markets)
         if (m.id == item.marketId && item.priceCents > 0)
@@ -739,10 +739,10 @@ class _ProductPrices extends StatelessWidget {
           padding: const EdgeInsets.only(top: 4),
           child: Text(
             change.diffCents == 0
-                ? tr('Mesmo preço da última vez ({0}).', [
+                ? tr('Mesmo preço da última vez neste mercado ({0}).', [
                     formatCents(change.beforeCents),
                   ])
-                : tr('{0} {1} desde a última vez: {2} → {3}.', [
+                : tr('{0} {1} desde a última vez neste mercado: {2} → {3}.', [
                     change.up ? tr('Subiu') : tr('Baixou'),
                     formatPct(change.percent),
                     formatCents(change.beforeCents),
