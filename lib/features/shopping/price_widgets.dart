@@ -4,6 +4,8 @@
 /// painel de preços de um produto (histórico e previsão).
 library;
 
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,11 +55,18 @@ class PriceButton extends StatelessWidget {
     required this.itemName,
     this.width = 104,
     this.onSwap,
+    this.tiers = const [],
+    this.onTiersChanged,
   });
 
   final int cents;
   final String itemName;
   final ValueChanged<int> onChanged;
+
+  /// Preços por quantidade do item. Com [onTiersChanged], o painel deixa
+  /// editar; ele recebe o preço e as faixas juntos, num só salvamento.
+  final List<PriceTier> tiers;
+  final void Function(int cents, List<PriceTier> tiers)? onTiersChanged;
   final double width;
 
   /// Trocar o item por outro tamanho (nome com o tamanho novo e o preço
@@ -89,8 +98,16 @@ class PriceButton extends StatelessWidget {
                 name: itemName,
                 cents: cents,
                 onSwap: onSwap,
+                tiers: tiers,
+                editTiers: onTiersChanged != null,
               );
-              if (v != null) onChanged(v);
+              if (v == null) return;
+              final changed = onTiersChanged;
+              if (changed != null && !listEquals(v.tiers, tiers)) {
+                changed(v.cents, v.tiers);
+              } else {
+                onChanged(v.cents);
+              }
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -113,24 +130,45 @@ class PriceButton extends StatelessWidget {
   }
 }
 
-/// Painel para digitar o preço com números grandes.
-Future<int?> showPriceDialog(
+/// O que o painel de preço devolve: o preço de uma unidade e os preços por
+/// quantidade.
+typedef PriceInput = ({int cents, List<PriceTier> tiers});
+
+/// Painel para digitar o preço com números grandes. Com [editTiers], também
+/// o preço por quantidade do atacarejo ("a partir de 3, R$ 3,49 cada").
+Future<PriceInput?> showPriceDialog(
   BuildContext context, {
   required String name,
   required int cents,
   ValueChanged<SizeSwap>? onSwap,
-}) => showSpendleDialog<int>(
+  List<PriceTier> tiers = const [],
+  bool editTiers = false,
+}) => showSpendleDialog<PriceInput>(
   context,
   width: 360,
-  builder: (_) => _PriceForm(name: name, cents: cents, onSwap: onSwap),
+  builder: (_) => _PriceForm(
+    name: name,
+    cents: cents,
+    onSwap: onSwap,
+    tiers: tiers,
+    editTiers: editTiers,
+  ),
 );
 
 class _PriceForm extends StatefulWidget {
-  const _PriceForm({required this.name, required this.cents, this.onSwap});
+  const _PriceForm({
+    required this.name,
+    required this.cents,
+    this.onSwap,
+    this.tiers = const [],
+    this.editTiers = false,
+  });
 
   final String name;
   final int cents;
   final ValueChanged<SizeSwap>? onSwap;
+  final List<PriceTier> tiers;
+  final bool editTiers;
 
   @override
   State<_PriceForm> createState() => _PriceFormState();
@@ -138,14 +176,34 @@ class _PriceForm extends StatefulWidget {
 
 class _PriceFormState extends State<_PriceForm> {
   late final _price = TextEditingController(text: formatCents(widget.cents));
+  late var _tiers = widget.tiers;
+  // A faixa nova sendo digitada: "a partir de [3] un, [R$ 3,49] cada".
+  var _adding = false;
+  final _tierQty = TextEditingController();
+  final _tierPrice = TextEditingController();
 
   @override
   void dispose() {
     _price.dispose();
+    _tierQty.dispose();
+    _tierPrice.dispose();
     super.dispose();
   }
 
-  void _ok() => Navigator.of(context).pop(parseCents(_price.text));
+  /// Junta a faixa digitada (se tiver) às que já existem.
+  List<PriceTier> _finalTiers() {
+    final qty = int.tryParse(_tierQty.text.trim()) ?? 0;
+    final cents = parseCents(_tierPrice.text);
+    return cleanPriceTiers([
+      ..._tiers,
+      if (_adding && qty > 1 && cents > 0)
+        PriceTier(minQuantity: qty, unitCents: cents),
+    ], normalCents: parseCents(_price.text));
+  }
+
+  void _ok() =>
+      Navigator.of(context)
+          .pop((cents: parseCents(_price.text), tiers: _finalTiers()));
 
   Future<void> _compare() async {
     final swap = await showSizeComparison(
@@ -157,6 +215,111 @@ class _PriceFormState extends State<_PriceForm> {
     widget.onSwap?.call(swap);
     Navigator.of(context).pop();
   }
+
+  /// Preço por quantidade: as faixas, cada uma com um X para tirar, e o
+  /// botão que abre a linha para digitar uma nova.
+  List<Widget> _tierSection(SpendleColors c) => [
+    for (final t in _tiers)
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
+          key: ValueKey('tier-${t.minQuantity}'),
+          children: [
+            Expanded(
+              child: Text(
+                tr('A partir de {0}: {1} cada', [
+                  t.minQuantity,
+                  formatCents(t.unitCents),
+                ]),
+                style: TextStyle(color: c.text, fontWeight: FontWeight.w600),
+              ),
+            ),
+            GhostIconButton(
+              icon: SpendleIcons.x,
+              tooltip: tr('Tirar preço por quantidade'),
+              onPressed: () => setState(
+                () => _tiers = [
+                  for (final o in _tiers)
+                    if (o != t) o,
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    if (_adding)
+      Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Row(
+          children: [
+            Text(tr('A partir de'), style: TextStyle(color: c.text)),
+            const SizedBox(width: 6),
+            SizedBox(
+              width: 56,
+              child: TextField(
+                key: const ValueKey('tier-qty'),
+                controller: _tierQty,
+                autofocus: true,
+                textAlign: TextAlign.center,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: '3',
+                  filled: true,
+                  fillColor: c.fieldFill,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: c.fieldBorder),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(tr('un.'), style: TextStyle(color: c.text)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                key: const ValueKey('tier-price'),
+                controller: _tierPrice,
+                textAlign: TextAlign.center,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [MoneyInputFormatter()],
+                onSubmitted: (_) => _ok(),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: tr('cada'),
+                  filled: true,
+                  fillColor: c.fieldFill,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: c.fieldBorder),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      )
+    else
+      Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: OutlinedButton.icon(
+          key: const ValueKey('add-tier'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: c.text,
+            side: BorderSide(color: c.fieldBorder),
+            shape: const StadiumBorder(),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+          ),
+          icon: const Icon(Icons.inventory_2_outlined, size: 18),
+          label: Text(tr('Preço por quantidade')),
+          onPressed: () => setState(() => _adding = true),
+        ),
+      ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -225,12 +388,19 @@ class _PriceFormState extends State<_PriceForm> {
             padding: const EdgeInsets.only(top: 10),
             child: PriceTagButton(
               onRead: (tag) {
-                if (tag.priceCents != null) {
-                  _price.text = formatCents(tag.priceCents!);
-                }
+                setState(() {
+                  if (tag.priceCents != null) {
+                    _price.text = formatCents(tag.priceCents!);
+                  }
+                  if (widget.editTiers && tag.tiers.isNotEmpty) {
+                    _tiers = tag.tiers;
+                    _adding = false;
+                  }
+                });
               },
             ),
           ),
+        if (widget.editTiers) ..._tierSection(c),
         DialogActions(onOk: _ok, okLabel: tr('Salvar')),
       ],
     );
@@ -316,8 +486,66 @@ class PriceChangeChip extends StatelessWidget {
   }
 }
 
+/// Selo do preço por quantidade no item: "+2: R$ 3,49" quando faltam 2 para
+/// a faixa (o toque já leva a quantidade até ela), ou "R$ 3,49 cada" em
+/// verde quando a faixa já vale.
+class TierChip extends StatelessWidget {
+  const TierChip({super.key, required this.item, this.onReach});
+
+  final ShoppingItem item;
+
+  /// Leva a quantidade do item até a próxima faixa.
+  final ValueChanged<int>? onReach;
+
+  @override
+  Widget build(BuildContext context) {
+    final next = item.nextTier;
+    if (!item.tierApplied && next == null) return const SizedBox.shrink();
+    final applied = next == null;
+    final color = applied ? SpendleColors.ok : SpendleColors.of(context).text;
+    final missing = applied ? 0 : next.minQuantity - item.quantity;
+    return _Tap(
+      key: const ValueKey('tier-chip'),
+      onTap: applied || onReach == null
+          ? null
+          : () => onReach!(next.minQuantity),
+      tooltip: applied
+          ? tr('Preço por quantidade: {0} cada (normal {1})', [
+              formatCents(item.unitCents),
+              formatCents(item.priceCents),
+            ])
+          : tr('Leve mais {0} e pague {1} cada', [
+              missing,
+              formatCents(next.unitCents),
+            ]),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Text(
+          applied
+              ? tr('{0} cada', [formatCents(item.unitCents)])
+              : tr('+{0}: {1}', [missing, formatCents(next.unitCents)]),
+          style: TextStyle(
+            color: color,
+            fontSize: 11.5,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _Tap extends StatelessWidget {
-  const _Tap({required this.child, required this.tooltip, this.onTap});
+  const _Tap({
+    super.key,
+    required this.child,
+    required this.tooltip,
+    this.onTap,
+  });
 
   final Widget child;
   final String tooltip;

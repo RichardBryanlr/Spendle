@@ -1909,6 +1909,23 @@ const enStrings = <String, String>{
       '{0}: {1}, up {2} ({3}) since last time',
   '{0}: {1}, baixou {2} ({3}) desde a última compra':
       '{0}: {1}, down {2} ({3}) since last time',
+  'A partir de {0}: {1} cada': 'From {0}: {1} each',
+  'Tirar preço por quantidade': 'Remove bulk price',
+  'A partir de': 'From',
+  'un.': 'units',
+  'cada': 'each',
+  'Preço por quantidade': 'Bulk price',
+  '{0}: agora {1} unidades, {2} cada no preço por quantidade':
+      '{0}: now {1} units, {2} each at the bulk price',
+  'preço por quantidade (normal {0})': 'bulk price (regular {0})',
+  'leve mais {0}: {1} cada': 'buy {0} more: {1} each',
+  'Peguei o nome da etiqueta, que costuma vir abreviado. Ajuste se quiser e toque em Adicionar.': 'I took the name from the shelf tag, which is often abbreviated. Adjust it if you like and tap Add.',
+  'Ler o nome da etiqueta': 'Read the name from the tag',
+  'Preço por quantidade: {0} cada (normal {1})':
+      'Bulk price: {0} each (regular {1})',
+  'Leve mais {0} e pague {1} cada': 'Buy {0} more and pay {1} each',
+  '{0} cada': '{0} each',
+  '+{0}: {1}': '+{0}: {1}',
   'Lendo a nota no site da Sefaz': 'Reading the receipt on the tax office site',
   'Se o site pedir alguma confirmação, responda aqui mesmo. Os itens entram sozinhos quando a nota aparecer.': 'If the site asks you to confirm something, answer it right here. The items come in on their own when the receipt shows up.',
   'O site da Sefaz recusou a consulta desta nota. Tente de novo em alguns minutos.': 'The tax office site refused to look up this receipt. Try again in a few minutes.',

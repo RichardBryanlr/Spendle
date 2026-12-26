@@ -52,6 +52,7 @@ class SupabaseTableRepository<T extends Entity> implements TableRepository<T> {
     'spent_on',
     'color',
     'accent_color',
+    'price_tiers',
   };
 
   static Future<void> _write(
