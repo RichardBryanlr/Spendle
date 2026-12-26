@@ -1658,6 +1658,10 @@ const enStrings = <String, String>{
   'Já lançado': 'Already logged',
   'Esse item já foi lançado. Para desfazer, apague o gasto em Vales ou em Gastos Avulsos.': 'This item was already logged. To undo it, delete the expense in Vouchers or in One-off Spending.',
   '{0} lançado em {1} partes.': '{0} logged in {1} parts.',
+  '{0} lançado na fatura de {1}.': '{0} logged in the {1} bill.',
+  '{0}: {1} lançado na fatura de {2}.': '{0}: {1} added to the {2} bill.',
+  'Depois do fechamento: entra na fatura de {0}.':
+      'After the closing date: goes into the {0} bill.',
   '{0} lançado em Gastos Avulsos.': '{0} logged in One-off Spending.',
   '{0} lançado no {1}.': '{0} logged on {1}.',
   "Vai para Gastos Avulsos com o nome do mercado.":

@@ -71,15 +71,20 @@ Future<bool?> showNewExpenseSheet(
   }
   final repo = ref.read(repositoryProvider);
   if (result.oneOff) {
+    final cardId = houseId == null ? result.cardId : null;
+    // No cartão, a compra de hoje entra na fatura: no dia do fechamento ou
+    // depois, vai para o mês seguinte (o painel avisa antes de salvar; um
+    // aviso depois cobriria o + por alguns segundos).
+    final target = oneOffMonthFromView(month, data?.cardClosingDay(cardId));
     await runGuarded(
       context,
       () => repo.oneOffs.upsert(
         OneOffExpense(
           id: newId(),
-          month: month,
+          month: target,
           name: result.name,
           amountCents: result.amountCents,
-          cardId: houseId == null ? result.cardId : null,
+          cardId: cardId,
           householdId: houseId,
           companyId: company?.id,
         ),
@@ -389,6 +394,19 @@ class _ExpenseFormState extends State<_ExpenseForm> {
         : widget.month.dateAt(1);
   }
 
+  /// Gasto avulso novo no cartão que vai para a fatura seguinte (compra
+  /// de hoje no dia do fechamento ou depois). Null quando fica no mês da
+  /// tela.
+  YearMonth? get _oneOffBill {
+    if (!_oneOff || _editing || _houseId != null) return null;
+    final closing = widget.cards
+        .where((x) => x.id == _cardId)
+        .firstOrNull
+        ?.closingDay;
+    final bill = oneOffMonthFromView(widget.month, closing);
+    return bill == widget.month ? null : bill;
+  }
+
   YearMonth get _firstBill =>
       billMonthFor(_purchase, widget.closingDayFor(_cardId));
 
@@ -579,6 +597,16 @@ class _ExpenseFormState extends State<_ExpenseForm> {
             isSelected: (id) => id == _cardId,
             height: 44,
           ),
+          if (_oneOffBill case final bill?)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                tr('Depois do fechamento: entra na fatura de {0}.', [
+                  bill.longLabel(),
+                ]),
+                style: TextStyle(color: c.muted, fontSize: 12),
+              ),
+            ),
         ],
         if (!_editing && !_oneOff && n != null && n > 1) ...[
           const SizedBox(height: 10),

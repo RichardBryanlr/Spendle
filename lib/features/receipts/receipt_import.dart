@@ -74,6 +74,14 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
   }
 
   final launchedId = newId();
+  // Gasto avulso no cartão: depois do fechamento vai para a fatura seguinte.
+  final oneOffMonth = oneOffMonthFor(
+    date,
+    house == null ? data?.cardClosingDay(choice.cardId) : null,
+  );
+  final nextBill =
+      choice.target == _Target.oneOff &&
+      oneOffMonth != YearMonth.fromDate(date);
   ReceiptVsList? vs;
   await runGuarded(context, () async {
     if (choice.target == _Target.voucher && choice.voucher != null) {
@@ -100,7 +108,7 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
       await repo.oneOffs.upsert(
         OneOffExpense(
           id: launchedId,
-          month: YearMonth.fromDate(date),
+          month: oneOffMonth,
           name: choice.name,
           amountCents: receipt.totalCents,
           cardId: house == null ? choice.cardId : null,
@@ -146,7 +154,16 @@ Future<void> importReceipt(BuildContext context, WidgetRef ref) async {
   messenger?.showSnackBar(
     SnackBar(
       content: Text(
-        tr('{0}: {1} lançado.', [choice.name, formatCents(receipt.totalCents)]),
+        nextBill
+            ? tr('{0}: {1} lançado na fatura de {2}.', [
+                choice.name,
+                formatCents(receipt.totalCents),
+                oneOffMonth.longLabel(),
+              ])
+            : tr('{0}: {1} lançado.', [
+                choice.name,
+                formatCents(receipt.totalCents),
+              ]),
       ),
     ),
   );

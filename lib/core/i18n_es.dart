@@ -1656,6 +1656,11 @@ const esStrings = <String, String>{
   'Já lançado': 'Ya registrado',
   'Esse item já foi lançado. Para desfazer, apague o gasto em Vales ou em Gastos Avulsos.': 'Este artículo ya fue registrado. Para deshacerlo, borra el gasto en Vales o en Gastos Sueltos.',
   '{0} lançado em {1} partes.': '{0} registrado en {1} partes.',
+  '{0} lançado na fatura de {1}.': '{0} registrado en el resumen de {1}.',
+  '{0}: {1} lançado na fatura de {2}.':
+      '{0}: {1} registrado en el resumen de {2}.',
+  'Depois do fechamento: entra na fatura de {0}.':
+      'Después del cierre: entra en el resumen de {0}.',
   '{0} lançado em Gastos Avulsos.': '{0} registrado en Gastos Sueltos.',
   '{0} lançado no {1}.': '{0} registrado en {1}.',
   "Vai para Gastos Avulsos com o nome do mercado.":
