@@ -456,10 +456,12 @@ Future<void> showProductPrices(
   required ShoppingItem item,
   required List<ShoppingItem> all,
   required List<Market> markets,
+  PriceChange? change,
 }) => showSpendleDialog<void>(
   context,
   width: 440,
-  builder: (context) => _ProductPrices(item: item, all: all, markets: markets),
+  builder: (context) =>
+      _ProductPrices(item: item, all: all, markets: markets, change: change),
 );
 
 class _ProductPrices extends StatelessWidget {
@@ -467,11 +469,16 @@ class _ProductPrices extends StatelessWidget {
     required this.item,
     required this.all,
     required this.markets,
+    this.change,
   });
 
   final ShoppingItem item;
   final List<ShoppingItem> all;
   final List<Market> markets;
+
+  /// A comparação já feita na lista (com o preço guardado do produto
+  /// quando a lista não tem outra compra dele).
+  final PriceChange? change;
 
   @override
   Widget build(BuildContext context) {
@@ -488,7 +495,7 @@ class _ProductPrices extends StatelessWidget {
         ),
     ]..sort((a, b) => a.compareTo(b));
     final f = forecastPrice(withNow, item.month);
-    final change = changeSinceLastTime(all, item);
+    final change = this.change ?? changeSinceLastTime(all, item);
     final thisMonth = [
       for (final m in markets)
         if (m.id == item.marketId && item.priceCents > 0)

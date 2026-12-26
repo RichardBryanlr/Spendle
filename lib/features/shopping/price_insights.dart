@@ -21,6 +21,7 @@ class PricePoint {
     required this.marketId,
     required this.cents,
     this.day,
+    this.earlierTrip = false,
   });
 
   final YearMonth month;
@@ -30,6 +31,10 @@ class PricePoint {
   /// Dia em que foi pego. null em itens sem check ou de antes da migração
   /// 0032.
   final DateTime? day;
+
+  /// Já foi pago numa ida ao mercado que acabou (saiu da lista da vez no
+  /// Paguei). Conta como "última vez" mesmo no mesmo mês.
+  final bool earlierTrip;
 
   /// Ordem: mês e, dentro dele, o dia (sem dia vem antes).
   int compareTo(PricePoint o) {
@@ -58,20 +63,29 @@ List<PricePoint> priceHistory(List<ShoppingItem> all, ShoppingItem item) {
           marketId: i.marketId,
           cents: i.priceCents,
           day: i.boughtOn,
+          // Fora da lista e com check: comprado numa ida já paga. Sem check
+          // foi só tirado da lista, e não conta como compra.
+          earlierTrip: !i.inList && i.checked,
         ),
   ]..sort((a, b) => a.compareTo(b));
   return points;
 }
 
-/// Preço de [item] na última vez antes do mês dele, em qualquer mercado. Se
-/// no mesmo mês anterior houver mais de um mercado, vale o do mesmo mercado
-/// do item; senão, o mais barato daquele mês.
+/// Preço de [item] na última vez, em qualquer mercado: uma ida ao mercado já
+/// paga neste mês (a mais recente) ou, se não houver, o mês anterior. Se no
+/// mesmo mês anterior houver mais de um mercado, vale o do mesmo mercado do
+/// item; senão, o mais barato daquele mês.
 PricePoint? lastTimePrice(List<ShoppingItem> all, ShoppingItem item) {
-  final before = priceHistory(
-    all,
-    item,
-  ).where((p) => p.month.isBefore(item.month)).toList();
+  final before = priceHistory(all, item)
+      .where(
+        (p) =>
+            p.month.isBefore(item.month) ||
+            (p.month == item.month && p.earlierTrip),
+      )
+      .toList();
   if (before.isEmpty) return null;
+  // Outra ida ao mercado neste mês: vale a mais recente.
+  if (before.last.month == item.month) return before.last;
   final month = before.last.month;
   final same = before.where((p) => p.month == month).toList();
   return same.where((p) => p.marketId == item.marketId).firstOrNull ??
@@ -93,6 +107,24 @@ class PriceChange {
 
   bool get up => diffCents > 0;
   bool get down => diffCents < 0;
+}
+
+/// Comparação de [nowCents] com [beforeCents] (o último preço pago). null
+/// sem um dos dois.
+PriceChange? priceChangeFrom(int beforeCents, int nowCents) =>
+    beforeCents > 0 && nowCents > 0
+    ? PriceChange(beforeCents: beforeCents, nowCents: nowCents)
+    : null;
+
+/// Comparação pelo produto guardado ([Product]), quando a lista não tem
+/// outra compra dele: o preço lido de novo no mesmo item troca o preço da
+/// linha, e o anterior fica só no produto.
+PriceChange? productPriceChange(Product? product, int nowCents) {
+  if (product == null || nowCents <= 0) return null;
+  final before = product.lastPriceCents == nowCents
+      ? (product.prevPriceCents ?? 0)
+      : product.lastPriceCents;
+  return priceChangeFrom(before, nowCents);
 }
 
 /// Comparação do preço de [item] com a última vez. null quando ainda não há
