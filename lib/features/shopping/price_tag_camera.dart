@@ -33,16 +33,24 @@ const priceTagAutoUseDelay = Duration(milliseconds: 900);
 const _sameFrames = 3;
 
 class PriceTagScanner extends StatefulWidget {
-  const PriceTagScanner({super.key, this.autoUse = false});
+  const PriceTagScanner({
+    super.key,
+    this.autoUse = false,
+    @visibleForTesting this.startCamera = true,
+  });
 
   final bool autoUse;
 
+  /// Os testes abrem a tela sem câmera e entregam a leitura com
+  /// [PriceTagScannerState.debugRead].
+  final bool startCamera;
+
   @override
-  State<PriceTagScanner> createState() => _PriceTagScannerState();
+  State<PriceTagScanner> createState() => PriceTagScannerState();
 }
 
-class _PriceTagScannerState extends State<PriceTagScanner> {
-  final _reader = TextRecognizer();
+class PriceTagScannerState extends State<PriceTagScanner> {
+  TextRecognizer? _reader;
   CameraController? _cam;
   bool _busy = false;
   bool _failed = false;
@@ -51,11 +59,37 @@ class _PriceTagScannerState extends State<PriceTagScanner> {
   PriceTag? _ready;
   Timer? _autoUse;
 
+  /// A tela já foi fechada (Usar, X, voltar ou o preço que vale sozinho).
+  /// Fechar duas vezes tirava também a tela de baixo, e o app ficava todo
+  /// preto: o preço valia sozinho logo depois de a pessoa tocar em Usar.
+  bool _closed = false;
+
   @override
   void initState() {
     super.initState();
-    _start();
+    if (widget.startCamera) _start();
   }
+
+  /// Fecha a tela uma vez só, devolvendo [tag]. Para a câmera na hora, sem
+  /// esperar a animação da tela acabar.
+  void _close([PriceTag? tag]) {
+    if (_closed || !mounted) return;
+    _closed = true;
+    _autoUse?.cancel();
+    _stopCamera();
+    Navigator.of(context).pop(tag);
+  }
+
+  void _stopCamera() {
+    final cam = _cam;
+    if (cam != null && cam.value.isStreamingImages) {
+      cam.stopImageStream().catchError((_) {});
+    }
+  }
+
+  /// Entrega uma leitura como se viesse da câmera (só nos testes).
+  @visibleForTesting
+  void debugRead(PriceTag tag) => _track(tag);
 
   Future<void> _start() async {
     try {
@@ -73,7 +107,8 @@ class _PriceTagScannerState extends State<PriceTagScanner> {
             : ImageFormatGroup.bgra8888,
       );
       await cam.initialize();
-      if (!mounted) return await cam.dispose();
+      if (!mounted || _closed) return await cam.dispose();
+      _reader = TextRecognizer();
       await cam.startImageStream(_onFrame);
       setState(() => _cam = cam);
     } catch (_) {
@@ -83,12 +118,13 @@ class _PriceTagScannerState extends State<PriceTagScanner> {
 
   // Um quadro por vez: os que chegam enquanto o anterior é lido são pulados.
   Future<void> _onFrame(CameraImage image) async {
-    if (_busy || !mounted) return;
+    final reader = _reader;
+    if (_busy || _closed || !mounted || reader == null) return;
     final input = _input(image);
     if (input == null) return;
     _busy = true;
     try {
-      final text = await _reader.processImage(input);
+      final text = await reader.processImage(input);
       _track(
         readPriceTag([
           for (final block in text.blocks)
@@ -112,7 +148,7 @@ class _PriceTagScannerState extends State<PriceTagScanner> {
     if (price == null) return;
     _hits = price == _last ? _hits + 1 : 1;
     _last = price;
-    if (_hits < _sameFrames || !mounted) return;
+    if (_hits < _sameFrames || _closed || !mounted) return;
     setState(
       () => _ready = PriceTag(
         priceCents: price,
@@ -122,9 +158,7 @@ class _PriceTagScannerState extends State<PriceTagScanner> {
     );
     if (widget.autoUse && _autoUse == null) {
       HapticFeedback.mediumImpact();
-      _autoUse = Timer(priceTagAutoUseDelay, () {
-        if (mounted) Navigator.of(context).pop(_ready);
-      });
+      _autoUse = Timer(priceTagAutoUseDelay, () => _close(_ready));
     }
   }
 
@@ -150,12 +184,16 @@ class _PriceTagScannerState extends State<PriceTagScanner> {
 
   @override
   void dispose() {
+    _closed = true;
     _autoUse?.cancel();
     final cam = _cam;
     if (cam != null) {
-      cam.stopImageStream().catchError((_) {}).whenComplete(cam.dispose);
+      (cam.value.isStreamingImages
+              ? cam.stopImageStream().catchError((_) {})
+              : Future<void>.value())
+          .whenComplete(cam.dispose);
     }
-    _reader.close();
+    _reader?.close();
     super.dispose();
   }
 
@@ -163,7 +201,7 @@ class _PriceTagScannerState extends State<PriceTagScanner> {
   Widget build(BuildContext context) {
     final cam = _cam;
     final ready = _ready;
-    return Scaffold(
+    final screen = Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         fit: StackFit.expand,
@@ -186,7 +224,7 @@ class _PriceTagScannerState extends State<PriceTagScanner> {
               child: IconButton(
                 tooltip: tr('Fechar'),
                 icon: const Icon(Icons.close, color: Colors.white),
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: _close,
               ),
             ),
           ),
@@ -204,15 +242,23 @@ class _PriceTagScannerState extends State<PriceTagScanner> {
                             fontSize: 16,
                           ),
                         )
-                      : _Found(
-                          tag: ready,
-                          onUse: () => Navigator.of(context).pop(ready),
-                        ),
+                      : _Found(tag: ready, onUse: () => _close(ready)),
                 ),
               ),
             ),
         ],
       ),
+    );
+    // Voltar pelo gesto ou pelo botão do aparelho também conta como fechar:
+    // o preço não vale sozinho depois disso.
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) return;
+        _closed = true;
+        _autoUse?.cancel();
+        _stopCamera();
+      },
+      child: screen,
     );
   }
 }
