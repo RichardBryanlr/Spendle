@@ -452,9 +452,10 @@ void main() {
     await repo.emergencyMoves.upsert(
       EmergencyMove(id: 'm1', month: now, amountCents: 30000),
     );
-    // Outro mês não mexe neste.
+    // Outro mês não mexe neste. (Um mês anterior passaria a sobra dele
+    // para este: ver month_carry_test.dart.)
     await repo.emergencyMoves.upsert(
-      EmergencyMove(id: 'm2', month: now.addMonths(-1), amountCents: 99900),
+      EmergencyMove(id: 'm2', month: now.addMonths(1), amountCents: 99900),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byType(InfoButton).last);
