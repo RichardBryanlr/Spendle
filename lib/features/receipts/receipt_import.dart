@@ -220,7 +220,13 @@ Future<Receipt?> scanReceipt(BuildContext context) async {
 List<ShoppingItem> receiptList(WidgetRef ref, Receipt receipt) {
   final date = receipt.date ?? DateTime.now();
   final month = YearMonth.fromDate(date);
-  final all = ref.read(shoppingItemsProvider).value ?? const <ShoppingItem>[];
+  final all = [
+    for (final i
+        in ref.read(shoppingItemsProvider).value ?? const <ShoppingItem>[])
+      // Tirado da lista sem ser comprado: fica só no histórico, e a nota não
+      // o marca como comprado escondido.
+      if (i.inList || i.checked) i,
+  ];
   final markets = ref.read(spaceMarketsProvider);
   final market =
       marketForStore(markets, receipt.store) ?? ref.read(activeMarketProvider);

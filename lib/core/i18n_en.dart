@@ -1903,4 +1903,10 @@ const enStrings = <String, String>{
   'Comprado {0} vezes': 'Bought {0} times',
   '{0} · último preço {1}': '{0} · last price {1}',
   '{0}: pacote de {1}': '{0}: {1} package',
+  '{0}: {1}, o mesmo preço da última compra':
+      '{0}: {1}, same price as last time',
+  '{0}: {1}, subiu {2} ({3}) desde a última compra':
+      '{0}: {1}, up {2} ({3}) since last time',
+  '{0}: {1}, baixou {2} ({3}) desde a última compra':
+      '{0}: {1}, down {2} ({3}) since last time',
 };

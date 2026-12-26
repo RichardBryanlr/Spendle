@@ -6,6 +6,7 @@ import '../tutorial/tutorial.dart';
 import '../../core/money.dart';
 import '../../core/year_month.dart';
 import '../../data/models/models.dart';
+import '../../data/repositories/spendle_repository.dart';
 import '../../state/providers.dart';
 import '../../ui/platform/device_kind.dart';
 import '../../ui/widgets/secondary_screen.dart';
@@ -24,6 +25,39 @@ import 'product_memory.dart';
 import 'product_name_dialog.dart';
 import 'shopping_history.dart';
 import '../../core/i18n.dart';
+
+/// Tira [item] da lista da vez sem apagar o que ele ensinou: nome, preço,
+/// mês e mercado ficam no histórico de itens e nos preços. O que não foi
+/// comprado perde o check, para não contar como compra; o que já foi lançado
+/// num gasto continua como compra daquele gasto. Antes da migração 0033 não
+/// há como guardar fora da lista, e o item é apagado como antes.
+Future<void> removeFromList(SpendleRepository repo, ShoppingItem item) {
+  if (!item.hasInListColumn) return repo.shoppingItems.delete(item.id);
+  return repo.shoppingItems.upsert(
+    item.copyWith(inList: false, checked: item.launched ? null : false),
+  );
+}
+
+/// Aviso do preço lido, um pouco mais longo que o normal para dar tempo de
+/// ler a comparação.
+SnackBar priceReadSnack(String text) =>
+    SnackBar(content: Text(text), duration: const Duration(seconds: 6));
+
+/// "Sabão: R$ 19,98, baixou R$ 7,92 (28,4%) desde a última compra". Sem
+/// compra anterior, só o preço.
+String priceComparedText(String name, PriceChange? change, int nowCents) {
+  final now = formatCents(nowCents);
+  if (change == null) return tr('{0} por {1}', [name, now]);
+  if (change.diffCents == 0) {
+    return tr('{0}: {1}, o mesmo preço da última compra', [name, now]);
+  }
+  return tr(
+    change.up
+        ? '{0}: {1}, subiu {2} ({3}) desde a última compra'
+        : '{0}: {1}, baixou {2} ({3}) desde a última compra',
+    [name, now, formatCents(change.diffCents.abs()), formatPct(change.percent)],
+  );
+}
 
 /// Logo depois do código de barras, no celular, a câmera já abre na
 /// etiqueta de preço: o preço lido vale sozinho, sem tocar em nada, e fica
@@ -143,18 +177,24 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
     final more = existing.copyWith(quantity: existing.quantity + 1);
     await runGuarded(context, () => repo.shoppingItems.upsert(more));
     if (!context.mounted) return;
+    // O preço de antes: o da linha ou, sem ele, o último pago do produto.
+    final before = more.priceCents > 0
+        ? more.priceCents
+        : (findProduct(products, barcode: code)?.lastPriceCents ?? 0);
     final priced = await readPriceAfterScan(context, ref, more);
+    final quantity = tr('{0}: agora {1} unidades', [
+      existing.name,
+      more.quantity,
+    ]);
     messenger?.showSnackBar(
-      SnackBar(
-        content: Text(
-          priced.priceCents != more.priceCents
-              ? tr('{0}: agora {1} unidades, por {2}', [
-                  existing.name,
-                  more.quantity,
-                  formatCents(priced.priceCents),
-                ])
-              : tr('{0}: agora {1} unidades', [existing.name, more.quantity]),
-        ),
+      priceReadSnack(
+        priced.priceCents != more.priceCents
+            ? priceComparedText(
+                existing.name,
+                priceChangeFrom(before, priced.priceCents),
+                priced.priceCents,
+              )
+            : quantity,
       ),
     );
     return;
@@ -205,10 +245,13 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
   if (!context.mounted) return;
   final priced = await readPriceAfterScan(context, ref, item);
   if (priced.priceCents != price) {
+    // Comparado com o último preço pago (o que a lista sugeriu).
     messenger?.showSnackBar(
-      SnackBar(
-        content: Text(
-          tr('{0} por {1}', [name.trim(), formatCents(priced.priceCents)]),
+      priceReadSnack(
+        priceComparedText(
+          name.trim(),
+          priceChangeFrom(price, priced.priceCents),
+          priced.priceCents,
         ),
       ),
     );
@@ -384,11 +427,21 @@ class ShoppingListScreen extends ConsumerWidget {
                     for (final i in list)
                       if (i.checked && !i.launched) i,
                   ]);
+                  // Subiu ou baixou desde a última compra: outra ida ao
+                  // mercado na lista ou, se não houver, o preço anterior
+                  // guardado do produto (lido de novo no mesmo item).
+                  PriceChange? changeOf(ShoppingItem i) =>
+                      changeSinceLastTime(allItems, i) ??
+                      productPriceChange(
+                        findProduct(products, barcode: i.barcode, name: i.name),
+                        i.priceCents,
+                      );
                   void openPrices(ShoppingItem i) => showProductPrices(
                     context,
                     item: i,
                     all: allItems,
                     markets: markets,
+                    change: changeOf(i),
                   );
                   Future<void> save(ShoppingItem i) =>
                       runGuarded(context, () => repo.shoppingItems.upsert(i));
@@ -451,7 +504,7 @@ class ShoppingListScreen extends ConsumerWidget {
                               ),
                             if (!phone)
                               PriceChangeChip(
-                                change: changeSinceLastTime(allItems, item),
+                                change: changeOf(item),
                                 onTap: () => openPrices(item),
                               ),
                             // Preço grande: toque abre o painel com o número
@@ -493,7 +546,7 @@ class ShoppingListScreen extends ConsumerWidget {
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
                                   child: PriceChangeChip(
-                                    change: changeSinceLastTime(allItems, item),
+                                    change: changeOf(item),
                                     onTap: () => openPrices(item),
                                   ),
                                 ),
@@ -576,7 +629,7 @@ class ShoppingListScreen extends ConsumerWidget {
                                     context.mounted) {
                                   await runGuarded(
                                     context,
-                                    () => repo.shoppingItems.delete(item.id),
+                                    () => removeFromList(repo, item),
                                   );
                                 }
                               },
