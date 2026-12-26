@@ -49,12 +49,15 @@ String priceComparedText(String name, PriceChange? change, int nowCents) {
   final now = formatCents(nowCents);
   if (change == null) return tr('{0} por {1}', [name, now]);
   if (change.diffCents == 0) {
-    return tr('{0}: {1}, o mesmo preço da última compra', [name, now]);
+    return tr('{0}: {1}, o mesmo preço da última compra neste mercado', [
+      name,
+      now,
+    ]);
   }
   return tr(
     change.up
-        ? '{0}: {1}, subiu {2} ({3}) desde a última compra'
-        : '{0}: {1}, baixou {2} ({3}) desde a última compra',
+        ? '{0}: {1}, subiu {2} ({3}) desde a última compra neste mercado'
+        : '{0}: {1}, baixou {2} ({3}) desde a última compra neste mercado',
     [name, now, formatCents(change.diffCents.abs()), formatPct(change.percent)],
   );
 }
@@ -66,23 +69,33 @@ String priceComparedText(String name, PriceChange? change, int nowCents) {
 Future<ShoppingItem> readPriceAfterScan(
   BuildContext context,
   WidgetRef ref,
-  ShoppingItem item,
-) async {
+  ShoppingItem item, {
+  bool replacesSuggestion = false,
+}) async {
   if (!hasPriceTagReader || !context.mounted) return item;
   final tag = await scanPriceTag(context, autoUse: true);
   if (!context.mounted) return item;
-  return applyPriceTag(context, ref, item, tag);
+  return applyPriceTag(
+    context,
+    ref,
+    item,
+    tag,
+    replacesSuggestion: replacesSuggestion,
+  );
 }
 
 /// Põe no item o que a etiqueta trouxe: o preço de uma unidade e, no
 /// atacarejo, os preços por quantidade ("a partir de 3, R$ 3,49 cada").
-/// Uma etiqueta sem faixas deixa as que o item já tinha.
+/// Uma etiqueta sem faixas deixa as que o item já tinha. Com
+/// [replacesSuggestion], o preço que estava no item era só a sugestão do
+/// item novo, e não fica como o preço anterior.
 Future<ShoppingItem> applyPriceTag(
   BuildContext context,
   WidgetRef ref,
   ShoppingItem item,
-  PriceTag? tag,
-) async {
+  PriceTag? tag, {
+  bool replacesSuggestion = false,
+}) async {
   final cents = tag?.priceCents;
   if (cents == null || cents <= 0 || !context.mounted) return item;
   final priced = item.copyWith(
@@ -90,6 +103,7 @@ Future<ShoppingItem> applyPriceTag(
     priceTiers: tag!.tiers.isNotEmpty
         ? tag.tiers
         : cleanPriceTiers(item.priceTiers, normalCents: cents),
+    clearPrevPrice: replacesSuggestion,
   );
   await runGuarded(
     context,
@@ -195,10 +209,11 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
     final more = existing.copyWith(quantity: existing.quantity + 1);
     await runGuarded(context, () => repo.shoppingItems.upsert(more));
     if (!context.mounted) return;
-    // O preço de antes: o da linha ou, sem ele, o último pago do produto.
+    // O preço de antes: o da linha ou, sem ele, a última compra neste
+    // mercado.
     final before = more.priceCents > 0
         ? more.priceCents
-        : (findProduct(products, barcode: code)?.lastPriceCents ?? 0);
+        : (lastTimePrice(allItems, more)?.cents ?? 0);
     final priced = await readPriceAfterScan(context, ref, more);
     // A unidade a mais alcançou o preço por quantidade: avisa.
     final quantity = more.tierApplied && !existing.tierApplied
@@ -274,16 +289,18 @@ Future<void> scanProductToList(BuildContext context, WidgetRef ref) async {
     );
   }
   if (!context.mounted) return;
+  // A comparação é com a última compra neste mercado; a sugestão pode ter
+  // vindo de outro.
+  final lastHere = lastTimePrice(allItems, item)?.cents ?? 0;
   final priced = tag?.priceCents != null
-      ? await applyPriceTag(context, ref, item, tag)
-      : await readPriceAfterScan(context, ref, item);
+      ? await applyPriceTag(context, ref, item, tag, replacesSuggestion: true)
+      : await readPriceAfterScan(context, ref, item, replacesSuggestion: true);
   if (priced.priceCents != price) {
-    // Comparado com o último preço pago (o que a lista sugeriu).
     messenger?.showSnackBar(
       priceReadSnack(
         priceComparedText(
           name.trim(),
-          priceChangeFrom(price, priced.priceCents),
+          priceChangeFrom(lastHere, priced.priceCents),
           priced.priceCents,
         ),
       ),
@@ -460,15 +477,11 @@ class ShoppingListScreen extends ConsumerWidget {
                     for (final i in list)
                       if (i.checked && !i.launched) i,
                   ]);
-                  // Subiu ou baixou desde a última compra: outra ida ao
-                  // mercado na lista ou, se não houver, o preço anterior
-                  // guardado do produto (lido de novo no mesmo item).
+                  // Subiu ou baixou desde a última compra neste mercado: o
+                  // preço que a linha tinha antes ou a última ida ali. Os
+                  // outros mercados ficam no painel de preços.
                   PriceChange? changeOf(ShoppingItem i) =>
-                      changeSinceLastTime(allItems, i) ??
-                      productPriceChange(
-                        findProduct(products, barcode: i.barcode, name: i.name),
-                        i.priceCents,
-                      );
+                      changeInThisMarket(allItems, i);
                   void openPrices(ShoppingItem i) => showProductPrices(
                     context,
                     item: i,

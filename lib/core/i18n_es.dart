@@ -1801,7 +1801,8 @@ const esStrings = <String, String>{
   'Gastou {0} a mais ({1})': 'Gastaste {0} de más ({1})',
   'Histórico': 'Historial',
   '{0} no carrinho': '{0} en el carrito',
-  'Mesmo preço da última vez ({0}).': 'Mismo precio que la última vez ({0}).',
+  'Mesmo preço da última vez neste mercado ({0}).':
+      'Mismo precio que la última vez en este mercado ({0}).',
   'Previsão': 'Previsión',
   'Preço': 'Precio',
   'Preço de {0}': 'Precio de {0}',
@@ -1814,10 +1815,10 @@ const esStrings = <String, String>{
   '{0} mais barato ({1})': '{0} más barato ({1})',
   '{0} mais caro ({1})': '{0} más caro ({1})',
   '{0} no {1}': '{0} en {1}',
-  '{0} {1} desde a última vez ({2} → {3})':
-      '{0} {1} desde la última vez ({2} → {3})',
-  '{0} {1} desde a última vez: {2} → {3}.':
-      '{0} {1} desde la última vez: {2} → {3}.',
+  '{0} {1} desde a última vez neste mercado ({2} → {3})':
+      '{0} {1} desde la última vez en este mercado ({2} → {3})',
+  '{0} {1} desde a última vez neste mercado: {2} → {3}.':
+      '{0} {1} desde la última vez en este mercado: {2} → {3}.',
   '{0} · 1 item': '{0} · 1 producto',
   '{0} · {1} itens': '{0} · {1} productos',
   'Parte do mês mais barata': 'Parte del mes más barata',
@@ -1902,12 +1903,12 @@ const esStrings = <String, String>{
   'Comprado {0} vezes': 'Comprado {0} veces',
   '{0} · último preço {1}': '{0} · último precio {1}',
   '{0}: pacote de {1}': '{0}: paquete de {1}',
-  '{0}: {1}, o mesmo preço da última compra':
-      '{0}: {1}, el mismo precio de la última compra',
-  '{0}: {1}, subiu {2} ({3}) desde a última compra':
-      '{0}: {1}, subió {2} ({3}) desde la última compra',
-  '{0}: {1}, baixou {2} ({3}) desde a última compra':
-      '{0}: {1}, bajó {2} ({3}) desde la última compra',
+  '{0}: {1}, o mesmo preço da última compra neste mercado':
+      '{0}: {1}, el mismo precio de la última compra en este mercado',
+  '{0}: {1}, subiu {2} ({3}) desde a última compra neste mercado':
+      '{0}: {1}, subió {2} ({3}) desde la última compra en este mercado',
+  '{0}: {1}, baixou {2} ({3}) desde a última compra neste mercado':
+      '{0}: {1}, bajó {2} ({3}) desde la última compra en este mercado',
   'A partir de {0}: {1} cada': 'Desde {0}: {1} cada uno',
   'Tirar preço por quantidade': 'Quitar precio por cantidad',
   'A partir de': 'Desde',

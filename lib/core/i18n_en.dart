@@ -1802,7 +1802,8 @@ const enStrings = <String, String>{
   'Gastou {0} a mais ({1})': 'Spent {0} more ({1})',
   'Histórico': 'History',
   '{0} no carrinho': '{0} in the cart',
-  'Mesmo preço da última vez ({0}).': 'Same price as last time ({0}).',
+  'Mesmo preço da última vez neste mercado ({0}).':
+      'Same price as last time at this store ({0}).',
   'Previsão': 'Forecast',
   'Preço': 'Price',
   'Preço de {0}': 'Price of {0}',
@@ -1816,10 +1817,10 @@ const enStrings = <String, String>{
   '{0} mais barato ({1})': '{0} cheaper ({1})',
   '{0} mais caro ({1})': '{0} pricier ({1})',
   '{0} no {1}': '{0} at {1}',
-  '{0} {1} desde a última vez ({2} → {3})':
-      '{0} {1} since last time ({2} → {3})',
-  '{0} {1} desde a última vez: {2} → {3}.':
-      '{0} {1} since last time: {2} → {3}.',
+  '{0} {1} desde a última vez neste mercado ({2} → {3})':
+      '{0} {1} since last time at this store ({2} → {3})',
+  '{0} {1} desde a última vez neste mercado: {2} → {3}.':
+      '{0} {1} since last time at this store: {2} → {3}.',
   '{0} · 1 item': '{0} · 1 item',
   '{0} · {1} itens': '{0} · {1} items',
   'Parte do mês mais barata': 'Cheapest part of the month',
@@ -1903,12 +1904,12 @@ const enStrings = <String, String>{
   'Comprado {0} vezes': 'Bought {0} times',
   '{0} · último preço {1}': '{0} · last price {1}',
   '{0}: pacote de {1}': '{0}: {1} package',
-  '{0}: {1}, o mesmo preço da última compra':
-      '{0}: {1}, same price as last time',
-  '{0}: {1}, subiu {2} ({3}) desde a última compra':
-      '{0}: {1}, up {2} ({3}) since last time',
-  '{0}: {1}, baixou {2} ({3}) desde a última compra':
-      '{0}: {1}, down {2} ({3}) since last time',
+  '{0}: {1}, o mesmo preço da última compra neste mercado':
+      '{0}: {1}, same price as last time at this store',
+  '{0}: {1}, subiu {2} ({3}) desde a última compra neste mercado':
+      '{0}: {1}, up {2} ({3}) since last time at this store',
+  '{0}: {1}, baixou {2} ({3}) desde a última compra neste mercado':
+      '{0}: {1}, down {2} ({3}) since last time at this store',
   'A partir de {0}: {1} cada': 'From {0}: {1} each',
   'Tirar preço por quantidade': 'Remove bulk price',
   'A partir de': 'From',
