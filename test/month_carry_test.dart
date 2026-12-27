@@ -10,6 +10,7 @@ import 'package:spendle/core/money.dart';
 import 'package:spendle/core/year_month.dart';
 import 'package:spendle/data/models/models.dart';
 import 'package:spendle/data/repositories/spendle_repository.dart';
+import 'package:spendle/features/insights/insights_screen.dart';
 import 'package:spendle/state/providers.dart';
 
 const dec = YearMonth(2026, 12);
@@ -182,5 +183,44 @@ void main() {
     await tester.tap(note);
     await tester.pumpAndSettle();
     expect(container.read(selectedMonthProvider), now);
+  });
+
+  testWidgets('no gráfico, a barra dos gastos fica dentro do quadro', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844) * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final repo = SpendleRepository.memory();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [repositoryProvider.overrideWithValue(repo)],
+        child: const SpendleApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final now = YearMonth.now();
+    await repo.settings.upsert(
+      const UserSettings(id: 'local', salaryCents: 100000),
+    );
+    // Este mês gasta o triplo da renda; o anterior, metade.
+    await repo.oneOffs.upsert(oneOff(now, 300000));
+    await repo.oneOffs.upsert(oneOff(now.previous, 50000, 'b'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(InsightStrip).first);
+    await tester.pumpAndSettle();
+
+    for (var i = 0; i < 6; i++) {
+      final box = tester.getRect(find.byKey(ValueKey('barra-quadro-$i')));
+      final bar = tester.getRect(find.byKey(ValueKey('barra-gastos-$i')));
+      expect(bar.top, greaterThanOrEqualTo(box.top - 0.01), reason: '$i');
+      expect(bar.bottom, lessThanOrEqualTo(box.bottom + 0.01), reason: '$i');
+    }
+    // No mês que passou da renda, uma linha marca até onde a renda chega:
+    // um terço da altura do quadro.
+    final box = tester.getRect(find.byKey(const ValueKey('barra-quadro-5')));
+    final line = tester.getRect(find.byKey(const ValueKey('linha-renda-5')));
+    expect(line.height, closeTo(box.height / 3, 0.5));
+    expect(find.byKey(const ValueKey('linha-renda-4')), findsNothing);
   });
 }
