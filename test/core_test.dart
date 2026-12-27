@@ -55,6 +55,55 @@ void main() {
       expect(billMonthFor(DateTime(2026, 2, 28), 31), const YearMonth(2026, 3));
     });
 
+    test('gasto avulso no cartão entra na fatura do fechamento', () {
+      // Nubank fecha dia 21: compra dia 20 fica em dezembro.
+      expect(
+        oneOffMonthFor(DateTime(2026, 12, 20), 21),
+        const YearMonth(2026, 12),
+      );
+      // No dia do fechamento ou depois: fatura de janeiro.
+      expect(
+        oneOffMonthFor(DateTime(2026, 12, 21), 21),
+        const YearMonth(2027, 1),
+      );
+      expect(
+        oneOffMonthFor(DateTime(2026, 12, 26), 21),
+        const YearMonth(2027, 1),
+      );
+    });
+
+    test('gasto avulso sem cartão fica no mês da compra', () {
+      expect(
+        oneOffMonthFor(DateTime(2026, 12, 26), null),
+        const YearMonth(2026, 12),
+      );
+    });
+
+    test('gasto avulso lançado da tela: hoje segue o fechamento', () {
+      final today = DateTime(2026, 12, 26);
+      expect(
+        oneOffMonthFromView(const YearMonth(2026, 12), 21, today),
+        const YearMonth(2027, 1),
+      );
+      expect(
+        oneOffMonthFromView(const YearMonth(2026, 12), 28, today),
+        const YearMonth(2026, 12),
+      );
+      expect(
+        oneOffMonthFromView(const YearMonth(2026, 12), null, today),
+        const YearMonth(2026, 12),
+      );
+      // Em outro mês a pessoa escolheu o mês: o gasto fica nele.
+      expect(
+        oneOffMonthFromView(const YearMonth(2026, 11), 21, today),
+        const YearMonth(2026, 11),
+      );
+      expect(
+        oneOffMonthFromView(const YearMonth(2027, 1), 1, today),
+        const YearMonth(2027, 1),
+      );
+    });
+
     test('contagem de parcelas começa em 1', () {
       // Bug do backup 27: contagem começava em 0.
       const first = YearMonth(2025, 11);

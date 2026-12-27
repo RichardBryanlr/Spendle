@@ -23,7 +23,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/billing.dart';
 import '../../core/voucher_cycle.dart';
-import '../../core/year_month.dart';
 import '../../data/models/models.dart';
 import '../expenses/installment_value.dart';
 import '../../state/providers.dart';
@@ -202,13 +201,16 @@ DetectedPurchase detectedFrom(
   );
 }
 
-/// O registro que a compra vira no Spendle: um gasto avulso no mês da
-/// compra, ou uma despesa parcelada a partir da fatura em que a compra cai
-/// (as mesmas regras da nota fiscal).
+/// O registro que a compra vira no Spendle: um gasto avulso, ou uma despesa
+/// parcelada a partir da fatura em que a compra cai (as mesmas regras da
+/// nota fiscal). O gasto avulso no cartão também entra na fatura (no dia do
+/// fechamento ou depois, no mês seguinte); no débito ou sem cartão, fica no
+/// mês da compra.
 Entity recordFor(
   DetectedPurchase p, {
   required String id,
   required int closingDay,
+  int? cardClosingDay,
 }) {
   if (p.kind == PurchaseKind.installments) {
     final n = (p.installments ?? 2).clamp(2, 420);
@@ -226,7 +228,7 @@ Entity recordFor(
   }
   return OneOffExpense(
     id: id,
-    month: YearMonth.fromDate(p.date),
+    month: oneOffMonthFor(p.date, p.debit ? null : cardClosingDay),
     name: p.name,
     amountCents: p.totalCents,
     cardId: p.cardId,
@@ -563,7 +565,12 @@ class NotificationPurchases extends Notifier<NotificationPurchasesState> {
       if (!ids.contains(p.id) || !p.isPending || !p.kindKnown) continue;
       final closing =
           data?.closingDayFor(p.cardId, companyId: p.companyId) ?? 1;
-      final record = recordFor(p, id: newId(), closingDay: closing);
+      final record = recordFor(
+        p,
+        id: newId(),
+        closingDay: closing,
+        cardClosingDay: data?.cardClosingDay(p.cardId),
+      );
       if (record is Expense) {
         await repo.expenses.upsert(record);
       } else {

@@ -342,6 +342,37 @@ void main() {
       expect(r.companyId, 'pj');
     });
 
+    test('avulso no cartão depois do fechamento: fatura seguinte', () {
+      final r = recordFor(
+        sample(PurchaseKind.oneOff),
+        id: 'r',
+        closingDay: 15,
+        cardClosingDay: 15,
+      ) as OneOffExpense;
+      // Comprou dia 20, o cartão fecha dia 15: entra em janeiro.
+      expect(r.month, const YearMonth(2027, 1));
+    });
+
+    test('avulso no débito fica no mês da compra', () {
+      final r = recordFor(
+        DetectedPurchase(
+          id: 'p',
+          key: 'k',
+          bank: 'Nubank',
+          name: 'Loja',
+          totalCents: 30000,
+          date: DateTime(2026, 12, 20),
+          kind: PurchaseKind.oneOff,
+          cardId: 'nu',
+          debit: true,
+        ),
+        id: 'r',
+        closingDay: 15,
+        cardClosingDay: 15,
+      ) as OneOffExpense;
+      expect(r.month, const YearMonth(2026, 12));
+    });
+
     test('parcelado: parcelas a partir da fatura em que a compra cai', () {
       final r = recordFor(
         sample(PurchaseKind.installments, n: 3),
