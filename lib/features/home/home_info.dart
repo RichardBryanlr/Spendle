@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/i18n.dart';
 import '../../core/month_summary.dart';
+import '../../core/year_month.dart';
 import '../../ui/widgets/info_button.dart';
 
 /// "Livre para gastar": o valor separado para o mês menos os gastos avulsos.
@@ -60,6 +61,17 @@ Widget balanceInfo(MonthSummary s, {bool company = false}) {
             company ? tr('Receita do mês') : tr('Renda do mês'),
             s.income,
           ),
+          if (s.carryIn > 0)
+            InfoLine(
+              tr('Sobrou de {0}', [_monthName(s.month.previous)]),
+              s.carryIn,
+            ),
+          if (s.carryIn < 0)
+            InfoLine(
+              tr('Faltou em {0}', [_monthName(s.month.previous)]),
+              -s.carryIn,
+              minus: true,
+            ),
           InfoLine(tr('Despesas mensais'), s.expensesTotal, minus: true),
           InfoLine(tr('Gastos avulsos'), s.oneOffTotal, minus: true),
           if (s.financingTotal > 0)
@@ -80,10 +92,20 @@ Widget balanceInfo(MonthSummary s, {bool company = false}) {
             ),
           if (s.emergencySaved < 0)
             InfoLine(tr('Usado da reserva de emergência'), -s.emergencySaved),
+          if (s.goalSaved > 0)
+            InfoLine(tr('Guardado nas metas'), s.goalSaved, minus: true),
+          if (s.goalSaved < 0) InfoLine(tr('Retirado das metas'), -s.goalSaved),
         ],
         resultLabel: tr('Saldo'),
         result: s.balance,
       ),
+      if (s.carryIn != 0)
+        InfoNote(
+          tr(
+            'O Saldo de um mês passa para o mês seguinte, como as férias e o '
+            '13º entram no mês em que caem.',
+          ),
+        ),
       InfoNote(
         tr(
           'O valor livre para gastar não sai de novo daqui: ele é só um '
@@ -93,3 +115,6 @@ Widget balanceInfo(MonthSummary s, {bool company = false}) {
     ],
   );
 }
+
+/// "dezembro", sem o ano.
+String _monthName(YearMonth m) => m.longLabel().split(' ').first;

@@ -212,29 +212,29 @@ class FinancingCard extends ConsumerWidget {
                     RoundCheck(
                       value: f.isPaidIn(month),
                       tooltip: tr('Parcela paga'),
-                      onChanged: mine
-                          ? (_) => save(f.togglePaid(month))
-                          : null,
+                      onChanged: mine ? (_) => save(f.togglePaid(month)) : null,
                     ),
-                  if (mine) GhostIconButton(
-                    icon: SpendleIcons.gear,
-                    tooltip: tr('Editar financiamento'),
-                    onPressed: () =>
-                        editFinancing(context, ref, month: month, current: f),
-                  ),
-                  if (mine) GhostIconButton(
-                    icon: SpendleIcons.trash,
-                    tooltip: tr('Excluir'),
-                    onPressed: () async {
-                      if (await confirmDelete(context, f.name) &&
-                          context.mounted) {
-                        await runGuarded(
-                          context,
-                          () => repo.financings.delete(f.id),
-                        );
-                      }
-                    },
-                  ),
+                  if (mine)
+                    GhostIconButton(
+                      icon: SpendleIcons.gear,
+                      tooltip: tr('Editar financiamento'),
+                      onPressed: () =>
+                          editFinancing(context, ref, month: month, current: f),
+                    ),
+                  if (mine)
+                    GhostIconButton(
+                      icon: SpendleIcons.trash,
+                      tooltip: tr('Excluir'),
+                      onPressed: () async {
+                        if (await confirmDelete(context, f.name) &&
+                            context.mounted) {
+                          await runGuarded(
+                            context,
+                            () => repo.financings.delete(f.id),
+                          );
+                        }
+                      },
+                    ),
                 ],
               ),
               Padding(

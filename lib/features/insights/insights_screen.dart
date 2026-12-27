@@ -165,43 +165,18 @@ class _History extends ConsumerWidget {
                         ]),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 5),
-                          child: Stack(
-                            alignment: Alignment.bottomCenter,
-                            children: [
-                              // Renda (fundo claro).
-                              FractionallySizedBox(
-                                heightFactor: summaries[i].income / maxValue,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: c.mainButtons.withValues(
-                                      alpha: 0.14,
-                                    ),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                              ),
-                              // Gastos.
-                              FractionallySizedBox(
-                                heightFactor:
-                                    (summaries[i].spentTotal / maxValue).clamp(
-                                      0.02,
-                                      1.0,
-                                    ),
-                                widthFactor: 0.62,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: summaries[i].balance < 0
-                                        ? SpendleColors.danger
-                                        : (months[i] == month
-                                              ? c.mainButtons
-                                              : c.mainButtons.withValues(
-                                                  alpha: 0.55,
-                                                )),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                              ),
-                            ],
+                          child: _HistoryBar(
+                            index: i,
+                            income: summaries[i].income,
+                            spent: summaries[i].spentTotal,
+                            maxValue: maxValue,
+                            color: summaries[i].balance < 0
+                                ? SpendleColors.danger
+                                : (months[i] == month
+                                      ? c.mainButtons
+                                      : c.mainButtons.withValues(alpha: 0.55)),
+                            boxColor: c.mainButtons.withValues(alpha: 0.14),
+                            lineColor: c.text.withValues(alpha: 0.45),
                           ),
                         ),
                       ),
@@ -230,6 +205,77 @@ class _History extends ConsumerWidget {
                   ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Uma coluna do gráfico de gastos x renda. O quadro claro vai até o maior
+/// dos dois valores, para a barra dos gastos nunca sair dele: num mês em
+/// que os gastos passam da renda, uma linha marca até onde a renda chega.
+class _HistoryBar extends StatelessWidget {
+  const _HistoryBar({
+    required this.index,
+    required this.income,
+    required this.spent,
+    required this.maxValue,
+    required this.color,
+    required this.boxColor,
+    required this.lineColor,
+  });
+
+  final int index;
+  final int income;
+  final int spent;
+  final int maxValue;
+  final Color color;
+  final Color boxColor;
+  final Color lineColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final inc = income < 0 ? 0 : income;
+    final out = spent < 0 ? 0 : spent;
+    final box = inc > out ? inc : out;
+    if (box <= 0) return const SizedBox.shrink();
+    return FractionallySizedBox(
+      key: ValueKey('barra-quadro-$index'),
+      alignment: Alignment.bottomCenter,
+      widthFactor: 1,
+      heightFactor: (box / maxValue).clamp(0.0, 1.0),
+      child: Container(
+        decoration: BoxDecoration(
+          color: boxColor,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Stack(
+          alignment: Alignment.bottomCenter,
+          children: [
+            FractionallySizedBox(
+              key: ValueKey('barra-gastos-$index'),
+              alignment: Alignment.bottomCenter,
+              heightFactor: (out / box).clamp(0.02, 1.0),
+              widthFactor: 0.62,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
+            if (out > inc)
+              FractionallySizedBox(
+                key: ValueKey('linha-renda-$index'),
+                alignment: Alignment.bottomCenter,
+                heightFactor: inc / box,
+                widthFactor: 1,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Container(height: 2, color: lineColor),
+                ),
+              ),
           ],
         ),
       ),
