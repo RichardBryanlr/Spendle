@@ -228,14 +228,17 @@ void main() {
     for (var i = 0; i < 6; i++) {
       final box = tester.getRect(find.byKey(ValueKey('barra-quadro-$i')));
       final bar = tester.getRect(find.byKey(ValueKey('barra-gastos-$i')));
-      expect(bar.top, greaterThanOrEqualTo(box.top - 0.01), reason: '$i');
-      expect(bar.bottom, lessThanOrEqualTo(box.bottom + 0.01), reason: '$i');
+      // Folga em volta da barra: ela não encosta no quadro.
+      expect(bar.top, greaterThanOrEqualTo(box.top + 3.9), reason: '$i');
+      expect(bar.bottom, lessThanOrEqualTo(box.bottom - 3.9), reason: '$i');
+      expect(bar.left, greaterThan(box.left), reason: '$i');
+      expect(bar.right, lessThan(box.right), reason: '$i');
     }
     // No mês que passou da renda, uma linha marca até onde a renda chega:
-    // um terço da altura do quadro.
-    final box = tester.getRect(find.byKey(const ValueKey('barra-quadro-5')));
+    // um terço da altura da barra.
+    final bar = tester.getRect(find.byKey(const ValueKey('barra-gastos-5')));
     final line = tester.getRect(find.byKey(const ValueKey('linha-renda-5')));
-    expect(line.height, closeTo(box.height / 3, 0.5));
+    expect(bar.bottom - line.bottom, closeTo(bar.height / 3, 0.5));
     expect(find.byKey(const ValueKey('linha-renda-4')), findsNothing);
   });
 

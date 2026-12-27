@@ -213,8 +213,9 @@ class _History extends ConsumerWidget {
 }
 
 /// Uma coluna do gráfico de gastos x renda. O quadro claro vai até o maior
-/// dos dois valores, para a barra dos gastos nunca sair dele: num mês em
-/// que os gastos passam da renda, uma linha marca até onde a renda chega.
+/// dos dois valores, com uma folga em volta, para a barra dos gastos nunca
+/// encostar nem sair dele: num mês em que os gastos passam da renda, uma
+/// linha marca até onde a renda chega.
 class _HistoryBar extends StatelessWidget {
   const _HistoryBar({
     required this.index,
@@ -240,45 +241,55 @@ class _HistoryBar extends StatelessWidget {
     final out = spent < 0 ? 0 : spent;
     final box = inc > out ? inc : out;
     if (box <= 0) return const SizedBox.shrink();
-    return FractionallySizedBox(
-      key: ValueKey('barra-quadro-$index'),
-      alignment: Alignment.bottomCenter,
-      widthFactor: 1,
-      heightFactor: (box / maxValue).clamp(0.0, 1.0),
-      child: Container(
-        decoration: BoxDecoration(
-          color: boxColor,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Stack(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Folga em volta da barra, dentro do quadro.
+        const pad = 4.0;
+        final usable = (constraints.maxHeight - pad * 2).clamp(
+          0.0,
+          double.infinity,
+        );
+        final barH = (out / maxValue * usable).clamp(4.0, usable);
+        final incH = inc / maxValue * usable;
+        final boxH = (barH > incH ? barH : incH) + pad * 2;
+        return Align(
           alignment: Alignment.bottomCenter,
-          children: [
-            FractionallySizedBox(
-              key: ValueKey('barra-gastos-$index'),
-              alignment: Alignment.bottomCenter,
-              heightFactor: (out / box).clamp(0.02, 1.0),
-              widthFactor: 0.62,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
+          child: Container(
+            key: ValueKey('barra-quadro-$index'),
+            height: boxH,
+            width: double.infinity,
+            padding: const EdgeInsets.all(pad),
+            decoration: BoxDecoration(
+              color: boxColor,
+              borderRadius: BorderRadius.circular(12),
             ),
-            if (out > inc)
-              FractionallySizedBox(
-                key: ValueKey('linha-renda-$index'),
-                alignment: Alignment.bottomCenter,
-                heightFactor: inc / box,
-                widthFactor: 1,
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: Container(height: 2, color: lineColor),
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: [
+                FractionallySizedBox(
+                  widthFactor: 0.62,
+                  child: Container(
+                    key: ValueKey('barra-gastos-$index'),
+                    height: barH,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
                 ),
-              ),
-          ],
-        ),
-      ),
+                if (out > inc)
+                  Positioned(
+                    key: ValueKey('linha-renda-$index'),
+                    left: 0,
+                    right: 0,
+                    bottom: incH,
+                    child: Container(height: 2, color: lineColor),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
