@@ -4,8 +4,8 @@
 ///
 /// A conta é encadeada: a sobra de dezembro já traz o que veio de novembro.
 /// Ela começa no primeiro mês em que a pessoa lançou alguma coisa com data
-/// (um gasto avulso, um gasto com vale, uma receita extra ou um movimento da
-/// reserva de emergência). Antes disso só há o salário e as despesas mensais
+/// (um gasto avulso, um gasto com vale, uma receita extra, um movimento da
+/// reserva de emergência ou de uma meta). Antes disso só há o salário e as despesas mensais
 /// cadastradas depois, e somar esses meses criaria uma sobra que ninguém
 /// teve (parcelas de compras antigas começam meses antes do primeiro uso).
 library;
@@ -26,6 +26,7 @@ YearMonth? carryStartMonth({
   Iterable<Voucher> vouchers = const [],
   Iterable<ExtraIncome> extraIncomes = const [],
   Iterable<EmergencyMove> emergencyMoves = const [],
+  Iterable<GoalContribution> goalContributions = const [],
 }) {
   final reloadDays = {for (final v in vouchers) v.id: v.reloadDay};
   YearMonth? first;
@@ -44,6 +45,9 @@ YearMonth? carryStartMonth({
   }
   for (final e in emergencyMoves) {
     see(e.month);
+  }
+  for (final e in goalContributions) {
+    see(YearMonth.fromDate(e.date));
   }
   return first;
 }

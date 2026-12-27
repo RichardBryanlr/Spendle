@@ -315,6 +315,8 @@ const esStrings = <String, String>{
   '+ {0} que sobrou de {1}': '+ {0} que sobró de {1}',
   '− {0} que faltou em {1}': '− {0} que faltó en {1}',
   'Saldo de {0} que passou para este mês': 'Saldo de {0} que pasó a este mes',
+  'Guardado nas metas': 'Guardado en las metas',
+  'Retirado das metas': 'Retirado de las metas',
   'Sobrou de {0}': 'Sobró de {0}',
   'Faltou em {0}': 'Faltó en {0}',
   'O Saldo de um mês passa para o mês seguinte, como as férias e o 13º entram no mês em que caem.': 'El saldo de un mes pasa al mes siguiente, como las vacaciones y el 13º entran en el mes en que se pagan.',

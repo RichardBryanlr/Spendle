@@ -22,6 +22,7 @@ SpendleData data({
   List<Expense> expenses = const [],
   List<OneOffExpense> oneOffs = const [],
   List<ExtraIncome> extras = const [],
+  List<GoalContribution> goals = const [],
 }) => SpendleData(
   userId: 'local',
   settings: UserSettings(id: 'local', salaryCents: salary),
@@ -34,6 +35,20 @@ SpendleData data({
   households: const [],
   members: const [],
   products: const [],
+  goalContributions: goals,
+);
+
+GoalContribution goalMove(
+  DateTime date,
+  int cents, {
+  String id = 'g',
+  String user = 'local',
+}) => GoalContribution(
+  id: id,
+  goalId: 'volta',
+  userId: user,
+  amountCents: cents,
+  date: date,
 );
 
 OneOffExpense oneOff(YearMonth m, int cents, [String id = 'a']) =>
@@ -222,5 +237,69 @@ void main() {
     final line = tester.getRect(find.byKey(const ValueKey('linha-renda-5')));
     expect(line.height, closeTo(box.height / 3, 0.5));
     expect(find.byKey(const ValueKey('linha-renda-4')), findsNothing);
+  });
+
+  test('guardar numa meta sai do Saldo e retirar dela volta', () {
+    // Como a Volta ao trabalho: guarda em dezembro e usa em janeiro.
+    final d = data(
+      oneOffs: [oneOff(dec, 100000)],
+      goals: [
+        goalMove(DateTime(2026, 12, 22), 124000),
+        goalMove(DateTime(2027, 1, 10), -124000, id: 'g2'),
+        // O que outra pessoa guardou na mesma meta não sai do seu Saldo.
+        goalMove(DateTime(2026, 12, 20), 90000, id: 'g3', user: 'outra'),
+      ],
+    );
+    final december = d.personalSummary(dec);
+    expect(december.goalSaved, 124000);
+    expect(december.balance, 500000 - 100000 - 124000);
+
+    final january = d.personalSummary(jan);
+    expect(january.goalSaved, -124000);
+    expect(january.carryIn, 276000);
+    expect(january.balance, 500000 + 124000 + 276000);
+  });
+
+  test('um valor guardado numa meta também marca o começo da sobra', () {
+    final d = data(goals: [goalMove(DateTime(2026, 12, 5), 30000)]);
+    expect(d.carryStart, dec);
+    expect(d.personalSummary(jan).carryIn, 470000);
+    // Só o que a própria pessoa guardou conta.
+    final other = data(
+      goals: [goalMove(DateTime(2026, 12, 5), 30000, user: 'outra')],
+    );
+    expect(other.carryStart, isNull);
+  });
+
+  testWidgets('o Saldo da tela conta o que foi guardado nas metas', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844) * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final repo = SpendleRepository.memory();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [repositoryProvider.overrideWithValue(repo)],
+        child: const SpendleApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final now = YearMonth.now();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    final me = container.read(userIdProvider);
+    await repo.settings.upsert(
+      const UserSettings(id: 'local', salaryCents: 350000),
+    );
+    await repo.goalContributions.upsert(
+      goalMove(now.dateAt(2), 50000, user: me),
+    );
+    await tester.pumpAndSettle();
+    final s = container.read(monthSummaryProvider).value!;
+    expect(s.goalSaved, 50000);
+    expect(s.balance, 300000);
+    expect(find.text(formatCents(300000)), findsWidgets);
   });
 }

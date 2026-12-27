@@ -460,6 +460,7 @@ class SpendleData {
     this.companyVouchers = const [],
     this.salaryBenefits = const [],
     this.emergencyMoves = const [],
+    this.goalContributions = const [],
     this.nicknames = const {},
   });
 
@@ -489,6 +490,19 @@ class SpendleData {
 
   /// O que entrou e saiu da reserva de emergência (só a pessoa).
   final List<EmergencyMove> emergencyMoves;
+
+  /// Valores guardados e retirados das metas, de todos os participantes.
+  final List<GoalContribution> goalContributions;
+
+  /// Só o que a própria pessoa guardou e retirou das metas.
+  List<GoalContribution> get myGoalContributions =>
+      goalContributions.where((c) => c.userId == userId).toList();
+
+  /// Quanto a pessoa guardou nas metas no mês menos quanto retirou delas.
+  /// Sai do Saldo como o que vai para a reserva de emergência.
+  int goalSavedIn(YearMonth month) => goalContributions
+      .where((c) => c.userId == userId && YearMonth.fromDate(c.date) == month)
+      .fold<int>(0, (s, c) => s + c.amountCents);
 
   /// Apelidos que a pessoa deu a quem divide casas com ela (só ela vê).
   final Map<String, String> nicknames;
@@ -712,6 +726,7 @@ class SpendleData {
     vouchers: vouchersOf(),
     extraIncomes: extrasOf(),
     emergencyMoves: emergencyMoves,
+    goalContributions: myGoalContributions,
   );
 
   /// O que sobrou do mês anterior a [month] e entra nele.
@@ -754,6 +769,7 @@ class SpendleData {
     allFinancings: personalFinancings,
     benefitPayments: benefitPayments(salaryBenefits),
     emergencySaved: emergencySavedIn(month),
+    goalSaved: goalSavedIn(month),
     allHouseExpenses: houseExpensesForPersonal,
     allHouseOneOffs: houseOneOffsForPersonal,
     houseVoucherOverflows: houseVoucherOverflows(month),
@@ -877,6 +893,12 @@ final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
     }
   }
   if (values.any((v) => !v.hasValue)) return const AsyncValue.loading();
+  // As metas tiram do Saldo o que foi guardado nelas. Um erro ao lê-las não
+  // derruba a tela: o Saldo fica sem elas até voltarem.
+  final goalMoves = ref.watch(goalContributionsProvider);
+  if (!goalMoves.hasValue && !goalMoves.hasError) {
+    return const AsyncValue.loading();
+  }
   return AsyncValue.data(
     SpendleData(
       userId: userId,
@@ -895,6 +917,7 @@ final spendleDataProvider = Provider<AsyncValue<SpendleData>>((ref) {
       salaryBenefits: values[12].value as List<SalaryBenefit>,
       emergencyMoves: values[13].value as List<EmergencyMove>,
       companyVouchers: values[14].value as List<CompanyVoucher>,
+      goalContributions: goalMoves.value ?? const [],
       nicknames: ref.watch(nicknamesProvider),
     ),
   );

@@ -83,8 +83,10 @@ void main() {
 
     // A casa mostra a parcela junto das contas.
     expect(filho.householdTotal('h1', now), 100000);
-    expect(filho.householdSummary(filho.households.first, now).financingTotal,
-        10000);
+    expect(
+      filho.householdSummary(filho.households.first, now).financingTotal,
+      10000,
+    );
   });
 
   test('casa com divisão: a parcela entra na divisão', () {
@@ -108,40 +110,44 @@ void main() {
     expect(filho.personalSummary(now).financingTotal, 0);
   });
 
-  test('a casa guarda o financiamento e só quem lançou muda onde ele fica',
-      () async {
-    final financings = MemoryTableRepository<Financing>();
-    await financings.upsert(apartamento(house: null));
-    var who = 'filho';
-    final sharing = MemoryHouseholdSharing(
-      vouchers: MemoryTableRepository(),
-      voucherExpenses: MemoryTableRepository(),
-      markets: MemoryTableRepository(),
-      shoppingItems: MemoryTableRepository(),
-      expenses: MemoryTableRepository(),
-      oneOffs: MemoryTableRepository(),
-      financings: financings,
-      userId: () => who,
-    );
+  test(
+    'a casa guarda o financiamento e só quem lançou muda onde ele fica',
+    () async {
+      final financings = MemoryTableRepository<Financing>();
+      await financings.upsert(apartamento(house: null));
+      var who = 'filho';
+      final sharing = MemoryHouseholdSharing(
+        vouchers: MemoryTableRepository(),
+        voucherExpenses: MemoryTableRepository(),
+        markets: MemoryTableRepository(),
+        shoppingItems: MemoryTableRepository(),
+        expenses: MemoryTableRepository(),
+        oneOffs: MemoryTableRepository(),
+        financings: financings,
+        userId: () => who,
+      );
 
-    await expectLater(
-      sharing.move(SharedKind.financing, 'fin', 'h1'),
-      throwsA(isA<Exception>()),
-    );
+      await expectLater(
+        sharing.move(SharedKind.financing, 'fin', 'h1'),
+        throwsA(isA<Exception>()),
+      );
 
-    who = 'mae';
-    await sharing.move(SharedKind.financing, 'fin', 'h1');
-    final saved = (await financings.watchAll().first).single;
-    expect(saved.householdId, 'h1');
-    expect(saved.createdBy, 'mae');
-    expect(saved.toMap()['household_id'], 'h1');
+      who = 'mae';
+      await sharing.move(SharedKind.financing, 'fin', 'h1');
+      final saved = (await financings.watchAll().first).single;
+      expect(saved.householdId, 'h1');
+      expect(saved.createdBy, 'mae');
+      expect(saved.toMap()['household_id'], 'h1');
 
-    await sharing.move(SharedKind.financing, 'fin', null);
-    expect((await financings.watchAll().first).single.householdId, isNull);
-  });
+      await sharing.move(SharedKind.financing, 'fin', null);
+      expect((await financings.watchAll().first).single.householdId, isNull);
+    },
+  );
 
   test('financiamento pessoal não manda a coluna da casa (banco antigo)', () {
-    expect(apartamento(house: null).toMap().containsKey('household_id'),
-        isFalse);
+    expect(
+      apartamento(house: null).toMap().containsKey('household_id'),
+      isFalse,
+    );
   });
 }

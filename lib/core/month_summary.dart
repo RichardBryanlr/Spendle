@@ -79,6 +79,7 @@ class MonthSummary {
     this.salaryCut = 0,
     this.emergencySaved = 0,
     this.carryIn = 0,
+    this.goalSaved = 0,
     this.houseExpenses = const [],
     this.houseOneOffs = const [],
   });
@@ -97,6 +98,7 @@ class MonthSummary {
     List<BenefitPayment> benefitPayments = const [],
     int emergencySaved = 0,
     int carryIn = 0,
+    int goalSaved = 0,
     List<Expense> allHouseExpenses = const [],
     List<OneOffExpense> allHouseOneOffs = const [],
     List<VoucherOverflow> houseVoucherOverflows = const [],
@@ -186,10 +188,16 @@ class MonthSummary {
         incomeOverride ??
         settings.salaryCents - salaryCut + extra + benefitTotal;
     // O que foi para a reserva de emergência no mês sai do Saldo (e o que
-    // foi usado dela volta). O que sobrou do mês anterior entra no Saldo,
-    // mas não na renda: a renda continua sendo o que o mês recebe.
+    // foi usado dela volta), e o mesmo vale para as metas. O que sobrou do
+    // mês anterior entra no Saldo, mas não na renda: a renda continua sendo
+    // o que o mês recebe.
     final balance =
-        income - billTotal - householdShare - emergencySaved + carryIn;
+        income -
+        billTotal -
+        householdShare -
+        emergencySaved -
+        goalSaved +
+        carryIn;
 
     final BillStatus status;
     if (balance < 0) {
@@ -228,6 +236,7 @@ class MonthSummary {
       salaryCut: incomeOverride == null ? salaryCut : 0,
       emergencySaved: emergencySaved,
       carryIn: carryIn,
+      goalSaved: goalSaved,
       houseExpenses: allHouseExpenses.where((e) => e.appearsIn(month)).toList(),
       houseOneOffs: allHouseOneOffs.where((e) => e.month == month).toList(),
     );
@@ -276,6 +285,10 @@ class MonthSummary {
   /// Negativo quando o mês anterior fechou no vermelho e o que faltou passa
   /// adiante. Já somado ao [balance]; fora da [income].
   final int carryIn;
+
+  /// O que a pessoa guardou nas metas no mês, menos o que retirou delas
+  /// (negativo quando retirou mais). Já descontado do [balance].
+  final int goalSaved;
 
   /// O Saldo só deste mês, sem o que veio do anterior.
   int get monthBalance => balance - carryIn;

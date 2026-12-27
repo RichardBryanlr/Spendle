@@ -315,6 +315,8 @@ const enStrings = <String, String>{
   '− {0} que faltou em {1}': '− {0} short in {1}',
   'Saldo de {0} que passou para este mês':
       'Balance from {0} carried into this month',
+  'Guardado nas metas': 'Saved in goals',
+  'Retirado das metas': 'Taken out of goals',
   'Sobrou de {0}': 'Left over from {0}',
   'Faltou em {0}': 'Short in {0}',
   'O Saldo de um mês passa para o mês seguinte, como as férias e o 13º entram no mês em que caem.': 'A month\'s balance carries into the next month, just as vacation pay and the 13th salary come in the month they are paid.',

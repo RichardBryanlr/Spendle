@@ -92,6 +92,9 @@ Widget balanceInfo(MonthSummary s, {bool company = false}) {
             ),
           if (s.emergencySaved < 0)
             InfoLine(tr('Usado da reserva de emergência'), -s.emergencySaved),
+          if (s.goalSaved > 0)
+            InfoLine(tr('Guardado nas metas'), s.goalSaved, minus: true),
+          if (s.goalSaved < 0) InfoLine(tr('Retirado das metas'), -s.goalSaved),
         ],
         resultLabel: tr('Saldo'),
         result: s.balance,
