@@ -21,6 +21,31 @@ YearMonth billMonthFor(DateTime purchaseDate, int closingDay) {
   return purchaseDate.day >= effectiveClosing ? month.next : month;
 }
 
+/// Em qual mês entra um gasto avulso feito em [purchaseDate].
+///
+/// No cartão ([closingDay] do cartão), é a fatura em que a compra cai: no
+/// dia do fechamento ou depois, o mês seguinte (a mesma regra de
+/// [billMonthFor]). Sem cartão ([closingDay] null), fica no mês da compra.
+YearMonth oneOffMonthFor(DateTime purchaseDate, int? closingDay) =>
+    closingDay == null
+    ? YearMonth.fromDate(purchaseDate)
+    : billMonthFor(purchaseDate, closingDay);
+
+/// Mês em que entra um gasto avulso lançado com a tela em [viewed].
+///
+/// Olhando o mês de hoje, a compra é de hoje e segue [oneOffMonthFor]. Em
+/// outro mês, a pessoa escolheu o mês de propósito e o gasto fica nele.
+YearMonth oneOffMonthFromView(
+  YearMonth viewed,
+  int? closingDay, [
+  DateTime? now,
+]) {
+  final today = now ?? DateTime.now();
+  return viewed == YearMonth.fromDate(today)
+      ? oneOffMonthFor(today, closingDay)
+      : viewed;
+}
+
 /// Número da parcela (1-based) que aparece na fatura [viewed], ou `null` se
 /// a compra parcelada não tiver parcela nesse mês.
 int? installmentNumber({
