@@ -1186,8 +1186,6 @@ const esStrings = <String, String>{
       'Es más del doble del promedio de los últimos meses ({0}).',
   'Quantas ver, ou desligar': 'Cuántas ver, o desactivar',
   'Guarde para {0}': 'Guarda para {0}',
-  'Em {0} o salário vem menor, porque {1} dias desse mês já vieram pagos nas férias. Guardando esse valor, {0} fica parecido com um mês normal.': 'En {0} el sueldo llega menor, porque {1} días de ese mes ya vinieron pagados con las vacaciones. Si guardas este valor, {0} se parecerá a un mes normal.',
-  'Em {0} o salário vem menor, porque {1} dias desses meses já vieram pagos nas férias. Guardando esse valor, esses meses ficam parecidos com um mês normal.': 'En {0} el sueldo llega menor, porque {1} días de esos meses ya vinieron pagados con las vacaciones. Si guardas este valor, esos meses se parecerán a un mes normal.',
   'Quanto guardar para a volta': 'Cuánto guardar para la vuelta',
   'Nada a guardar': 'Nada que guardar',
   'das férias que caem em {0}, para {1}':
@@ -1242,12 +1240,10 @@ const esStrings = <String, String>{
   'Receita extra de {0}': 'Ingreso extra de {0}',
   'Ver férias e 13º': 'Ver vacaciones y 13º',
   'O que é isso?': '¿Qué es esto?',
-  'Sugestão: guardar para {0}': 'Sugerencia: guardar para {0}',
   'Sugestão de quanto guardar': 'Sugerencia de cuánto guardar',
   'Sugestão: quanto guardar para a volta':
       'Sugerencia: cuánto guardar para la vuelta',
   'Sugestão: guardar {0} para {1}': 'Sugerencia: guardar {0} para {1}',
-  'É só uma sugestão. Você vê de novo no cartão das férias, em Receita extra do mês > Ver férias e 13º.': 'Es solo una sugerencia. La ves de nuevo en la tarjeta de las vacaciones, en Ingreso extra del mes > Ver vacaciones y 13º.',
   'A reserva de emergência ainda não foi ativada no servidor.':
       'La reserva de emergencia aún no está activada en el servidor.',
   'Cada gasto avulso desconta daqui. Se passar do valor, fica vermelho.':
@@ -1941,4 +1937,32 @@ const esStrings = <String, String>{
   'Lendo a nota no site da Sefaz': 'Leyendo la nota en el sitio de la Sefaz',
   'Se o site pedir alguma confirmação, responda aqui mesmo. Os itens entram sozinhos quando a nota aparecer.': 'Si el sitio pide alguna confirmación, respóndela aquí mismo. Los artículos entran solos cuando aparezca la nota.',
   'O site da Sefaz recusou a consulta desta nota. Tente de novo em alguns minutos.': 'El sitio de la Sefaz rechazó la consulta de esta nota. Inténtalo de nuevo en unos minutos.',
+  'Reserva da volta das férias · entra em {0}':
+      'Reserva para la vuelta de vacaciones · entra en {0}',
+  'Esta é a reserva da volta das férias. O que você guardar aqui antes de {0} entra sozinho no Saldo de {0}. Retirar daqui a partir de {0} não muda o Saldo.': 'Esta es la reserva para la vuelta de vacaciones. Lo que ahorres aquí antes de {0} entra solo en el Saldo de {0}. Retirar de aquí a partir de {0} no cambia el Saldo.',
+  'Em {0} o salário vem menor, porque parte dele já veio nas férias. Como {0} ainda não tem contas no Spendle, a sugestão é o salário desses dias: guardando esse valor, {0} fica parecido com um mês normal.': 'En {0} el salario llega menor, porque parte ya vino con las vacaciones. Como {0} todavía no tiene cuentas en Spendle, la sugerencia es el salario de esos días: ahorrándolo, {0} queda parecido a un mes normal.',
+  'Em {0} o salário vem menor, porque parte dele já veio nas férias. Pelas contas desse mês que já estão no Spendle, entram {1} e saem {2}: faltam {3}.': 'En {0} el salario llega menor, porque parte ya vino con las vacaciones. Según las cuentas de ese mes que ya están en Spendle, entran {1} y salen {2}: faltan {3}.',
+  'Pelas contas de {0} que já estão no Spendle, a renda desse mês cobre tudo.': 'Según las cuentas de {0} que ya están en Spendle, el ingreso de ese mes cubre todo.',
+  'O que você guardar na reserva sai do Saldo do mês em que guardou e entra sozinho no Saldo de {0}, sem precisar retirar. Tirar o dinheiro da caixinha em {0} não conta de novo.': 'Lo que ahorres en la reserva sale del Saldo del mes en que lo ahorraste y entra solo en el Saldo de {0}, sin necesidad de retirar. Sacar el dinero de la cajita en {0} no cuenta de nuevo.',
+  'A sugestão muda quando você lança ou apaga contas de {0}.':
+      'La sugerencia cambia cuando registras o borras cuentas de {0}.',
+  'Reserva para a volta em {0}': 'Reserva para la vuelta en {0}',
+  'Sugestão: guardar': 'Sugerencia: ahorrar',
+  'Guardado em {0}': 'Ahorrado en {0}',
+  'Tudo guardado. Entra no Saldo de {0}.':
+      'Todo ahorrado. Entra en el Saldo de {0}.',
+  'Falta guardar': 'Falta ahorrar',
+  'Para guardar a reserva numa meta, aplique a migração 0036 no Supabase.': 'Para guardar la reserva en una meta, aplica la migración 0036 en Supabase.',
+  'Criar a reserva': 'Crear la reserva',
+  'Usar uma meta': 'Usar una meta',
+  'Ver nas Metas': 'Ver en Metas',
+  'Desligar a meta das férias': 'Desvincular la meta de las vacaciones',
+  'Volta das férias': 'Vuelta de vacaciones',
+  'Qual meta guarda a reserva?': '¿Qué meta guarda la reserva?',
+  'No cartão das férias você cria a reserva, que aparece também em Metas.': 'En la tarjeta de las vacaciones creas la reserva, que también aparece en Metas.',
+  'Guardado na reserva da volta das férias':
+      'Ahorrado en la reserva para la vuelta de vacaciones',
+  '+ {0} da reserva das férias': '+ {0} de la reserva de vacaciones',
+  'Reserva da volta das férias': 'Reserva para la vuelta de vacaciones',
+  'A reserva da volta das férias saiu do Saldo do mês em que você guardou e entra aqui sozinha, sem precisar retirar.': 'La reserva para la vuelta de vacaciones salió del Saldo del mes en que la ahorraste y entra aquí sola, sin necesidad de retirar.',
 };

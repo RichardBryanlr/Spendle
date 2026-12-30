@@ -1176,6 +1176,9 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     // O que sobrou do mês anterior, numa linha como a das férias e do 13º.
     final carry = company != null ? 0 : space?.carryIn ?? s.carryIn;
     final carryNote = carry != 0 ? _carryNote(carry, s.month, c) : null;
+    // A reserva da volta das férias, no mês da volta.
+    final reserve = company != null ? 0 : space?.reserveIn ?? s.reserveIn;
+    final reserveNote = reserve > 0 ? _reserveNote(reserve, c) : null;
     return Row(
       // A linha das férias e do 13º cresce para baixo: as pílulas ficam
       // na mesma altura.
@@ -1210,6 +1213,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                   ),
                 ),
                 ?note,
+                ?reserveNote,
                 ?carryNote,
               ],
             ),
@@ -1320,6 +1324,34 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       ),
     );
   }
+
+  /// Linha embaixo do Salário no mês da volta das férias: a reserva que a
+  /// pessoa guardou para ele. Toque abre a tela de férias e 13º.
+  Widget _reserveNote(int reserve, SpendleColors c) => Tooltip(
+    message: tr('Guardado na reserva da volta das férias'),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => _open(const BenefitsScreen()),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 2),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 150),
+          child: Text(
+            tr('+ {0} da reserva das férias', [formatCents(reserve)]),
+            key: const ValueKey('nota-reserva-ferias'),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: c.text,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 
   /// Linha embaixo do Salário com o que sobrou do mês anterior (ou o que
   /// faltou, se o vermelho também passa). Toque abre o mês anterior.

@@ -80,6 +80,7 @@ class MonthSummary {
     this.emergencySaved = 0,
     this.carryIn = 0,
     this.goalSaved = 0,
+    this.reserveIn = 0,
     this.houseExpenses = const [],
     this.houseOneOffs = const [],
   });
@@ -99,6 +100,7 @@ class MonthSummary {
     int emergencySaved = 0,
     int carryIn = 0,
     int goalSaved = 0,
+    int reserveIn = 0,
     List<Expense> allHouseExpenses = const [],
     List<OneOffExpense> allHouseOneOffs = const [],
     List<VoucherOverflow> houseVoucherOverflows = const [],
@@ -190,19 +192,24 @@ class MonthSummary {
     // O que foi para a reserva de emergência no mês sai do Saldo (e o que
     // foi usado dela volta), e o mesmo vale para as metas. O que sobrou do
     // mês anterior entra no Saldo, mas não na renda: a renda continua sendo
-    // o que o mês recebe.
+    // o que o mês recebe. A reserva da volta das férias também: ela veio
+    // nas férias (renda do mês do pagamento) e entra no Saldo da volta.
     final balance =
         income -
         billTotal -
         householdShare -
         emergencySaved -
         goalSaved +
-        carryIn;
+        carryIn +
+        reserveIn;
 
+    // A reserva das férias conta para o aviso da fatura: ela foi guardada
+    // justamente para as contas do mês da volta.
+    final available = income + reserveIn;
     final BillStatus status;
     if (balance < 0) {
       status = BillStatus.danger;
-    } else if (income > 0 && billTotal * 100 >= income * 95) {
+    } else if (available > 0 && billTotal * 100 >= available * 95) {
       status = BillStatus.warning;
     } else {
       status = BillStatus.ok;
@@ -237,6 +244,7 @@ class MonthSummary {
       emergencySaved: emergencySaved,
       carryIn: carryIn,
       goalSaved: goalSaved,
+      reserveIn: reserveIn,
       houseExpenses: allHouseExpenses.where((e) => e.appearsIn(month)).toList(),
       houseOneOffs: allHouseOneOffs.where((e) => e.month == month).toList(),
     );
@@ -290,8 +298,17 @@ class MonthSummary {
   /// (negativo quando retirou mais). Já descontado do [balance].
   final int goalSaved;
 
+  /// Reserva da volta das férias que entra neste mês: o que a pessoa
+  /// guardou na meta ligada às férias antes da volta (ver
+  /// `return_reserve.dart`). Já somada ao [balance]; fora da [income].
+  final int reserveIn;
+
   /// O Saldo só deste mês, sem o que veio do anterior.
   int get monthBalance => balance - carryIn;
+
+  /// O que o mês cobre sozinho: o Saldo sem o que veio do anterior e sem a
+  /// reserva das férias. Negativo é quanto o mês precisa de reserva.
+  int get ownBalance => balance - carryIn - reserveIn;
 
   /// Quanto o usuário paga nas casas compartilhadas neste mês.
   final int householdShare;

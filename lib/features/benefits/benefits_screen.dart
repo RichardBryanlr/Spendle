@@ -6,13 +6,16 @@ import '../../core/benefit_payments.dart';
 import '../../core/i18n.dart';
 import '../../core/labor_benefits.dart';
 import '../../core/money.dart';
+import '../../core/return_reserve.dart';
 import '../../core/year_month.dart';
 import '../../data/models/models.dart';
+import '../../state/goals_providers.dart';
 import '../../state/providers.dart';
 import '../../ui/theme/spendle_theme.dart';
 import '../../ui/widgets/form_help.dart';
 import '../../ui/widgets/secondary_screen.dart';
 import '../../ui/widgets/spendle_widgets.dart';
+import 'return_reserve_box.dart';
 
 /// "Férias e 13º": a pessoa lança as férias e o 13º que vai receber e vê o
 /// líquido estimado (com INSS e IR do ano) e em que mês cada valor cai. Os
@@ -188,7 +191,6 @@ class BenefitCard extends ConsumerWidget {
     final String subtitle;
     final List<Widget> facts;
     String? note;
-    VacationReserve? reserve;
     if (b.isVacation) {
       final v = vacationCalcOf(b);
       final start = b.startDate;
@@ -216,14 +218,14 @@ class BenefitCard extends ConsumerWidget {
               fact(tr('Imposto de Renda'), v.irrfCents, minus: true),
               fact(tr('Líquido'), v.netCents, bold: true),
             ];
-      reserve = v?.reserve(
-        netSalaryCents: ref.watch(settingsProvider).value?.salaryCents ?? 0,
-      );
+      // Férias que pedem reserva mostram o quadro da reserva no lugar da
+      // nota.
+      final needsReserve = v != null && reserveReleaseMonth(v) != null;
       note = v == null
           ? tr(
               'Os dias de férias são pagos antes, então o salário que cobre esses dias vem menor.',
             )
-          : reserve != null && reserve.needed
+          : needsReserve
           ? null
           : tr(
               'Esses dias já vêm nas férias, então o salário vem menor em {0}.',
@@ -344,47 +346,7 @@ class BenefitCard extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     ...facts,
-                    if (reserve != null && reserve.needed)
-                      Container(
-                        margin: const EdgeInsets.only(top: 10),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: c.labelColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                tr('Sugestão: guardar para {0}', [
-                                  reserveMonthsLabel(reserve),
-                                ]),
-                                style: TextStyle(
-                                  color: c.labelColor,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              formatCents(reserve.cents),
-                              style: TextStyle(
-                                color: c.labelColor,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(width: 2),
-                            InfoButton(
-                              title: tr('Sugestão de quanto guardar'),
-                              info: reserveExplanation(reserve),
-                            ),
-                          ],
-                        ),
-                      ),
+                    if (b.isVacation) ReturnReserveBox(vacation: b),
                     if (note != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
@@ -413,6 +375,11 @@ Future<void> editBenefit(
   final settings = ref.read(settingsProvider).value;
   final netSalary = settings?.salaryCents ?? 0;
   final gross = settings?.grossSalaryCents ?? 0;
+  // A sugestão de quanto guardar vem das contas do mês da volta.
+  final data = ref.read(spendleDataProvider).value;
+  final goals = ref.read(goalsProvider).value ?? const <Goal>[];
+  ReturnReserve? reserveFor(SalaryBenefit b) =>
+      data?.returnReserveOf(b, goals: goals);
   final result = await showSpendleDialog<SalaryBenefit>(
     context,
     width: 460,
@@ -423,6 +390,7 @@ Future<void> editBenefit(
       current: current,
       netSalaryCents: netSalary,
       grossSalaryCents: gross,
+      reserveFor: data == null ? null : reserveFor,
     ),
   );
   if (result == null || !context.mounted) return;
@@ -448,57 +416,40 @@ Future<void> editBenefit(
   }
   // Depois de lançar as férias, diz quanto guardar para a volta.
   final calc = vacationCalcOf(result);
-  if (!saved || calc == null || !context.mounted) return;
-  await showVacationReserve(
-    context,
-    calc: calc,
-    reserve: calc.reserve(netSalaryCents: netSalary),
-  );
+  if (!saved || calc == null || data == null || !context.mounted) return;
+  await showVacationReserve(context, calc: calc, reserve: reserveFor(result));
 }
 
-/// "janeiro" ou "fevereiro e março": meses que pedem a reserva.
-String reserveMonthsLabel(VacationReserve r) =>
-    r.months.map((m) => m.longLabel()).join(tr(' e '));
-
-/// Explicação de por que guardar, para o cartão e para o aviso depois de
-/// salvar.
-String reserveExplanation(VacationReserve r) {
-  final months = r.months;
-  if (months.length == 1) {
-    return tr(
-      'Em {0} o salário vem menor, porque {1} dias desse mês já vieram pagos nas férias. Guardando esse valor, {0} fica parecido com um mês normal.',
-      [months.single.longLabel(), r.daysByMonth[months.single]],
-    );
-  }
-  return tr(
-    'Em {0} o salário vem menor, porque {1} dias desses meses já vieram pagos nas férias. Guardando esse valor, esses meses ficam parecidos com um mês normal.',
-    [reserveMonthsLabel(r), r.days],
-  );
-}
-
-/// Aviso depois de salvar as férias: quanto guardar e por quê.
+/// Aviso depois de salvar as férias: quanto guardar para a volta e por quê.
+/// [reserve] null: as férias começam e terminam no mês do pagamento.
 Future<void> showVacationReserve(
   BuildContext context, {
   required VacationCalc calc,
-  required VacationReserve reserve,
+  required ReturnReserve? reserve,
 }) {
+  final needed = reserve != null && reserve.needed;
   return showSpendleDialog<void>(
     context,
     width: 440,
     builder: (ctx) {
       final c = SpendleColors.of(ctx);
+      final soft = TextStyle(
+        color: c.text.withValues(alpha: 0.75),
+        fontSize: 13,
+        height: 1.4,
+      );
       return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DialogLabel(
-            reserve.needed
+            needed
                 ? tr('Sugestão: quanto guardar para a volta')
                 : tr('Nada a guardar'),
           ),
-          if (reserve.needed) ...[
+          if (needed) ...[
             Text(
-              formatCents(reserve.cents),
+              formatCents(reserve.neededCents),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: c.labelColor,
@@ -510,25 +461,27 @@ Future<void> showVacationReserve(
             Text(
               tr('das férias que caem em {0}, para {1}', [
                 formatBrDate(calc.paymentDate),
-                reserveMonthsLabel(reserve),
+                reserve.month.longLabel(),
               ]),
               textAlign: TextAlign.center,
               style: TextStyle(color: c.text, fontSize: 14),
             ),
             const SizedBox(height: 12),
-            Text(
-              reserveExplanation(reserve),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: c.text.withValues(alpha: 0.75),
-                fontSize: 13,
-                height: 1.4,
-              ),
-            ),
+          ],
+          Text(
+            reserve == null
+                ? tr(
+                    'Essas férias começam e terminam no mês em que são pagas, então o salário dos meses seguintes vem normal.',
+                  )
+                : returnReserveExplanation(reserve),
+            textAlign: TextAlign.center,
+            style: soft,
+          ),
+          if (reserve != null) ...[
             const SizedBox(height: 10),
             Text(
               tr(
-                'É só uma sugestão. Você vê de novo no cartão das férias, em Receita extra do mês > Ver férias e 13º.',
+                'No cartão das férias você cria a reserva, que aparece também em Metas.',
               ),
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -538,18 +491,7 @@ Future<void> showVacationReserve(
                 height: 1.4,
               ),
             ),
-          ] else
-            Text(
-              tr(
-                'Essas férias começam e terminam no mês em que são pagas, então o salário dos meses seguintes vem normal.',
-              ),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: c.text.withValues(alpha: 0.75),
-                fontSize: 13,
-                height: 1.4,
-              ),
-            ),
+          ],
           Padding(
             padding: const EdgeInsets.only(top: 16),
             child: PillButton(
@@ -573,6 +515,7 @@ class BenefitForm extends StatefulWidget {
     this.current,
     this.netSalaryCents = 0,
     this.grossSalaryCents = 0,
+    this.reserveFor,
   });
 
   final SalaryBenefitKind kind;
@@ -587,6 +530,10 @@ class BenefitForm extends StatefulWidget {
   /// Salário bruto de Ajustes (Sobre você), que preenche o campo de um
   /// lançamento novo. Zero = repete o do último lançado.
   final int grossSalaryCents;
+
+  /// Reserva da volta das férias como ficariam salvas, para a linha "guardar
+  /// R\$ X para janeiro" enquanto preenche. null: não mostra a linha.
+  final ReturnReserve? Function(SalaryBenefit vacation)? reserveFor;
 
   @override
   State<BenefitForm> createState() => _BenefitFormState();
@@ -706,6 +653,8 @@ class _BenefitFormState extends State<BenefitForm> {
       firstInstallmentCents: _vacation ? null : _firstCents,
       secondInstallmentCents: _vacation ? null : _secondCents,
       hasSecondInstallmentColumn: base.hasSecondInstallmentColumn,
+      reserveGoalId: _vacation ? base.reserveGoalId : null,
+      hasReserveGoalColumn: base.hasReserveGoalColumn,
     );
   }
 
@@ -1031,13 +980,11 @@ class _BenefitFormState extends State<BenefitForm> {
   /// "Guarde R$ X para janeiro", enquanto preenche as férias.
   String? _reserveLine() {
     if (!_vacation || !_valid) return null;
-    final v = vacationCalcOf(_build()!);
-    if (v == null) return null;
-    final r = v.reserve(netSalaryCents: widget.netSalaryCents);
-    if (!r.needed) return null;
+    final r = widget.reserveFor?.call(_build()!);
+    if (r == null || !r.needed) return null;
     return tr('Sugestão: guardar {0} para {1}', [
-      formatCents(r.cents),
-      reserveMonthsLabel(r),
+      formatCents(r.neededCents),
+      r.month.longLabel(),
     ]);
   }
 }

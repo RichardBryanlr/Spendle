@@ -1193,8 +1193,6 @@ const enStrings = <String, String>{
       'It is more than double your recent average ({0}).',
   'Quantas ver, ou desligar': 'How many to see, or turn off',
   'Guarde para {0}': 'Set aside for {0}',
-  'Em {0} o salário vem menor, porque {1} dias desse mês já vieram pagos nas férias. Guardando esse valor, {0} fica parecido com um mês normal.': 'In {0} your salary comes in smaller, because {1} days of that month were already paid with your vacation. If you set this amount aside, {0} will look like a normal month.',
-  'Em {0} o salário vem menor, porque {1} dias desses meses já vieram pagos nas férias. Guardando esse valor, esses meses ficam parecidos com um mês normal.': 'In {0} your salary comes in smaller, because {1} days of those months were already paid with your vacation. If you set this amount aside, those months will look like normal months.',
   'Quanto guardar para a volta': 'How much to set aside for your return',
   'Nada a guardar': 'Nothing to set aside',
   'das férias que caem em {0}, para {1}':
@@ -1248,12 +1246,10 @@ const enStrings = <String, String>{
   'Receita extra de {0}': 'Extra income for {0}',
   'Ver férias e 13º': 'See vacation and 13th',
   'O que é isso?': 'What is this?',
-  'Sugestão: guardar para {0}': 'Suggestion: set aside for {0}',
   'Sugestão de quanto guardar': 'Suggested amount to set aside',
   'Sugestão: quanto guardar para a volta':
       'Suggestion: how much to set aside for your return',
   'Sugestão: guardar {0} para {1}': 'Suggestion: set aside {0} for {1}',
-  'É só uma sugestão. Você vê de novo no cartão das férias, em Receita extra do mês > Ver férias e 13º.': 'It\'s only a suggestion. You can see it again on the vacation card, under Extra income this month > See vacation and 13th.',
   'A reserva de emergência ainda não foi ativada no servidor.':
       'The emergency fund isn\'t turned on on the server yet.',
   'Cada gasto avulso desconta daqui. Se passar do valor, fica vermelho.':
@@ -1942,4 +1938,33 @@ const enStrings = <String, String>{
   'Lendo a nota no site da Sefaz': 'Reading the receipt on the tax office site',
   'Se o site pedir alguma confirmação, responda aqui mesmo. Os itens entram sozinhos quando a nota aparecer.': 'If the site asks you to confirm something, answer it right here. The items come in on their own when the receipt shows up.',
   'O site da Sefaz recusou a consulta desta nota. Tente de novo em alguns minutos.': 'The tax office site refused to look up this receipt. Try again in a few minutes.',
+  'Reserva da volta das férias · entra em {0}':
+      'Back-from-vacation reserve · comes in {0}',
+  'Esta é a reserva da volta das férias. O que você guardar aqui antes de {0} entra sozinho no Saldo de {0}. Retirar daqui a partir de {0} não muda o Saldo.': 'This is the back-from-vacation reserve. What you save here before {0} goes into the {0} Balance on its own. Taking money out from {0} on does not change the Balance.',
+  'Em {0} o salário vem menor, porque parte dele já veio nas férias. Como {0} ainda não tem contas no Spendle, a sugestão é o salário desses dias: guardando esse valor, {0} fica parecido com um mês normal.': 'In {0} your salary is smaller, because part of it already came with your vacation pay. Since {0} has no bills in Spendle yet, the suggestion is the salary for those days: saving it makes {0} look like a normal month.',
+  'Em {0} o salário vem menor, porque parte dele já veio nas férias. Pelas contas desse mês que já estão no Spendle, entram {1} e saem {2}: faltam {3}.': 'In {0} your salary is smaller, because part of it already came with your vacation pay. Going by the bills for that month already in Spendle, {1} comes in and {2} goes out: {3} is missing.',
+  'Pelas contas de {0} que já estão no Spendle, a renda desse mês cobre tudo.': 'Going by the bills for {0} already in Spendle, that month\'s income covers everything.',
+  'O que você guardar na reserva sai do Saldo do mês em que guardou e entra sozinho no Saldo de {0}, sem precisar retirar. Tirar o dinheiro da caixinha em {0} não conta de novo.': 'What you save in the reserve leaves the Balance of the month you saved it and goes into the {0} Balance on its own, with no withdrawal needed. Taking the money out of the savings box in {0} does not count again.',
+  'A sugestão muda quando você lança ou apaga contas de {0}.':
+      'The suggestion changes when you add or delete bills for {0}.',
+  'Reserva para a volta em {0}': 'Reserve for coming back in {0}',
+  'Sugestão: guardar': 'Suggestion: save',
+  'Guardado em {0}': 'Saved in {0}',
+  'Tudo guardado. Entra no Saldo de {0}.':
+      'All saved. It goes into the {0} Balance.',
+  'Falta guardar': 'Still to save',
+  'Para guardar a reserva numa meta, aplique a migração 0036 no Supabase.':
+      'To keep the reserve in a goal, apply migration 0036 in Supabase.',
+  'Criar a reserva': 'Create the reserve',
+  'Usar uma meta': 'Use a goal',
+  'Ver nas Metas': 'See in Goals',
+  'Desligar a meta das férias': 'Unlink the goal from the vacation',
+  'Volta das férias': 'Back from vacation',
+  'Qual meta guarda a reserva?': 'Which goal holds the reserve?',
+  'No cartão das férias você cria a reserva, que aparece também em Metas.': 'On the vacation card you can create the reserve, which also shows in Goals.',
+  'Guardado na reserva da volta das férias':
+      'Saved in the back-from-vacation reserve',
+  '+ {0} da reserva das férias': '+ {0} from the vacation reserve',
+  'Reserva da volta das férias': 'Back-from-vacation reserve',
+  'A reserva da volta das férias saiu do Saldo do mês em que você guardou e entra aqui sozinha, sem precisar retirar.': 'The back-from-vacation reserve left the Balance of the month you saved it and comes in here on its own, with no withdrawal needed.',
 };
