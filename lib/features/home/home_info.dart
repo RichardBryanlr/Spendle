@@ -72,6 +72,8 @@ Widget balanceInfo(MonthSummary s, {bool company = false}) {
               -s.carryIn,
               minus: true,
             ),
+          if (s.reserveIn > 0)
+            InfoLine(tr('Reserva da volta das férias'), s.reserveIn),
           InfoLine(tr('Despesas mensais'), s.expensesTotal, minus: true),
           InfoLine(tr('Gastos avulsos'), s.oneOffTotal, minus: true),
           if (s.financingTotal > 0)
@@ -104,6 +106,13 @@ Widget balanceInfo(MonthSummary s, {bool company = false}) {
           tr(
             'O Saldo de um mês passa para o mês seguinte, como as férias e o '
             '13º entram no mês em que caem.',
+          ),
+        ),
+      if (s.reserveIn > 0)
+        InfoNote(
+          tr(
+            'A reserva da volta das férias saiu do Saldo do mês em que você '
+            'guardou e entra aqui sozinha, sem precisar retirar.',
           ),
         ),
       InfoNote(

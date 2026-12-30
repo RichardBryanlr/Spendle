@@ -32,6 +32,10 @@ class GoalsScreen extends ConsumerWidget {
     final views = ref.watch(goalViewsProvider);
     final unavailable = ref.watch(goalsUnavailableProvider);
     final userId = ref.watch(userIdProvider);
+    // Metas ligadas a umas férias: a reserva da volta.
+    final releases =
+        ref.watch(spendleDataProvider).value?.reserveReleases ??
+        const <String, YearMonth>{};
 
     return SecondaryScreen(
       title: tr('Metas'),
@@ -65,6 +69,7 @@ class GoalsScreen extends ConsumerWidget {
                             key: ValueKey(v.goal.id),
                             view: v,
                             userId: userId,
+                            reserveMonth: releases[v.goal.id],
                             onOpen: () => pushScreen(
                               context,
                               GoalDetailScreen(goalId: v.goal.id),
@@ -226,11 +231,15 @@ class GoalCard extends StatelessWidget {
     required this.view,
     required this.userId,
     required this.onOpen,
+    this.reserveMonth,
   });
 
   final GoalView view;
   final String userId;
   final VoidCallback onOpen;
+
+  /// Mês da volta das férias, quando a meta é a reserva delas.
+  final YearMonth? reserveMonth;
 
   @override
   Widget build(BuildContext context) {
@@ -273,6 +282,21 @@ class GoalCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(_whoText(view, userId), style: muted),
+                          if (reserveMonth case final m?)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Text(
+                                tr(
+                                  'Reserva da volta das férias · entra em {0}',
+                                  [m.longLabel()],
+                                ),
+                                key: const ValueKey('meta-reserva-ferias'),
+                                style: muted.copyWith(
+                                  color: c.labelColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -740,6 +764,19 @@ class _GoalDetailBodyState extends ConsumerState<_GoalDetailBody> {
                 textAlign: TextAlign.center,
                 style: muted,
               ),
+              if (ref.watch(spendleDataProvider).value?.reserveReleases[g.id]
+                  case final m?) ...[
+                const SizedBox(height: 10),
+                Text(
+                  tr(
+                    'Esta é a reserva da volta das férias. O que você guardar aqui antes de {0} entra sozinho no Saldo de {0}. Retirar daqui a partir de {0} não muda o Saldo.',
+                    [m.longLabel()],
+                  ),
+                  key: const ValueKey('detalhe-reserva-ferias'),
+                  textAlign: TextAlign.center,
+                  style: muted.copyWith(color: c.labelColor),
+                ),
+              ],
               const SizedBox(height: 28),
               if (view.isJoint) ...[
                 Text(tr('Quanto cada um guardou'), style: section),

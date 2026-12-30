@@ -17,6 +17,7 @@ import '../core/i18n.dart';
 import '../core/insights.dart';
 import '../core/month_carry.dart';
 import '../core/month_summary.dart';
+import '../core/return_reserve.dart';
 import '../core/voucher_cycle.dart';
 import '../core/year_month.dart';
 import '../data/friendly_error.dart';
@@ -441,6 +442,7 @@ final activeCompanyProvider = Provider<Company?>((ref) {
 /// depois de criados: uma mudança cria outro).
 final _personalCache = Expando<Map<YearMonth, MonthSummary>>();
 final _carryStartCache = Expando<(YearMonth?,)>();
+final _reserveReleaseCache = Expando<Map<String, YearMonth>>();
 
 class SpendleData {
   const SpendleData({
@@ -499,10 +501,102 @@ class SpendleData {
       goalContributions.where((c) => c.userId == userId).toList();
 
   /// Quanto a pessoa guardou nas metas no mês menos quanto retirou delas.
-  /// Sai do Saldo como o que vai para a reserva de emergência.
+  /// Sai do Saldo como o que vai para a reserva de emergência. Numa meta de
+  /// reserva da volta das férias, só contam os meses antes da volta (ver
+  /// `return_reserve.dart`).
   int goalSavedIn(YearMonth month) => goalContributions
-      .where((c) => c.userId == userId && YearMonth.fromDate(c.date) == month)
+      .where(
+        (c) =>
+            c.userId == userId &&
+            YearMonth.fromDate(c.date) == month &&
+            goalMoveCounts(c, reserveReleases),
+      )
       .fold<int>(0, (s, c) => s + c.amountCents);
+
+  /// Mês em que entra cada meta de reserva da volta das férias da pessoa.
+  Map<String, YearMonth> get reserveReleases =>
+      _reserveReleaseCache[this] ??= reserveReleaseByGoal(salaryBenefits);
+
+  /// Reserva da volta das férias que entra no Saldo de [month].
+  int reserveReleaseInMonth(YearMonth month) =>
+      reserveReleaseIn(month, myGoalContributions, reserveReleases);
+
+  /// Como está a reserva da volta das férias [vacation]: quanto guardar,
+  /// quanto já guardou e a meta ligada (procurada em [goals]). null quando
+  /// as férias não pedem reserva (os dias caem todos no mês do pagamento).
+  ReturnReserve? returnReserveOf(
+    SalaryBenefit vacation, {
+    List<Goal> goals = const [],
+  }) {
+    final calc = vacationCalcOf(vacation);
+    if (calc == null) return null;
+    final month = reserveReleaseMonth(calc);
+    if (month == null) return null;
+    // Com as férias como estão agora (o formulário pede a conta antes de
+    // salvar).
+    final data = salaryBenefits.any((b) => b == vacation)
+        ? this
+        : withSalaryBenefit(vacation);
+    final s = data.personalSummary(month);
+    final goalId = vacation.reserveGoalId;
+    final goal = goalId == null
+        ? null
+        : goals.where((g) => g.id == goalId).firstOrNull;
+    final saved = goal == null
+        ? 0
+        : myGoalContributions
+              .where(
+                (c) =>
+                    c.goalId == goal.id &&
+                    YearMonth.fromDate(c.date).isBefore(month),
+              )
+              .fold<int>(0, (t, c) => t + c.amountCents);
+    final own = s.ownBalance;
+    final spent = s.income - own;
+    // Sem nenhuma conta do mês da volta lançada ainda, a sugestão é o
+    // salário dos dias que vieram nas férias (o mês fica como um mês normal).
+    final fromSalary = spent <= 0;
+    final needed = fromSalary
+        ? calc.reserve(netSalaryCents: settings.salaryCents).byMonth[month] ?? 0
+        : (own < 0 ? -own : 0);
+    return ReturnReserve(
+      vacation: vacation,
+      month: month,
+      neededCents: needed,
+      fromSalary: fromSalary,
+      savedCents: saved < 0 ? 0 : saved,
+      incomeCents: s.income,
+      spentCents: spent,
+      goal: goal,
+    );
+  }
+
+  /// Os mesmos dados com [benefit] no lugar do registro de mesmo id (ou a
+  /// mais, se é novo).
+  SpendleData withSalaryBenefit(SalaryBenefit benefit) => SpendleData(
+    userId: userId,
+    settings: settings,
+    expenses: expenses,
+    oneOffs: oneOffs,
+    vouchers: vouchers,
+    voucherExpenses: voucherExpenses,
+    extras: extras,
+    cards: cards,
+    households: households,
+    members: members,
+    products: products,
+    financings: financings,
+    companies: companies,
+    companyVouchers: companyVouchers,
+    salaryBenefits: [
+      for (final b in salaryBenefits)
+        if (b.id != benefit.id) b,
+      benefit,
+    ],
+    emergencyMoves: emergencyMoves,
+    goalContributions: goalContributions,
+    nicknames: nicknames,
+  );
 
   /// Apelidos que a pessoa deu a quem divide casas com ela (só ela vê).
   final Map<String, String> nicknames;
@@ -770,6 +864,7 @@ class SpendleData {
     benefitPayments: benefitPayments(salaryBenefits),
     emergencySaved: emergencySavedIn(month),
     goalSaved: goalSavedIn(month),
+    reserveIn: reserveReleaseInMonth(month),
     allHouseExpenses: houseExpensesForPersonal,
     allHouseOneOffs: houseOneOffsForPersonal,
     houseVoucherOverflows: houseVoucherOverflows(month),

@@ -95,7 +95,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sugestão: quanto guardar para a volta'), findsNothing);
     expect(
-      find.text('Sugestão: guardar para ${now.next.longLabel()}'),
+      find.text('Reserva para a volta em ${now.next.longLabel()}'),
       findsOneWidget,
     );
 
@@ -292,15 +292,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sugestão: quanto guardar para a volta'), findsOneWidget);
     expect(find.text(formatCents(162000)), findsWidgets);
-    expect(find.textContaining('18 dias desse mês'), findsOneWidget);
-    expect(find.textContaining('É só uma sugestão'), findsOneWidget);
+    // Janeiro ainda não tem contas: a sugestão é o salário dos dias.
+    expect(
+      find.textContaining('ainda não tem contas no Spendle'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('aparece também em Metas'), findsOneWidget);
     await tester.tap(find.text('Entendi'));
     await tester.pumpAndSettle();
 
     // Depois de fechar o aviso, a sugestão continua no cartão das férias.
     await openBenefits(tester);
     expect(
-      find.text('Sugestão: guardar para ${r.longLabel()}'),
+      find.text('Reserva para a volta em ${r.longLabel()}'),
       findsOneWidget,
     );
     expect(find.text(formatCents(162000)), findsOneWidget);

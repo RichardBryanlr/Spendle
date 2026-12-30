@@ -1998,6 +1998,8 @@ class SalaryBenefit implements Entity {
     this.firstInstallmentCents,
     this.secondInstallmentCents,
     this.hasSecondInstallmentColumn = false,
+    this.reserveGoalId,
+    this.hasReserveGoalColumn = false,
   });
 
   factory SalaryBenefit.fromMap(Map<String, dynamic> map) => SalaryBenefit(
@@ -2020,6 +2022,8 @@ class SalaryBenefit implements Entity {
         ? null
         : _int(map['second_installment_cents']),
     hasSecondInstallmentColumn: map.containsKey('second_installment_cents'),
+    reserveGoalId: map['reserve_goal_id'] as String?,
+    hasReserveGoalColumn: map.containsKey('reserve_goal_id'),
   );
 
   @override
@@ -2068,6 +2072,15 @@ class SalaryBenefit implements Entity {
   /// ela, o campo só vai na gravação quando tem valor, para o resto salvar.
   final bool hasSecondInstallmentColumn;
 
+  /// Meta que guarda a reserva da volta destas férias (só férias). O que a
+  /// pessoa guardou nela antes da volta sai do Saldo do mês em que guardou e
+  /// entra sozinho no Saldo do mês da volta (ver `return_reserve.dart`).
+  final String? reserveGoalId;
+
+  /// O banco já tem a coluna reserve_goal_id (migração 0036). Sem ela, a
+  /// férias não pode ser ligada a uma meta.
+  final bool hasReserveGoalColumn;
+
   bool get isVacation => kind == SalaryBenefitKind.vacation;
 
   SalaryBenefit copyWith({
@@ -2083,6 +2096,8 @@ class SalaryBenefit implements Entity {
     DateTime? admissionDate,
     int? firstInstallmentCents,
     int? secondInstallmentCents,
+    String? reserveGoalId,
+    bool clearReserveGoal = false,
   }) => SalaryBenefit(
     id: id,
     kind: kind,
@@ -2100,6 +2115,10 @@ class SalaryBenefit implements Entity {
     secondInstallmentCents:
         secondInstallmentCents ?? this.secondInstallmentCents,
     hasSecondInstallmentColumn: hasSecondInstallmentColumn,
+    reserveGoalId: clearReserveGoal
+        ? null
+        : (reserveGoalId ?? this.reserveGoalId),
+    hasReserveGoalColumn: hasReserveGoalColumn,
   );
 
   @override
@@ -2119,5 +2138,7 @@ class SalaryBenefit implements Entity {
     'first_installment_cents': firstInstallmentCents,
     if (hasSecondInstallmentColumn || secondInstallmentCents != null)
       'second_installment_cents': secondInstallmentCents,
+    if (hasReserveGoalColumn || reserveGoalId != null)
+      'reserve_goal_id': reserveGoalId,
   };
 }
